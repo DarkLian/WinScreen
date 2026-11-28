@@ -1402,7 +1402,7 @@ public sealed partial class PipWindow : Form
         live.Pressed += outcome =>
         {
             _pressOutcomes.Enqueue(outcome);
-            BeginInvokeIfAlive(Touch);
+            BeginInvokeIfAlive(PressedDuringVisit);
         };
         live.Answered += outcome => BeginInvokeIfAlive(() => OnAnswered(outcome));
         live.ViewDragged += moved => BeginInvokeIfAlive(() => DragLiveView(moved));
@@ -1574,6 +1574,27 @@ public sealed partial class PipWindow : Form
         Pressed.Remove(this);
         Pressed.Add(this);
         StayOnTop();
+    }
+
+    // A press in a visit often opens one of the app's menus over the view: lifting the view then put it over that menu,
+    // and the menu was lost to the visit. It still counts for the order, and lifts the view only past another view.
+    private void PressedDuringVisit()
+    {
+        if (_cleaned || IsDisposed) return;
+        Pressed.Remove(this);
+        Pressed.Add(this);
+        if (UnderAnotherView()) StayOnTop();
+    }
+
+    private bool UnderAnotherView()
+    {
+        var others = Pressed.Where(view => view != this && !view._cleaned && !view.IsDisposed && view.IsHandleCreated &&
+            User32.IsWindowVisible(view.Handle) && view.Bounds.IntersectsWith(Bounds)).Select(view => view.Handle).ToHashSet();
+        if (others.Count == 0) return false;
+        nint window = Handle;
+        for (int seen = 0; seen < 4096 && (window = User32.GetWindow(window, User32.GW_HWNDPREV)) != 0; seen++)
+            if (others.Contains(window)) return true;
+        return false;
     }
 
     // A hidden original just went above other topmost windows too. Lifted with the views pressed after it, which keep

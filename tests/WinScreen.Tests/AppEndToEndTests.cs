@@ -828,10 +828,11 @@ public sealed class AppEndToEndTests : IDisposable
         Assert.True(Desktop.WaitFor(() => Alpha() is < 255 and > 200, 2000), $"The slider didn't change the window: {Alpha()}.");
         Desktop.Press(Keys.Down);
         Desktop.Press(Keys.Enter);
-        Assert.True(Desktop.WaitFor(() => Alpha() == 255, 2000), $"Use default opacity didn't make it solid: {Alpha()}.");
+        // From another level it goes to the default (b10a412), and from the default back to solid.
+        Assert.True(Desktop.WaitFor(() => Alpha() == 153, 2000), $"Use default opacity didn't use the default: {Alpha()}.");
         Assert.True(Desktop.IsWindowVisible(menu), "The menu closed on a choice.");
         Desktop.Press(Keys.Enter);
-        Assert.True(Desktop.WaitFor(() => Alpha() == 153, 2000), $"Use default opacity didn't use the default: {Alpha()}.");
+        Assert.True(Desktop.WaitFor(() => Alpha() == 255, 2000), $"Use default opacity didn't make it solid: {Alpha()}.");
         Desktop.Press(Keys.Escape);
         Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(menu)));
         Assert.True(Desktop.WaitFor(() => User32.GetForegroundWindow() == target.Handle), "The window didn't get the keyboard back.");
