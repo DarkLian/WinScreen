@@ -1,4 +1,30 @@
 {
+  "1.5.3": {
+    "en": [
+      "Areas to keep that are marked on a video or other control follow it as the page scrolls, and onto the next page.",
+      "Glass's shadow behind text has a strength and a width, instead of on or off.",
+      "Views stay in the order you put them: moving the pointer over them or dragging one across another no longer swaps them.",
+      "Crop works on Chrome again after undoing it, with no frame round the cropped part.",
+      "The toolbar opens over browser tabs and stays with its window.",
+      "7 other fixes."
+    ],
+    "zh-Hans": [
+      "标记在视频或其他控件上的要保留区域会随页面滚动而移动，换到下一页也一样。",
+      "玻璃的文字阴影可以调整强度和宽度，不再只有开或关。",
+      "视图会保持你摆放的前后顺序：指针移过它们或把一个拖过另一个时，不再互相交换。",
+      "撤销裁剪后可以再次裁剪 Chrome，裁剪部分周围也不再有边框。",
+      "工具栏会在浏览器标签页上方打开，并跟随它的窗口。",
+      "还有 7 项其他修正。"
+    ],
+    "zh-Hant": [
+      "標記在影片或其他控制項上的要保留區域會隨頁面捲動而移動，換到下一頁也一樣。",
+      "玻璃的文字陰影可以調整強度和寬度，不再只有開或關。",
+      "檢視會保持你擺放的前後順序：指標移過它們或把一個拖過另一個時，不再互相交換。",
+      "復原裁切後可以再次裁切 Chrome，裁切部分周圍也不再有外框。",
+      "工具列會在瀏覽器索引標籤上方開啟，並跟隨它的視窗。",
+      "還有 7 項其他修正。"
+    ]
+  },
   "1.5.2": {
     "en": [
       "Removing one saved setup for an app no longer removes the app's other setups.",
