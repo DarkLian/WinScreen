@@ -60,7 +60,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     private ID3D11Device? _device;
     private ID3D11DeviceContext? _context;
-    private ID3D11ComputeShader? _stats, _composite, _shadowAcross, _backdropShader;
+    private ID3D11ComputeShader? _stats, _composite, _backdropShader;
     private ID3D11Buffer? _options, _place;
     private ID3D11SamplerState? _edge, _repeat;
     private IDXGISwapChain1? _chain;
@@ -413,7 +413,6 @@ internal sealed unsafe class ContentOverlay : Form
                 throw new NotSupportedException();
         _stats = _device!.CreateComputeShader(StatsCode.Value);
         _composite = _device.CreateComputeShader(CompositeCode.Value);
-        _shadowAcross = _device.CreateComputeShader(ShadowCode.Value);
         _backdropShader = _device.CreateComputeShader(BackdropCode.Value);
         _options = _device.CreateBuffer(new BufferDescription((uint)sizeof(Options), BindFlags.ConstantBuffer, ResourceUsage.Default));
         _place = _device.CreateBuffer(new BufferDescription(48, BindFlags.ConstantBuffer, ResourceUsage.Default));
@@ -859,40 +858,11 @@ internal sealed unsafe class ContentOverlay : Form
         context.UpdateSubresource(in options, _options!);
         context.CSSetConstantBuffer(0, _options);
         context.CSSetShaderResource(0, cacheView);
-        // The shadow is spread across first and down in the composite: two short rows of reads instead of a square of
-        // them, so a wide one costs little more than a thin one.
-        bool shadow = options.Shadow > 0 && options.Background < 0.9f;
-        if (shadow)
-        {
-            EnsureShadowTexture(size);
-            context.CSSetShader(_shadowAcross);
-            context.CSSetUnorderedAccessView(0, _shadowWrite);
-            context.Dispatch((uint)(size.Width + 15) / 16, (uint)(size.Height + 15) / 16, 1);
-            context.CSSetUnorderedAccessView(0, null);
-        }
         context.CSSetShader(_composite);
-        context.CSSetShaderResource(1, shadow ? _shadowRead : null);
         context.CSSetUnorderedAccessView(0, outputView);
         context.Dispatch((uint)(size.Width + 15) / 16, (uint)(size.Height + 15) / 16, 1);
         context.CSSetUnorderedAccessView(0, null);
         context.CSSetShaderResource(0, null);
-        context.CSSetShaderResource(1, null);
-    }
-
-    private ID3D11Texture2D? _shadowAcross2D;
-    private ID3D11UnorderedAccessView? _shadowWrite;
-    private ID3D11ShaderResourceView? _shadowRead;
-    private Size _shadowSize;
-
-    private void EnsureShadowTexture(Size size)
-    {
-        if (_shadowAcross2D is not null && _shadowSize == size) return;
-        DisposeAll(_shadowRead, _shadowWrite, _shadowAcross2D);
-        _shadowAcross2D = _device!.CreateTexture2D(new Texture2DDescription(Format.R16_Float, (uint)size.Width, (uint)size.Height, 1, 1,
-            BindFlags.UnorderedAccess | BindFlags.ShaderResource));
-        _shadowWrite = _device.CreateUnorderedAccessView(_shadowAcross2D);
-        _shadowRead = _device.CreateShaderResourceView(_shadowAcross2D);
-        _shadowSize = size;
     }
 
     private TileStats[] _tileStats = [];
@@ -900,7 +870,6 @@ internal sealed unsafe class ContentOverlay : Form
     // Compiled once a run, not once a window: the code doesn't depend on the device.
     private static readonly Lazy<byte[]> StatsCode = new(() => Compiled(ContentShaders.Stats, "Stats", "stats")),
         CompositeCode = new(() => Compiled(ContentShaders.Composite, "Composite", "composite")),
-        ShadowCode = new(() => Compiled(ContentShaders.ShadowAcross, "ShadowAcross", "shadow")),
         BackdropCode = new(() => Compiled(ContentShaders.Backdrop, "Backdrop", "backdrop"));
 
     private static byte[] Compiled(string source, string entry, string name)
@@ -1025,11 +994,6 @@ internal sealed unsafe class ContentOverlay : Form
         _backdropShader?.Dispose();
         _stats?.Dispose();
         _composite?.Dispose();
-        _shadowAcross?.Dispose();
-        DisposeAll(_shadowRead, _shadowWrite, _shadowAcross2D);
-        _shadowRead = null;
-        _shadowWrite = null;
-        _shadowAcross2D = null;
         _context?.ClearState();
         _context?.Dispose();
         _device?.Dispose();
