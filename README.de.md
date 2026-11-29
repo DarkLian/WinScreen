@@ -106,7 +106,6 @@ Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
 - Live-Ansichten eines Fensters, eines ganzen Bildschirms oder eines Bildschirmausschnitts
 - Zuschneiden, zoomen, Größe ändern, feste Größen, Vorlagen und gespeicherte Quellen
 - Eine Ansicht in Vierteldrehungen drehen oder spiegeln und Apps weiter darin benutzen
-- Auf einen angeklickten Teil eines Fensters zuschneiden, auch wenn das Fenster seine Größe ändert
 - Das Original versteckt halten und die Ansicht trotzdem aktualisieren
 - Den Ton des Originals aus der Ansicht stummschalten
 - Eine Ansicht einfrieren, ihr Bild oder ihren Text kopieren, eine eingefrorene Kopie behalten, sie aufnehmen oder private Stellen abdecken
@@ -134,14 +133,14 @@ Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
 - Wie hell der Dunkelmodus Seiten und Schrift macht und wie viel Farbe er behält, für alle Apps oder jede App einzeln
 - Glas, das nur den Hintergrund ausblendet
 - Wie stark Glas ausblendet, für jede App oder für ein einzelnes Fenster
-- Helle oder dunkle Schrift über Glas, mit oder ohne weichen Schatten
-- Bereiche eines App-Fensters, etwa ein Video, die Glas und Dunkelmodus unverändert lassen
-- Ein Fenster zuschneiden oder zu einer Live-Kachel verkleinern
+- Helle oder dunkle Schrift über Glas, mit einem weichen Schatten, dessen Stärke und Breite du einstellen kannst
+- Bereiche eines App-Fensters, etwa ein Video, die Glas und Dunkelmodus unverändert lassen – und die beim Scrollen mitwandern
+- Ein Fenster zuschneiden (oder auf einen Teil klicken und den Zuschnitt beim Ändern der Fenstergröße behalten), oder es zu einer Live-Kachel verkleinern
 
 **Hintergründe**
 - Ein Bild, animiertes GIF oder Video hinter dem Text eines Fensters, durch Glas
 - Ein Hintergrund für alle Apps, dazu Apps mit eigenem oder ganz ohne
-- Mehrere Bilder und Videos im Wechsel, jedes mit eigener Anpassung, eigenem Ton, Tempo und eigener Helligkeit
+- Mehrere Bilder und Videos im Wechsel, jedes mit eigener Anpassung, eigenem Ton, Tempo, eigener Helligkeit und eigenen Glas-Stufen
 - Bilder und Videos von einem Weblink
 - Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
 - Eine große Vorschau: Klick darauf, um eine Datei zu wählen, oder zieh eine Datei darauf
@@ -269,8 +268,9 @@ Wenn dir WinScreen nützt, kannst du es [auf Ko-fi unterstützen](https://ko-fi.
 
 ## Selbst bauen
 
-Du brauchst das .NET 10 SDK, das in `global.json` steht. Führe `.\build.ps1 -SkipInteractive` aus, und das
-Installationsprogramm erscheint in `dist\local`.
+Du brauchst das .NET 10 SDK, das in `global.json` steht (und die MSVC-C++-Buildtools oder Zig über `WINSCREEN_ZIG`,
+wenn du auch die optionale Enhanced-hover-Hilfsbibliothek bauen willst). Führe `.\build.ps1 -SkipInteractive` aus, und
+das Installationsprogramm erscheint in `dist\local`.
 
 Wie sich jede Funktion bei jeder Art von Fenster verhält und wo der Code das entscheidet, steht in
 [Funktionskompatibilität](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
@@ -284,7 +284,7 @@ voraus, dass ein Projekt schon weiter verbreitet ist, also bewerben wir uns spä
   von KI-Agenten, und gibt jede Version frei. Niemand sonst kann den Code ändern oder eine Version veröffentlichen.
 - **Datenschutz:** WinScreen sendet nichts über dich oder deinen PC irgendwohin. Es geht nur online, wenn du von neuen
   Versionen hören oder sie installieren lassen willst oder **Check for updates** wählst, und fragt dann nur GitHub, welche
-  Version die neueste ist. Ein Bild oder Video, das du Glass als Weblink gibst, wird von dieser Adresse geladen. Es führt ein kurzes Protokoll auf deinem PC, um Probleme zu beheben, das deinen PC nie
+  Version die neueste ist. Ein Bild oder Video, das du Glas als Weblink gibst, wird von dieser Adresse geladen. Es führt ein kurzes Protokoll auf deinem PC, um Probleme zu beheben, das deinen PC nie
   verlässt, außer du schickst es selbst.
 
 ## Lizenz

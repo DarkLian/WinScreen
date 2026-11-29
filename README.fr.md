@@ -101,14 +101,13 @@ Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
 - Toujours au premier plan, avec une bordure colorée en option
 - Transparence, avec un niveau par défaut, Ctrl+Alt+molette sous le pointeur, et de nouveau opaque tant que la souris est dessus
 - Laisser passer les clics
-- Sans bordure, plein écran, barre de titre sombre
+- Sans bordure, remplir l'écran, barre de titre sombre
 - Mémoriser la configuration d'un programme pour ses fenêtres, reconnues par titre ou par classe, une fois ou à chaque fois
 
 **Image dans l'image**
 - Vues en direct d'une fenêtre, d'un écran entier ou d'une partie de l'écran
 - Rogner, zoomer, redimensionner, tailles prédéfinies, préréglages et sources enregistrées
 - Faire pivoter une vue de 90° à la fois, ou l'inverser en miroir, et continuer à utiliser les applications à travers elle
-- Rogner sur la partie d'une fenêtre sur laquelle vous cliquez, et la garder quand la fenêtre est redimensionnée
 - Garder l'original caché et la vue à jour
 - Couper le son de l'original depuis la vue
 - Figer une vue, copier son image ou son texte, en garder une copie figée, l'enregistrer en vidéo ou masquer des parties privées
@@ -132,18 +131,18 @@ Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
 - Enrouler jusqu'à la barre de titre, envoyer à l'arrière-plan
 
 **Effets**
-- Un mode sombre pour n'importe quelle appli, qui garde la teinte de chaque couleur
+- Un mode sombre pour n'importe quelle application, qui garde la teinte de chaque couleur
 - La luminosité des pages et du texte en mode sombre, et la part de couleur qu'il garde, pour toutes les applications ou chacune
 - Un effet verre qui n'atténue que l'arrière-plan
 - L'intensité de l'effet verre, pour chaque application ou pour une seule fenêtre
-- Un texte clair ou foncé avec l'effet verre, avec ou sans ombre douce
-- Des zones des fenêtres d'une application, comme une vidéo, que l'effet verre et le mode sombre laissent telles quelles
-- Rogner une fenêtre, ou la réduire en vignette en direct
+- Un texte clair ou foncé avec l'effet verre, avec une ombre douce dont vous réglez l'intensité et la largeur
+- Des zones des fenêtres d'une application, comme une vidéo, que l'effet verre et le mode sombre laissent telles quelles — et qui suivent la page au défilement
+- Rogner une fenêtre (ou cliquer sur une partie et garder ce rognage quand la fenêtre est redimensionnée), ou la réduire en vignette en direct
 
 **Arrière-plans**
 - Une image, un GIF animé ou une vidéo derrière le texte d'une fenêtre, grâce à l'effet verre
 - Un arrière-plan pour toutes les applications, et des applications avec le leur ou sans
-- Plusieurs images et vidéos qui se relaient, chacune avec son ajustement, son volume, sa vitesse et sa luminosité
+- Plusieurs images et vidéos qui se relaient, chacune avec son ajustement, son volume, sa vitesse, sa luminosité et ses propres réglages d'effet verre
 - Des images et des vidéos depuis un lien web
 - Remplir, ajuster, étirer, mosaïque ou centrer
 - Un grand aperçu : cliquez pour choisir un fichier, ou déposez-en un dessus
@@ -203,7 +202,7 @@ scoop install winscreen
 | Activer ou désactiver l'effet verre | Ctrl+Alt+G |
 | Réduire en vignette en direct | Ctrl+Alt+W |
 | Rogner ou annuler le rognage | Ctrl+Alt+X |
-| Retenir ou oublier la configuration de ce programme | Ctrl+Alt+Shift+S |
+| Retenir ou oublier la configuration de ce programme | Ctrl+Alt+Maj+S |
 | Remettre cette fenêtre en place | Ctrl+Alt+U |
 | Remettre toutes les fenêtres en place | Ctrl+Alt+R |
 | Voir vos raccourcis | Maintenir Ctrl+Alt |
@@ -272,8 +271,9 @@ Si WinScreen vous est utile, vous pouvez [le soutenir sur Ko-fi](https://ko-fi.c
 
 ## Le compiler vous-même
 
-Il vous faut le SDK .NET 10 indiqué dans `global.json`. Lancez `.\build.ps1 -SkipInteractive`, et le programme
-d'installation apparaît dans `dist\local`.
+Il vous faut le SDK .NET 10 indiqué dans `global.json` (ainsi que les outils de compilation C++ MSVC, ou Zig via
+`WINSCREEN_ZIG`, si vous voulez aussi compiler le module optionnel Enhanced hover). Lancez `.\build.ps1 -SkipInteractive`,
+et le programme d'installation apparaît dans `dist\local`.
 
 Le comportement de chaque fonction avec chaque type de fenêtre, et l'endroit du code qui en décide, sont décrits
 dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
@@ -287,7 +287,7 @@ demande qu'un projet soit d'abord plus largement utilisé, nous referons donc un
   d'agents d'IA, et approuve chaque version. Personne d'autre ne peut modifier le code ni publier une version.
 - **Confidentialité :** WinScreen n'envoie rien sur vous ou votre PC nulle part. Il ne se connecte que lorsque vous
   demandez à être prévenu des nouvelles versions ou à les faire installer, ou quand vous choisissez
-  **Check for updates**, et il demande alors seulement à GitHub quelle version est la plus récente. Une image ou une vidéo donnée à Glass sous forme de lien web est chargée depuis cette adresse. Il garde un court
+  **Check for updates**, et il demande alors seulement à GitHub quelle version est la plus récente. Une image ou une vidéo donnée à l'effet verre sous forme de lien web est chargée depuis cette adresse. Il garde un court
   journal sur votre PC pour aider à résoudre les problèmes, qui ne quitte jamais votre PC à moins que vous ne
   l'envoyiez vous-même.
 

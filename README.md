@@ -102,7 +102,6 @@ Several can take turns, and they can come from a web link too.
 - Live views of a window, a whole display or part of the screen
 - Crop, zoom, resize, preset sizes, presets and saved sources
 - Rotate a view a quarter turn at a time, or mirror it, and still use apps through it
-- Crop to a part of a window you click, and keep it when the window is resized
 - Keep the original hidden and the view updating
 - Mute the original's sound from the view
 - Freeze a view, copy its picture or text, keep a frozen copy, record it, or cover private parts
@@ -130,14 +129,14 @@ Several can take turns, and they can come from a web link too.
 - How bright Dark mode makes pages and text, and how much color it keeps, for every app or each app
 - Glass that fades only the background
 - How much Glass fades, for each app or for a single window
-- Light or dark text over Glass, with or without a soft shadow
-- Areas of an app's windows, such as a video, that Glass and Dark mode leave as they are
-- Crop a window, or shrink it to a live tile
+- Light or dark text over Glass, with a soft shadow whose strength and width you can adjust
+- Areas of an app's windows, such as a video, that Glass and Dark mode leave as they are, even as the page scrolls
+- Crop a window (or click a part of it and keep that crop when the window is resized), or shrink it to a live tile
 
 **Backgrounds**
 - A picture, animated GIF or video behind a window's text, through Glass
 - One background for every app, and apps with their own or with none
-- Several pictures and videos that take turns, each with its own fit, sound, speed and brightness
+- Several pictures and videos that take turns, each with its own fit, sound, speed, brightness and Glass levels
 - Pictures and videos from a web link
 - Fill, fit, stretch, tile or center
 - A large preview: click it to choose a file, or drop one onto it
@@ -259,7 +258,8 @@ If WinScreen is useful to you, you can [support it on Ko-fi](https://ko-fi.com/d
 
 ## Build it yourself
 
-You need the .NET 10 SDK named in `global.json`. Run `.\build.ps1 -SkipInteractive`, and the installer appears in `dist\local`.
+You need the .NET 10 SDK named in `global.json` (and MSVC C++ build tools, or Zig via `WINSCREEN_ZIG`, if you also want
+to build the optional Enhanced hover helper). Run `.\build.ps1 -SkipInteractive`, and the installer appears in `dist\local`.
 
 How each feature behaves with every kind of window, and where the code decides it, is in
 [Feature compatibility](docs/FEATURE_COMPATIBILITY.md).

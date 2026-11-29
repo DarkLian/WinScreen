@@ -11,8 +11,8 @@ After you install WinScreen, its icon sits in the system tray (look under the sm
 - **Right-click** it for every command, including putting windows back and exiting. Menus stay open while you turn
   things on and off, so you can change several at once.
 - **Hotkeys** work on the window you're using. The tray menu works on the window named under **Last window**.
-- **Rest the pointer** on the middle of a window's title bar to show the toolbar. In **Settings → Toolbar** you can
-  have it open from the minimize button instead, or from either.
+- **Rest the pointer** on the middle of a window's title bar (or on a browser's tab row) to show the toolbar. In
+  **Settings → Toolbar** you can have it open from the minimize button instead, or from either.
 
 Some features are marked *experimental*. Turn them on in **Settings → General → Experimental**.
 
@@ -73,6 +73,7 @@ its size and place on the screen, crop and options. Open it again from **Saved s
 | Drag | Move the view |
 | Wheel | Resize the view |
 | Ctrl+wheel | Zoom in; Ctrl+double-click to zoom out |
+| Middle-button drag | Pan while zoomed in |
 | Ctrl+drag | Crop to the part you want; Ctrl+double-click to remove the crop |
 | Right-click | Open the view's menu, with **Go to it** under **Original window** |
 
@@ -104,8 +105,8 @@ turn on **Always show title bar** in **Options**, or for every new view in **Set
   **Settings → Picture-in-Picture** you can choose another folder, and under **Capture**, **Save only** or **Copy only**. It works the same whatever covers the
   view, at any opacity, and on views of a display or part of the screen, which screenshots can't take.
 - **Freeze a copy:** keeps the picture in a small window of its own beside the view, while the view goes on. Move it,
-  resize it with the wheel, Ctrl+drag to crop and Ctrl+wheel to zoom. Right-click it for **Capture** (copy, save or both, as for the
-  view), Copy text or Close. Ctrl+C copies it, Ctrl+S saves it and Esc closes it.
+  resize it with the wheel, Ctrl+drag to crop, Ctrl+wheel to zoom, middle-drag to pan, and Ctrl+double-click to reset.
+  Right-click it for **Capture** (copy, save or both, as for the view), **Copy text**, **Opacity**, **Reset crop and zoom** or **Close**. Ctrl+C copies it, Ctrl+S saves it and Esc closes it.
 - **Copy text:** drag over the text you want, or click to take all of it, and the words are copied. It reads the text in
   the picture, so it also works on video, games, remote desktops and pages that won't let you select. It uses Windows'
   own text recognition for your languages.
@@ -206,12 +207,12 @@ changes a title bar that Windows draws.
 
 - **Dark mode** swaps light and dark. Windows that are already dark are left alone.
 - **Glass** makes a window's background see-through.
-
-A window has Dark mode or Glass, not both: turning one on turns the other off.
 - **Crop** keeps just the part of a window you drag over. Clicks on the rest reach what's behind. Click a highlighted
   part instead of dragging, and the crop follows that part when the window is resized.
 - **Shrink** turns a window into a small live tile. Click the tile to bring the window back. Dark mode or Glass is
   off while it's a tile and comes back with the window.
+
+A window has Dark mode or Glass, not both: turning one on turns the other off.
 
 Dark mode swaps light and dark and keeps each color's hue, so pictures and video turn too. Its **Keep colors** level
 brings colored parts, such as pictures, back toward their own colors while pages and text still turn; colored text can
@@ -246,20 +247,22 @@ a little too. Two settings help:
   so pictures and videos stay solid. Text edges look a little sharper. Raise it past 100% and colors further from the
   page fade too; at the top, all of them.
 - **Select areas to keep**, under **Effects** in a window's menu: drag over a video or picture, or click a
-  highlighted part, and Glass and Dark mode leave it as it is. Click a marked area to remove it, and press Enter when
-  you're done. An app can have up to eight, and they're kept for all its windows and follow them when you resize
-  them. The list is at the bottom of **Settings → Effects**, where you can remove an app's areas. Plain Glass
-  keeps them too, on a PC with a graphics card.
+  highlighted part, and Glass and Dark mode leave it as it is. Click a marked area to remove it, and press Enter or
+  right-click when you're done (Esc cancels). An app can have up to eight, and they're kept for all its windows and
+  follow them when you resize them; an area marked over a video or another control also moves with it as the page
+  scrolls and follows it onto the next page. The list is at the bottom of **Settings → Effects**, where you can remove
+  an app's areas. Plain Glass keeps them too, on a PC with a graphics card.
 
 ### Text over a busy background
 
-Glass keeps a soft shadow of the page's color around text, so it stays readable over what's behind. Two settings
+Glass keeps a soft shadow of the page's color around text, so it stays readable over what's behind. Three settings
 under Glass in **Settings → Effects** change that:
 
 - **Text color**: **Light** or **Dark** turns the page the other way round when it needs to, as Dark mode does. You
   get light text with a dark shadow, or dark text with a light one. Pictures turn too, as in Dark mode, unless you
   keep their areas as they are.
-- **Shadow behind text**: turn it off for text with no shadow.
+- **Shadow behind text (%)**: lower it if the shadow covers too much of a light page; set it to 0 to turn the shadow off.
+- **Shadow width (px)**: how wide the shadow reaches around text (1 to 8 px, scaled with display scaling).
 
 ### Glass for each app or window
 
@@ -350,8 +353,8 @@ Nothing leaves your PC unless you send it yourself.
 - Views show on every virtual desktop and keep updating while you're on another one. To keep it updating, the view
   hides its window while you're away, and its menu says **Hidden while you're on another desktop**. On Windows 10
   and on Windows 11 24H2 and later, a window kept hidden by a view goes back to its own desktop when it's shown again.
-- When **Transparency effects** is on in Windows' own Settings, WinScreen's menus get the same blurred background as Windows' own.
-  To keep them plain, turn off **Transparency effects in menus** in **Settings → General**.
+- On Windows 11, when **Transparency effects** is on in Windows' own Settings, WinScreen's menus get the same blurred
+  background as Windows' own. To keep them plain, turn off **Transparency effects in menus** in **Settings → General**.
 - In smooth mode Windows draws a yellow border around the window being shown. On Windows 11 WinScreen asks to leave it
   off; you can change that in **Settings → Picture-in-Picture**. Windows 10 always shows it, so choose standard mode there if
   it bothers you.

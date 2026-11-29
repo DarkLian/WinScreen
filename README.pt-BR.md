@@ -106,7 +106,6 @@ Vários podem se revezar, e também podem vir de um link da web.
 - Visualizações ao vivo de uma janela, de uma tela inteira ou de parte da tela
 - Cortar, ampliar, redimensionar, tamanhos fixos, predefinições e fontes salvas
 - Girar uma visualização 90° por vez, ou espelhá-la, e continuar usando os apps por ela
-- Cortar na parte de uma janela em que você clica, e manter o corte quando a janela é redimensionada
 - Manter o original escondido e a visualização atualizada
 - Silenciar o som do original pela visualização
 - Congelar uma visualização, copiar sua imagem ou seu texto, guardar uma cópia congelada, gravá-la ou cobrir partes privadas
@@ -134,17 +133,17 @@ Vários podem se revezar, e também podem vir de um link da web.
 - O quanto o modo escuro clareia páginas e texto, e quanto de cor ele mantém, para todos os apps ou cada um
 - Vidro que esmaece só o fundo
 - Quanto o Vidro esmaece, para cada app ou para uma só janela
-- Texto claro ou escuro sobre o Vidro, com ou sem uma sombra suave
-- Áreas das janelas de um app, como um vídeo, que o Vidro e o modo escuro deixam como estão
-- Cortar uma janela, ou encolhê-la para um bloco ao vivo
+- Texto claro ou escuro sobre o Vidro, com uma sombra suave cuja intensidade e largura você pode ajustar
+- Áreas das janelas de um app, como um vídeo, que o Vidro e o modo escuro deixam como estão — acompanhando a página enquanto ela rola
+- Cortar uma janela (ou clicar em uma parte e manter o corte quando a janela é redimensionada), ou encolhê-la para um bloco ao vivo
 
 **Fundos**
 - Uma imagem, um GIF animado ou um vídeo atrás do texto de uma janela, com o Vidro
 - Um fundo para todos os apps, e apps com o seu próprio ou sem nenhum
-- Várias imagens e vídeos que se revezam, cada um com seu ajuste, som, velocidade e brilho
+- Várias imagens e vídeos que se revezam, cada um com seu ajuste, som, velocidade, brilho e seus próprios níveis do Vidro
 - Imagens e vídeos de um link da web
 - Preencher, ajustar, ampliar, lado a lado ou centralizar
-- Uma visualização grande: clique para escolher um arquivo ou solte um nela
+- Uma prévia grande: clique para escolher um arquivo ou solte um nela
 - O som de um vídeo, com volume próprio, da última janela que você usou, enquanto o app dela está na frente
 - Os vídeos pausam enquanto a janela está minimizada ou em outra área de trabalho, atrás de um jogo ou app em tela cheia, e enquanto o Windows economiza bateria
 
@@ -266,8 +265,9 @@ Se o WinScreen for útil para você, você pode [apoiá-lo no Ko-fi](https://ko-
 
 ## Compile você mesmo
 
-Você precisa do SDK do .NET 10 indicado em `global.json`. Execute `.\build.ps1 -SkipInteractive` e o instalador
-aparece em `dist\local`.
+Você precisa do SDK do .NET 10 indicado em `global.json` (e das ferramentas de compilação C++ do MSVC, ou Zig via
+`WINSCREEN_ZIG`, se também quiser compilar o auxiliar opcional do Enhanced hover). Execute `.\build.ps1 -SkipInteractive`
+e o instalador aparece em `dist\local`.
 
 Como cada recurso se comporta com cada tipo de janela, e em que parte do código isso é decidido, está em
 [Compatibilidade dos recursos](docs/FEATURE_COMPATIBILITY.md) (em inglês).
@@ -281,7 +281,7 @@ que um projeto seja mais usado primeiro, então vamos pedir de novo mais tarde.
   agentes de IA, e aprova cada versão. Mais ninguém pode alterar o código ou publicar uma versão.
 - **Privacidade:** o WinScreen não envia nada sobre você ou o seu PC para lugar nenhum. Ele só se conecta quando você
   pede para ser avisado sobre novas versões ou para instalá-las, ou quando escolhe **Check for updates**, e aí apenas
-  pergunta ao GitHub qual é a versão mais recente. Uma imagem ou um vídeo que você der ao Glass como link da web é baixado desse endereço. Ele mantém um registro curto no seu PC para ajudar a resolver
+  pergunta ao GitHub qual é a versão mais recente. Uma imagem ou um vídeo que você der ao Vidro como link da web é baixado desse endereço. Ele mantém um registro curto no seu PC para ajudar a resolver
   problemas, que nunca sai do seu PC a menos que você mesmo o envie.
 
 ## Licença

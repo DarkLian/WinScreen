@@ -105,8 +105,7 @@ Varios pueden turnarse, y también pueden venir de un enlace web.
 **Pantalla en pantalla**
 - Vistas en vivo de una ventana, de una pantalla entera o de parte de la pantalla
 - Recortar, ampliar, cambiar el tamaño, tamaños fijos, ajustes guardados y fuentes guardadas
-- Girar una vista 90° cada vez, o reflejarla, y seguir usando las apps a través de ella
-- Recortar a la parte de una ventana en la que haces clic, y mantenerlo aunque la ventana cambie de tamaño
+- Girar una vista 90° cada vez, o reflejarla, y seguir usando las aplicaciones a través de ella
 - Mantener oculta la original y la vista actualizándose
 - Silenciar el sonido de la original desde la vista
 - Congelar una vista, copiar su imagen o su texto, guardar una copia congelada, grabarla o tapar partes privadas
@@ -130,18 +129,18 @@ Varios pueden turnarse, y también pueden venir de un enlace web.
 - Enrollar hasta la barra de título, enviar al fondo
 
 **Efectos**
-- Modo oscuro para cualquier app, que conserva el tono de cada color
+- Modo oscuro para cualquier aplicación, que conserva el tono de cada color
 - Qué tan claras deja el modo oscuro las páginas y el texto, y cuánto color conserva, para todas las aplicaciones o cada una
 - Cristal que difumina solo el fondo
 - Cuánto difumina Cristal, para cada aplicación o para una sola ventana
-- Texto claro u oscuro sobre Cristal, con o sin una sombra suave
-- Zonas de las ventanas de una aplicación, como un vídeo, que Cristal y el modo oscuro dejan como están
-- Recortar una ventana, o reducirla a un mosaico en vivo
+- Texto claro u oscuro sobre Cristal, con una sombra suave cuya intensidad y anchura puedes ajustar
+- Zonas de las ventanas de una aplicación, como un vídeo, que Cristal y el modo oscuro dejan como están — y que se mueven con la página al desplazarte
+- Recortar una ventana (o hacer clic en una parte y mantener el recorte al cambiar el tamaño de la ventana), o reducirla a un mosaico en vivo
 
 **Fondos**
 - Una imagen, un GIF animado o un vídeo detrás del texto de una ventana, con Cristal
 - Un fondo para todas las aplicaciones, y aplicaciones con el suyo propio o sin ninguno
-- Varias imágenes y vídeos que se turnan, cada uno con su ajuste, sonido, velocidad y brillo
+- Varias imágenes y vídeos que se turnan, cada uno con su ajuste, sonido, velocidad, brillo y sus propios niveles de Cristal
 - Imágenes y vídeos desde un enlace web
 - Rellenar, ajustar, expandir, mosaico o centrar
 - Una vista previa grande: haz clic para elegir un archivo o suelta uno encima
@@ -199,7 +198,7 @@ scoop install winscreen
 | Activar o desactivar Cristal | Ctrl+Alt+G |
 | Reducir a un mosaico en vivo | Ctrl+Alt+W |
 | Recortar o quitar el recorte | Ctrl+Alt+X |
-| Recordar u olvidar la configuración de este programa | Ctrl+Alt+Shift+S |
+| Recordar u olvidar la configuración de este programa | Ctrl+Alt+Mayús+S |
 | Devolver esta ventana a su estado | Ctrl+Alt+U |
 | Devolver todas las ventanas a su estado | Ctrl+Alt+R |
 | Ver tus atajos | Mantener Ctrl+Alt |
@@ -267,8 +266,9 @@ Si WinScreen te resulta útil, puedes [apoyarlo en Ko-fi](https://ko-fi.com/dark
 
 ## Compílalo tú mismo
 
-Necesitas el SDK de .NET 10 indicado en `global.json`. Ejecuta `.\build.ps1 -SkipInteractive` y el instalador
-aparecerá en `dist\local`.
+Necesitas el SDK de .NET 10 indicado en `global.json` (y las herramientas de compilación C++ de MSVC, o Zig mediante
+`WINSCREEN_ZIG`, si también quieres compilar el módulo opcional Enhanced hover). Ejecuta `.\build.ps1 -SkipInteractive`
+y el instalador aparecerá en `dist\local`.
 
 Cómo se comporta cada función con cada tipo de ventana, y en qué parte del código se decide, está en
 [Compatibilidad de funciones](docs/FEATURE_COMPATIBILITY.md) (en inglés).
@@ -282,7 +282,7 @@ un proyecto se use más ampliamente primero, así que volveremos a solicitarla m
   agentes de IA, y aprueba cada versión. Nadie más puede cambiar el código ni publicar una versión.
 - **Privacidad:** WinScreen no envía nada sobre ti ni sobre tu PC a ningún sitio. Solo se conecta a internet cuando
   pides que te avise de nuevas versiones o que las instale, o cuando eliges **Check for updates**, y entonces solo
-  pregunta a GitHub cuál es la versión más reciente. Una imagen o un vídeo que le des a Glass como enlace web se descarga de esa dirección. Guarda un registro breve en tu PC para ayudar a resolver problemas,
+  pregunta a GitHub cuál es la versión más reciente. Una imagen o un vídeo que le des a Cristal como enlace web se descarga de esa dirección. Guarda un registro breve en tu PC para ayudar a resolver problemas,
   que nunca sale de tu PC a menos que lo envíes tú.
 
 ## Licencia
