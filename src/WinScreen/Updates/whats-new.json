@@ -1,4 +1,21 @@
 {
+  "1.5.4": {
+    "en": [
+      "Opacity goes all the way down to 0%: for windows, the default level, views and the pin border.",
+      "Glass's text and Dark mode's text brightness can go down to 0%.",
+      "The shadow behind text can be 0 px wide."
+    ],
+    "zh-Hans": [
+      "不透明度最低可调到 0%：窗口、默认不透明度、画中画和置顶边框都可以。",
+      "玻璃的文字和深色模式的文字亮度最低可调到 0%。",
+      "文字阴影的宽度可以设为 0 像素。"
+    ],
+    "zh-Hant": [
+      "不透明度最低可調到 0%：視窗、預設不透明度、子母畫面和置頂邊框都可以。",
+      "玻璃的文字和深色模式的文字亮度最低可調到 0%。",
+      "文字陰影的寬度可以設為 0 像素。"
+    ]
+  },
   "1.5.3": {
     "en": [
       "Areas to keep that are marked on a video or other control follow it as the page scrolls, and onto the next page.",
