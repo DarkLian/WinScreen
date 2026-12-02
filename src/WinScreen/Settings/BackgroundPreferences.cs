@@ -119,7 +119,7 @@ public sealed record ItemGlass
     internal ItemGlass Validated() => this with
     {
         PagePercent = Math.Clamp(PagePercent, 0, 100),
-        TextPercent = Math.Clamp(TextPercent, 20, 100),
+        TextPercent = Math.Clamp(TextPercent, 0, 100),
         FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
         TextColor = Enum.IsDefined(TextColor) ? TextColor : WinScreen.Glass.GlassText.AsItIs,
         ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),

@@ -19,13 +19,13 @@ internal sealed record GlassPanelActions(Action<AppGlassLevels> LevelsChanged, A
 internal sealed class GlassLevelsWindow : ThemedDialog
 {
     private readonly NumericUpDown _background = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _text = new() { Minimum = 20, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _text = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _fade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
     private readonly ComboBox _textColor = Picker(160);
     private readonly NumericUpDown _shadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _shadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
     private readonly NumericUpDown _darkPage = new() { Minimum = 0, Maximum = EffectPreferences.MostDarkPage, Width = 70 };
-    private readonly NumericUpDown _darkText = new() { Minimum = EffectPreferences.LeastDarkText, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _darkText = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _darkColors = new() { Minimum = 0, Maximum = 100, Width = 70 };
 
     private readonly ComboBox _items = Picker(250);
@@ -202,13 +202,13 @@ internal sealed class GlassLevelsWindow : ThemedDialog
         try
         {
             _background.Value = Math.Clamp(levels.BackgroundPercent, 0, 100);
-            _text.Value = Math.Clamp(levels.TextPercent, 20, 100);
+            _text.Value = Math.Clamp(levels.TextPercent, 0, 100);
             _fade.Value = Math.Clamp(levels.FadeRangePercent, 1, EffectPreferences.MostFadeRange);
             _textColor.SelectedIndex = (int)levels.TextColor;
             _shadow.Value = Math.Clamp(levels.ShadowPercent, 0, 100);
             _shadowWidth.Value = Math.Clamp(levels.ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest);
             _darkPage.Value = Math.Clamp(levels.DarkPagePercent, 0, EffectPreferences.MostDarkPage);
-            _darkText.Value = Math.Clamp(levels.DarkTextPercent, EffectPreferences.LeastDarkText, 100);
+            _darkText.Value = Math.Clamp(levels.DarkTextPercent, 0, 100);
             _darkColors.Value = Math.Clamp(levels.DarkColorsPercent, 0, 100);
         }
         finally { _filling = false; }

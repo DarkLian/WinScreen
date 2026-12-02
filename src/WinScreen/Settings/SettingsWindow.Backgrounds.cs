@@ -20,13 +20,13 @@ public sealed partial class SettingsWindow
     // Added here and not yet given anything of their own: they stay in the list until it is filled again.
     private readonly List<string> _listedApps = [];
     private readonly NumericUpDown _appGlassBackground = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _appGlassText = new() { Minimum = 20, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _appGlassText = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _appGlassFade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
     private readonly ComboBox _appGlassTextColor = TextColorPicker();
     private readonly NumericUpDown _appGlassShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _appGlassShadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
     private readonly NumericUpDown _appDarkPage = new() { Minimum = 0, Maximum = EffectPreferences.MostDarkPage, Width = 70 };
-    private readonly NumericUpDown _appDarkText = new() { Minimum = EffectPreferences.LeastDarkText, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _appDarkText = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _appDarkColors = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly List<Control> _appGlassRows = [];
     private readonly List<Control> _mainGlassRows = [];
@@ -50,7 +50,7 @@ public sealed partial class SettingsWindow
     private Control? _applyAllRow;
     private readonly SwitchBox _itemOwnGlass = new() { Text = T("settings.backgrounds.ownGlass"), AutoSize = true };
     private readonly NumericUpDown _itemPage = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _itemText = new() { Minimum = 20, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _itemText = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _itemFade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
     private readonly ComboBox _itemTextColor = TextColorPicker();
     private readonly NumericUpDown _itemShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
@@ -375,7 +375,7 @@ public sealed partial class SettingsWindow
             _appGlassShadow.Value = Math.Clamp(shown.ShadowPercent, 0, 100);
             _appGlassShadowWidth.Value = Math.Clamp(shown.ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest);
             _appDarkPage.Value = Math.Clamp(shown.DarkPagePercent, 0, EffectPreferences.MostDarkPage);
-            _appDarkText.Value = Math.Clamp(shown.DarkTextPercent, EffectPreferences.LeastDarkText, 100);
+            _appDarkText.Value = Math.Clamp(shown.DarkTextPercent, 0, 100);
             _appDarkColors.Value = Math.Clamp(shown.DarkColorsPercent, 0, 100);
         }
         finally { _showingGlassApp = false; }

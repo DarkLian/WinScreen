@@ -358,10 +358,10 @@ public sealed class BackdropTests
         Assert.NotEqual(set, set.WithItems([set.Items[0] with { GlassLevels = own with { PagePercent = 10 } }, set.Items[1]]));
 
         BackgroundChoice read = AppSettings.Parse("""
-            {"Backgrounds":{"Everywhere":{"File":"C:\\a.jpg","GlassLevels":{"PagePercent":150,"TextPercent":5},
+            {"Backgrounds":{"Everywhere":{"File":"C:\\a.jpg","GlassLevels":{"PagePercent":150,"TextPercent":-5},
               "More":[{"File":"C:\\b.jpg","GlassLevels":{"FadeRangePercent":0}},{"File":"C:\\c.jpg"}]}}}
             """).Backgrounds.Everywhere;
-        Assert.Equal((100, 20), (read.Items[0].GlassLevels!.PagePercent, read.Items[0].GlassLevels!.TextPercent));
+        Assert.Equal((100, 0), (read.Items[0].GlassLevels!.PagePercent, read.Items[0].GlassLevels!.TextPercent));
         Assert.Equal(1, read.Items[1].GlassLevels!.FadeRangePercent);
         Assert.Null(read.Items[2].GlassLevels);
     }
@@ -551,7 +551,7 @@ public sealed class PageReaderTests
         Assert.Equal(15, effects.BackgroundPercent);
         EffectPreferences wild = AppSettings.Parse("""{"Effects":{"BackgroundPercent":400,"TextPercent":-3}}""").Effects;
         Assert.Equal(100, wild.BackgroundPercent);
-        Assert.Equal(20, wild.TextPercent);
+        Assert.Equal(0, wild.TextPercent);
         // The full range is the band Glass always had, so nobody's Glass changes on update.
         Assert.Equal(100, effects.FadeRangePercent);
         Assert.Equal(1f, effects.Levels.FadeRange);
@@ -568,13 +568,13 @@ public sealed class PageReaderTests
     {
         EffectPreferences effects = AppSettings.Parse("""
             {"Effects":{"BackgroundPercent":20,"Apps":[
-              {"Program":"Chrome.exe","BackgroundPercent":60,"TextPercent":5,"FadeRangePercent":0},
+              {"Program":"Chrome.exe","BackgroundPercent":60,"TextPercent":-5,"FadeRangePercent":0},
               {"Program":"chrome","BackgroundPercent":10},
               {"Program":" ","BackgroundPercent":10}]}}
             """).Effects;
         AppGlassLevels chrome = Assert.Single(effects.Apps);
         Assert.Equal("Chrome", chrome.Program);
-        Assert.Equal((60, 20, 1), (chrome.BackgroundPercent, chrome.TextPercent, chrome.FadeRangePercent));
+        Assert.Equal((60, 0, 1), (chrome.BackgroundPercent, chrome.TextPercent, chrome.FadeRangePercent));
         Assert.Equal(0.6f, effects.LevelsFor("chrome").Background);
         Assert.Equal(0.2f, effects.LevelsFor("notepad").Background);
         // A new app starts from the main levels.
@@ -594,12 +594,12 @@ public sealed class PageReaderTests
         EffectPreferences defaults = new EffectPreferences().Validated();
         Assert.Equal((0.1f, 1f, 0f), (defaults.Levels.DarkPage, defaults.Levels.DarkText, defaults.Levels.DarkColors));
         EffectPreferences effects = AppSettings.Parse("""
-            {"Effects":{"DarkPagePercent":90,"DarkTextPercent":10,"DarkColorsPercent":-5,"Apps":[
+            {"Effects":{"DarkPagePercent":90,"DarkTextPercent":-10,"DarkColorsPercent":-5,"Apps":[
               {"Program":"chrome","OwnGlass":false,"OwnDark":true,"BackgroundPercent":70,"DarkPagePercent":20,"DarkTextPercent":80,"DarkColorsPercent":60},
               {"Program":"code","BackgroundPercent":40,"DarkPagePercent":30},
               {"Program":"notes","OwnGlass":false}]}}
             """).Effects;
-        Assert.Equal((EffectPreferences.MostDarkPage, EffectPreferences.LeastDarkText, 0), (effects.DarkPagePercent, effects.DarkTextPercent, effects.DarkColorsPercent));
+        Assert.Equal((EffectPreferences.MostDarkPage, 0, 0), (effects.DarkPagePercent, effects.DarkTextPercent, effects.DarkColorsPercent));
         Assert.Equal(["chrome", "code"], effects.Apps.Select(app => app.Program)); // One with neither part of its own isn't kept.
         // Each part is the app's own or Every app's: chrome has its own Dark levels and Every app's Glass, code the other way.
         ContentLevels chrome = effects.LevelsFor("chrome"), code = effects.LevelsFor("code");

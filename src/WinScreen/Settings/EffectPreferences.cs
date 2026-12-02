@@ -6,7 +6,7 @@ public sealed record EffectPreferences
     // The fade's band ends at 0.03 + 0.27 x the range (ContentShaders.Composite); at 650% that passes sqrt(3), the farthest
     // any colour can be from the page, so every colour fades.
     internal const int MostFadeRange = 650;
-    internal const int MostDarkPage = 40, LeastDarkText = 50;
+    internal const int MostDarkPage = 40;
     public bool LayeredGlass { get; init; } = true;
     public int BackgroundPercent { get; init; } = 15;
     public int TextPercent { get; init; } = 100;
@@ -32,11 +32,11 @@ public sealed record EffectPreferences
         return this with
         {
             BackgroundPercent = Math.Clamp(BackgroundPercent, 0, 100),
-            TextPercent = Math.Clamp(TextPercent, 20, 100),
+            TextPercent = Math.Clamp(TextPercent, 0, 100),
             FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
             TextColor = Enum.IsDefined(TextColor) ? TextColor : Glass.GlassText.AsItIs,
             DarkPagePercent = Math.Clamp(DarkPagePercent, 0, MostDarkPage),
-            DarkTextPercent = Math.Clamp(DarkTextPercent, LeastDarkText, 100),
+            DarkTextPercent = Math.Clamp(DarkTextPercent, 0, 100),
             DarkColorsPercent = Math.Clamp(DarkColorsPercent, 0, 100),
             ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
             ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
@@ -109,11 +109,11 @@ public sealed record AppGlassLevels
     {
         Program = Program?.Trim() ?? "",
         BackgroundPercent = Math.Clamp(BackgroundPercent, 0, 100),
-        TextPercent = Math.Clamp(TextPercent, 20, 100),
+        TextPercent = Math.Clamp(TextPercent, 0, 100),
         FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
         TextColor = Enum.IsDefined(TextColor) ? TextColor : Glass.GlassText.AsItIs,
         DarkPagePercent = Math.Clamp(DarkPagePercent, 0, EffectPreferences.MostDarkPage),
-        DarkTextPercent = Math.Clamp(DarkTextPercent, EffectPreferences.LeastDarkText, 100),
+        DarkTextPercent = Math.Clamp(DarkTextPercent, 0, 100),
         DarkColorsPercent = Math.Clamp(DarkColorsPercent, 0, 100),
         ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
         ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
