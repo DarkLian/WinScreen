@@ -262,7 +262,7 @@ under Glass in **Settings → Effects** change that:
   get light text with a dark shadow, or dark text with a light one. Pictures turn too, as in Dark mode, unless you
   keep their areas as they are.
 - **Shadow behind text (%)**: lower it if the shadow covers too much of a light page; set it to 0 to turn the shadow off.
-- **Shadow width (px)**: how wide the shadow reaches around text (1 to 8 px, scaled with display scaling).
+- **Shadow width (px)**: how wide the shadow reaches around text (0 to 8 px, scaled with display scaling; at 0 it sits only right under the text).
 
 ### Glass for each app or window
 

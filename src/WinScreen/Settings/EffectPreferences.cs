@@ -139,5 +139,5 @@ public sealed record AppGlassLevels
 // scaling.
 internal static class TextShadowLevels
 {
-    internal const int Thinnest = 1, Width = 3, Widest = 8;
+    internal const int Thinnest = 0, Width = 3, Widest = 8;
 }

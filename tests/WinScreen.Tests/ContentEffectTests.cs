@@ -538,6 +538,10 @@ public sealed class PageReaderTests
         // An app's own levels start from every app's, text color and shadow included.
         AppGlassLevels fresh = (chosen with { TextColor = GlassText.Dark, ShadowPercent = 0, ShadowWidth = 8 }).LevelsOf("paint");
         Assert.Equal((GlassText.Dark, 0, 8), (fresh.TextColor, fresh.ShadowPercent, fresh.ShadowWidth));
+        // 0 px keeps the shadow under the text's own pixels, with nothing around them.
+        Assert.Equal(0, AppSettings.Parse("""{"Effects":{"ShadowWidth":0}}""").Effects.ShadowWidth);
+        Assert.Equal(0, AppSettings.Parse("""{"Effects":{"ShadowWidth":-2}}""").Effects.ShadowWidth);
+        Assert.Equal(8, AppSettings.Parse("""{"Effects":{"ShadowWidth":20}}""").Effects.ShadowWidth);
         string saved = System.Text.Json.JsonSerializer.Serialize(new AppSettings { Effects = chosen with { TextColor = GlassText.Dark } });
         Assert.Equal(GlassText.Dark, AppSettings.Parse(saved).Effects.TextColor);
     }
