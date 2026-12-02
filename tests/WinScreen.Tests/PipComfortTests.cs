@@ -341,6 +341,42 @@ public sealed class PipComfortTests
         });
     }
 
+    // The owner, 2 Dec: Options → Opacity was a list of four levels; it is the window menu's slider now, for this view
+    // only, and Use settings goes back to Settings' level.
+    [Fact]
+    public void The_view_opacity_slider_changes_this_view_and_use_settings_takes_it_back()
+    {
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var view = new PipWindow(target.Handle, windows);
+            try
+            {
+                view.ShowOnTop();
+                using ToolStripMenuItem opacity = view.OpacityChoice();
+                Tray.OpacityRow row = Assert.Single(opacity.DropDownItems.OfType<Tray.OpacityRow>());
+                ToolStripMenuItem useSettings = Assert.Single(opacity.DropDownItems.OfType<ToolStripMenuItem>());
+                Assert.Equal(100, row.Value);
+                Assert.True(useSettings.Checked);
+
+                row.Control.GetType().GetProperty("Value", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .SetValue(row.Control, 35);
+                Assert.Equal(35, view.Overrides.OpacityPercent);
+                Assert.Equal(35, view.EffectivePreferences.OpacityPercent);
+                Assert.False(useSettings.Checked);
+
+                useSettings.PerformClick();
+                Assert.Null(view.Overrides.OpacityPercent);
+                Assert.Equal(100, view.EffectivePreferences.OpacityPercent);
+                Assert.Equal(100, row.Value);
+                Assert.True(useSettings.Checked);
+                view.Close();
+            }
+            finally { windows.RestoreAll(); }
+        });
+    }
+
     [Fact]
     public void Disabled_hover_and_click_through_views_create_no_preview_popup()
     {

@@ -303,9 +303,28 @@ public sealed partial class PipWindow
         rate.Enabled = scaling.Enabled = capture;
         options.DropDownItems.Add(rate);
         options.DropDownItems.Add(scaling);
-        options.DropDownItems.Add(Choices(T("pip.opacity"), _overrides.OpacityPercent,
-            [(T("pip.useSettings"), null), ("100%", 100), ("75%", 75), ("50%", 50), ("25%", 25)],
-            value => Overrides = _overrides with { OpacityPercent = value }));
+        options.DropDownItems.Add(OpacityChoice());
+    }
+
+    // This view's own opacity; Use settings follows Settings → Picture-in-Picture again.
+    internal ToolStripMenuItem OpacityChoice()
+    {
+        var menu = new ToolStripMenuItem(T("pip.opacity"));
+        var useSettings = StayingOpen.Keep(new ToolStripMenuItem(T("pip.useSettings")) { Checked = _overrides.OpacityPercent is null });
+        var row = new OpacityRow(T("pip.opacity"), percent =>
+        {
+            Overrides = _overrides with { OpacityPercent = percent };
+            useSettings.Checked = false;
+        }) { Value = _preferences.OpacityPercent };
+        useSettings.Click += (_, _) =>
+        {
+            Overrides = _overrides with { OpacityPercent = null };
+            useSettings.Checked = true;
+            row.Value = _preferences.OpacityPercent;
+        };
+        menu.DropDownItems.Add(row);
+        menu.DropDownItems.Add(useSettings);
+        return menu;
     }
 
     private void FillPresets(ToolStripMenuItem presets)
