@@ -67,14 +67,9 @@ internal sealed class StillPicture : Form
         // The same icons as these items have in the view's menu and the window menu.
         _menu.Items.Add(T("pip.picture.copy"), MenuParts.Icon(MenuParts.Copy), (_, _) => CapturePicture());
         _menu.Items.Add(T("pip.picture.copyText"), MenuParts.Icon(MenuParts.Text), (_, _) => CopyText());
-        var opacity = new ToolStripMenuItem(T("pip.opacity"), MenuParts.Icon(MenuParts.Brightness));
-        foreach (int percent in new[] { 100, 75, 50, 25 })
-            opacity.DropDownItems.Add(new ToolStripMenuItem($"{percent}%", null, (sender, _) =>
-            {
-                Opacity = percent / 100.0;
-                foreach (ToolStripMenuItem item in opacity.DropDownItems) item.Checked = item == sender;
-            }) { Checked = percent == 100 });
-        _menu.Items.Add(opacity);
+        // At alpha 0 Windows passes every click through, and the copy could no longer be right-clicked back.
+        _menu.Items.Add(new OpacityRow(T("pip.opacity"),
+            percent => Opacity = Math.Max(percent / 100.0, (WindowController.MinimumOpacity + 0.5) / 255)) { Value = 100 });
         _menu.Items.Add(T("pip.zoom.reset"), MenuParts.Icon(MenuParts.Crop), (_, _) => ResetCrop());
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(new ToolStripMenuItem(T("still.close"), MenuParts.Icon(MenuParts.Close), (_, _) => Close()) { ShortcutKeyDisplayString = "Esc" });
