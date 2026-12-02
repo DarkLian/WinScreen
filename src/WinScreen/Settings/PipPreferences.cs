@@ -24,14 +24,14 @@ public sealed class PipPreferences
     {
         Backend = Enum.IsDefined(Backend) ? Backend : PipBackendPreference.Dwm,
         FrameRate = FrameRate == 0 ? 0 : Math.Clamp(FrameRate, 15, 480),
-        OpacityPercent = Math.Clamp(OpacityPercent, 10, 100),
+        OpacityPercent = Math.Clamp(OpacityPercent, 0, 100),
         Scaling = Enum.IsDefined(Scaling) ? Scaling : PipScaling.Auto,
         ShowDiagnostics = ShowDiagnostics,
         RequireHiddenBorder = RequireHiddenBorder,
         PixelBudget = Math.Clamp(PixelBudget, 65_536, 33_177_600),
     };
 
-    internal byte Alpha => (byte)Math.Round(OpacityPercent * 255.0 / 100);
+    internal byte Alpha => Math.Max((byte)Math.Round(OpacityPercent * 255.0 / 100), Windows.WindowController.MinimumOpacity);
 
     internal PipPreferences With(PipOverrides overrides)
     {
@@ -126,7 +126,7 @@ public sealed class PipPreset
             Left = double.IsFinite(Left) ? Math.Clamp(Left, 0, 1) : 0,
             Top = double.IsFinite(Top) ? Math.Clamp(Top, 0, 1) : 0,
             FrameRate = FrameRate is { } rate ? (rate == 0 ? 0 : Math.Clamp(rate, 15, 480)) : null,
-            OpacityPercent = OpacityPercent is { } opacity ? Math.Clamp(opacity, 10, 100) : null,
+            OpacityPercent = OpacityPercent is { } opacity ? Math.Clamp(opacity, 0, 100) : null,
             Scaling = Scaling is { } scaling && Enum.IsDefined(scaling) ? scaling : null,
             CropShares = CropShares?.Validated(),
             PositionLocked = PositionLocked,

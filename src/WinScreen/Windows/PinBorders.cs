@@ -142,7 +142,7 @@ internal sealed class PinBorder : Form
     {
         _preferences = preferences.Validated();
         BackColor = _preferences.Color;
-        User32.SetLayeredWindowAttributes(Handle, 0, (byte)Math.Round(_preferences.OpacityPercent * 255 / 100.0), User32.LWA_ALPHA);
+        User32.SetLayeredWindowAttributes(Handle, 0, Math.Max((byte)Math.Round(_preferences.OpacityPercent * 255 / 100.0), WindowController.MinimumOpacity), User32.LWA_ALPHA);
         CutOutTheMiddle(Size);
     }
 

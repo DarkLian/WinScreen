@@ -70,13 +70,13 @@ public sealed class PipPresetTests : IDisposable
         string path = Path.Combine(_folder, "settings.json");
         File.WriteAllText(path, """
             {"Hotkeys":{"TogglePin":"Ctrl+Alt+F1"},"PipPresets":[{"Name":"Good","LongSide":500,"FrameRate":30},
-            {"Name":"Bad","FrameRate":"fast"},{"Name":""},7,null,{"Name":"Wide","LongSide":999999,"OpacityPercent":1}]}
+            {"Name":"Bad","FrameRate":"fast"},{"Name":""},7,null,{"Name":"Wide","LongSide":999999,"OpacityPercent":-5}]}
             """);
         AppSettings loaded = AppSettings.Load(path);
         Assert.Equal("Ctrl+Alt+F1", loaded.Hotkeys[AppCommand.TogglePin]);
         Assert.Equal(["Good", "Wide"], loaded.PipPresets.Select(preset => preset.Name));
         Assert.Equal(16384, loaded.PipPresets[1].LongSide);
-        Assert.Equal(10, loaded.PipPresets[1].OpacityPercent);
+        Assert.Equal(0, loaded.PipPresets[1].OpacityPercent);
     }
 
     [Fact]

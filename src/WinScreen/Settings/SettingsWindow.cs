@@ -27,7 +27,7 @@ public sealed partial class SettingsWindow : Form
     private readonly NumericUpDown _darkText = new() { Minimum = EffectPreferences.LeastDarkText, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _darkColors = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly TextBox _borderColor = new() { Width = 90 };
-    private readonly NumericUpDown _borderOpacity = new() { Minimum = 10, Maximum = 100, Width = 70 };
+    private readonly NumericUpDown _borderOpacity = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _borderThickness = new() { Minimum = 1, Maximum = 12, Width = 70 };
     private readonly CheckBox _autoAnchors = new SwitchBox { Text = T("anchors.auto.enable"), AutoSize = true };
     private readonly ComboBox _anchorSide = new ThemedCombo { Width = 200 };
@@ -66,7 +66,7 @@ public sealed partial class SettingsWindow : Form
     private readonly ComboBox _pipBackend = new ThemedCombo { Width = 240 };
     private readonly ComboBox _pipRate = new ThemedCombo { Width = 160 };
     private readonly ComboBox _pipScaling = new ThemedCombo { Width = 240 };
-    private readonly NumericUpDown _pipOpacity = new() { Minimum = 10, Maximum = 100, Width = 75 };
+    private readonly NumericUpDown _pipOpacity = new() { Minimum = 0, Maximum = 100, Width = 75 };
     private readonly CheckBox _pipTaskbar = new SwitchBox { Text = T("pip.taskbar.enable"), AutoSize = true };
     private readonly CheckBox _pipTitleBar = new SwitchBox { Text = T("pip.titleBarAlways.default"), AutoSize = true };
     private readonly CheckBox _pipKeepHidden = new SwitchBox { Text = T("pip.keepHidden.default"), AutoSize = true };

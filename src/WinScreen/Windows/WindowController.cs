@@ -13,7 +13,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
     public const byte OpacityStep = 26;
     internal const string EnhancedHoverOwnerProperty = "WinScreen.EnhancedHoverOwner.v1";
     internal const string EnhancedHoverActiveProperty = "WinScreen.EnhancedHoverActive.v1";
-    public const byte MinimumOpacity = 51;
+    // Shown as 0%. Alpha 0 marks a view's hidden source and 1 a window Glass or Dark draws again (IsHiddenForView,
+    // IsConcealed, read back after a crash and by the administrator helper), so a person's 0% must not write either.
+    public const byte MinimumOpacity = 2;
     public const byte ClickThroughOpacity = 204;
 
     // Fully transparent. On some Windows 11 PCs even 1 of 255 showed as a faint ghost of the whole window (seen
@@ -131,7 +133,15 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
 
     public IReadOnlyList<string> RestoreFailures { get; private set; } = [];
 
-    public byte DefaultOpacity { get; set; } = ClickThroughOpacity;
+    public byte DefaultOpacity
+    {
+        get => _defaultOpacity;
+        set => _defaultOpacity = Math.Max(value, MinimumOpacity);
+    }
+
+    private byte _defaultOpacity = ClickThroughOpacity;
+
+    public static int PercentOf(byte alpha) => alpha <= MinimumOpacity ? 0 : (int)Math.Round(alpha * 100.0 / 255);
 
     internal Action<string, nint>? Checkpoint { get; set; }
 
@@ -823,7 +833,8 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         lock (_gate)
         {
             ChangedWindow state = Track(window);
-            byte alpha = (byte)Math.Clamp((state.Hidden ? state.AlphaBeforeHiding : state.Alpha) + delta, MinimumOpacity, 255);
+            byte from = state.Hidden ? state.AlphaBeforeHiding : state.Alpha;
+            byte alpha = (byte)Math.Clamp((from <= MinimumOpacity ? 0 : from) + delta, MinimumOpacity, 255);
             return Opacity(window, state, alpha);
         }
     }

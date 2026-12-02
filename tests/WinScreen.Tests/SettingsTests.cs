@@ -91,8 +91,11 @@ public class SettingsTests
     [Theory]
     [InlineData(80, 204)]
     [InlineData(50, 128)]
-    [InlineData(1, 51)]
-    [InlineData(100, 242)]
+    [InlineData(1, 3)]
+    [InlineData(0, 0)]
+    [InlineData(-5, 0)]
+    [InlineData(100, 255)]
+    [InlineData(120, 255)]
     public void The_default_level_stays_within_the_allowed_range(int percent, byte alpha)
     {
         Assert.Equal(alpha, new AppSettings { DefaultOpacityPercent = percent }.DefaultAlpha);

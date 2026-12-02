@@ -45,11 +45,11 @@ Other commands, like moving a window to a corner, have no shortcut until you giv
 ## Pin and see-through
 
 - **Ctrl+Alt+T** keeps a window above the others.
-- **Ctrl+Alt+Up/Down** changes how solid it is, 10% at a time. It never goes below 20%.
+- **Ctrl+Alt+Up/Down** changes how solid it is, 10% at a time, down to 0%. At 0% you can't see the window, but it still catches clicks.
 - **Ctrl+Alt+O** switches between solid and your default see-through level, set in Settings → Appearance.
 - **Ctrl+Alt+C** lets clicks pass through the window to whatever is behind it. Press it again to turn it off.
 
-If you can't reach a click-through window, press **Ctrl+Alt+R** to put every window back.
+If you can't see or reach a window, press **Ctrl+Alt+R** to put every window back.
 
 If another app takes "always on top" away from a pinned window, WinScreen pins it again. If an app changes its
 own transparency, WinScreen lets go of the opacity and click-through it set, and tells you.

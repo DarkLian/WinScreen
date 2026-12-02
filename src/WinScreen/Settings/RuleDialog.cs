@@ -24,7 +24,7 @@ internal sealed class RuleDialog : ThemedDialog
         _title.Text = rule.TitleContains ?? "";
         _class.Text = rule.WindowClass ?? "";
         _pinned.Checked = rule.Pinned;
-        _opacity.Value = Math.Clamp((int)Math.Round(rule.Alpha * 100.0 / 255), AppSettings.LowestOpacityPercent, 100);
+        _opacity.Value = WindowController.PercentOf(rule.Alpha);
         _dark.Checked = rule.Dark;
         _place.Items.Add(T("rule.asItIs"));
         foreach (AppCommand command in Enum.GetValues<AppCommand>().Where(command => CommandCatalog.AnchorOf(command) is not null))

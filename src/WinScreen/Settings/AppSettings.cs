@@ -143,7 +143,7 @@ public sealed class ProgramSetup
         if (Pinned)
             parts.Add(T("setups.pinned"));
         if (Alpha < 255)
-            parts.Add(string.Format(T("window.opacity.percent"), (int)Math.Round(Alpha * 100.0 / 255)));
+            parts.Add(string.Format(T("window.opacity.percent"), Windows.WindowController.PercentOf(Alpha)));
         if (Dark)
             parts.Add(T("setups.dark"));
         if (View is not null)
@@ -379,8 +379,8 @@ public enum NotificationMode { All = 0, Problems = 1, Off = 2 }
 
 public sealed class AppSettings
 {
-    public const int LowestOpacityPercent = 20;
-    public const int HighestOpacityPercent = 95;
+    public const int LowestOpacityPercent = 0;
+    public const int HighestOpacityPercent = 100;
 
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 

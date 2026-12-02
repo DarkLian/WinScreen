@@ -60,7 +60,7 @@ public sealed class CustomizationTests : IDisposable
     [Fact]
     public void Import_and_startup_use_the_same_range_and_enum_validation()
     {
-        const string json = """{"PinBorder":{"ColorHex":"bad","Thickness":0,"OpacityPercent":400},"ModifierKey":300,"DefaultOpacityPercent":0}""";
+        const string json = """{"PinBorder":{"ColorHex":"bad","Thickness":0,"OpacityPercent":400},"ModifierKey":300,"DefaultOpacityPercent":-10}""";
         string file = Path.Combine(_folder, "settings.json");
         File.WriteAllText(file, json);
         AppSettings loaded = AppSettings.Load(file);
@@ -69,7 +69,7 @@ public sealed class CustomizationTests : IDisposable
         Assert.Equal("#E82020", imported.PinBorder.ColorHex);
         Assert.Equal(1, imported.PinBorder.Thickness);
         Assert.Equal(100, imported.PinBorder.OpacityPercent);
-        Assert.Equal(20, imported.DefaultOpacityPercent);
+        Assert.Equal(0, imported.DefaultOpacityPercent);
         Assert.Equal(loaded.PinBorder, imported.PinBorder);
         Assert.Equal(loaded.ModifierKey, imported.ModifierKey);
     }

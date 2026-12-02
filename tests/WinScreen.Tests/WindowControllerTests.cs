@@ -56,6 +56,13 @@ public class WindowControllerTests
         for (int i = 0; i < 20; i++)
             windows.ChangeOpacity(target.Handle, -WindowController.OpacityStep);
         Assert.Equal(WindowController.MinimumOpacity, Desktop.Alpha(target.Handle));
+        // 0% is the person's own see-through window, never one hidden for a view or drawn again by Glass or Dark.
+        Assert.Equal(0, WindowController.PercentOf(windows.OpacityOf(target.Handle)));
+        Assert.False(WindowInfo.IsConcealed(target.Handle));
+        Assert.False(WindowInfo.IsHiddenForView(target.Handle));
+        Assert.Equal(WindowController.MinimumOpacity, windows.SetOpacity(target.Handle, 0));
+        Assert.Equal(10, WindowController.PercentOf(windows.ChangeOpacity(target.Handle, WindowController.OpacityStep)));
+        windows.SetOpacity(target.Handle, 0);
 
         for (int i = 0; i < 20; i++)
             windows.ChangeOpacity(target.Handle, WindowController.OpacityStep);
@@ -81,6 +88,35 @@ public class WindowControllerTests
         Assert.False(windows.IsAtDefaultOpacity(target.Handle));
         Assert.Equal(128, windows.ToggleDefaultOpacity(target.Handle));
         Assert.True(windows.IsAtDefaultOpacity(target.Handle));
+    }
+
+    [Fact]
+    public void A_default_of_0_percent_toggles_like_any_other_level()
+    {
+        using var target = new TargetProcess(Spot);
+        var windows = NewController();
+        windows.DefaultOpacity = 0;
+
+        Assert.Equal(WindowController.MinimumOpacity, windows.ToggleDefaultOpacity(target.Handle));
+        Assert.True(windows.IsAtDefaultOpacity(target.Handle));
+        Assert.Equal(255, windows.ToggleDefaultOpacity(target.Handle));
+    }
+
+    // A window left at 0% by a crash is put back solid, not taken for one hidden behind a view.
+    [Fact]
+    public void A_window_left_at_0_percent_by_a_crash_comes_back_solid()
+    {
+        using var target = new TargetProcess(Spot);
+        string path = Path.Combine(Path.GetTempPath(), $"winscreen-opacity-{Guid.NewGuid():N}.json");
+        try
+        {
+            new WindowController([], new ChangeJournal(path)).SetOpacity(target.Handle, 0); // Never put back: a crash.
+            Assert.Equal(WindowController.MinimumOpacity, Desktop.Alpha(target.Handle));
+
+            new WindowController([], new ChangeJournal(path)).RecoverFromJournal();
+            Assert.True(Desktop.Alpha(target.Handle) is null or 255, $"Alpha after recovery: {Desktop.Alpha(target.Handle)}");
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public sealed record PinBorderPreferences
         ColorHex = ColorHex is { Length: 7 } && ColorHex[0] == '#' &&
             int.TryParse(ColorHex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)
             ? ColorHex.ToUpperInvariant() : "#E82020",
-        OpacityPercent = Math.Clamp(OpacityPercent, 10, 100),
+        OpacityPercent = Math.Clamp(OpacityPercent, 0, 100),
         Thickness = Math.Clamp(Thickness, 1, 12),
     };
 

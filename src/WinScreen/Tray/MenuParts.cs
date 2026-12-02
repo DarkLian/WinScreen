@@ -320,7 +320,6 @@ internal sealed class OpacityRow : ToolStripControlHost
 
     private sealed class Slider : Control
     {
-        // A window never goes below 20% (WindowController.MinimumOpacity), so neither does the slider.
         private const int Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Step = 5;
         private readonly string _title;
         private int _value = Maximum;

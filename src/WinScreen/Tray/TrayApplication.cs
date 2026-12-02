@@ -386,7 +386,7 @@ public sealed partial class TrayApplication : ApplicationContext
             MoveToDisplay = (window, device) => Attempt(() => _placer.MoveToDisplay(window, device)),
             ResizeTo = (window, size) => Attempt(() => ResizeWindow(window, size)),
             Hotkey = command => MenuHotkey(command) ?? "",
-            OpacityPercent = window => (int)Math.Round(_windows.OpacityOf(window) * 100.0 / 255),
+            OpacityPercent = window => WindowController.PercentOf(_windows.OpacityOf(window)),
             // The helper only says whether an administrator window is see-through.
             AtDefaultOpacity = window => HelperSaysOn(AppCommand.ToggleDefaultOpacity, window) ?? _windows.IsAtDefaultOpacity(window),
             SetOpacityPercent = (window, percent) => Attempt(() =>
@@ -2516,7 +2516,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private void ShowOpacity(nint window, byte alpha)
     {
         if (WindowInfo.TryGetVisibleBounds(window, out Rectangle bounds))
-            _flash.ShowOver(bounds, string.Format(T("window.opacity.percent"), (int)Math.Round(alpha * 100.0 / 255)));
+            _flash.ShowOver(bounds, string.Format(T("window.opacity.percent"), WindowController.PercentOf(alpha)));
     }
 
     private void Confirm(string title, string text)
