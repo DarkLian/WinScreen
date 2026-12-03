@@ -224,8 +224,6 @@ WindowTop was a major inspiration for WinScreen. It is a closed-source, paid pro
 
 WinScreen also develops its own features and improvements, with a particular focus on interactive PiP, application backgrounds, and window-management workflows.
 
-Animated app background: doesn't exist. only existing ones are wallpaper engine, lively walpaper, but they are for desktop only. 
-
 ### Will the project be continuously maintained?
 
 WinScreen is a passion-driven, non-profit project. I intend to keep improving it, but community testing, bug reports, and contributions make a meaningful difference.
