@@ -202,7 +202,7 @@ The **[User Guide](docs/USER_GUIDE.md)** explains every feature.
 
 ## Q&A
 
-### Is it AI slop?
+### Reliability
 
 WinScreen started out of passion, to solve problems I actually had, and it's built with a lot of help from AI agents.
 I'd rather say that up front.
@@ -212,35 +212,31 @@ yet are marked *experimental*, and reported bugs get fixed rather than left open
 Windows version, PC and app. That's where your reports help most: if something doesn't work for you, please
 [open an issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Why not just use existing mature tools?
+### Why not use PowerToys?
 
-[PowerToys](https://github.com/microsoft/powertoys) is actively maintained, yet it emphasizes the breadth of features
-and lacks targeted enhancements. WinScreen exists as a complement that specializes in certain Windows utilities. It is
-not here to replicate PowerToys, which would be pointless.
+PowerToys is an excellent general-purpose Windows utility suite. WinScreen focuses on a different set of features: interactive PiP, animated application backgrounds, floating Anchors, and advanced window customization.
 
-[WindowTop](https://windowtop.info/) is what inspired this project. However, it is closed source and paid. WinScreen
-aims to offer a free, open source option for people (and myself) who want features that are locked behind paywalls.
-On top of that, without the constraints of a business, WinScreen gets to update rapidly and without burden, so I aim to
-respond and iterate quickly, fixing bugs and adding features people actually need (with thorough tests, I hope).
+WinScreen is designed to complement the Windows utility ecosystem, not replace PowerToys. These features also don't suit as a PR due to the complexity.
 
-Many other projects I have found are either discontinued, paid, or real AI slop that doesn't get updated and leaves
-issues I found on Day 1 open, and their GitHub is a mess.
-**There simply doesn't exist an option that offers free, open source, targeted enhancements with continuous support at
-this time.**
+### How is WinScreen different from WindowTop?
+
+WindowTop was a major inspiration for WinScreen. It is a closed-source, paid product, while WinScreen is free and open source under the MIT license.
+
+WinScreen also develops its own features and improvements, with a particular focus on interactive PiP, application backgrounds, and window-management workflows.
+
+Animated app background: doesn't exist. only existing ones are wallpaper engine, lively walpaper, but they are for desktop only. 
 
 ### Will the project be continuously maintained?
 
-I will try my best to. Yet as a passion-driven, non-profit project, community support is a huge boost for me. I can't
-guarantee it will be maintained constantly, but even then it is MIT licensed, so anyone can fork it and keep it alive.
-That's the spirit of open source!
+WinScreen is a passion-driven, non-profit project. I intend to keep improving it, but community testing, bug reports, and contributions make a meaningful difference.
+
+The MIT license also allows anyone to fork the project and continue its development.
 
 ### Is it safe?
 
-The project is fully open source. Anyone can inspect the code (or tell AI to analyze it) and build it themselves.
-Turn automatic updates off and analyze the code with AI if you want extra security.
+WinScreen is fully open source. Anyone can inspect the source code, build it independently, or review changes.
 
-Open source doesn't mean absolutely safe, but everything is out in the open for anyone to check, question or point out
-problems. I welcome any security concerns you report.
+WinScreen does not collect or transmit personal information. Its network access is limited to update checks and fetching background media when you explicitly provide a web link. Local diagnostic logs stay on your PC unless you choose to share them.
 
 ## Updates
 
