@@ -56,6 +56,73 @@ public sealed class AdministratorStartTests : IDisposable
         public bool Exists(string name) => Made.ContainsKey(name);
         public void Create(string name, string xml) => Made[name] = xml;
         public void Delete(string name) => Made.Remove(name);
+        public List<string> AskedAsAdministrator { get; } = [];
+
+        public bool DeleteAsAdministrator(string name)
+        {
+            AskedAsAdministrator.Add(name);
+            return Made.Remove(name);
+        }
+
+        public string? CommandOf(string name) =>
+            Made.TryGetValue(name, out string? xml)
+                ? XDocument.Parse(xml).Descendants().First(element => element.Name.LocalName == "Command").Value
+                : null;
+    }
+
+    /// <summary>
+    /// Uninstalling runs without administrator rights, which can't remove the sign-in task a copy running as
+    /// administrator made, so it was left behind, starting a program that was gone (5 Dec 2026).
+    /// </summary>
+    [Fact]
+    public void Uninstalling_asks_for_administrator_rights_to_remove_the_task()
+    {
+        _elevated = true;
+        Startup(true).IsOn = true;
+        _elevated = false;
+
+        Startup(false).TurnOffForUninstall();
+
+        Assert.False(_tasks.Exists(StartWithWindows.TaskName));
+        Assert.Equal([StartWithWindows.TaskName], _tasks.AskedAsAdministrator);
+        Assert.Null(RunValue);
+    }
+
+    [Fact]
+    public void Uninstalling_as_administrator_removes_the_task_without_asking()
+    {
+        _elevated = true;
+        Startup(true).IsOn = true;
+
+        Startup(false).TurnOffForUninstall();
+
+        Assert.False(_tasks.Exists(StartWithWindows.TaskName));
+        Assert.Empty(_tasks.AskedAsAdministrator);
+    }
+
+    [Fact]
+    public void Uninstalling_leaves_the_task_of_a_copy_elsewhere_and_asks_nothing()
+    {
+        _elevated = true;
+        Startup(true).IsOn = true;
+        _elevated = false;
+
+        new StartWithWindows(_key, _tasks, () => _elevated) { Command = @"D:\Portable\WinScreen\WinScreen.exe" }.TurnOffForUninstall();
+
+        Assert.True(_tasks.Exists(StartWithWindows.TaskName));
+        Assert.Empty(_tasks.AskedAsAdministrator);
+    }
+
+    [Fact]
+    public void Uninstalling_removes_the_Run_entry_and_asks_nothing_when_there_is_no_task()
+    {
+        Startup(false).IsOn = true;
+        Assert.NotNull(RunValue);
+
+        Startup(false).TurnOffForUninstall();
+
+        Assert.Null(RunValue);
+        Assert.Empty(_tasks.AskedAsAdministrator);
     }
 
     [Fact]

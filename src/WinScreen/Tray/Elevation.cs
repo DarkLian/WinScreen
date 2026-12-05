@@ -13,6 +13,8 @@ public interface ITaskScheduler
 
     bool Run(string name) => false;
 
+    bool DeleteAsAdministrator(string name) => false;
+
     string? CommandOf(string name) => null;
 }
 
@@ -39,6 +41,30 @@ internal sealed class SchtasksScheduler : ITaskScheduler
     }
 
     public bool Run(string name) => Run("/Run", "/TN", name) == 0;
+
+    // Windows asks the person first. Velopack ends an uninstall hook after 30 seconds, so this waits 20 at most; a
+    // yes given later still removes the task.
+    public bool DeleteAsAdministrator(string name)
+    {
+        var deleting = Task.Run(() =>
+        {
+            try
+            {
+                using Process? process = Process.Start(new ProcessStartInfo("schtasks.exe")
+                {
+                    UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+                    Arguments = $"/Delete /TN \"{name}\" /F",
+                });
+                return process is not null && process.WaitForExit(15000) && process.ExitCode == 0;
+            }
+            catch (Win32Exception failure) // Including "The operation was canceled by the user."
+            {
+                Diagnostics.Log.Swallowed(failure);
+                return false;
+            }
+        });
+        return deleting.Wait(TimeSpan.FromSeconds(20)) && deleting.Result;
+    }
 
     public string? CommandOf(string name)
     {

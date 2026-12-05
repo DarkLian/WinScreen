@@ -59,4 +59,15 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
             else if (_tasks.Exists(TaskName)) _tasks.Delete(TaskName);
         }
     }
+
+    // The uninstaller runs without administrator rights, which can't remove the task, so Windows is asked for them,
+    // and only for a task that starts this program: a copy elsewhere keeps its own.
+    public void TurnOffForUninstall()
+    {
+        using (RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath))
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
+        if (!string.Equals(_tasks.CommandOf(TaskName), Command, StringComparison.OrdinalIgnoreCase)) return;
+        if (_elevated()) _tasks.Delete(TaskName);
+        else _tasks.DeleteAsAdministrator(TaskName);
+    }
 }

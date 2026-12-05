@@ -40,8 +40,8 @@ internal static class Program
             .OnBeforeUninstallFastCallback(_ =>
             {
                 // First, so WinScreen stops starting at sign-in even if the running copy won't close.
-                try { new StartWithWindows().IsOn = false; }
-                catch (IOException caught) { Diagnostics.Log.Swallowed(caught); } // A task only an administrator can remove; it fails harmlessly once the app is gone.
+                try { new StartWithWindows().TurnOffForUninstall(); }
+                catch (IOException caught) { Diagnostics.Log.Swallowed(caught); }
                 RunningInstance.Close();
             })
             .Run();
