@@ -266,15 +266,20 @@ WinScreen が役に立ったら、[Ko-fi で支援](https://ko-fi.com/darklian)�
 
 ## コード署名のポリシー
 
-**WinScreen には署名がありません。** [SignPath Foundation](https://signpath.org/) の無料のコード署名は、プロジェクトが
-もっと広く使われてからでないと受けられないため、あとで改めて申請します。
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **関わる人：** [DarkLian](https://github.com/DarkLian) が AI エージェントの助けを借りて WinScreen のコードを書いて
-  レビューし、すべてのリリースを承認します。ほかの誰もコードを変更したり、リリースを公開したりできません。
+WinScreen は申請中で、これまでのリリースには署名がありません。承認されると、インストーラーと WinScreen 自身の
+プログラムファイルは GitHub Actions でこのリポジトリからビルドされ、SignPath で手動の承認を受けてから署名されます。
+
+- **コミッターとレビュアー：** [DarkLian](https://github.com/DarkLian) が AI エージェントの助けを借りて WinScreen のコードを書き、レビューします。
+  ほかの人からの変更は、取り込む前に DarkLian がレビューします。ほかの誰もコードを変更したり、リリースを公開したり
+  できません。
+- **承認者：** [DarkLian](https://github.com/DarkLian) がすべての署名リクエストとすべてのリリースを承認します。
 - **プライバシー：** WinScreen は、あなたやあなたの PC についての情報をどこにも送りません。オンラインになるのは、新しい
   バージョンについて知らせるかインストールするよう選んだときか、**Check for updates** を選んだときだけで、そのときも
-  GitHub にいちばん新しいバージョンを尋ねるだけです。ガラス効果に Web のリンクで指定した画像や動画は、そのアドレスから読み込みます。問題の解決に役立つ短いログを PC に残しますが、あなたが自分で送らない限り、
-  PC の外に出ることはありません。
+  GitHub にいちばん新しいバージョンを尋ねるだけです（[GitHub のプライバシーに関する声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。ガラス効果に Web の
+  リンクで指定した画像や動画はそのアドレスから読み込むため、そのサイトにはブラウザーと同じようにアクセスが届きます。
+  問題の解決に役立つ短いログを PC に残しますが、あなたが自分で送らない限り、PC の外に出ることはありません。
 
 ## ライセンス
 

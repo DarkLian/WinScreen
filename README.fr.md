@@ -280,14 +280,21 @@ dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
 
 ## Politique de signature du code
 
-**WinScreen n'est pas signé.** La signature de code gratuite de la [SignPath Foundation](https://signpath.org/)
-demande qu'un projet soit d'abord plus largement utilisé, nous referons donc une demande plus tard.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Qui participe :** [DarkLian](https://github.com/DarkLian) écrit et relit le code de WinScreen, avec l'aide
-  d'agents d'IA, et approuve chaque version. Personne d'autre ne peut modifier le code ni publier une version.
+WinScreen en a fait la demande, et les versions publiées jusqu'ici ne sont pas signées. Une fois la demande acceptée,
+l'installeur et les fichiers propres à WinScreen sont compilés depuis ce dépôt par GitHub Actions et ne sont signés
+qu'après approbation manuelle de la demande dans SignPath.
+
+- **Auteurs et relecteurs :** [DarkLian](https://github.com/DarkLian) écrit et relit le code de WinScreen, avec l'aide d'agents d'IA. Les modifications
+  proposées par d'autres sont relues par DarkLian avant d'être intégrées. Personne d'autre ne peut modifier le code ni
+  publier une version.
+- **Approbateurs :** [DarkLian](https://github.com/DarkLian) approuve chaque demande de signature et chaque version.
 - **Confidentialité :** WinScreen n'envoie rien sur vous ou votre PC nulle part. Il ne se connecte que lorsque vous
   demandez à être prévenu des nouvelles versions ou à les faire installer, ou quand vous choisissez
-  **Check for updates**, et il demande alors seulement à GitHub quelle version est la plus récente. Une image ou une vidéo donnée à l'effet verre sous forme de lien web est chargée depuis cette adresse. Il garde un court
+  **Check for updates**, et il demande alors seulement à GitHub quelle version est la plus récente
+  ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Une image ou une vidéo donnée à l'effet verre sous forme de lien
+  web est chargée depuis cette adresse, et ce site voit donc la requête comme celle d'un navigateur. Il garde un court
   journal sur votre PC pour aider à résoudre les problèmes, qui ne quitte jamais votre PC à moins que vous ne
   l'envoyiez vous-même.
 

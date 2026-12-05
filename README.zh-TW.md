@@ -257,12 +257,17 @@ WinScreen 由 DarkLian 在 AI 助手的協助下開發。最好的幫助就是�
 
 ## 程式碼簽署政策
 
-**WinScreen 未經簽署。**[SignPath Foundation](https://signpath.org/) 的免費程式碼簽署要求專案先有更多使用者，我們之後會再次申請。
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **參與者：**[DarkLian](https://github.com/DarkLian) 在 AI 助手的協助下撰寫和審查 WinScreen 的程式碼，並核准每個發布。
+WinScreen 已提出申請，目前已發布的版本均未經簽署。獲准後，安裝程式和 WinScreen 自己的程式檔案將由 GitHub Actions
+從本儲存庫建置，並且只有在 SignPath 中經人工核准請求後才會簽署。
+
+- **提交者和審查者：**[DarkLian](https://github.com/DarkLian) 在 AI 助手的協助下撰寫和審查 WinScreen 的程式碼。其他人的變更由 DarkLian 審查後才會合併。
   其他人無法修改程式碼或發布新版本。
+- **核准者：**[DarkLian](https://github.com/DarkLian) 核准每個簽署請求和每個發布。
 - **隱私：**WinScreen 不會把你或你電腦的任何資訊傳送到任何地方。只有在你選擇了解新版本或讓它為你安裝，或選擇 **檢查更新**
-  時才會連網，而且只是向 GitHub 查詢最新版本。以網頁連結方式給玻璃設定的圖片或影片，會從該位址取得。它會在你的電腦上保留一份簡短的記錄，用來協助解決問題；除非你自己傳送，
+  時才會連網，而且只是向 GitHub 查詢最新版本（[GitHub 隱私權聲明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。以網頁連結方式給玻璃設定的圖片或影片，會從該
+  位址取得，因此該網站會像收到瀏覽器造訪一樣收到請求。它會在你的電腦上保留一份簡短的記錄，用來協助解決問題；除非你自己傳送，
   這份記錄不會離開你的電腦。
 
 ## 授權

@@ -274,15 +274,21 @@ Como cada recurso se comporta com cada tipo de janela, e em que parte do código
 
 ## Política de assinatura de código
 
-**O WinScreen não é assinado.** A assinatura de código gratuita da [SignPath Foundation](https://signpath.org/) exige
-que um projeto seja mais usado primeiro, então vamos pedir de novo mais tarde.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Quem participa:** [DarkLian](https://github.com/DarkLian) escreve e revisa o código do WinScreen, com a ajuda de
-  agentes de IA, e aprova cada versão. Mais ninguém pode alterar o código ou publicar uma versão.
+O WinScreen já fez o pedido, e as versões publicadas até agora não são assinadas. Depois da aprovação, o instalador e
+os arquivos do próprio WinScreen são compilados a partir deste repositório pelo GitHub Actions e só são assinados
+depois que o pedido é aprovado manualmente no SignPath.
+
+- **Autores e revisores:** [DarkLian](https://github.com/DarkLian) escreve e revisa o código do WinScreen, com a ajuda de agentes de IA. Alterações de
+  outras pessoas são revisadas por DarkLian antes de entrar. Mais ninguém pode alterar o código ou publicar uma versão.
+- **Aprovadores:** [DarkLian](https://github.com/DarkLian) aprova cada pedido de assinatura e cada versão.
 - **Privacidade:** o WinScreen não envia nada sobre você ou o seu PC para lugar nenhum. Ele só se conecta quando você
   pede para ser avisado sobre novas versões ou para instalá-las, ou quando escolhe **Check for updates**, e aí apenas
-  pergunta ao GitHub qual é a versão mais recente. Uma imagem ou um vídeo que você der ao Vidro como link da web é baixado desse endereço. Ele mantém um registro curto no seu PC para ajudar a resolver
-  problemas, que nunca sai do seu PC a menos que você mesmo o envie.
+  pergunta ao GitHub qual é a versão mais recente ([declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Uma imagem ou um vídeo
+  que você der ao Vidro como link da web é baixado desse endereço, então esse site vê o pedido como o de um navegador.
+  Ele mantém um registro curto no seu PC para ajudar a resolver problemas, que nunca sai do seu PC a menos que você
+  mesmo o envie.
 
 ## Licença
 

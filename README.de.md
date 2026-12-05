@@ -277,15 +277,21 @@ Wie sich jede Funktion bei jeder Art von Fenster verhält und wo der Code das en
 
 ## Richtlinie zur Code-Signierung
 
-**WinScreen ist nicht signiert.** Kostenlose Code-Signierung von der [SignPath Foundation](https://signpath.org/) setzt
-voraus, dass ein Projekt schon weiter verbreitet ist, also bewerben wir uns später noch einmal.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Wer beteiligt ist:** [DarkLian](https://github.com/DarkLian) schreibt und prüft den Code von WinScreen, mit Hilfe
-  von KI-Agenten, und gibt jede Version frei. Niemand sonst kann den Code ändern oder eine Version veröffentlichen.
+WinScreen hat sich dafür beworben, die bisherigen Versionen sind nicht signiert. Nach der Zusage werden der Installer
+und WinScreens eigene Programmdateien von GitHub Actions aus diesem Repository gebaut und erst signiert, nachdem die
+Anfrage in SignPath von Hand freigegeben wurde.
+
+- **Committer und Prüfer:** [DarkLian](https://github.com/DarkLian) schreibt und prüft den Code von WinScreen, mit Hilfe von KI-Agenten. Änderungen
+  anderer prüft DarkLian, bevor sie übernommen werden. Niemand sonst kann den Code ändern oder eine Version
+  veröffentlichen.
+- **Freigebende:** [DarkLian](https://github.com/DarkLian) gibt jede Signieranfrage und jede Version frei.
 - **Datenschutz:** WinScreen sendet nichts über dich oder deinen PC irgendwohin. Es geht nur online, wenn du von neuen
   Versionen hören oder sie installieren lassen willst oder **Check for updates** wählst, und fragt dann nur GitHub, welche
-  Version die neueste ist. Ein Bild oder Video, das du Glas als Weblink gibst, wird von dieser Adresse geladen. Es führt ein kurzes Protokoll auf deinem PC, um Probleme zu beheben, das deinen PC nie
-  verlässt, außer du schickst es selbst.
+  Version die neueste ist ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Ein Bild oder Video, das du Glas als Weblink gibst,
+  wird von dieser Adresse geladen, die Website sieht die Anfrage also wie bei einem Browser. Es führt ein kurzes
+  Protokoll auf deinem PC, um Probleme zu beheben, das deinen PC nie verlässt, außer du schickst es selbst.
 
 ## Lizenz
 

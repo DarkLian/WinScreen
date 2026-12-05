@@ -268,14 +268,19 @@ WinScreen이 쓸모 있었다면 [Ko-fi에서 후원](https://ko-fi.com/darklian
 
 ## 코드 서명 정책
 
-**WinScreen은 서명되어 있지 않습니다.** [SignPath Foundation](https://signpath.org/)의 무료 코드 서명은 프로젝트가 먼저
-더 널리 쓰여야 받을 수 있어서, 나중에 다시 신청할 예정입니다.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **참여자:** [DarkLian](https://github.com/DarkLian)이 AI 에이전트의 도움을 받아 WinScreen의 코드를 작성하고 검토하며,
-  모든 릴리스를 승인합니다. 다른 사람은 코드를 바꾸거나 릴리스를 게시할 수 없습니다.
+WinScreen은 신청을 마쳤으며, 지금까지의 릴리스는 서명되어 있지 않습니다. 승인되면 설치 프로그램과 WinScreen 자체의
+프로그램 파일은 GitHub Actions가 이 저장소에서 빌드하며, SignPath에서 사람이 직접 요청을 승인한 뒤에만 서명됩니다.
+
+- **커미터 및 검토자:** [DarkLian](https://github.com/DarkLian)이 AI 에이전트의 도움을 받아 WinScreen의 코드를 작성하고 검토합니다. 다른 사람의 변경
+  사항은 반영하기 전에 DarkLian이 검토합니다. 다른 사람은 코드를 바꾸거나 릴리스를 게시할 수 없습니다.
+- **승인자:** [DarkLian](https://github.com/DarkLian)이 모든 서명 요청과 모든 릴리스를 승인합니다.
 - **개인 정보:** WinScreen은 여러분이나 여러분의 PC에 관한 어떤 정보도 어디로도 보내지 않습니다. 새 버전 소식을 받거나
   설치하도록 선택했을 때, 또는 **Check for updates**를 골랐을 때만 온라인에 연결하며, 그때도 GitHub에 최신 버전이
-  무엇인지 묻기만 합니다. 유리 효과에 웹 링크로 지정한 사진이나 동영상은 그 주소에서 가져옵니다. 문제 해결을 돕기 위해 PC에 짧은 로그를 남기지만, 직접 보내지 않는 한 PC 밖으로 나가지 않습니다.
+  무엇인지 묻기만 합니다([GitHub 개인정보처리방침](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). 유리 효과에 웹 링크로 지정한 사진이나 동영상은 그 주소에서
+  가져오므로, 해당 사이트는 브라우저로 접속할 때처럼 요청을 받습니다. 문제 해결을 돕기 위해 PC에 짧은 로그를
+  남기지만, 직접 보내지 않는 한 PC 밖으로 나가지 않습니다.
 
 ## 라이선스
 

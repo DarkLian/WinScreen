@@ -260,15 +260,20 @@ How each feature behaves with every kind of window, and where the code decides i
 
 ## Code signing policy
 
-**WinScreen isn't signed.** Free code signing from [SignPath Foundation](https://signpath.org/) needs a project to be
-more widely used first, so we'll apply again later.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Who's involved:** [DarkLian](https://github.com/DarkLian) writes and reviews WinScreen's code, with help from AI
-  agents, and approves every release. Nobody else can change the code or publish a release.
+WinScreen has applied for this, and the releases so far are unsigned. Once it's approved, the installer and
+WinScreen's own program files are built from this repository by GitHub Actions and signed only after the request is
+approved by hand in SignPath.
+
+- **Committers and reviewers:** [DarkLian](https://github.com/DarkLian) writes and reviews WinScreen's code, with help from AI agents. Changes from
+  anyone else are reviewed by DarkLian before they're merged. Nobody else can change the code or publish a release.
+- **Approvers:** [DarkLian](https://github.com/DarkLian) approves every signing request and every release.
 - **Privacy:** WinScreen doesn't send anything about you or your PC anywhere. It only goes online when you ask to hear
   about new versions or have them installed, or choose **Check for updates**, and then it just asks GitHub which version
-  is newest. A picture or video you give Glass as a web link is fetched from that address. It keeps a short
-  log on your PC to help fix problems, which never leaves your PC unless you send it yourself.
+  is newest ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). A picture or video you give Glass as a web link is fetched from that
+  address, so that site sees the request as it would from a browser. It keeps a short log on your PC to help fix
+  problems, which never leaves your PC unless you send it yourself.
 
 ## License
 

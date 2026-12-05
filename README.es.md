@@ -275,15 +275,21 @@ Cómo se comporta cada función con cada tipo de ventana, y en qué parte del c�
 
 ## Política de firma de código
 
-**WinScreen no está firmado.** La firma de código gratuita de [SignPath Foundation](https://signpath.org/) requiere que
-un proyecto se use más ampliamente primero, así que volveremos a solicitarla más adelante.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Quién participa:** [DarkLian](https://github.com/DarkLian) escribe y revisa el código de WinScreen, con ayuda de
-  agentes de IA, y aprueba cada versión. Nadie más puede cambiar el código ni publicar una versión.
+WinScreen la ha solicitado, y las versiones publicadas hasta ahora no están firmadas. Cuando se apruebe, el instalador
+y los archivos propios de WinScreen se compilarán desde este repositorio con GitHub Actions y solo se firmarán después
+de que la solicitud se apruebe a mano en SignPath.
+
+- **Autores y revisores:** [DarkLian](https://github.com/DarkLian) escribe y revisa el código de WinScreen, con ayuda de agentes de IA. DarkLian revisa
+  los cambios de otras personas antes de incorporarlos. Nadie más puede cambiar el código ni publicar una versión.
+- **Aprobadores:** [DarkLian](https://github.com/DarkLian) aprueba cada solicitud de firma y cada versión.
 - **Privacidad:** WinScreen no envía nada sobre ti ni sobre tu PC a ningún sitio. Solo se conecta a internet cuando
   pides que te avise de nuevas versiones o que las instale, o cuando eliges **Check for updates**, y entonces solo
-  pregunta a GitHub cuál es la versión más reciente. Una imagen o un vídeo que le des a Cristal como enlace web se descarga de esa dirección. Guarda un registro breve en tu PC para ayudar a resolver problemas,
-  que nunca sale de tu PC a menos que lo envíes tú.
+  pregunta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Una imagen o un
+  vídeo que le des a Cristal como enlace web se descarga de esa dirección, así que ese sitio ve la petición como la de
+  un navegador. Guarda un registro breve en tu PC para ayudar a resolver problemas, que nunca sale de tu PC a menos que
+  lo envíes tú.
 
 ## Licencia
 
