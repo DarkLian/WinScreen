@@ -41,6 +41,8 @@ internal sealed class PipHoverPreview : Form
         catch { Dispose(); throw; }
     }
 
+    internal Size SourceSize => _thumbnail.SourceSize;
+
     // covers in the source's pixels, as the view has them.
     internal void UpdatePreview(Rectangle source, Rectangle destination, IReadOnlyList<Rectangle>? covers = null)
     {

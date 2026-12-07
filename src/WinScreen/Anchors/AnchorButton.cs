@@ -261,8 +261,7 @@ internal sealed class AnchorButton : Form
     private void FollowPreview()
     {
         bool resting = !IsDisposed && Visible && ClientRectangle.Contains(PointToClient(Cursor.Position)) && !_pressed &&
-                       !_menu.Visible && PreviewDelay > 0 && _identity.Matches() && !User32.IsIconic(_target) &&
-                       !WindowInfo.IsConcealed(_target);
+                       !_menu.Visible && PreviewDelay > 0 && _identity.Matches() && !WindowInfo.IsConcealed(_target);
         if (!resting)
         {
             DropPreview();
@@ -271,11 +270,25 @@ internal sealed class AnchorButton : Form
         if (_preview is not null || Environment.TickCount64 - _hoverSince < PreviewDelay) return;
         try
         {
-            if (!User32.GetWindowRect(_target, out Rect r) || r.Right <= r.Left || r.Bottom <= r.Top) return;
-            var source = new Rectangle(0, 0, r.Right - r.Left, r.Bottom - r.Top);
+            // Windows keeps a minimized window's last picture for its thumbnail, at the size it had (a maximized one's too);
+            // its window rectangle is then only the small minimized one.
+            bool minimized = User32.IsIconic(_target);
+            Size whole = Size.Empty;
+            if (!minimized)
+            {
+                if (!User32.GetWindowRect(_target, out Rect r) || r.Right <= r.Left || r.Bottom <= r.Top) return;
+                whole = new Size(r.Right - r.Left, r.Bottom - r.Top);
+            }
+            _preview = new Pip.PipHoverPreview(this, _target);
+            if (minimized) whole = _preview.SourceSize;
+            if (whole.Width <= 0 || whole.Height <= 0)
+            {
+                DropPreview();
+                return;
+            }
+            var source = new Rectangle(Point.Empty, whole);
             Rectangle area = Screen.FromRectangle(Bounds).WorkingArea;
             Size size = Pip.PipGeometry.FitLongSide(Dpi.Scale(360, DeviceDpi), source, area.Size);
-            _preview = new Pip.PipHoverPreview(this, _target);
             if (_excluded) User32.SetWindowDisplayAffinity(_preview.Handle, User32.WDA_EXCLUDEFROMCAPTURE);
             _preview.UpdatePreview(source, Pip.PipPreviewGeometry.Place(Bounds, size, area));
             TopLayer.Raise(_preview.Handle);

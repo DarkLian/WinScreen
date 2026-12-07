@@ -209,4 +209,39 @@ public sealed class AnchorExtrasTests
             finally { Cursor.Position = before; }
         });
     }
+
+    /// <summary>
+    /// A minimized window has a preview too: Windows keeps its last picture for its thumbnail (the owner, 8 Dec 2026: the
+    /// preview never came for a minimized window). Its window rectangle is then the small minimized one, so the picture is
+    /// asked for at the size the thumbnail has.
+    /// </summary>
+    [Fact]
+    public void Resting_on_the_Anchor_of_a_minimized_window_shows_its_last_picture()
+    {
+        using var target = new TargetProcess(new Rectangle(240, 200, 300, 200), "C81E1E");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var anchors = new AnchorSet();
+            anchors.Toggle(target.Handle);
+            AnchorButton anchor = Assert.Single(Buttons(anchors));
+            WinScreen.Native.User32.ShowWindow(target.Handle, 6); // SW_MINIMIZE
+            Assert.True(Desktop.WaitFor(() => WinScreen.Native.User32.IsIconic(target.Handle), 3000, () => { Application.DoEvents(); Thread.Sleep(20); }));
+            Point before = Cursor.Position;
+            try
+            {
+                Cursor.Position = anchor.PointToScreen(new Point(anchor.Width / 2, anchor.Height / 2));
+                typeof(AnchorButton).GetMethod("OnMouseEnter", BindingFlags.NonPublic | BindingFlags.Instance)!
+                    .Invoke(anchor, [EventArgs.Empty]);
+                Assert.True(Desktop.WaitFor(() => anchor.Previewing, 3000, () => { Application.DoEvents(); Thread.Sleep(20); }),
+                    "No preview for the minimized window.");
+                Form preview = Application.OpenForms.Cast<Form>().Single(form => form.GetType().Name == "PipHoverPreview");
+                // In the window's own shape (300 x 200), not the minimized strip's.
+                Assert.InRange(preview.Width / (double)preview.Height, 1.4, 1.6);
+                Assert.True(Desktop.WaitFor(() => Desktop.IsNear(Desktop.ColorOnScreen(new Rectangle(
+                    preview.Left + preview.Width / 2 - 10, preview.Top + preview.Height / 2 - 10, 20, 20)), Color.FromArgb(0xC8, 0x1E, 0x1E)),
+                    2000, () => { Application.DoEvents(); Thread.Sleep(20); }), "The preview doesn't show the window's picture.");
+            }
+            finally { Cursor.Position = before; }
+        });
+    }
 }
