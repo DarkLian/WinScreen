@@ -853,19 +853,25 @@ public sealed class SettingsLayoutTests
             foreach (NumberSlider slider in sliders.Where(slider => slider.Number.Enabled))
             {
                 NumericUpDown number = slider.Number;
-                decimal step = Math.Max(1, number.Increment);
+                // A scaled number (Glass's fade range) moves 0 to 100 as shown, by 1, whatever it keeps.
+                var scaled = number as ScaledNumber;
+                decimal Shown() => scaled?.Shown ?? number.Value;
+                decimal step = scaled is null ? Math.Max(1, number.Increment) : 1;
+                decimal lowest = scaled is null ? number.Minimum : 0, highest = scaled is null ? number.Maximum : 100;
                 number.Value = number.Minimum;
+                Assert.Equal(lowest, Shown());
                 typeof(Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(slider, [new KeyEventArgs(Keys.Right)]);
-                Assert.Equal(number.Minimum + step, number.Value);
+                Assert.Equal(lowest + step, Shown());
                 typeof(Control).GetMethod("OnMouseWheel", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(slider,
                     [new HandledMouseEventArgs(MouseButtons.None, 0, 0, 0, -120)]);
-                Assert.Equal(number.Minimum + step, number.Value);
+                Assert.Equal(lowest + step, Shown());
                 typeof(Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(slider, [new KeyEventArgs(Keys.Left)]);
                 Assert.Equal(number.Minimum, number.Value);
                 typeof(Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(slider, [new KeyEventArgs(Keys.Left)]);
                 Assert.Equal(number.Minimum, number.Value);
                 typeof(Control).GetMethod("OnKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(slider, [new KeyEventArgs(Keys.End)]);
                 Assert.Equal(number.Maximum, number.Value);
+                Assert.Equal(highest, Shown());
             }
             window.Close();
         });
