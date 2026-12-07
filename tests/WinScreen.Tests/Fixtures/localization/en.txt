@@ -535,7 +535,7 @@ settings.effects.clickWatch 7E5BF4E6A93D5238
 settings.effects.clickWatchHelp 6180C2D160F3D090
 settings.effects.darkAbout 85BDCE8481AD3E8E
 settings.effects.darkFor 795FFC4706D2DAAB
-settings.effects.fade 37EA7D7A4A9EEA6D
+settings.effects.fade EBAEB8E3F1F1DE33
 settings.effects.fadeHelp 943899416E78F870
 settings.effects.glassAbout 75ADD06809634E77
 settings.effects.glassFor 94104B05444FC529
@@ -555,7 +555,7 @@ settings.effects.title 586126300AF63122
 settings.experimental 3DC9F569422DCFDA
 settings.experimental.enable 9D3ECFD0A0C3AD06
 settings.fullScreen.pause 97DF462EEBEEA7CB
-settings.fullScreen.pauseHelp BB228158CC5D7116
+settings.fullScreen.pauseHelp B90DE908A0968717
 settings.general C910D474DCD724BF
 settings.hotkeys.captureHelp A3E368C80AF2C227
 settings.keptAreas.empty 98924C091F6D008C

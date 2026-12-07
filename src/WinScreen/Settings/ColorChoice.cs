@@ -48,7 +48,6 @@ internal static class WindowsColors
     }.Select(rgb => Color.FromArgb(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF))];
 }
 
-// Swatches to pick from, as in Windows' Colors page: a click or Enter takes one; the arrow keys move between them.
 internal sealed class ColorGrid : Control
 {
     internal const int Columns = 9, Cell = 44, Swatch = 40;
@@ -98,7 +97,6 @@ internal sealed class ColorGrid : Control
                 g.FillPath(fill, path);
             if (index == chosen || index == _hot)
             {
-                // A ring in the text colour, set off from the swatch by the card's colour, as Windows marks the one in use.
                 using var gap = new Pen(Parent?.BackColor ?? SettingsStyle.Card, Unit(2));
                 using var ring = new Pen(index == chosen ? SettingsStyle.Text : SettingsStyle.Secondary, Unit(2));
                 Rectangle inner = Rectangle.Inflate(cell, -Unit(2), -Unit(2));
@@ -207,7 +205,6 @@ internal sealed class ColorGrid : Control
     }
 }
 
-// Hue across and saturation down, at full brightness, as in Windows' color picker; a click or drag picks.
 internal sealed class ColorSpectrum : Control
 {
     private Bitmap? _picture;
@@ -334,7 +331,6 @@ internal sealed class ColorSpectrum : Control
     }
 }
 
-// Windows' "Pick a color", in Settings' look: the spectrum, a brightness slider and the colour as #RRGGBB.
 internal sealed class ColorPickerDialog : ThemedDialog
 {
     private readonly ColorSpectrum _spectrum = new();

@@ -539,6 +539,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     private bool CanPlaySilently => !_silentTried && _error == CodecNotFound;
 
     public bool Failed => _failed && !CanPlaySilently;
+    internal bool PlaysWithoutSound => _silent is not null;
 
     public override bool Ended => _ended;
 
@@ -546,9 +547,10 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
 
     public override void Pause(bool paused)
     {
-        _silent?.Pause(paused);
-        if (_paused == paused || _engine is null) return;
+        if (_paused == paused) return;
         _paused = paused;
+        _silent?.Pause(paused);
+        if (_engine is null) return;
         if (paused) _engine.Pause();
         else _engine.Play();
     }
@@ -589,6 +591,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
             _silentTried = true;
             ShutDownEngine();
             _silent = new SilentVideo(file, device, _speed, _once);
+            _silent.Pause(_paused);
             _failed = false;
             Diagnostics.Log.Event("effect.videoWithoutSound");
             return UpdateSilent(device, context);
@@ -658,12 +661,14 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
             _engine.PlaybackRate = _speed / 100.0;
         }
         _engine.SetSource(file);
-        _engine.Play();
+        if (!_paused) _engine.Play();
     }
 
     private bool UpdateSilent(ID3D11Device device, ID3D11DeviceContext context)
     {
-        if (_silent!.Next() is not var (texture, subresource, owner)) return false;
+        var next = _silent!.Next();
+        _ended = _silent.Ended;
+        if (next is not var (texture, subresource, owner)) return false;
         using (owner)
         {
             Size size = _silent.FrameSize;
@@ -672,7 +677,6 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
                 new Vortice.Mathematics.Box(0, 0, 0, size.Width, size.Height, 1));
             context.GenerateMips(View!);
         }
-        _ended = _silent.Ended;
         return true;
     }
 
@@ -707,6 +711,8 @@ internal sealed class SilentVideo : IDisposable
     private double _position;
     private long _tickAt = Environment.TickCount64;
     private bool _paused;
+    private long _lastFrameAt = Environment.TickCount64;
+    private const int StallMilliseconds = 20_000;
 
     internal int Speed { get; set; }
     internal bool Once { get; set; }
@@ -759,11 +765,13 @@ internal sealed class SilentVideo : IDisposable
         _tickAt = now;
     }
 
-    // The newest frame now due, or null when none is.
     internal (ID3D11Texture2D Texture, uint Subresource, IDisposable Owner)? Next()
     {
         if (Ended) return null;
         Advance();
+        long now = Environment.TickCount64;
+        if (_paused || _next is not null) _lastFrameAt = now;
+        else if (now - _lastFrameAt > StallMilliseconds) throw new NotSupportedException("The video stopped coming.");
         IMFSample? due = null;
         for (int read = 0; read < 8; read++)
         {
@@ -773,10 +781,23 @@ internal sealed class SilentVideo : IDisposable
             (due, _next) = (_next, null);
         }
         if (due is null) return null;
-        IMFMediaBuffer buffer = due.GetBufferByIndex(0);
-        IMFDXGIBuffer dxgi = buffer.QueryInterface<IMFDXGIBuffer>();
-        var texture = new ID3D11Texture2D(dxgi.GetResource(typeof(ID3D11Texture2D).GUID));
-        return (texture, dxgi.SubresourceIndex, new Owned(texture, dxgi, buffer, due));
+        _lastFrameAt = now;
+        var owned = new List<IDisposable> { due };
+        try
+        {
+            IMFMediaBuffer buffer = due.GetBufferByIndex(0);
+            owned.Add(buffer);
+            IMFDXGIBuffer dxgi = buffer.QueryInterface<IMFDXGIBuffer>();
+            owned.Add(dxgi);
+            var texture = new ID3D11Texture2D(dxgi.GetResource(typeof(ID3D11Texture2D).GUID));
+            owned.Add(texture);
+            return (texture, dxgi.SubresourceIndex, new Owned([.. owned]));
+        }
+        catch
+        {
+            new Owned([.. owned]).Dispose();
+            throw;
+        }
     }
 
     private bool ReadNext()
@@ -785,6 +806,11 @@ internal sealed class SilentVideo : IDisposable
         {
             IMFSample? sample = _reader.ReadSample(SourceReaderIndex.FirstVideoStream, SourceReaderControlFlag.None,
                 out _, out SourceReaderFlag flags, out long time);
+            if ((flags & SourceReaderFlag.Error) != 0)
+            {
+                sample?.Dispose();
+                throw new NotSupportedException("The video couldn't be read.");
+            }
             if ((flags & SourceReaderFlag.EndOfStream) == 0 && sample is not null)
             {
                 (_next, _nextAt) = (sample, time);

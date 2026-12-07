@@ -47,8 +47,11 @@ public static class FullScreenPolicy
         if (command is AppCommand.RestoreAll or AppCommand.RestoreWindow || Settings.CommandCatalog.Everywhere.Contains(command) ||
             (targetIsBorderless && command is AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill))
             return FullScreenAction.Run;
-        if (state == FullScreenState.Exclusive && command is AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill)
+        if (state == FullScreenState.Exclusive && command is AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill or AppCommand.PickPipSource)
             return FullScreenAction.Refuse;
+        // Nothing can show over a game in exclusive full screen, so a view key there closes the newest view instead.
+        if (state == FullScreenState.Exclusive && command == AppCommand.OpenPip && !targetHasView)
+            return anyViewOpen ? FullScreenAction.CloseLatestView : FullScreenAction.ExplainExclusive;
         if (state == FullScreenState.None || !pause || targetHasView)
             return FullScreenAction.Run;
         if (command != AppCommand.OpenPip)

@@ -28,7 +28,7 @@
     <EmbeddedResource Include="Fixtures\settings\*.json" WithCulture="false" LogicalName="SettingsFixture.%(Filename)%(Extension)" />
     <!-- Every key's text as reviewed, one line per key and language (LocalizationTests). -->
     <EmbeddedResource Include="Fixtures\localization\*.txt" WithCulture="false" LogicalName="ReviewedText.%(Filename)%(Extension)" />
-    <!-- A video whose sound (MP3 inside an MP4) Windows' player can't play (VideoBackdropTests). -->
+    <!-- A one-second video with MP3 sound for the background video player (VideoBackdropTests). -->
     <None Include="Fixtures\video\*.mp4" Link="Fixtures\video\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The compatibility page, whose app table must match the app profiles (AppProfileTests). -->
     <EmbeddedResource Include="..\..\docs\FEATURE_COMPATIBILITY.md" WithCulture="false" LogicalName="Doc.FEATURE_COMPATIBILITY.md" />

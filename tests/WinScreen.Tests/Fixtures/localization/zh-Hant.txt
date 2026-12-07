@@ -531,11 +531,11 @@ settings.effects.allWindowsHelp E68520AE9E18F2D9
 settings.effects.background E9D2B7D2344C6CE2
 settings.effects.backgroundAbout C5B1E82DEA756AA8
 settings.effects.backgroundFor 6A6F08E9CF28E07D
-settings.effects.clickWatch 0DD28290175553CD
+settings.effects.clickWatch 7059C6FC06A0BE6B
 settings.effects.clickWatchHelp AB47ED8FE89A1E59
 settings.effects.darkAbout 9F6DF694CDB7D348
 settings.effects.darkFor 80703E5CC2B003E9
-settings.effects.fade EE93D7FBF7CCFCB9
+settings.effects.fade 5EF7983676623666
 settings.effects.fadeHelp 69AEDE4AAFF452F6
 settings.effects.glassAbout 54095C781AF4111E
 settings.effects.glassFor 2CB0936AD931A158
@@ -555,7 +555,7 @@ settings.effects.title 91626AFF4237C4DB
 settings.experimental 5B00B4A97282B8B8
 settings.experimental.enable B2F1E885F1430C5B
 settings.fullScreen.pause 0533994D4EE99C8C
-settings.fullScreen.pauseHelp AF5CBFB46CA9C542
+settings.fullScreen.pauseHelp C1ADC48D0F4BC0FE
 settings.general 91E25F4DDC6F6CD8
 settings.hotkeys.captureHelp D91DD91C455200B8
 settings.keptAreas.empty ABB8BDE25543E3E3

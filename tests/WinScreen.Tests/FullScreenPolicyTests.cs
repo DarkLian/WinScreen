@@ -64,6 +64,10 @@ public sealed class FullScreenPolicyTests
         Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.OpenPip, FullScreenState.Busy));
         Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.PickPipSource, FullScreenState.Busy, anyViewOpen: true));
         Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.OpenPip, FullScreenState.Presentation));
+        // Nothing shows over a game in exclusive full screen, pause or not.
+        Assert.Equal(FullScreenAction.ExplainExclusive, Decide(AppCommand.OpenPip, FullScreenState.Exclusive, pause: false));
+        Assert.Equal(FullScreenAction.CloseLatestView, Decide(AppCommand.OpenPip, FullScreenState.Exclusive, pause: false, anyViewOpen: true));
+        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.PickPipSource, FullScreenState.Exclusive, pause: false));
     }
 
     [Fact]

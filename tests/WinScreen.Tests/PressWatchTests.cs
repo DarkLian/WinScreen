@@ -102,7 +102,7 @@ public sealed class PressWatchTests
             // Glass lost its Glass every time the pointer left the character, the owner, 8 Dec 2026), is its own choice.
             User32.SetLayeredWindowAttributes(target.Handle, 0, 255, User32.LWA_ALPHA);
             User32.SetWindowLongPtr(target.Handle, User32.GWL_EXSTYLE, (nint)(style | User32.WS_EX_LAYERED | User32.WS_EX_TRANSPARENT));
-            Assert.Null(PressWatch.TakesPresses(target.Handle, 0));
+            Assert.True(PressWatch.TakesPresses(target.Handle, 0));
 
             // Something of the person's in front of it is their arrangement, not a fault.
             User32.SetWindowLongPtr(target.Handle, User32.GWL_EXSTYLE, (nint)style);

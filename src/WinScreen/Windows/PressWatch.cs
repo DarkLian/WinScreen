@@ -8,6 +8,8 @@ internal sealed class PressWatch
     internal const long FailingFor = 1000;
     private readonly Dictionary<nint, long> _failingSince = [];
 
+    public void Clear() => _failingSince.Clear();
+
     // null: can't be told now, such as when something of the person's is above the window there.
     public List<nint> Check(IEnumerable<(nint Window, bool? TakesPresses)> answers, long now)
     {
@@ -48,9 +50,10 @@ internal sealed class PressWatch
         // Hidden by WinScreen behind a tile or a view: see-through and click-through on purpose, and its look waits for
         // it to come back. An effect's own concealing is different: there the window still takes the presses.
         if (windows is not null && windows.IsHidden(window) && !windows.IsDrawnByEffect(window)) return null;
-        // Click-through the app set itself, as desktop pets do over their see-through parts: WinScreen's own is answered
-        // above, and an effect's concealing takes the style off (WindowController.Conceal).
-        if ((User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE) & User32.WS_EX_TRANSPARENT) != 0) return null;
+        // Click-through the app set itself, as desktop pets do over their see-through parts, counts as taking presses, so
+        // moments either side of it don't add up to a failure. WinScreen's own is answered above, and an effect's
+        // concealing takes the style off (WindowController.Conceal).
+        if ((User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE) & User32.WS_EX_TRANSPARENT) != 0) return true;
         // Left on another virtual desktop (cloaked by Windows): what is under its middle now is another desktop's.
         if (!VirtualDesktops.OnCurrentDesktop(window) ||
             Dwmapi.DwmGetWindowAttribute(window, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return null;

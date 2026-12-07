@@ -1066,7 +1066,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         // A maximized window can be dragged out of maximized; one that fills the screen without being maximized is
         // a game or a full-screen app.
-        if (!CanGesture(window) || User32.IsIconic(window) || FillsLikeAGame(window))
+        if (!CanGesture(window) || User32.IsIconic(window) || FillsLikeAGame(window) && _settings.PauseInFullScreen)
             return false;
         // CanGesture has already turned away administrator apps.
         return !_settings.ModifierExclusions.Contains(WindowInfo.ProgramOf(window), StringComparer.OrdinalIgnoreCase);
@@ -2501,7 +2501,12 @@ public sealed partial class TrayApplication : ApplicationContext
     // off, and the person is told. Colour-key Glass is left out: Windows passes presses on its see-through colour by design.
     private void FollowLookPresses()
     {
-        if (!_settings.StopEffectsWithoutClicks || _content.Count == 0 && !_dark.Targets.Any()) return;
+        if (!_settings.StopEffectsWithoutClicks)
+        {
+            _pressWatch.Clear();
+            return;
+        }
+        if (_content.Count == 0 && !_dark.Targets.Any()) return;
         var answers = _content.Sources.Select(window => (window, PressWatch.TakesPresses(window, _content.OverlayOf(window), _windows)))
             .Concat(_dark.Targets.Select(window => (window, PressWatch.TakesPresses(window, _dark.OverlayOf(window), _windows))))
             .ToList();

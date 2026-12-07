@@ -320,7 +320,6 @@ internal sealed class OpacityRow : ToolStripControlHost
 
     private sealed class Slider : Control
     {
-        // Steps of 1 and 10, as Settings' sliders.
         private const int Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Step = 1, BigStep = 10;
         private readonly string _title;
         private int _value = Maximum;

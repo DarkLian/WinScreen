@@ -1510,9 +1510,10 @@ private readonly ErrorProvider _errors = new();
         var adding = SettingGroups.JoinAbove(new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(4, 8, 3, 6), BackColor = SettingsStyle.Card });
         adding.Controls.Add(_newApp);
         adding.Controls.Add(add);
-        var parts = new List<Control> { Note(T("settings.pip.interactive.about")), _pipMiddleScroll, Note(T("settings.pip.middleScrollHelp")),
-            Note(T("settings.pip.apps.help")), _hoverAutomatic, _appRows, adding, Note(T("settings.pip.hover.programsHelp")) };
+        var parts = new List<Control> { Note(T("settings.pip.interactive.about")), Note(T("settings.pip.apps.help")), _hoverAutomatic, _appRows, adding,
+            Note(T("settings.pip.hover.programsHelp")) };
         if (!Pip.PipEnhancedHover.Supported) parts.Add(Note(T("settings.pip.hover.unsupported")));
+        parts.AddRange([_pipMiddleScroll, Note(T("settings.pip.middleScrollHelp"))]);
         page.Controls.Add(Card(T("settings.pip.apps"), true, parts.ToArray()));
         _pictureSave.Items.AddRange([T("settings.pip.pictures.copySave"), T("settings.pip.pictures.saveOnly"), T("settings.pip.pictures.copyOnly")]);
         _pictureSave.SelectedIndexChanged += (_, _) => ShowPictureFolder();

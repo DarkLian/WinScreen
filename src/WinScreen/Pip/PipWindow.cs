@@ -2139,7 +2139,7 @@ public sealed partial class PipWindow : Form
         if (_titleBar.Width != _titleBar.FittedWidth(Width)) PositionTitleBar(); // Titles change, as tabs do.
         // Not where another view or a menu covers it: the pointer there is over that one. A bar inside the view (one that
         // fills its display) comes only at its top edge, so it doesn't cover the page's own top while the view is used.
-        Rectangle reveal = _titleBarInside ? new Rectangle(Left, Top, Width, Dpi.Scale(TitleBarRevealHeight, DeviceDpi)) : Bounds;
+        Rectangle reveal = _titleBarInside ? new Rectangle(Left, _titleBarTop, Width, Dpi.Scale(TitleBarRevealHeight, DeviceDpi)) : Bounds;
         bool over = _titleBar.Dragging || (reveal.Contains(pointer) || (_titleBar.Visible && _titleBar.Bounds.Contains(pointer))) &&
             !WindowStack.CoveredAt(Handle, pointer, window => WindowInfo.IsOwnedBy(window, Handle));
         if (_menu.Visible || _titleBar.Dragging || TitleBarAlways) _titleBar.HoldVisible();
@@ -2156,6 +2156,7 @@ public sealed partial class PipWindow : Form
         new(RectangleToScreen(area), ShownPart(_thumbnail!.SourceSize), _appliedTurn);
 
     private bool _titleBarInside;
+    private int _titleBarTop;
     private const int TitleBarRevealHeight = 6;
 
     // Above the view, else below it; a view with room for neither (one filling its display) has it inside its top edge,
@@ -2167,6 +2168,7 @@ public sealed partial class PipWindow : Form
         Rectangle area = Screen.FromControl(this).WorkingArea;
         int top = Top - height >= area.Top ? Top - height : Bottom + height <= area.Bottom ? Bottom : Math.Max(Top, area.Top);
         _titleBarInside = top != Top - height && top != Bottom;
+        _titleBarTop = top;
         User32.SetWindowPos(_titleBar.Handle, 0, Left, top, _titleBar.FittedWidth(Width), height, User32.SWP_NOACTIVATE | User32.SWP_NOZORDER);
     }
 
