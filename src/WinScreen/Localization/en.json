@@ -534,7 +534,7 @@
   "settings.effects.darkAbout": "Dark mode swaps light and dark in a window. Turn it on from a window's menu: Effects, then Dark mode.",
   "settings.effects.darkFor": "Dark mode for {0}",
   "settings.effects.fade": "Fade range (%)",
-  "settings.effects.fadeHelp": "How close to the page color a color must be to fade. Lower keeps pictures and videos solid, and text edges look a little sharper.",
+  "settings.effects.fadeHelp": "How close to the page color a color must be to fade. Lower keeps pictures and videos solid, and text edges look a little sharper. 50 is the usual range; 100 fades every color.",
   "settings.effects.glassAbout": "Glass fades a window's page so the background shows through, and keeps its text readable. Turn it on from a window's menu: Effects, then Glass mode.",
   "settings.effects.glassFor": "Glass for {0}",
   "settings.effects.help": "These use your graphics card while the window changes. On Windows 10, a yellow border shows around a window while they work.",

@@ -1356,15 +1356,29 @@ internal sealed class ProgramList : Panel
     }
 }
 
-// The number box it stands for stays inside, hidden, and holds the value.
-// A number whose slider gives the low end more room: the slider's place is the value's share to the power 1/Curve.
-internal sealed class CurvedNumber : NumericUpDown
+// A number its slider shows as 0 to 100 while it keeps the value it stands for, so a stored value that falls between
+// two shown steps stays as it is until the slider is moved.
+internal sealed class ScaledNumber : NumericUpDown
 {
-    // Fade range 100% sits about halfway along, with up to 650% after it.
-    internal const float FadeCurve = 2.6f;
+    private Func<decimal, int> _shown = value => (int)value;
+    private Func<int, decimal> _stored = shown => shown;
 
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal float Curve { get; init; } = 1;
+    internal int Shown => _shown(Value);
+
+    internal void SetShown(int shown)
+    {
+        if (Shown == shown) return;
+        decimal value = Math.Clamp(_stored(Math.Clamp(shown, 0, 100)), Minimum, Maximum);
+        if (Value != value) Value = value;
+    }
+
+    // Glass's fade range: 0 to 50 cover 1% to 100% (the band Glass always had), 50 to 100 the rest up to 650%.
+    internal static ScaledNumber FadeRange() => new()
+    {
+        Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70,
+        _shown = value => value <= 100 ? (int)Math.Round((value - 1) * 50 / 99) : 50 + (int)Math.Round((value - 100) * 50 / (EffectPreferences.MostFadeRange - 100)),
+        _stored = shown => shown <= 50 ? Math.Round(1 + 99m * shown / 50) : Math.Round(100 + (EffectPreferences.MostFadeRange - 100m) * (shown - 50) / 50),
+    };
 }
 
 internal sealed class NumberSlider : Control
@@ -1406,17 +1420,19 @@ internal sealed class NumberSlider : Control
 
     private const int TrackLength = 160;
 
-    private int NumberRoom => Math.Max(Native.DirectText.MeasureText(Shown(_number.Maximum), Font).Width,
-        Native.DirectText.MeasureText(Shown(_number.Minimum), Font).Width) + Unit(4);
+    private int NumberRoom => Math.Max(Native.DirectText.MeasureText(Shown(ShownMaximum), Font).Width,
+        Native.DirectText.MeasureText(Shown(ShownMinimum), Font).Width) + Unit(4);
 
     private static string Shown(decimal value) => ((int)value).ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     private (int Left, int Right) Track => (NumberRoom + Unit(18), Width - Unit(10));
 
-    private float Curve => _number is CurvedNumber { Curve: > 0 } curved ? curved.Curve : 1;
+    private ScaledNumber? Scaled => _number as ScaledNumber;
+    private decimal ShownValue => Scaled?.Shown ?? _number.Value;
+    private decimal ShownMinimum => Scaled is null ? _number.Minimum : 0;
+    private decimal ShownMaximum => Scaled is null ? _number.Maximum : 100;
 
-    private float Share => _number.Maximum <= _number.Minimum ? 0
-        : MathF.Pow((float)((_number.Value - _number.Minimum) / (_number.Maximum - _number.Minimum)), 1 / Curve);
+    private float Share => ShownMaximum <= ShownMinimum ? 0 : (float)((ShownValue - ShownMinimum) / (ShownMaximum - ShownMinimum));
 
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); Fit(); }
     protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); Fit(); }
@@ -1428,7 +1444,7 @@ internal sealed class NumberSlider : Control
         SettingsStyle.SoftText(g);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         bool usable = Usable;
-        Native.DirectText.DrawText(g, Shown(_number.Value), Font, new Rectangle(0, 0, NumberRoom, Height),
+        Native.DirectText.DrawText(g, Shown(ShownValue), Font, new Rectangle(0, 0, NumberRoom, Height),
             usable ? SettingsStyle.Text : SettingsStyle.Disabled,
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         (int left, int right) = Track;
@@ -1475,19 +1491,21 @@ internal sealed class NumberSlider : Control
         Invalidate();
     }
 
+    // In shown units: a scaled number takes 0 to 100, any other its own value.
     private void Set(decimal value)
     {
-        decimal step = Math.Max(1, _number.Increment);
-        value = _number.Minimum + Math.Round((value - _number.Minimum) / step) * step;
-        value = Math.Clamp(value, _number.Minimum, _number.Maximum);
-        if (_number.Value != value) _number.Value = value;
+        decimal step = Scaled is null ? Math.Max(1, _number.Increment) : 1;
+        value = ShownMinimum + Math.Round((value - ShownMinimum) / step) * step;
+        value = Math.Clamp(value, ShownMinimum, ShownMaximum);
+        if (Scaled is { } scaled) scaled.SetShown((int)value);
+        else if (_number.Value != value) _number.Value = value;
     }
 
     private void SetFrom(int x)
     {
         (int left, int right) = Track;
         float share = Math.Clamp((x - left) / (float)Math.Max(1, right - left), 0, 1);
-        Set(_number.Minimum + (decimal)MathF.Pow(share, Curve) * (_number.Maximum - _number.Minimum));
+        Set(ShownMinimum + (decimal)share * (ShownMaximum - ShownMinimum));
     }
 
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hot = true; Become(); }
@@ -1532,16 +1550,16 @@ internal sealed class NumberSlider : Control
     {
         base.OnKeyDown(e);
         if (!Usable) return;
-        decimal step = Math.Max(1, _number.Increment);
-        decimal big = Math.Max(step, Math.Round((_number.Maximum - _number.Minimum) / 10 / step) * step);
+        decimal step = Scaled is null ? Math.Max(1, _number.Increment) : 1;
+        decimal big = Math.Max(step, Math.Round((ShownMaximum - ShownMinimum) / 10 / step) * step);
         decimal? to = e.KeyCode switch
         {
-            Keys.Left or Keys.Down => _number.Value - step,
-            Keys.Right or Keys.Up => _number.Value + step,
-            Keys.PageDown => _number.Value - big,
-            Keys.PageUp => _number.Value + big,
-            Keys.Home => _number.Minimum,
-            Keys.End => _number.Maximum,
+            Keys.Left or Keys.Down => ShownValue - step,
+            Keys.Right or Keys.Up => ShownValue + step,
+            Keys.PageDown => ShownValue - big,
+            Keys.PageUp => ShownValue + big,
+            Keys.Home => ShownMinimum,
+            Keys.End => ShownMaximum,
             _ => null,
         };
         if (to is not { } value) return;
@@ -1559,7 +1577,7 @@ internal sealed class NumberSlider : Control
     {
         public override string? Value
         {
-            get => Shown(owner._number.Value);
+            get => Shown(owner.ShownValue);
             set { if (decimal.TryParse(value, out decimal number)) owner.Set(number); }
         }
     }

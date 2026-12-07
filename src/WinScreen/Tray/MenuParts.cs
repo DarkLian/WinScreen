@@ -320,7 +320,8 @@ internal sealed class OpacityRow : ToolStripControlHost
 
     private sealed class Slider : Control
     {
-        private const int Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Step = 5;
+        // Steps of 1 and 10, as Settings' sliders.
+        private const int Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Step = 1, BigStep = 10;
         private readonly string _title;
         private int _value = Maximum;
         private bool _dragging;
@@ -379,7 +380,7 @@ internal sealed class OpacityRow : ToolStripControlHost
         private void Follow(int x)
         {
             double share = Math.Clamp((x - Left0) / (double)Math.Max(1, Right0 - Left0), 0, 1);
-            Value = (int)Math.Round((Minimum + share * (Maximum - Minimum)) / Step) * Step;
+            Value = (int)Math.Round(Minimum + share * (Maximum - Minimum));
         }
 
         // Not focused by the pointer: while a control inside it has the focus, a menu stops lighting the row under the
@@ -412,7 +413,7 @@ internal sealed class OpacityRow : ToolStripControlHost
         }
 
         protected override bool IsInputKey(Keys keyData) =>
-            (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Home or Keys.End || base.IsInputKey(keyData);
+            (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End || base.IsInputKey(keyData);
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
@@ -421,6 +422,8 @@ internal sealed class OpacityRow : ToolStripControlHost
             {
                 case Keys.Left: Value -= Step; e.Handled = true; break;
                 case Keys.Right: Value += Step; e.Handled = true; break;
+                case Keys.PageDown: Value -= BigStep; e.Handled = true; break;
+                case Keys.PageUp: Value += BigStep; e.Handled = true; break;
                 case Keys.Home: Value = Minimum; e.Handled = true; break;
                 case Keys.End: Value = Maximum; e.Handled = true; break;
             }

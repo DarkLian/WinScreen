@@ -536,7 +536,7 @@ settings.effects.clickWatchHelp D37CD44AC4E55238
 settings.effects.darkAbout 9EE8DF5F3D2C31D1
 settings.effects.darkFor 80703E5CC2B003E9
 settings.effects.fade FFD4ECF1036B81A7
-settings.effects.fadeHelp 46DB5FCBDE8DB829
+settings.effects.fadeHelp 8CCD3584940B8D74
 settings.effects.glassAbout 6C32CF86C4AA02F9
 settings.effects.glassFor 2CB0936AD931A158
 settings.effects.help 3C20AB9FB87A1388

@@ -21,7 +21,7 @@ public sealed partial class SettingsWindow
     private readonly List<string> _listedApps = [];
     private readonly NumericUpDown _appGlassBackground = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _appGlassText = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _appGlassFade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
+    private readonly NumericUpDown _appGlassFade = ScaledNumber.FadeRange();
     private readonly ComboBox _appGlassTextColor = TextColorPicker();
     private readonly NumericUpDown _appGlassShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _appGlassShadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
@@ -51,7 +51,7 @@ public sealed partial class SettingsWindow
     private readonly SwitchBox _itemOwnGlass = new() { Text = T("settings.backgrounds.ownGlass"), AutoSize = true };
     private readonly NumericUpDown _itemPage = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _itemText = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _itemFade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
+    private readonly NumericUpDown _itemFade = ScaledNumber.FadeRange();
     private readonly ComboBox _itemTextColor = TextColorPicker();
     private readonly NumericUpDown _itemShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _itemShadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };

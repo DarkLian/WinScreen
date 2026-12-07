@@ -534,7 +534,7 @@
   "settings.effects.darkAbout": "深色模式會對調視窗中的深淺。在視窗選單中選擇「效果」，然後選擇「深色模式」即可開啟。",
   "settings.effects.darkFor": "{0} 的深色模式",
   "settings.effects.fade": "淡化範圍（%）",
-  "settings.effects.fadeHelp": "顏色要多接近頁面顏色才會淡化。調低可讓圖片和影片保持不透明，文字邊緣也會稍顯銳利。",
+  "settings.effects.fadeHelp": "顏色要多接近頁面顏色才會淡化。調低可讓圖片和影片保持不透明，文字邊緣也會稍顯銳利。50 為常用範圍；100 會淡化所有顏色。",
   "settings.effects.glassAbout": "玻璃會淡化視窗的頁面，讓背景透出來，並讓文字保持清晰。在視窗選單中選擇「效果」，然後選擇「玻璃模式」即可開啟。",
   "settings.effects.glassFor": "{0} 的玻璃",
   "settings.effects.help": "視窗變化時會使用顯示卡處理。在 Windows 10 上，處理期間視窗周圍會顯示黃色邊框。",

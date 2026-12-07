@@ -6,7 +6,7 @@ public sealed record EffectPreferences
     // The fade's band ends at 0.03 + 0.27 x the range (ContentShaders.Composite); at 650% that passes sqrt(3), the farthest
     // any colour can be from the page, so every colour fades.
     internal const int MostFadeRange = 650;
-    internal const int MostDarkPage = 40;
+    internal const int MostDarkPage = 100;
     public bool LayeredGlass { get; init; } = true;
     public int BackgroundPercent { get; init; } = 15;
     public int TextPercent { get; init; } = 100;

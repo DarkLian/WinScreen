@@ -20,7 +20,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 {
     private readonly NumericUpDown _background = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _text = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _fade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
+    private readonly NumericUpDown _fade = ScaledNumber.FadeRange();
     private readonly ComboBox _textColor = Picker(160);
     private readonly NumericUpDown _shadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _shadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
@@ -32,7 +32,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
     private readonly PlainButton _remove = Small(T("settings.backgrounds.clear"));
     private readonly ComboBox _fit = Picker(190);
     private readonly NumericUpDown _volume = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _speed = new() { Minimum = BackgroundItem.SlowestSpeed, Maximum = BackgroundItem.FastestSpeed, Width = 70 };
+    private readonly NumericUpDown _speed = new() { Minimum = BackgroundItem.SlowestSpeed, Maximum = BackgroundItem.FastestSpeed, Increment = 5, Width = 70 };
     private readonly NumericUpDown _brightness = new() { Minimum = BackgroundItem.DimmestBrightness, Maximum = 100, Width = 70 };
     private readonly PlainButton _applyAll = Small(T("settings.backgrounds.applyAllButton"));
     // On: the Glass rows are the chosen picture or video's own levels; off: the window's.

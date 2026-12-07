@@ -598,7 +598,7 @@ public sealed class PageReaderTests
         EffectPreferences defaults = new EffectPreferences().Validated();
         Assert.Equal((0.1f, 1f, 0f), (defaults.Levels.DarkPage, defaults.Levels.DarkText, defaults.Levels.DarkColors));
         EffectPreferences effects = AppSettings.Parse("""
-            {"Effects":{"DarkPagePercent":90,"DarkTextPercent":-10,"DarkColorsPercent":-5,"Apps":[
+            {"Effects":{"DarkPagePercent":190,"DarkTextPercent":-10,"DarkColorsPercent":-5,"Apps":[
               {"Program":"chrome","OwnGlass":false,"OwnDark":true,"BackgroundPercent":70,"DarkPagePercent":20,"DarkTextPercent":80,"DarkColorsPercent":60},
               {"Program":"code","BackgroundPercent":40,"DarkPagePercent":30},
               {"Program":"notes","OwnGlass":false}]}}

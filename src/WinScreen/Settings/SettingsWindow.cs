@@ -18,7 +18,7 @@ public sealed partial class SettingsWindow : Form
     private readonly CheckBox _layeredGlass = new SwitchBox { Text = T("settings.effects.layeredGlass"), AutoSize = true };
     private readonly NumericUpDown _glassBackground = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _glassText = new() { Minimum = 0, Maximum = 100, Width = 70 };
-    private readonly NumericUpDown _glassFade = new CurvedNumber { Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70, Curve = CurvedNumber.FadeCurve };
+    private readonly NumericUpDown _glassFade = ScaledNumber.FadeRange();
     private readonly ComboBox _glassTextColor = TextColorPicker();
     private readonly NumericUpDown _glassShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _glassShadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
