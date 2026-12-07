@@ -14,7 +14,7 @@ public sealed class SettingsSwitchTests
     [
         nameof(AppSettings.ShowToolbar), nameof(AppSettings.ShortcutSheet), nameof(AppSettings.MenuTransparency),
         nameof(AppSettings.ExperimentalFeatures), nameof(AppSettings.RunAsAdministrator),
-        nameof(AppSettings.PauseInFullScreen), nameof(AppSettings.AllowPipInFullScreen), nameof(AppSettings.ModifierDrag),
+        nameof(AppSettings.PauseInFullScreen), nameof(AppSettings.ModifierDrag),
         nameof(AppSettings.SnapWhileDragging), nameof(AppSettings.WindowMenu), nameof(AppSettings.PausePinWhenMaximized),
         nameof(AppSettings.OpaqueOnHover), nameof(AppSettings.HighlightPinned), nameof(AppSettings.PipAutoMove),
         nameof(AppSettings.PipMiddleClickScroll), nameof(AppSettings.OpacityWheel), nameof(AppSettings.DetectAlreadyDark),

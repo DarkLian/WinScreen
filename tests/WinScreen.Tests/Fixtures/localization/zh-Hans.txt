@@ -552,8 +552,8 @@ settings.effects.textColorHelp CD2A35E5F9E8EA53
 settings.effects.title 77C196E7393C7D2A
 settings.experimental 4C322F4B7D921C0F
 settings.experimental.enable 06566A8C40F27721
-settings.fullScreen.allowPip 7A203992E47724AA
 settings.fullScreen.pause B8912A5EE18EC45C
+settings.fullScreen.pauseHelp 4118798E619B0CA2
 settings.general 40FAE00B7C6D8AC0
 settings.hotkeys.captureHelp C3B724ADA318BEBA
 settings.keptAreas.empty D644EABA488A4CF3

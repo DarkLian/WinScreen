@@ -922,7 +922,7 @@ public sealed partial class TrayApplication : ApplicationContext
             _ => false,
         };
         return FullScreenPolicy.Decide(command, FullScreenNow(), _settings.PauseInFullScreen,
-            _settings.AllowPipInFullScreen, targetHasView, _viewsInOrder.Count > 0, _windows.IsBorderless(window));
+            targetHasView, _viewsInOrder.Count > 0, _windows.IsBorderless(window));
     }
 
     private bool CanUseToolbar(nint window)
@@ -1022,7 +1022,7 @@ public sealed partial class TrayApplication : ApplicationContext
             (_settings.ModifierDrag && !_hookForegroundExcluded) ||
             ((_settings.WindowMenu || fallbackMenu) && !menuExcluded) ||
             (_settings.OpacityWheel && !programExcluded),
-            fullScreen, fillsScreen, false, away);
+            fullScreen, fillsScreen, false, away, _settings.PauseInFullScreen);
         if (!run && _windowMenu is { IsDisposed: false }) _windowMenu.Close();
         Point cursor = Cursor.Position;
         // Windows drops a slow hook without saying so. Input with no callback means it has, so put it back, ending
@@ -1095,13 +1095,20 @@ public sealed partial class TrayApplication : ApplicationContext
     private volatile ReachChecked? _reachChecked;
 
     private bool CanOpenWindowMenu(nint window) => _windows.Refusal(window) is null && !_windows.GestureBlocked(window) &&
-        CanReach(window) && !User32.IsIconic(window) &&
-        (!WindowInfo.FillsMonitor(window) || _windows.FilledByWinScreen(window)) && !_settings.WindowMenuExclusions.Contains(WindowInfo.ProgramOf(window),
+        CanReach(window) && !User32.IsIconic(window) && !FullScreenBlocks(window) && !_settings.WindowMenuExclusions.Contains(WindowInfo.ProgramOf(window),
             StringComparer.OrdinalIgnoreCase);
 
-    private bool CanChangeOpacity(nint window) => FullScreenNow() == FullScreenState.None &&
-        !FullScreen.IsAway() && !User32.IsIconic(window) && (!WindowInfo.FillsMonitor(window) || _windows.FilledByWinScreen(window)) &&
-        CanGesture(window);
+    private bool CanChangeOpacity(nint window) => !FullScreenBlocks(window) &&
+        !FullScreen.IsAway() && !User32.IsIconic(window) && CanGesture(window);
+
+    // A game in exclusive full screen always; any full-screen app or one that fills its display like a game only while
+    // the full-screen pause is on.
+    private bool FullScreenBlocks(nint window)
+    {
+        FullScreenState state = FullScreenNow();
+        return state == FullScreenState.Exclusive || _settings.PauseInFullScreen &&
+            (state != FullScreenState.None || WindowInfo.FillsMonitor(window) && !_windows.FilledByWinScreen(window));
+    }
 
     // Only the first time a window comes forward unless the rule says every time: pinning needs a window that is
     // forward, and whatever the person changes after that must stay changed. A window no rule is for is looked at again

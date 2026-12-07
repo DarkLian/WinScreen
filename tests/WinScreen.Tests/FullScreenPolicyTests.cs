@@ -7,8 +7,8 @@ namespace WinScreen.Tests;
 public sealed class FullScreenPolicyTests
 {
     private static FullScreenAction Decide(AppCommand command, FullScreenState state, bool pause = true,
-        bool allowPip = false, bool targetHasView = false, bool anyViewOpen = false) =>
-        FullScreenPolicy.Decide(command, state, pause, allowPip, targetHasView, anyViewOpen);
+        bool targetHasView = false, bool anyViewOpen = false) =>
+        FullScreenPolicy.Decide(command, state, pause, targetHasView, anyViewOpen);
 
     [Theory]
     [InlineData(FullScreenState.None)]
@@ -54,22 +54,16 @@ public sealed class FullScreenPolicyTests
     public void Exclusive_mode_explains_itself_instead_of_opening_a_view() =>
         Assert.Equal(FullScreenAction.ExplainExclusive, Decide(AppCommand.OpenPip, FullScreenState.Exclusive));
 
+    // The pause off lets a view open and the picker choose over any full-screen app; on, both wait (the old
+    // "Still allow opening Picture-in-Picture" switch only repeated the pause being off, and was removed).
     [Fact]
-    public void The_opt_in_only_covers_borderless_full_screen()
+    public void Opening_a_view_in_full_screen_follows_the_pause()
     {
-        Assert.Equal(FullScreenAction.Run, Decide(AppCommand.OpenPip, FullScreenState.Busy, allowPip: true));
-        Assert.Equal(FullScreenAction.ExplainExclusive,
-            Decide(AppCommand.OpenPip, FullScreenState.Exclusive, allowPip: true));
-        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.OpenPip, FullScreenState.Presentation, allowPip: true));
-        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.TogglePin, FullScreenState.Busy, allowPip: true));
-    }
-
-    [Fact]
-    public void Choosing_a_source_follows_the_same_opt_in()
-    {
+        Assert.Equal(FullScreenAction.Run, Decide(AppCommand.OpenPip, FullScreenState.Busy, pause: false));
+        Assert.Equal(FullScreenAction.Run, Decide(AppCommand.PickPipSource, FullScreenState.Busy, pause: false));
+        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.OpenPip, FullScreenState.Busy));
         Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.PickPipSource, FullScreenState.Busy, anyViewOpen: true));
-        Assert.Equal(FullScreenAction.Run, Decide(AppCommand.PickPipSource, FullScreenState.Busy, allowPip: true));
-        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.PickPipSource, FullScreenState.Exclusive, allowPip: true));
+        Assert.Equal(FullScreenAction.Refuse, Decide(AppCommand.OpenPip, FullScreenState.Presentation));
     }
 
     [Fact]
@@ -80,5 +74,5 @@ public sealed class FullScreenPolicyTests
     }
 
     [Fact]
-    public void New_settings_keep_the_safe_default() => Assert.False(new AppSettings().AllowPipInFullScreen);
+    public void New_settings_pause_in_full_screen() => Assert.True(new AppSettings().PauseInFullScreen);
 }

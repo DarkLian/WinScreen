@@ -23,6 +23,19 @@ public sealed class ModifierHookPolicyTests
     public void The_hook_exists_only_while_it_could_act(bool on, FullScreenState state, bool fills, bool excluded, bool away, bool expected) =>
         Assert.Equal(expected, ModifierHookPolicy.ShouldRun(on, state, fills, excluded, away));
 
+    // With the full-screen pause off, gestures go on over a full-screen app or one that fills its display (the owner's
+    // Ctrl+right-click over full-screen Chrome, 8 Dec 2026, did nothing with the switch off). Never behind a game in
+    // exclusive full screen, a locked PC or an excluded program.
+    [Theory]
+    [InlineData(FullScreenState.Busy, false, false, false, true)]
+    [InlineData(FullScreenState.Presentation, false, false, false, true)]
+    [InlineData(FullScreenState.None, true, false, false, true)]
+    [InlineData(FullScreenState.Exclusive, false, false, false, false)]
+    [InlineData(FullScreenState.Busy, false, true, false, false)]
+    [InlineData(FullScreenState.Busy, false, false, true, false)]
+    public void With_the_pause_off_the_hook_stays_in_full_screen(FullScreenState state, bool fills, bool excluded, bool away, bool expected) =>
+        Assert.Equal(expected, ModifierHookPolicy.ShouldRun(true, state, fills, excluded, away, pauseInFullScreen: false));
+
     /// <summary>
     /// A hook is taken for dropped only when the pointer moved, nothing reached it for two seconds, the person wasn't
     /// away (locked) within those two seconds, and the pointer is over a window the hook can hear. Coming back from the

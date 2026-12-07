@@ -72,9 +72,9 @@ public sealed class WindowManagementTests
         foreach (bool pause in new[] { false, true })
         {
             foreach (var command in new[] { AppCommand.RestoreAll, AppCommand.RestoreWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill })
-                Assert.Equal(FullScreenAction.Run, FullScreenPolicy.Decide(command, state, pause, false, false, false, true));
+                Assert.Equal(FullScreenAction.Run, FullScreenPolicy.Decide(command, state, pause, false, false, true));
             Assert.Equal(FullScreenAction.Refuse, FullScreenPolicy.Decide(AppCommand.ToggleBorderless,
-                FullScreenState.Exclusive, pause, false, false, false));
+                FullScreenState.Exclusive, pause, false, false));
         }
     }
 

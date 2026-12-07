@@ -9,17 +9,19 @@ namespace WinScreen.Windows;
 
 internal enum MenuGestureOutcome { Claimed, TurnedAway }
 
-// Only while the feature could act, so a game, a full-screen app, an excluded program or a locked PC never has it
-// running behind them.
+// Only while the feature could act, so an excluded program or a locked PC never has it running behind them, nor a game
+// or full-screen app while the full-screen pause is on. A game in exclusive full screen never has it: nothing WinScreen
+// shows can appear over one.
 internal static class ModifierHookPolicy
 {
     public static bool ShouldRun(bool moveOn, bool menuOn, FullScreenState state, bool fills,
-        bool moveExcluded, bool menuExcluded, bool away) =>
-        ShouldRun((moveOn && !moveExcluded) || (menuOn && !menuExcluded), state, fills, false, away);
+        bool moveExcluded, bool menuExcluded, bool away, bool pauseInFullScreen = true) =>
+        ShouldRun((moveOn && !moveExcluded) || (menuOn && !menuExcluded), state, fills, false, away, pauseInFullScreen);
 
     public static bool ShouldRun(bool turnedOn, FullScreenState fullScreen, bool foregroundFillsMonitor,
-        bool foregroundExcluded, bool away) =>
-        turnedOn && fullScreen == FullScreenState.None && !foregroundFillsMonitor && !foregroundExcluded && !away;
+        bool foregroundExcluded, bool away, bool pauseInFullScreen = true) =>
+        turnedOn && !foregroundExcluded && !away && fullScreen != FullScreenState.Exclusive &&
+        (!pauseInFullScreen || fullScreen == FullScreenState.None && !foregroundFillsMonitor);
 
     // Coming back from being away (locked, or the sign-in screen, where no hook hears anything) moves the pointer
     // before the hook hears it again, so that isn't a drop. Nor is silence over an administrator window an ordinary

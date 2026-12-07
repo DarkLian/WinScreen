@@ -130,9 +130,6 @@ private readonly ErrorProvider _errors = new();
     private readonly CheckBox _pauseInFullScreen =
         new SwitchBox { Text = T("settings.fullScreen.pause"), AutoSize = true };
 
-    private readonly CheckBox _allowPip =
-        new SwitchBox { Text = T("settings.fullScreen.allowPip"), AutoSize = true };
-
     private readonly CheckBox _modifierDrag = new SwitchBox
         { Text = T("gestures.moveResize.enable"), AutoSize = true };
 
@@ -342,7 +339,7 @@ private readonly ErrorProvider _errors = new();
         var icons = new Dictionary<Control, char>
         {
             [_language] = '\uE774', [_theme] = '\uE790', [_menuTransparency] = '\uE706', [_startWithWindows] = '\uE7E8', [_runAsAdministrator] = '\uE7EF',
-            [_notifications] = '\uEA8F', [_shortcutSheet] = MenuParts.Keyboard, [_updateMode] = '\uE896', [_checkUpdates] = '\uE895', [_pauseInFullScreen] = '\uE7FC', [_allowPip] = '\uE8A7',
+            [_notifications] = '\uEA8F', [_shortcutSheet] = MenuParts.Keyboard, [_updateMode] = '\uE896', [_checkUpdates] = '\uE895', [_pauseInFullScreen] = '\uE7FC',
             [_experimental] = '\uE945',
             [_modifierDrag] = '\uE7C2', [_modifierKey] = '\uE765', [_snapWhileDragging] = '\uE90C', [_windowMenu] = '\uE712',
             [_windowMenuGesture] = '\uE962',
@@ -857,7 +854,6 @@ private readonly ErrorProvider _errors = new();
         (_experimental, settings => settings.ExperimentalFeatures, (settings, on) => settings.ExperimentalFeatures = on),
         (_runAsAdministrator, settings => settings.RunAsAdministrator, (settings, on) => settings.RunAsAdministrator = on),
         (_pauseInFullScreen, settings => settings.PauseInFullScreen, (settings, on) => settings.PauseInFullScreen = on),
-        (_allowPip, settings => settings.AllowPipInFullScreen, (settings, on) => settings.AllowPipInFullScreen = on),
         (_modifierDrag, settings => settings.ModifierDrag, (settings, on) => settings.ModifierDrag = on),
         (_snapWhileDragging, settings => settings.SnapWhileDragging, (settings, on) => settings.SnapWhileDragging = on),
         (_windowMenu, settings => settings.WindowMenu, (settings, on) => settings.WindowMenu = on),
@@ -1252,7 +1248,6 @@ private readonly ErrorProvider _errors = new();
             nameof(AppSettings.MenuTransparency) => _menuTransparency,
             nameof(AppSettings.ExperimentalFeatures) => _experimental,
             nameof(AppSettings.PauseInFullScreen) => _pauseInFullScreen,
-            nameof(AppSettings.AllowPipInFullScreen) => _allowPip,
             nameof(AppSettings.ModifierDrag) => _modifierDrag,
             nameof(AppSettings.SnapWhileDragging) => _snapWhileDragging,
             nameof(AppSettings.OpacityWheel) => _opacityWheel,
@@ -1424,7 +1419,7 @@ private readonly ErrorProvider _errors = new();
 
         FlowLayoutPanel page = ScrollingPage();
         page.Controls.Add(Section(T("settings.startupAndUpdates"), startup.ToArray()));
-        page.Controls.Add(Section(T("settings.windows"), _pauseInFullScreen, _allowPip));
+        page.Controls.Add(Section(T("settings.windows"), _pauseInFullScreen, Note(T("settings.fullScreen.pauseHelp"))));
         page.Controls.Add(Section(T("settings.experimental"), _experimental));
         page.Controls.Add(BuildTransfer());
         page.Controls.Add(new SoftLabel

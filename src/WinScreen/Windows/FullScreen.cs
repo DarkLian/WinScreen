@@ -41,7 +41,7 @@ public static class FullScreenPolicy
         reported == FullScreenState.Busy && foreground != 0 && filledByWinScreen(foreground) ? FullScreenState.None : reported;
 
     // anyViewOpen: a hotkey pressed in a game is aimed at the game, not at the view.
-    public static FullScreenAction Decide(AppCommand command, FullScreenState state, bool pause, bool allowPip,
+    public static FullScreenAction Decide(AppCommand command, FullScreenState state, bool pause,
         bool targetHasView, bool anyViewOpen, bool targetIsBorderless = false)
     {
         if (command is AppCommand.RestoreAll or AppCommand.RestoreWindow || Settings.CommandCatalog.Everywhere.Contains(command) ||
@@ -51,12 +51,8 @@ public static class FullScreenPolicy
             return FullScreenAction.Refuse;
         if (state == FullScreenState.None || !pause || targetHasView)
             return FullScreenAction.Run;
-        if (command == AppCommand.PickPipSource)
-            return allowPip && state == FullScreenState.Busy ? FullScreenAction.Run : FullScreenAction.Refuse;
         if (command != AppCommand.OpenPip)
             return FullScreenAction.Refuse;
-        if (allowPip && state == FullScreenState.Busy)
-            return FullScreenAction.Run;
         if (anyViewOpen)
             return FullScreenAction.CloseLatestView;
         return state == FullScreenState.Exclusive ? FullScreenAction.ExplainExclusive : FullScreenAction.Refuse;

@@ -350,7 +350,7 @@ public sealed class SettingsWindowTests : IDisposable
         nameof(AppSettings.ExcludedPrograms), nameof(AppSettings.IncludedPrograms),
         nameof(AppSettings.ShowToolbar), nameof(AppSettings.ShortcutSheet), nameof(AppSettings.MenuTransparency),
         nameof(AppSettings.ExperimentalFeatures), nameof(AppSettings.RunAsAdministrator), nameof(AppSettings.PauseInFullScreen),
-        nameof(AppSettings.AllowPipInFullScreen), nameof(AppSettings.ModifierDrag), nameof(AppSettings.SnapWhileDragging),
+        nameof(AppSettings.ModifierDrag), nameof(AppSettings.SnapWhileDragging),
         nameof(AppSettings.WindowMenu), nameof(AppSettings.PausePinWhenMaximized), nameof(AppSettings.OpaqueOnHover),
         nameof(AppSettings.HighlightPinned), nameof(AppSettings.PipAutoMove), nameof(AppSettings.PipMiddleClickScroll),
         nameof(AppSettings.OpacityWheel), nameof(AppSettings.DetectAlreadyDark), nameof(AppSettings.HideCaptureBorder),
@@ -367,7 +367,7 @@ public sealed class SettingsWindowTests : IDisposable
         {
             ExcludedPrograms = ["steam"], IncludedPrograms = ["obs64"],
             ShowToolbar = false, ShortcutSheet = false, MenuTransparency = false, ExperimentalFeatures = true,
-            RunAsAdministrator = true, PauseInFullScreen = false, AllowPipInFullScreen = true, ModifierDrag = true,
+            RunAsAdministrator = true, PauseInFullScreen = false, ModifierDrag = true,
             SnapWhileDragging = false, WindowMenu = true, PausePinWhenMaximized = true, OpaqueOnHover = true,
             HighlightPinned = true, PipAutoMove = true, PipMiddleClickScroll = true, OpacityWheel = true,
             DetectAlreadyDark = false, HideCaptureBorder = false,
