@@ -110,6 +110,40 @@ public class PipWindowTests
         });
     }
 
+    /// <summary>
+    /// A view that fills its display has no room for its title bar above or below: it went off the screen (or under the
+    /// taskbar), and with Interactive on, where a right-click goes to the app, the view's menu couldn't be reached (the
+    /// owner, 8 Dec 2026). The bar now comes inside the view's top edge, and only with the pointer at that edge.
+    /// </summary>
+    [Fact]
+    public void A_view_filling_its_display_shows_its_title_bar_inside_its_top_edge()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        OnUiThread(pump =>
+        {
+            using PipWindow pip = OpenAwayFromToasts(source.Handle);
+            Rectangle area = Screen.FromControl(pip).WorkingArea;
+            pip.Bounds = area;
+            pump(300);
+            if (pip.Top - 28 >= area.Top || pip.Bottom + 28 <= area.Bottom)
+            {
+                Skipped.Because($"The view kept itself at {pip.Bounds} in {area}, with room for its title bar outside.");
+                return;
+            }
+            long now = Environment.TickCount64;
+            pip.UpdateHover(new Point(pip.Left + pip.Width / 2, pip.Top + pip.Height / 2), now);
+            pump(400);
+            Assert.Null(pip.TitleBarBounds); // Over the page itself it stays out of the way.
+
+            pip.UpdateHover(new Point(pip.Left + pip.Width / 2, pip.Top + 1), now + 50);
+            pump(400);
+            Rectangle bar = Assert.IsType<Rectangle>(pip.TitleBarBounds);
+            Assert.Equal(pip.Left, bar.Left);
+            Assert.Equal(Math.Max(pip.Top, area.Top), bar.Top);
+            Assert.True(area.Contains(bar), $"Bar {bar} is off the working area {area}.");
+        });
+    }
+
     [Fact]
     public void Shows_the_source_window_on_screen()
     {
