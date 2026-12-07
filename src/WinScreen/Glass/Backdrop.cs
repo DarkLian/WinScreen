@@ -522,6 +522,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     private IMFMediaEngine? _engine;
     private ID3D11Texture2D? _frame;
     private volatile bool _failed;
+    private volatile int _error;
     private volatile bool _ended;
     private bool _paused;
     private int _percent = -1;
@@ -529,8 +530,15 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     private double _at = -1;
     private long _movedAt, _lookedAt;
     private bool _once = once;
+    private SilentVideo? _silent;
+    private bool _silentTried;
 
-    public bool Failed => _failed;
+    // Windows' player refuses a whole file when it has no decoder for one of its streams, as for MP3 sound inside an
+    // MP4 (MF_E_TOPO_CODEC_NOT_FOUND); its picture alone still plays, without sound.
+    private const int CodecNotFound = unchecked((int)0xC00D5212);
+    private bool CanPlaySilently => !_silentTried && _error == CodecNotFound;
+
+    public bool Failed => _failed && !CanPlaySilently;
 
     public override bool Ended => _ended;
 
@@ -538,6 +546,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
 
     public override void Pause(bool paused)
     {
+        _silent?.Pause(paused);
         if (_paused == paused || _engine is null) return;
         _paused = paused;
         if (paused) _engine.Pause();
@@ -549,6 +558,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     public override void PlayOnce(bool once)
     {
         _once = once;
+        if (_silent is not null) _silent.Once = once;
         if (_engine is not null) _engine.Loop = !once;
     }
 
@@ -564,6 +574,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     {
         if (percent == _speed) return;
         _speed = percent;
+        if (_silent is not null) _silent.Speed = percent;
         if (_engine is null) return;
         _engine.DefaultPlaybackRate = percent / 100.0;
         _engine.PlaybackRate = percent / 100.0;
@@ -571,7 +582,17 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
 
     public override bool Update(ID3D11Device device, ID3D11DeviceContext context)
     {
-        if (_failed) return false;
+        if (_silent is not null) return UpdateSilent(device, context);
+        if (_failed)
+        {
+            if (!CanPlaySilently) return false;
+            _silentTried = true;
+            ShutDownEngine();
+            _silent = new SilentVideo(file, device, _speed, _once);
+            _failed = false;
+            Diagnostics.Log.Event("effect.videoWithoutSound");
+            return UpdateSilent(device, context);
+        }
         if (_engine is null)
         {
             Start(device);
@@ -618,9 +639,13 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
         attributes.Set(MediaEngineAttributeKeys.VideoOutputFormat.Guid, (uint)Format.B8G8R8A8_UNorm);
         using var factory = new IMFMediaEngineClassFactory(Native.MediaEngineFactory.Create());
         _engine = factory.CreateInstance(MediaEngineCreateFlags.None, attributes);
-        _engine!.PlaybackEvent += (kind, _, _) =>
+        _engine!.PlaybackEvent += (kind, _, code) =>
         {
-            if (kind == MediaEngineEvent.Error) _failed = true;
+            if (kind == MediaEngineEvent.Error)
+            {
+                _error = unchecked((int)code);
+                _failed = true;
+            }
             else if (kind == MediaEngineEvent.Ended) _ended = true;
         };
         _engine.Volume = 0;
@@ -636,7 +661,22 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
         _engine.Play();
     }
 
-    public override void Dispose()
+    private bool UpdateSilent(ID3D11Device device, ID3D11DeviceContext context)
+    {
+        if (_silent!.Next() is not var (texture, subresource, owner)) return false;
+        using (owner)
+        {
+            Size size = _silent.FrameSize;
+            if (Texture is null || Size != size) Allocate(device, size);
+            context.CopySubresourceRegion(Texture!, 0, 0, 0, 0, texture, subresource,
+                new Vortice.Mathematics.Box(0, 0, 0, size.Width, size.Height, 1));
+            context.GenerateMips(View!);
+        }
+        _ended = _silent.Ended;
+        return true;
+    }
+
+    private void ShutDownEngine()
     {
         _engine?.Shutdown();
         _engine?.Dispose();
@@ -645,6 +685,136 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
         _engine = null;
         _manager = null;
         _frame = null;
+    }
+
+    public override void Dispose()
+    {
+        ShutDownEngine();
+        _silent?.Dispose();
+        _silent = null;
         base.Dispose();
+    }
+}
+
+// A video's picture alone, read frame by frame on the graphics card and shown when each is due, for a file Windows' player
+// refuses because of its sound. Read on the drawing thread: a frame takes about 1 ms (1080p on this PC's card).
+internal sealed class SilentVideo : IDisposable
+{
+    private readonly IMFDXGIDeviceManager _manager;
+    private readonly IMFSourceReader _reader;
+    private IMFSample? _next;
+    private long _nextAt = -1;
+    private double _position;
+    private long _tickAt = Environment.TickCount64;
+    private bool _paused;
+
+    internal int Speed { get; set; }
+    internal bool Once { get; set; }
+    internal bool Ended { get; private set; }
+    internal Size FrameSize { get; }
+
+    internal SilentVideo(string file, ID3D11Device device, int speed, bool once)
+    {
+        (Speed, Once) = (speed, once);
+        _manager = MediaFactory.MFCreateDXGIDeviceManager();
+        try
+        {
+            _manager.ResetDevice(device);
+            using IMFAttributes attributes = MediaFactory.MFCreateAttributes(2);
+            attributes.Set(SourceReaderAttributeKeys.D3DManager, _manager);
+            attributes.Set(SourceReaderAttributeKeys.EnableAdvancedVideoProcessing, 1u);
+            _reader = MediaFactory.MFCreateSourceReaderFromURL(file, attributes);
+            _reader.SetStreamSelection(SourceReaderIndex.AllStreams, false);
+            _reader.SetStreamSelection(SourceReaderIndex.FirstVideoStream, true);
+            using (IMFMediaType wanted = MediaFactory.MFCreateMediaType())
+            {
+                wanted.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Video);
+                wanted.Set(MediaTypeAttributeKeys.Subtype, VideoFormatGuids.Argb32);
+                _reader.SetCurrentMediaType(SourceReaderIndex.FirstVideoStream, wanted);
+            }
+            using IMFMediaType current = _reader.GetCurrentMediaType(SourceReaderIndex.FirstVideoStream);
+            ulong frame = current.GetUInt64(MediaTypeAttributeKeys.FrameSize);
+            FrameSize = new Size((int)(frame >> 32), (int)(frame & 0xFFFFFFFF));
+            if (FrameSize.Width <= 0 || FrameSize.Height <= 0) throw new NotSupportedException();
+        }
+        catch
+        {
+            _reader?.Dispose();
+            _manager.Dispose();
+            throw;
+        }
+    }
+
+    internal void Pause(bool paused)
+    {
+        Advance();
+        _paused = paused;
+    }
+
+    private void Advance()
+    {
+        long now = Environment.TickCount64;
+        // Asleep with the PC or held up for long: the video goes on from where it was rather than racing to catch up.
+        if (!_paused) _position += Math.Min(now - _tickAt, 250) * Speed / 100.0;
+        _tickAt = now;
+    }
+
+    // The newest frame now due, or null when none is.
+    internal (ID3D11Texture2D Texture, uint Subresource, IDisposable Owner)? Next()
+    {
+        if (Ended) return null;
+        Advance();
+        IMFSample? due = null;
+        for (int read = 0; read < 8; read++)
+        {
+            if (_next is null && !ReadNext()) break;
+            if (_nextAt / 10_000.0 > _position) break;
+            due?.Dispose();
+            (due, _next) = (_next, null);
+        }
+        if (due is null) return null;
+        IMFMediaBuffer buffer = due.GetBufferByIndex(0);
+        IMFDXGIBuffer dxgi = buffer.QueryInterface<IMFDXGIBuffer>();
+        var texture = new ID3D11Texture2D(dxgi.GetResource(typeof(ID3D11Texture2D).GUID));
+        return (texture, dxgi.SubresourceIndex, new Owned(texture, dxgi, buffer, due));
+    }
+
+    private bool ReadNext()
+    {
+        for (int tries = 0; tries < 2; tries++)
+        {
+            IMFSample? sample = _reader.ReadSample(SourceReaderIndex.FirstVideoStream, SourceReaderControlFlag.None,
+                out _, out SourceReaderFlag flags, out long time);
+            if ((flags & SourceReaderFlag.EndOfStream) == 0 && sample is not null)
+            {
+                (_next, _nextAt) = (sample, time);
+                return true;
+            }
+            sample?.Dispose();
+            if ((flags & SourceReaderFlag.EndOfStream) == 0) return false;
+            if (Once)
+            {
+                Ended = true;
+                return false;
+            }
+            _reader.SetCurrentPosition(0);
+            _position = 0;
+        }
+        return false;
+    }
+
+    private sealed class Owned(params IDisposable[] parts) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (IDisposable part in parts) part.Dispose();
+        }
+    }
+
+    public void Dispose()
+    {
+        _next?.Dispose();
+        _reader.Dispose();
+        _manager.Dispose();
     }
 }
