@@ -529,6 +529,8 @@
   "settings.effects.background": "页面颜色（%）",
   "settings.effects.backgroundAbout": "窗口开启玻璃时，显示在文字后面的图片或视频。",
   "settings.effects.backgroundFor": "{0} 的背景",
+  "settings.effects.clickWatch": "窗口不再响应点击时关闭玻璃和深色效果",
+  "settings.effects.clickWatchHelp": "确保每个窗口始终可用。对于有意让点击穿透的应用（例如桌面宠物），可以关闭此项。",
   "settings.effects.darkAbout": "深色模式会对调窗口中的深浅。在窗口菜单中选择“效果”，然后选择“深色模式”即可开启。",
   "settings.effects.darkFor": "{0} 的深色模式",
   "settings.effects.fade": "淡化范围（%）",

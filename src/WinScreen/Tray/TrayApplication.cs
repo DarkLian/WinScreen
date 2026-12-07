@@ -2501,7 +2501,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // off, and the person is told. Colour-key Glass is left out: Windows passes presses on its see-through colour by design.
     private void FollowLookPresses()
     {
-        if (_content.Count == 0 && !_dark.Targets.Any()) return;
+        if (!_settings.StopEffectsWithoutClicks || _content.Count == 0 && !_dark.Targets.Any()) return;
         var answers = _content.Sources.Select(window => (window, PressWatch.TakesPresses(window, _content.OverlayOf(window), _windows)))
             .Concat(_dark.Targets.Select(window => (window, PressWatch.TakesPresses(window, _dark.OverlayOf(window), _windows))))
             .ToList();

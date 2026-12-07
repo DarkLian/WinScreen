@@ -23,6 +23,7 @@ public sealed partial class SettingsWindow : Form
     private readonly NumericUpDown _glassShadow = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _glassShadowWidth = new() { Minimum = TextShadowLevels.Thinnest, Maximum = TextShadowLevels.Widest, Width = 70 };
     private readonly CheckBox _detectDark = new SwitchBox { Text = T("settings.dark.detect"), AutoSize = true };
+    private readonly CheckBox _effectClickWatch = new SwitchBox { Text = T("settings.effects.clickWatch"), AutoSize = true };
     private readonly NumericUpDown _darkPage = new() { Minimum = 0, Maximum = EffectPreferences.MostDarkPage, Width = 70 };
     private readonly NumericUpDown _darkText = new() { Minimum = 0, Maximum = 100, Width = 70 };
     private readonly NumericUpDown _darkColors = new() { Minimum = 0, Maximum = 100, Width = 70 };
@@ -348,7 +349,7 @@ private readonly ErrorProvider _errors = new();
             [_hoverAutomatic] = '\uE713', [_pipTaskbar] = '\uE7C4', [_pipTitleBar] = '\uE8A0', [_pipKeepHidden] = '\uED1A', [_pipMinimizedOriginals] = '\uE921',[_pipPreview] = '\uE890', [_pictureSave] = '\uE722', [_pictureFolderChange] = '\uE8B7', [_recordingFolderChange] = '\uE714', [_recordSound] = '\uE767', [_recordingRate] = '\uE916',
             [_defaultOpacity] = '\uE706', [_opacityWheel] = '\uE962', [_opaqueOnHover] = '\uE890',
             [_pausePin] = '\uE718', [_highlightPinned] = '\uE790', [_borderColor] = '\uE790', [_borderOpacity] = '\uE706',
-            [_borderThickness] = '\uE9E9', [_detectDark] = '\uE708', [_layeredGlass] = '\uE706', [_glassBackground] = '\uE706',
+            [_borderThickness] = '\uE9E9', [_detectDark] = '\uE708', [_effectClickWatch] = '\uE8B0', [_layeredGlass] = '\uE706', [_glassBackground] = '\uE706',
             [_glassText] = '\uE8D2', [_glassFade] = '\uE790', [_appGlassBackground] = '\uE706', [_appGlassText] = '\uE8D2',
             [_darkPage] = '\uE708', [_darkText] = '\uE8D2', [_darkColors] = '\uE790',
             [_appDarkPage] = '\uE708', [_appDarkText] = '\uE8D2', [_appDarkColors] = '\uE790',
@@ -864,6 +865,7 @@ private readonly ErrorProvider _errors = new();
         (_pipMiddleScroll, settings => settings.PipMiddleClickScroll, (settings, on) => settings.PipMiddleClickScroll = on),
         (_opacityWheel, settings => settings.OpacityWheel, (settings, on) => settings.OpacityWheel = on),
         (_detectDark, settings => settings.DetectAlreadyDark, (settings, on) => settings.DetectAlreadyDark = on),
+        (_effectClickWatch, settings => settings.StopEffectsWithoutClicks, (settings, on) => settings.StopEffectsWithoutClicks = on),
         (_pipCaptureBorder, settings => settings.HideCaptureBorder, (settings, on) => settings.HideCaptureBorder = on),
         (_autoAnchors, settings => settings.Anchors.Automatic, (settings, on) => settings.Anchors = settings.Anchors with { Automatic = on }),
         (_anchorRecency, settings => settings.Anchors.RecencyEmphasis, (settings, on) => settings.Anchors = settings.Anchors with { RecencyEmphasis = on }),

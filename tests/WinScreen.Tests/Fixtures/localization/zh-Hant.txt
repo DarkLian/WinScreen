@@ -531,6 +531,8 @@ settings.effects.allWindowsHelp E68520AE9E18F2D9
 settings.effects.background E9D2B7D2344C6CE2
 settings.effects.backgroundAbout C5B1E82DEA756AA8
 settings.effects.backgroundFor 6A6F08E9CF28E07D
+settings.effects.clickWatch 0DD28290175553CD
+settings.effects.clickWatchHelp AB47ED8FE89A1E59
 settings.effects.darkAbout 9F6DF694CDB7D348
 settings.effects.darkFor 80703E5CC2B003E9
 settings.effects.fade EE93D7FBF7CCFCB9

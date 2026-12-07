@@ -251,7 +251,7 @@ public sealed partial class SettingsWindow
         page.Controls.Add(_darkCard);
         // Shown whichever app is chosen above: they are the same for all of them.
         page.Controls.Add(Section(T("settings.effects.allWindows"), Note(T("settings.effects.allWindowsHelp")),
-            _layeredGlass, Note(T("settings.effects.layeredGlassHelp")), _detectDark, _soundInFront, _pauseFullScreen, _pauseSaver));
+            _layeredGlass, Note(T("settings.effects.layeredGlassHelp")), _detectDark, _effectClickWatch, Note(T("settings.effects.clickWatchHelp")), _soundInFront, _pauseFullScreen, _pauseSaver));
         page.Controls.Add(Section(T("settings.keptAreas.title"), Note(T("settings.keptAreas.help")), _keptFrame, keptButtons));
         ListBackgrounds(null);
         ListKept();

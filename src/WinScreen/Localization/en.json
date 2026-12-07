@@ -529,6 +529,8 @@
   "settings.effects.background": "Page color (%)",
   "settings.effects.backgroundAbout": "A picture or video shown behind a window's text while the window has Glass.",
   "settings.effects.backgroundFor": "Background for {0}",
+  "settings.effects.clickWatch": "Turn Glass and Dark mode off when a window stops taking clicks",
+  "settings.effects.clickWatchHelp": "Keeps every window usable. Turn this off for apps that let clicks pass through on purpose, such as desktop pets.",
   "settings.effects.darkAbout": "Dark mode swaps light and dark in a window. Turn it on from a window's menu: Effects, then Dark mode.",
   "settings.effects.darkFor": "Dark mode for {0}",
   "settings.effects.fade": "Fade range (%)",

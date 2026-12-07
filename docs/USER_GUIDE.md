@@ -221,7 +221,8 @@ PC without a graphics card, neither can keep areas as they are, and Glass makes 
 through to what's behind. Both have their settings in **Settings → Effects**: a
 **Background**, a **Glass** and a **Dark mode** card for every app, and for each app you add. Dark mode's are page
 brightness, text brightness and Keep colors. On Windows 10, a yellow border shows around a window while these two are working. If a window under
-Dark mode or Glass ever stops taking clicks, WinScreen turns the effect off and tells you.
+Dark mode or Glass ever stops taking clicks, WinScreen turns the effect off and tells you. For apps that let clicks
+pass through on purpose, such as desktop pets, turn this off under **For every app**.
 
 ### A picture or video behind Glass
 

@@ -18,7 +18,7 @@ public sealed class SettingsSwitchTests
         nameof(AppSettings.SnapWhileDragging), nameof(AppSettings.WindowMenu), nameof(AppSettings.PausePinWhenMaximized),
         nameof(AppSettings.OpaqueOnHover), nameof(AppSettings.HighlightPinned), nameof(AppSettings.PipAutoMove),
         nameof(AppSettings.PipMiddleClickScroll), nameof(AppSettings.OpacityWheel), nameof(AppSettings.DetectAlreadyDark),
-        nameof(AppSettings.HideCaptureBorder),
+        nameof(AppSettings.HideCaptureBorder), nameof(AppSettings.StopEffectsWithoutClicks),
     ];
 
     [Theory]
