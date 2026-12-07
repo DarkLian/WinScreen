@@ -234,7 +234,7 @@ internal static class AppProfileDocument
             string used = profile.ShowsOriginalOnClick ? "—" : profile.InteractiveWithoutSwitch ? "Yes" : "With experimental features on";
             string hover = profile.ShowsOriginalOnClick ? "Not used: nothing is sent to it"
                 : profile.Hover == PipHoverApp.None ? (profile.NeverByName ? "Never" : "Only if added by name")
-                : profile.ChosenForMe ? "On with Choose for me" : "Off unless chosen";
+                : profile.ChosenForMe ? "On with Choose Enhanced hover for me" : "Off unless chosen";
             Verification[] all = [.. profile.VerifiedBy, .. profile.RecoveredBy];
             text.Append($"| {profile.Name} | {RecognisedBy(profile)} | {used} | {hover} | {(profile.ShowsOriginalOnClick ? "Always" : "—")} | " +
                 $"{Versions(all)} | {Tests(all)} |\n");

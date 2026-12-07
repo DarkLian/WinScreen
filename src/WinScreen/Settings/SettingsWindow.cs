@@ -1475,7 +1475,6 @@ private readonly ErrorProvider _errors = new();
             Row(T("pip.scaling"), _pipScaling), Note(T("pip.scaling.help")), Row(T("pip.opacityPercent"), _pipOpacity), _pipCaptureBorder, _pipDiagnostics,
             Note(T("pip.diagnostics.retryHelp"))));
         page.Controls.Add(Section(T("settings.pip.moving"), _pipAutoMove, Note(T("settings.pip.autoMoveHelp"))));
-        page.Controls.Add(Card(T("pip.interactive"), true, _pipMiddleScroll, Note(T("settings.pip.middleScrollHelp"))));
         _hoverOptions = new Control();
         _hoverOptions.EnabledChanged += (_, _) => { ShowHoverChoices(); RebuildApps(); };
         foreach (CheckBox kind in new[] { _hoverBrowsers, _hoverFirefox, _hoverElectron, _hoverExplorer })
@@ -1511,7 +1510,8 @@ private readonly ErrorProvider _errors = new();
         var adding = SettingGroups.JoinAbove(new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(4, 8, 3, 6), BackColor = SettingsStyle.Card });
         adding.Controls.Add(_newApp);
         adding.Controls.Add(add);
-        var parts = new List<Control> { Note(T("settings.pip.apps.help")), _hoverAutomatic, _appRows, adding, Note(T("settings.pip.hover.programsHelp")) };
+        var parts = new List<Control> { Note(T("settings.pip.interactive.about")), _pipMiddleScroll, Note(T("settings.pip.middleScrollHelp")),
+            Note(T("settings.pip.apps.help")), _hoverAutomatic, _appRows, adding, Note(T("settings.pip.hover.programsHelp")) };
         if (!Pip.PipEnhancedHover.Supported) parts.Add(Note(T("settings.pip.hover.unsupported")));
         page.Controls.Add(Card(T("settings.pip.apps"), true, parts.ToArray()));
         _pictureSave.Items.AddRange([T("settings.pip.pictures.copySave"), T("settings.pip.pictures.saveOnly"), T("settings.pip.pictures.copyOnly")]);
