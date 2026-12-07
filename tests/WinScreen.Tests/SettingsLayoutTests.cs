@@ -1125,6 +1125,72 @@ public sealed class SettingsLayoutTests
         });
     }
 
+    /// <summary>
+    /// The pin border's colour is chosen as in Windows 11's Colors page (the owner, 8 Dec 2026): the row opens to
+    /// Windows' colours and Custom colors, whose View colors opens a picker; the #RRGGBB box stays for typing.
+    /// </summary>
+    [Fact]
+    public void The_pin_border_color_opens_to_Windows_colors_and_a_picker()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            using var window = new SettingsWindow(new AppSettings { Language = "en" }, new StartWithWindows(tasks: NoTasks.Instance), _ => []);
+            window.Show();
+            window.PageIndex = 4; // Appearance.
+            Application.DoEvents();
+            ColorGrid grid = Descendants(window).OfType<ColorGrid>().Single();
+            Assert.False(grid.Visible);
+            Button expand = Descendants(window).OfType<Button>().Single(button => button.AccessibleName == UiText.T("settings.pin.colors.show"));
+            expand.PerformClick();
+            Application.DoEvents();
+            Assert.True(grid.Visible);
+            Assert.Equal(UiText.T("settings.pin.colors.hide"), expand.AccessibleName);
+            Button view = Descendants(window).OfType<Button>().Single(button => button.Text == UiText.T("settings.pin.colors.view"));
+            Assert.True(view.Visible);
+            Assert.Equal(WindowsColors.All.Length, grid.AccessibilityObject.GetChildCount());
+
+            // A click on the blue swatch takes it, and the grid marks it as the one in use.
+            Rectangle blue = grid.CellOf(Array.FindIndex(WindowsColors.All, color => color.ToArgb() == Color.FromArgb(0x00, 0x78, 0xD4).ToArgb()));
+            typeof(Control).GetMethod("OnMouseDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(grid,
+                [new MouseEventArgs(MouseButtons.Left, 1, blue.Left + blue.Width / 2, blue.Top + blue.Height / 2, 0)]);
+            Assert.Equal("#0078D4", window.BorderColorText);
+            Assert.Equal("#0078D4", grid.AccessibilityObject.GetSelected()?.Name);
+            if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } folder)
+            {
+                Directory.CreateDirectory(folder);
+                (grid.FindForm() is { } form ? Descendants(form).OfType<ScrollableControl>().LastOrDefault(scroll => scroll.AutoScroll && scroll.Contains(grid)) : null)?.ScrollControlIntoView(grid);
+                Application.DoEvents();
+                Rectangle shown = window.RectangleToScreen(window.ClientRectangle);
+                using var image = new Bitmap(shown.Width, shown.Height);
+                using (Graphics g = Graphics.FromImage(image)) g.CopyFromScreen(shown.Location, Point.Empty, shown.Size);
+                image.Save(Path.Combine(folder, "pin-border-colors.png"));
+            }
+
+            // The picker starts at the colour in use and gives back what it shows.
+            using var picker = new ColorPickerDialog(Color.FromArgb(0x10, 0x89, 0x3E));
+            picker.Show();
+            Application.DoEvents();
+            TextBox hex = Descendants(picker).OfType<TextBox>().Single(box => box.Parent is not UpDownBase);
+            Assert.Equal("#10893E", hex.Text);
+            hex.Text = "#C81E1E";
+            Assert.Equal(Color.FromArgb(0xC8, 0x1E, 0x1E).ToArgb(), picker.Chosen.ToArgb());
+            NumberSlider brightness = Descendants(picker).OfType<NumberSlider>().Single();
+            Assert.Equal(78, (int)brightness.Number.Value); // C8 is 78% of FF.
+            brightness.Number.Value = 39;
+            Assert.Equal("#630F0F", hex.Text); // Half as bright, same hue and saturation.
+            if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } pickerFolder)
+            {
+                Rectangle shown = picker.Bounds;
+                using var image = new Bitmap(shown.Width, shown.Height);
+                using (Graphics g = Graphics.FromImage(image)) g.CopyFromScreen(shown.Location, Point.Empty, shown.Size);
+                image.Save(Path.Combine(pickerFolder, "pin-border-picker.png"));
+            }
+            picker.Close();
+            window.Close();
+        });
+    }
+
     private static IEnumerable<Control> Descendants(Control root) => root.Controls.Cast<Control>()
         .SelectMany(child => new[] { child }.Concat(Descendants(child)));
 }

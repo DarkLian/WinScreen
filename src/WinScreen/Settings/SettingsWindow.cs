@@ -1642,17 +1642,53 @@ private readonly ErrorProvider _errors = new();
         FlowLayoutPanel page = ScrollingPage();
         page.Controls.Add(Section(T("settings.opacity.title"), SettingRow(T("settings.opacity.default"), _defaultOpacity),
             _opacityWheel, _opaqueOnHover));
-        var color = new InputFrame(_borderColor) { Width = NumberWidth + 10, Swatch = () => HexColor(_borderColor.Text) };
-        _borderColor.TextChanged += (_, _) => color.Invalidate();
-        page.Controls.Add(Section(T("settings.pin.border"), _pausePin, _highlightPinned, SettingRow(T("settings.pin.color"), color),
-            SettingRow(T("settings.pin.opacity"), _borderOpacity), SettingRow(T("settings.pin.thickness"), _borderThickness)));
+        page.Controls.Add(Section(T("settings.pin.border"), [_pausePin, _highlightPinned, .. BorderColorRows(),
+            SettingRow(T("settings.pin.opacity"), _borderOpacity), SettingRow(T("settings.pin.thickness"), _borderThickness)]));
         return page;
     }
 
-    private static Color? HexColor(string text) =>
-        text.Trim() is { Length: 7 } hex && hex[0] == '#' && int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber,
-            System.Globalization.CultureInfo.InvariantCulture, out int rgb)
-            ? Color.FromArgb(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF) : null;
+    // As Windows' Colors page: the colour row opens to Windows' colours and Custom colors, whose View colors button opens
+    // a picker. The #RRGGBB box stays for typing one.
+    private Control[] BorderColorRows()
+    {
+        var color = new InputFrame(_borderColor) { Width = NumberWidth + 10, Swatch = () => HexColor(_borderColor.Text) };
+        var grid = new ColorGrid(WindowsColors.All)
+        {
+            Current = () => HexColor(_borderColor.Text), AccessibleName = T("settings.pin.colors.windows"), Margin = new Padding(47, 2, 3, 6),
+        };
+        _borderColor.TextChanged += (_, _) => { color.Invalidate(); grid.Invalidate(); };
+        grid.Chosen += picked => _borderColor.Text = ColorText.Hex(picked);
+        var expand = new PlainButton { Glyph = '\uE70D', AutoSize = false, Padding = Padding.Empty, AccessibleName = T("settings.pin.colors.show") };
+        expand.Size = expand.GetPreferredSize(Size.Empty);
+        color.Margin = new Padding(0, 0, 8, 0);
+        expand.Margin = Padding.Empty;
+        color.Anchor = expand.Anchor = AnchorStyles.Left;
+        var parts = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = Padding.Empty,
+            BackColor = SettingsStyle.Card };
+        parts.Controls.Add(color);
+        parts.Controls.Add(expand);
+        var heading = new SoftLabel { Text = T("settings.pin.colors.windows"), AutoSize = true, UseMnemonic = false, Margin = new Padding(47, 10, 3, 6) };
+        var view = new PlainButton { Text = T("settings.pin.colors.view"), AutoSize = true };
+        view.Click += (_, _) =>
+        {
+            using var picker = new ColorPickerDialog(HexColor(_borderColor.Text) ?? Color.Black);
+            if (picker.ShowDialog(this) == DialogResult.OK) _borderColor.Text = ColorText.Hex(picker.Chosen);
+        };
+        var custom = (SettingRowPanel)SettingRow(T("settings.pin.colors.custom"), view);
+        custom.Glyph = ' '; // No icon, but its name lines up with the colour row's and the swatches.
+        Control[] shown = [SettingGroups.JoinAbove(heading), SettingGroups.JoinAbove(grid), SettingGroups.JoinAbove(custom)];
+        foreach (Control part in shown) part.Visible = false;
+        expand.Click += (_, _) =>
+        {
+            bool open = !grid.Visible;
+            foreach (Control part in shown) part.Visible = open;
+            expand.Glyph = open ? '\uE70E' : '\uE70D';
+            expand.AccessibleName = open ? T("settings.pin.colors.hide") : T("settings.pin.colors.show");
+        };
+        return [SettingRow(T("settings.pin.color"), parts), .. shown];
+    }
+
+    private static Color? HexColor(string text) => ColorText.Parse(text);
 
     private Control BuildToolbar()
     {

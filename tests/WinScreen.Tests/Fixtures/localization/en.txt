@@ -580,6 +580,15 @@ settings.opacity.wheel DF970B2D6F312E4D
 settings.pages 9046DA16AEA909BA
 settings.pin.border E3F4045B34092EA9
 settings.pin.color 10DCDCA583010E81
+settings.pin.colors.brightness EC811D30A89CE96D
+settings.pin.colors.choose C7F937836F5D82D5
+settings.pin.colors.custom 2F7518C7AE0ED467
+settings.pin.colors.done 11A6767D5674C7E4
+settings.pin.colors.hide 43CC65A59140461E
+settings.pin.colors.pick A03F110D2B8DF5D5
+settings.pin.colors.show D9AD2364D8C626EA
+settings.pin.colors.view 4FF8FC86B0B8A07F
+settings.pin.colors.windows A87DC3D8303DFB9F
 settings.pin.highlight A88E7D7089ED9F44
 settings.pin.opacity 60FDCCC941017C99
 settings.pin.pauseMaximized 301B46B8842F994B
