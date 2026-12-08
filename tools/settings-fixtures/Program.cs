@@ -35,5 +35,24 @@ settings.Toolbar = settings.Toolbar with
 };
 settings.Anchors = settings.Anchors with { Side = AnchorSide.Left, Automatic = true };
 
+// Choices added after 1.0, by name, so the generator still builds against versions that lack them. The fixture test
+// checks each one wherever a fixture holds the value set here (SettingsFixtureTests.LaterChoices: keep both lists alike).
+(string Path, object Value)[] later =
+[
+    ("Theme", "dark"), ("StopEffectsWithoutClicks", false), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
+    ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120),
+    ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
+    ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", false),
+];
+foreach ((string path, object value) in later)
+{
+    object? owner = settings;
+    string[] names = path.Split('.');
+    for (int i = 0; i < names.Length - 1 && owner is not null; i++)
+        owner = owner.GetType().GetProperty(names[i])?.GetValue(owner);
+    if (owner?.GetType().GetProperty(names[^1]) is { CanWrite: true } property && property.PropertyType == value.GetType())
+        property.SetValue(owner, value);
+}
+
 settings.Save(args[0]);
 Console.WriteLine($"Wrote {args[0]}");

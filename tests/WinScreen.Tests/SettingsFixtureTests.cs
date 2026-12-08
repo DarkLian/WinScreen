@@ -35,6 +35,50 @@ public class SettingsFixtureTests
         return (AppSettings.Load(Path.Combine(folder, "settings.json")), folder);
     }
 
+    // Choices added after 1.0, set by tools\settings-fixtures to these values (keep both lists alike). Fixtures made
+    // before the generator set them hold the defaults, so each is checked only where its fixture holds this value.
+    internal static readonly (string Path, object Value)[] LaterChoices =
+    [
+        ("Theme", "dark"), ("StopEffectsWithoutClicks", false), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
+        ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120),
+        ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
+        ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", false),
+    ];
+
+    [Fact]
+    public void Every_later_choice_the_generator_sets_differs_from_its_default_and_exists()
+    {
+        var defaults = new AppSettings();
+        foreach ((string path, object value) in LaterChoices)
+        {
+            object? current = Read(defaults, path);
+            Assert.True(current is not null, $"{path} isn't a setting.");
+            Assert.Equal(value.GetType(), current!.GetType());
+            Assert.NotEqual(value, current);
+        }
+    }
+
+    private static object? Read(object? owner, string path)
+    {
+        foreach (string name in path.Split('.'))
+            owner = owner?.GetType().GetProperty(name)?.GetValue(owner);
+        return owner;
+    }
+
+    private static bool Holds(JsonElement root, string path, object value)
+    {
+        JsonElement at = root;
+        foreach (string name in path.Split('.'))
+            if (at.ValueKind != JsonValueKind.Object || !at.TryGetProperty(name, out at)) return false;
+        return value switch
+        {
+            string text => at.ValueKind == JsonValueKind.String && at.GetString() == text,
+            bool flag => at.ValueKind == (flag ? JsonValueKind.True : JsonValueKind.False),
+            int number => at.ValueKind == JsonValueKind.Number && at.TryGetInt32(out int read) && read == number,
+            _ => false,
+        };
+    }
+
     [Fact]
     public void There_is_a_fixture_for_every_published_version_since_0_7_1()
     {
@@ -90,6 +134,11 @@ public class SettingsFixtureTests
             bool hadMenuButton = Fixture(version).Contains("\"WindowMenuOffered\"", StringComparison.Ordinal);
             AppCommand[] buttons = [AppCommand.TogglePin, AppCommand.OpenPip, AppCommand.RestoreWindow];
             Assert.Equal(hadMenuButton ? buttons : [.. buttons, AppCommand.ShowWindowMenu], settings.Toolbar.Buttons);
+
+            using JsonDocument file = JsonDocument.Parse(Fixture(version));
+            foreach ((string path, object value) in LaterChoices)
+                if (Holds(file.RootElement, path, value))
+                    Assert.True(Equals(value, Read(settings, path)), $"{version}: {path} was {value} and loaded as {Read(settings, path)}.");
         }
         finally
         {
