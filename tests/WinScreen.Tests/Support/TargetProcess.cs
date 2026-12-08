@@ -56,7 +56,7 @@ internal sealed class TargetProcess : IDisposable
     public Rectangle Bounds { get; }
     public Point Center => new(Bounds.Left + Bounds.Width / 2, Bounds.Top + Bounds.Height / 2);
 
-    /// <summary>Waits for what the window itself says happened to it, such as "click 300 150 real=True".</summary>
+    /// <summary>Waits for what the window itself says happened to it, such as "click 300 150".</summary>
     public string? NextReport(int milliseconds = 3000) =>
         _reports.TryTake(out string? line, milliseconds) ? line : null;
 

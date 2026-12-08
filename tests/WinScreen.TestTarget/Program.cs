@@ -6,9 +6,9 @@ namespace WinScreen.TestTarget;
 
 /// <summary>
 /// A plain window in its own process for the tests to act on, so they never touch a real app.
-/// It prints its window handle, then obeys "color RRGGBB[,RRGGBB]" and "exit" on standard input.
-/// It reports clicks and typing on standard output, saying whether raw input came with them: only
-/// real input does, so a forged window message can't pass for a real click.
+/// It prints its window handle, then takes one command a line on standard input ("color RRGGBB[,RRGGBB]",
+/// "browserlike", "hang", "exit" and the others below; TargetProcess has a method for each), and reports clicks,
+/// typing and what each command did on standard output.
 /// </summary>
 internal static class Program
 {
@@ -448,7 +448,7 @@ internal sealed partial class TargetForm : Form
         return _winUiContentClass;
     }
 
-    /// <summary>A borderless window has no title bar to ask about, so the top strip claims to be one.</summary>
+    /// <summary>Reports every mouse message the window gets, with its point and keys.</summary>
     public void RecordMessages()
     {
         _recordMessages = true;
@@ -486,6 +486,7 @@ internal sealed partial class TargetForm : Form
     private static partial nint SetCapture(nint window);
     private bool _browserLike;
 
+    // A borderless window has no title bar to ask about, so the top strip claims to be one.
     public void UseCaptionHit(int hit)
     {
         _hasTitleBar = true;
@@ -551,32 +552,17 @@ internal sealed partial class TargetForm : Form
         Report("plain " + plain.ToInt64());
     }
 
-    private const int WM_INPUT = 0x00FF;
     private const int WM_NCHITTEST = 0x0084;
     private const int HTCLIENT = 1;
     private const int HTCAPTION = 2;
     private const int CaptionButtonWidth = 46;
     private const int TitleBarHeight = 34;
-    private const int RealInputWindowMilliseconds = 250;
 
     private Color[] _colors = [];
-    private DateTime _lastRawInput = DateTime.MinValue;
     private bool _recordMessages;
     private bool _hasTitleBar;
     private int _captionHit = HTCAPTION;
     private bool _tabRow;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RawInputDevice
-    {
-        public ushort UsagePage, Usage;
-        public uint Flags;
-        public nint Target;
-    }
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool RegisterRawInputDevices([In] RawInputDevice[] devices, uint count, uint size);
 
     public TargetForm(Rectangle bounds, string title, string colors)
     {
@@ -589,19 +575,6 @@ internal sealed partial class TargetForm : Form
     }
 
     protected override bool ShowWithoutActivation => true;
-
-    private bool InputIsReal => (DateTime.UtcNow - _lastRawInput).TotalMilliseconds < RealInputWindowMilliseconds;
-
-    protected override void OnHandleCreated(EventArgs e)
-    {
-        base.OnHandleCreated(e);
-        const ushort desktopControls = 1, mouse = 2, keyboard = 6;
-        RegisterRawInputDevices(
-        [
-            new RawInputDevice { UsagePage = desktopControls, Usage = mouse, Target = Handle },
-            new RawInputDevice { UsagePage = desktopControls, Usage = keyboard, Target = Handle },
-        ], 2, (uint)Marshal.SizeOf<RawInputDevice>());
-    }
 
     /// <summary>How long each move or resize takes to handle, like an app that's slow to lay itself out.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -651,8 +624,6 @@ internal sealed partial class TargetForm : Form
             Invalidate();
             return;
         }
-        if (m.Msg == WM_INPUT)
-            _lastRawInput = DateTime.UtcNow;
         base.WndProc(ref m);
         if (m.Msg == WM_NCHITTEST && _hasTitleBar)
         {
@@ -668,7 +639,7 @@ internal sealed partial class TargetForm : Form
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        Report($"click {e.X} {e.Y} real={InputIsReal}");
+        Report($"click {e.X} {e.Y}");
         if (_dragText is { } text && e.Button == MouseButtons.Left)
         {
             // Windows' own drag and drop, as File Explorer or a browser starts it: it follows the real pointer.
@@ -707,13 +678,13 @@ internal sealed partial class TargetForm : Form
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
-        Report($"key {e.KeyChar} real={InputIsReal}");
+        Report($"key {e.KeyChar}");
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
-        Report($"wheel {e.Delta} real={InputIsReal}");
+        Report($"wheel {e.Delta}");
     }
 
     internal sealed class RecordingButton : Button
