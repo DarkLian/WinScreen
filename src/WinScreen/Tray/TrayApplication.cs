@@ -770,8 +770,9 @@ public sealed partial class TrayApplication : ApplicationContext
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(failure); }
     }
 
-    // Apps save where their windows are as the session ends, so the windows go back now, as at exit, whatever goes
-    // wrong with one. If the sign-out is then called off, WinScreen runs on with nothing changed.
+    // Apps save where their windows are as the session ends, so everything goes back now, as at exit, whatever goes
+    // wrong with one. A sign-out called off after this leaves WinScreen running with its views, tiles, effects and
+    // Anchors closed.
     private void PutBackForSessionEnd(object? sender, Microsoft.Win32.SessionEndingEventArgs e)
     {
         if (_toolbar.InvokeRequired)
@@ -779,6 +780,8 @@ public sealed partial class TrayApplication : ApplicationContext
             _toolbar.Invoke(() => PutBackForSessionEnd(sender, e));
             return;
         }
+        // Settings first, as at exit: closing it applies a change still settling.
+        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
         int failed = 0;
         foreach (WindowPart part in PutBackOrder.Exit) failed += TakeAwayEverywhere(part);
         Diagnostics.Log.Event("app.sessionEnding", ("failed", failed));
