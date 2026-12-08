@@ -62,30 +62,84 @@ public sealed class SourcePickerTests
 
     /// <summary>
     /// 9 Dec 2026, owner: a thick dark sideways bar showed along the bottom of the list. The list's column reaches past
-    /// its visible edge on purpose, but it never scrolls sideways or shows Windows' bar for it.
+    /// its visible edge on purpose, but it never scrolls sideways or shows Windows' bar for it. The owner's list scrolled
+    /// (9 windows), so enough windows of the test's own are open to make it scroll too.
     /// </summary>
     [Fact]
     public void The_list_never_shows_a_sideways_scroll_bar()
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
+            var extra = Enumerable.Range(1, 8).Select(i => new Form
+            {
+                Text = "Sideways bar check " + i, Size = new Size(300, 200),
+                StartPosition = FormStartPosition.Manual, Location = new Point(-3000 + i * 10, 100),
+            }).ToList();
+            try
+            {
+                foreach (Form window in extra) window.Show();
+                Pump();
+                using var picker = new PipSourcePicker(_ => true);
+                picker.Show();
+                Pump();
+                ListView list = Descendants(picker).OfType<ListView>().Single();
+                Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00200000) != 0, "The list doesn't scroll.");
+                foreach (Size size in new[] { picker.Size, new Size(picker.Width + 200, picker.Height + 100), picker.MinimumSize, picker.Size })
+                {
+                    picker.Size = size;
+                    Pump();
+                    Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00100000) == 0, $"A sideways bar shows at {size}.");
+                    if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
+                }
+                // Keys that would scroll it sideways leave it where it is.
+                list.Focus();
+                Native.User32.SendMessage(list.Handle, 0x1014 /* LVM_SCROLL */, 200, 0);
+                Pump();
+                if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
+                MenuStayOpenTests.SaveShown(picker, "source-picker");
+            }
+            finally
+            {
+                foreach (Form window in extra) window.Dispose();
+            }
+        });
+    }
+
+    /// <summary>
+    /// 9 Dec 2026, owner (Tray, New view, Displays): the chosen row's fill stopped short of the right edge, and the band
+    /// left beside it looked like a stray scroll bar. With nothing to scroll the fill reaches as near the right edge as
+    /// the left.
+    /// </summary>
+    [Fact]
+    public void The_chosen_row_fills_to_the_right_edge_when_nothing_scrolls()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
             using var picker = new PipSourcePicker(_ => true);
             picker.Show();
             Pump();
-            ListView list = Descendants(picker).OfType<ListView>().Single();
-            foreach (Size size in new[] { picker.Size, new Size(picker.Width + 200, picker.Height + 100), picker.Size })
-            {
-                picker.Size = size;
-                Pump();
-                Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00100000) == 0, $"A sideways bar shows at {size}.");
-                if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
-            }
-            // Keys that would scroll it sideways leave it where it is.
-            list.Focus();
-            Native.User32.SendMessage(list.Handle, 0x1014 /* LVM_SCROLL */, 200, 0);
+            ComboBox kind = Descendants(picker).OfType<ComboBox>().First(box => box.Items.Count == 4);
+            kind.SelectedIndex = 1;
             Pump();
-            if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
-            MenuStayOpenTests.SaveShown(picker, "source-picker");
+            ListView list = Descendants(picker).OfType<ListView>().Single();
+            list.Items[0].Selected = true;
+            Pump();
+            using var picture = new Bitmap(picker.Width, picker.Height);
+            using (Graphics g = Graphics.FromImage(picture))
+            {
+                nint dc = g.GetHdc();
+                try { Native.User32.PrintWindow(picker.Handle, dc, 2 /* PW_RENDERFULLCONTENT */); }
+                finally { g.ReleaseHdc(dc); }
+            }
+            Control shown = list.Parent!;
+            Point corner = shown.PointToScreen(Point.Empty);
+            Rectangle row = list.Items[0].Bounds;
+            int x(int fromRight) => corner.X - picker.Left + shown.ClientSize.Width - fromRight;
+            int y = corner.Y - picker.Top + row.Top + row.Height / 2;
+            int inset = SettingsStyle.Unit(picker, 8);
+            Color fill = picture.GetPixel(x(SettingsStyle.Unit(picker, 40)), y);
+            Assert.NotEqual(SettingsStyle.Card.ToArgb(), fill.ToArgb());
+            Assert.Equal(fill.ToArgb(), picture.GetPixel(x(inset), y).ToArgb());
         });
     }
 

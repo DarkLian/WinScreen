@@ -181,7 +181,10 @@ internal sealed class PipSourcePicker : Form
     private void FitColumn()
     {
         if (_list.Columns.Count == 0 || _list.Parent is not { } shown) return;
-        _rowWidth = Math.Max(Unit(100), Math.Min(_list.ClientSize.Width, shown.ClientSize.Width) - Unit(ThinScrollBar.BarWidth));
+        const long WS_VSCROLL = 0x00200000;
+        bool scrolls = _list.IsHandleCreated && (Native.User32.GetWindowLongPtr(_list.Handle, Native.User32.GWL_STYLE) & WS_VSCROLL) != 0;
+        int rowWidth = Math.Max(Unit(100), Math.Min(_list.ClientSize.Width, shown.ClientSize.Width) - (scrolls ? Unit(ThinScrollBar.BarWidth) : 0));
+        if (rowWidth != _rowWidth) { _rowWidth = rowWidth; _list.Invalidate(); }
         int width = Math.Max(_rowWidth, _list.ClientSize.Width);
         if (_list.Columns[0].Width != width) _list.Columns[0].Width = width;
     }
