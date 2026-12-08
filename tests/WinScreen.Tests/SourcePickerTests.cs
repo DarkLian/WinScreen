@@ -149,6 +149,65 @@ public sealed class SourcePickerTests
         });
     }
 
+    /// <summary>
+    /// 9 Dec 2026, owner: an app running as administrator couldn't be chosen in New view, Window, though WinScreen ran
+    /// as administrator. Open stayed off because the ordinary copy may not mark that window; the helper opens its view.
+    /// A window the helper will open is chosen without being marked here, and a window this copy opens still is.
+    /// </summary>
+    [Fact]
+    public void A_window_the_helper_opens_can_be_chosen_without_being_marked_here()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var helped = new Form
+            {
+                Text = "Helper opens this " + Guid.NewGuid().ToString("N")[..6], Size = new Size(300, 200),
+                StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 100),
+            };
+            helped.Show();
+            Pump();
+            long Mark() => (long)Native.User32.GetProp(helped.Handle, WinScreen.Windows.WindowIdentity.PropertyName);
+
+            nint chosen = 0;
+            bool matched = false;
+            using (var picker = new PipSourcePicker(_ => true) { ThroughHelper = window => window == helped.Handle })
+            {
+                picker.WindowChosen += window => { chosen = window; matched = picker.ChosenWindowMatches; };
+                picker.Show();
+                Pump();
+                ListBox list = Descendants(picker).OfType<PipSourceRows>().Single();
+                list.SelectedIndex = Row(list, helped.Handle);
+                Pump();
+                Button open = (Button)picker.AcceptButton!;
+                Assert.True(open.Enabled);
+                Assert.Equal(0, Mark());
+                open.PerformClick();
+                Pump();
+            }
+            Assert.Equal(helped.Handle, chosen);
+            Assert.True(matched);
+            Assert.Equal(0, Mark());
+
+            using (var picker = new PipSourcePicker(_ => true))
+            {
+                picker.Show();
+                Pump();
+                ListBox list = Descendants(picker).OfType<PipSourceRows>().Single();
+                list.SelectedIndex = Row(list, helped.Handle);
+                Pump();
+                Assert.NotEqual(0, Mark());
+                picker.Close();
+            }
+        });
+
+        static int Row(ListBox list, nint window)
+        {
+            for (int index = 0; index < list.Items.Count; index++)
+                if (list.Items[index] is PipSourceRow { Source: PipChoice choice } && choice.Window == window) return index;
+            throw new InvalidOperationException("The test's window isn't listed.");
+        }
+    }
+
     /// <summary>A saved source is forgotten from its own row: Delete on the chosen one.</summary>
     [Fact]
     public void Delete_forgets_the_chosen_saved_source()

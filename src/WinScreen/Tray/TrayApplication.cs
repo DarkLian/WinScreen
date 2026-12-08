@@ -2403,7 +2403,7 @@ public sealed partial class TrayApplication : ApplicationContext
 
         var picker = new PipSourcePicker(window => _windows.CanControl(window) && !_pips.ContainsKey(window) &&
                                                    !HelperViews.Any(view => view.Source == window))
-            { Bookmarks = () => _settings.PipBookmarks };
+            { Bookmarks = () => _settings.PipBookmarks, ThroughHelper = window => !CanReach(window) && _helper is { Connected: true } };
         picker.WindowChosen += window =>
         {
             if (picker.ChosenWindowMatches) Run(AppCommand.OpenPip, window);

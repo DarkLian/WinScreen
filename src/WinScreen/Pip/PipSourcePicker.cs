@@ -10,7 +10,12 @@ internal sealed class PipSourcePicker : Form
     private readonly ThemedCombo _kind = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = Padding.Empty };
     private readonly Func<nint, bool> _allowed;
     private WindowIdentity? _confirmedWindow;
-    internal bool ChosenWindowMatches => _confirmedWindow?.Matches() == true;
+    private bool _confirmedThroughHelper;
+    internal bool ChosenWindowMatches => _confirmedWindow is { } chosen && (_confirmedThroughHelper ? chosen.IsSameWindow() : chosen.Matches());
+    // An administrator app's window, which this copy may not mark: the helper opens its view and marks it there.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<nint, bool>? ThroughHelper { get; init; }
+    private bool Helped(PipChoice choice) => choice is { Window: not 0, Device: null } && ThroughHelper?.Invoke(choice.Window) == true;
     private readonly HintTextBox _search = new() { Hint = T("pip.sources.search") };
     private readonly PipSourceRows _list = new() { AccessibleName = T("pip.chooseSource") };
 
@@ -55,6 +60,7 @@ internal sealed class PipSourcePicker : Form
             try
             {
                 if (choice.Identity?.IsSameWindow() != true || !_allowed(choice.Window)) { _open.Enabled = false; return; }
+                if (Helped(choice)) return;
                 ((PipSourceRow)_list.SelectedItem!).Source = choice with { Identity = WindowIdentity.Capture(choice.Window) };
             }
             catch (WindowOperationException) { _open.Enabled = false; }
@@ -252,7 +258,7 @@ internal sealed class PipSourcePicker : Form
     {
         bool valid = choice.Device is { } device
             ? new ScreenPipSource(device, null).IsAvailable
-            : choice.Identity?.Matches() == true && _allowed(choice.Window);
+            : (Helped(choice) ? choice.Identity?.IsSameWindow() == true : choice.Identity?.Matches() == true) && _allowed(choice.Window);
         if (valid) return true;
         Settings.ThemedMessage.Show(this, T("errors.window.targetUnavailable"), Text);
         RefreshSources();
@@ -285,7 +291,8 @@ internal sealed class PipSourcePicker : Form
                     Settings.ThemedMessage.Show(this, T("pip.sources.previewMinimized"), Text);
                     return;
                 }
-                WindowIdentity.Capture(choice.Window).Require();
+                if (!Helped(choice)) WindowIdentity.Capture(choice.Window).Require();
+                else if (choice.Identity?.IsSameWindow() != true) throw new WindowOperationException(T("errors.identity.windowGone"));
                 using var thumbnail = DwmThumbnail.TryCreate(preview.Handle, choice.Window);
                 if (thumbnail is null) return;
                 void Update() => thumbnail.Show(preview.ClientRectangle, WindowInfo.VisiblePart(choice.Window, thumbnail.SourceSize));
@@ -325,6 +332,7 @@ internal sealed class PipSourcePicker : Form
         else
         {
             _confirmedWindow = choice.Identity;
+            _confirmedThroughHelper = Helped(choice);
             Close();
             WindowChosen?.Invoke(choice.Window);
         }
