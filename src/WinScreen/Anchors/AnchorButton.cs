@@ -78,10 +78,19 @@ internal sealed class AnchorButton : Form
 
     public bool Placed { get; private set; }
 
+    // The button's name (screen readers, the switcher) is the window's title as it is now, not as it was when made.
+    private void FollowTitle()
+    {
+        if (!_identity.Matches()) return;
+        string text = T("anchor.titlePrefix") + WindowInfo.Title(_target);
+        if (Text != text) Text = text;
+    }
+
     internal void Apply(int size, double opacity, AnchorLook look, bool marksView, bool excludeFromCapture, string? title = null)
     {
         bool plain = look == AnchorLook.NoBackground, light = look == AnchorLook.Light;
         if (plain != _plain) ChangeKind(plain);
+        FollowTitle();
         int width = title is null ? size : size * 3;
         if (ClientSize.Width != width || ClientSize.Height != size || _size != size)
         {
@@ -242,6 +251,7 @@ internal sealed class AnchorButton : Form
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
+        FollowTitle();
         _hoverSince = Environment.TickCount64;
         if (PreviewDelay > 0) _previewTimer.Start();
     }
