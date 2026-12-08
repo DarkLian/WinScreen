@@ -207,8 +207,34 @@ public sealed class BackdropTests
     [InlineData("8.8.8.8", false)]
     [InlineData("172.32.0.1", false)]
     [InlineData("2001:4860:4860::8888", false)]
+    [InlineData("64:ff9b::a00:1", true)]
+    [InlineData("64:ff9b::c0a8:101", true)]
+    [InlineData("64:ff9b::808:808", false)]
+    [InlineData("2002:c0a8:101::1", true)]
+    [InlineData("2002:808:808::1", false)]
     public void A_redirect_may_not_lead_into_this_PC_or_its_network(string address, bool home) =>
         Assert.Equal(home, BackdropLink.IsHome(System.Net.IPAddress.Parse(address)));
+
+    // A name that answered with an address on the internet when it was looked at can answer with one at home a moment
+    // later, as the connection is made: it is looked at again then, and refused unless the link started at home.
+    [Fact]
+    public async Task A_link_whose_name_turns_toward_home_as_it_connects_is_refused()
+    {
+        var home = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        home.Start();
+        try
+        {
+            var to = new System.Net.DnsEndPoint("pictures.example", ((System.Net.IPEndPoint)home.LocalEndpoint).Port);
+            static Task<System.Net.IPAddress[]> Rebound(string name, CancellationToken cancel) => Task.FromResult(new[] { System.Net.IPAddress.Loopback });
+            await Assert.ThrowsAsync<InvalidDataException>(async () => await BackdropLink.Connect(to, awayFromHome: true, Rebound, CancellationToken.None));
+            await using Stream started = await BackdropLink.Connect(to, awayFromHome: false, Rebound, CancellationToken.None);
+            Assert.True(started.CanRead);
+        }
+        finally
+        {
+            home.Stop();
+        }
+    }
 
     [Theory]
     [InlineData(BackdropFit.Fill, -133.33f, 0, 1066.67f, 600)]

@@ -11,7 +11,13 @@ internal static class BackdropLink
     private const int MostRedirects = 5;
 
     // Redirects are followed here, not by HttpClient, so one can't lead from the internet into this PC or its network.
-    private static readonly HttpClient Web = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
+    // A link that starts at home may go on there; the two never share a connection.
+    private static readonly HttpClient Web = Client(home: false), HomeWeb = Client(home: true);
+
+    private static HttpClient Client(bool home) => new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false, ConnectCallback = home ? null : (context, cancel) => Connect(context, cancel),
+    }) { Timeout = TimeSpan.FromSeconds(30) };
 
     internal static async Task<byte[]> Fetch(string link, CancellationToken wanted)
     {
@@ -21,7 +27,8 @@ internal static class BackdropLink
         CancellationToken cancel = limit.Token;
         var address = new Uri(link);
         bool startedAtHome = await PointsHome(address, cancel);
-        HttpResponseMessage answer = await Web.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancel);
+        HttpClient web = startedAtHome ? HomeWeb : Web;
+        HttpResponseMessage answer = await web.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancel);
         for (int hop = 0; IsRedirect(answer.StatusCode) && answer.Headers.Location is { } next; hop++)
         {
             answer.Dispose();
@@ -29,7 +36,7 @@ internal static class BackdropLink
             if (hop == MostRedirects || address.Scheme != Uri.UriSchemeHttps && address.Scheme != Uri.UriSchemeHttp ||
                 !startedAtHome && await PointsHome(address, cancel))
                 throw new InvalidDataException("The link leads somewhere it can't be followed.");
-            answer = await Web.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancel);
+            answer = await web.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancel);
         }
         using (answer)
         {
@@ -50,6 +57,8 @@ internal static class BackdropLink
         }
     }
 
+    private static readonly byte[] Nat64 = [0x00, 0x64, 0xFF, 0x9B, 0, 0, 0, 0, 0, 0, 0, 0];
+
     private static bool IsRedirect(HttpStatusCode code) => (int)code is >= 300 and < 400 and not 304;
 
     private static async Task<bool> PointsHome(Uri address, CancellationToken cancel)
@@ -64,13 +73,45 @@ internal static class BackdropLink
         }
     }
 
-    // This PC, its network (0.x.x.x included), or a link-local address.
+    // The name is looked up again as the connection is made: one that answered with an address on the internet can
+    // answer with one at home a moment later. Through a proxy, the proxy looks it up.
+    private static ValueTask<Stream> Connect(SocketsHttpConnectionContext context, CancellationToken cancel)
+    {
+        string? host = context.InitialRequestMessage.RequestUri?.IdnHost;
+        bool direct = string.Equals(host?.Trim('[', ']'), context.DnsEndPoint.Host.Trim('[', ']'), StringComparison.OrdinalIgnoreCase);
+        return Connect(context.DnsEndPoint, direct, Dns.GetHostAddressesAsync, cancel);
+    }
+
+    internal static async ValueTask<Stream> Connect(DnsEndPoint to, bool awayFromHome, Func<string, CancellationToken, Task<IPAddress[]>> lookUp,
+        CancellationToken cancel)
+    {
+        IPAddress[] addresses = IPAddress.TryParse(to.Host, out IPAddress? literal) ? [literal] : await lookUp(to.Host, cancel);
+        if (awayFromHome && addresses.Any(IsHome)) throw new InvalidDataException("The link leads somewhere it can't be followed.");
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(addresses, to.Port, cancel);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    // This PC, its network (0.x.x.x included), or a link-local address, also as an IPv4 address inside IPv6 (NAT64, 6to4).
     internal static bool IsHome(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
         if (IPAddress.IsLoopback(address) || address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any)) return true;
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            byte[] v6 = address.GetAddressBytes();
+            if (v6.AsSpan(0, 12).SequenceEqual(Nat64)) return IsHome(new IPAddress(v6.AsSpan(12, 4)));
+            if (v6[0] == 0x20 && v6[1] == 0x02) return IsHome(new IPAddress(v6.AsSpan(2, 4)));
             return address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal;
+        }
         byte[] b = address.GetAddressBytes();
         return b[0] is 0 or 10 || b[0] == 172 && b[1] is >= 16 and <= 31 || b[0] == 192 && b[1] == 168 ||
                b[0] == 169 && b[1] == 254 || b[0] == 100 && b[1] is >= 64 and <= 127;
