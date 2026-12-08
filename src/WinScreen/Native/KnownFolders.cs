@@ -14,8 +14,9 @@ internal static partial class KnownFolders
 
     private static string? Find(Guid folder)
     {
-        if (SHGetKnownFolderPath(folder, 0, 0, out nint path) != 0) return null;
-        try { return Marshal.PtrToStringUni(path) is { Length: > 0 } found ? found : null; }
+        // Windows asks for the path to be freed whether the call worked or not.
+        int result = SHGetKnownFolderPath(folder, 0, 0, out nint path);
+        try { return result == 0 && Marshal.PtrToStringUni(path) is { Length: > 0 } found ? found : null; }
         finally { Marshal.FreeCoTaskMem(path); }
     }
 
