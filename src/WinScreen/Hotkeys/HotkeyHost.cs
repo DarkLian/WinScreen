@@ -169,6 +169,9 @@ public sealed class HotkeyHost : NativeWindow, IDisposable
             case var message when message == Tray.Launch.OpenSettings && message != 0:
                 OpenSettingsRequested?.Invoke();
                 return;
+            case var message when message == Tray.Launch.Close && message != 0:
+                CloseRequested?.Invoke();
+                return;
         }
 
         base.WndProc(ref m);

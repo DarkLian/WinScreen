@@ -23,10 +23,14 @@ internal static class RunningInstance
             throw new InvalidOperationException(
                 UiText.T(
                     "errors.app.otherFolder"));
-        var identity = Windows.WindowIdentity.Capture(window);
+        // Observed, not marked: a copy running as administrator can't be marked from here.
+        var identity = Windows.WindowIdentity.Observe(window);
         using var process = System.Diagnostics.Process.GetProcessById((int)identity.ProcessId);
-        identity.Require();
-        if (!User32.PostMessage(window, User32.WM_CLOSE, 0, 0))
+        if (!identity.IsSameWindow())
+            throw new InvalidOperationException(UiText.T("errors.app.shutdownRefused"));
+        // An older copy knows only WM_CLOSE; one running as administrator lets in only its own close message.
+        if (!User32.PostMessage(window, User32.WM_CLOSE, 0, 0) &&
+            (Tray.Launch.Close == 0 || !User32.PostMessage(window, Tray.Launch.Close, 0, 0)))
             throw new InvalidOperationException(UiText.T("errors.app.shutdownRefused"));
         DateTime end = DateTime.UtcNow.AddMilliseconds(CloseTimeoutMilliseconds);
         while (DateTime.UtcNow < end && !process.HasExited)

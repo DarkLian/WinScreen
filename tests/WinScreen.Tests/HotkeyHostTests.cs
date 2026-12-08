@@ -48,6 +48,24 @@ public class HotkeyHostTests
         });
     }
 
+    // An uninstall run without administrator rights couldn't close a copy running with them: WinScreen let in only
+    // its Settings message, and WM_CLOSE never arrived. Its own close message ends it the way WM_CLOSE does. Whether
+    // Windows lets it through to an elevated copy needs an uninstall in the VM with -Elevated.
+    [Fact]
+    public void Its_own_close_message_closes_it_like_WM_CLOSE()
+    {
+        OnUiThread(() =>
+        {
+            using var host = new HotkeyHost();
+            int closed = 0;
+            host.CloseRequested += () => closed++;
+            Assert.NotEqual(0, Tray.Launch.Close);
+            User32.SendMessage(host.Handle, (uint)Tray.Launch.Close, 0, 0);
+            User32.SendMessage(host.Handle, (uint)User32.WM_CLOSE, 0, 0);
+            Assert.Equal(2, closed);
+        });
+    }
+
     [Fact]
     public void A_hotkey_already_taken_is_reported()
     {

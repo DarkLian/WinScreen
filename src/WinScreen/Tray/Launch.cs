@@ -12,6 +12,11 @@ internal static class Launch
 
     internal static int OpenSettings { get; } = StartedBy.RegisterWindowMessage(OpenSettingsMessage);
 
+    // WM_CLOSE from a copy without administrator rights doesn't reach one running with them: the uninstaller's close.
+    internal const string CloseMessage = "WinScreen.Close";
+
+    internal static int Close { get; } = StartedBy.RegisterWindowMessage(CloseMessage);
+
     internal static bool FromShortcut() =>
         ByHand(StartedBy.Shortcut(), Environment.GetFolderPath(Environment.SpecialFolder.Startup),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup));
@@ -24,6 +29,7 @@ internal static class Launch
     internal static void LetIn(nint hostWindow)
     {
         if (OpenSettings != 0) StartedBy.LetIn(hostWindow, OpenSettings);
+        if (Close != 0) StartedBy.LetIn(hostWindow, Close);
     }
 
     // The running copy opens its Settings; false when there is none to ask, such as one in another folder.
