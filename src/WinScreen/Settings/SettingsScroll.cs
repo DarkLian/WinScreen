@@ -297,6 +297,49 @@ internal sealed class ScrollHost : Panel
     }
 }
 
+// Read-only words whose own scroll bar lies past the edge of what holds them, under a ThinScrollBar.
+internal sealed class ThemedText : TextBox
+{
+    private const int WM_PAINT = 0x000F, WM_VSCROLL = 0x0115, WM_MOUSEWHEEL = 0x020A, EM_GETFIRSTVISIBLELINE = 0x00CE, EM_LINESCROLL = 0x00B6;
+    internal event Action? Moved;
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg is WM_PAINT or WM_VSCROLL or WM_MOUSEWHEEL) Moved?.Invoke();
+    }
+
+    internal void ScrollToLine(int line)
+    {
+        if (!IsHandleCreated) return;
+        int first = (int)Native.User32.SendMessage(Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+        Native.User32.SendMessage(Handle, EM_LINESCROLL, 0, line - first);
+    }
+
+    // The thin bar over its right side, Windows' own one just past the cut-off edge.
+    internal static Panel Holding(ThemedText text, Color back)
+    {
+        var clip = new Panel { BackColor = back, Margin = Padding.Empty };
+        text.Dock = DockStyle.None;
+        text.ScrollBars = ScrollBars.Vertical;
+        clip.Controls.Add(text);
+        var holder = new Panel { BackColor = back, Margin = Padding.Empty };
+        var bar = new ThinScrollBar(text, text.ScrollToLine, () => back);
+        text.Moved += bar.Sync;
+        holder.Controls.Add(bar);
+        holder.Controls.Add(clip);
+        holder.Resize += (_, _) =>
+        {
+            int width = SettingsStyle.Unit(holder, ThinScrollBar.BarWidth), room = holder.ClientSize.Width - width;
+            clip.SetBounds(0, 0, Math.Max(1, room), holder.ClientSize.Height);
+            text.SetBounds(0, 0, clip.Width + SystemInformation.GetVerticalScrollBarWidthForDpi(holder.DeviceDpi), clip.Height);
+            bar.SetBounds(Math.Max(0, room), 0, width, holder.ClientSize.Height);
+            bar.Sync();
+        };
+        return holder;
+    }
+}
+
 internal sealed class ThemedTable : ListView
 {
     private const int WM_PAINT = 0x000F, WM_VSCROLL = 0x0115, WM_MOUSEWHEEL = 0x020A, LVM_SCROLL = 0x1014;
@@ -313,13 +356,30 @@ internal sealed class ThemedTable : ListView
         Native.User32.SendMessage(Handle, WM_CHANGEUISTATE, UISF_HIDEFOCUS << 16 | UIS_SET, 0);
     }
 
+    private const int WM_NCCALCSIZE = 0x0083, SB_HORZ = 0, SIF_POS = 0x4;
+    private const long WS_HSCROLL = 0x00100000;
+
     protected override void WndProc(ref Message m)
     {
+        // Its columns are fitted to its width, so it never needs Windows' sideways bar, drawn thick and dark: the style is
+        // taken off before Windows makes room for it, and anything scrolled sideways goes back.
+        if (m.Msg == WM_NCCALCSIZE && IsHandleCreated)
+        {
+            long style = Native.User32.GetWindowLongPtr(Handle, Native.User32.GWL_STYLE);
+            if ((style & WS_HSCROLL) != 0) Native.User32.SetWindowLongPtr(Handle, Native.User32.GWL_STYLE, (nint)(style & ~WS_HSCROLL));
+        }
         base.WndProc(ref m);
-        if (m.Msg == WM_PAINT) Moved?.Invoke();
+        if (m.Msg == WM_PAINT) { BackToLeft(); Moved?.Invoke(); }
         // Scrolling moves what is already on screen, including a row only partly drawn; all of it is drawn again
         // instead, in one go, so nothing is left behind.
         else if (m.Msg is WM_VSCROLL or WM_MOUSEWHEEL or LVM_SCROLL) Invalidate();
+    }
+
+    private void BackToLeft()
+    {
+        var info = new Native.ScrollInfo { Size = (uint)Marshal.SizeOf<Native.ScrollInfo>(), Mask = SIF_POS };
+        if (Native.User32.GetScrollInfo(Handle, SB_HORZ, ref info) && info.Pos > 0)
+            Native.User32.SendMessage(Handle, LVM_SCROLL, -info.Pos, 0);
     }
 
     internal void ScrollToRow(int row)

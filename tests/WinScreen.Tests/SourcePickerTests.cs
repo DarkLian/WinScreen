@@ -60,6 +60,35 @@ public sealed class SourcePickerTests
         });
     }
 
+    /// <summary>
+    /// 9 Dec 2026, owner: a thick dark sideways bar showed along the bottom of the list. The list's column reaches past
+    /// its visible edge on purpose, but it never scrolls sideways or shows Windows' bar for it.
+    /// </summary>
+    [Fact]
+    public void The_list_never_shows_a_sideways_scroll_bar()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var picker = new PipSourcePicker(_ => true);
+            picker.Show();
+            Pump();
+            ListView list = Descendants(picker).OfType<ListView>().Single();
+            foreach (Size size in new[] { picker.Size, new Size(picker.Width + 200, picker.Height + 100), picker.Size })
+            {
+                picker.Size = size;
+                Pump();
+                Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00100000) == 0, $"A sideways bar shows at {size}.");
+                if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
+            }
+            // Keys that would scroll it sideways leave it where it is.
+            list.Focus();
+            Native.User32.SendMessage(list.Handle, 0x1014 /* LVM_SCROLL */, 200, 0);
+            Pump();
+            if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
+            MenuStayOpenTests.SaveShown(picker, "source-picker");
+        });
+    }
+
     /// <summary>A saved source is forgotten from its own row: Delete on the chosen one.</summary>
     [Fact]
     public void Delete_forgets_the_chosen_saved_source()

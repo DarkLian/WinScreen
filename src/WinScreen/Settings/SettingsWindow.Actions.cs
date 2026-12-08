@@ -159,9 +159,12 @@ public sealed partial class SettingsWindow
         {
             var most = new Size(Math.Max(1, page.ClientSize.Width - page.Padding.Horizontal), 0);
             if (_featuresNote.MaximumSize != most) _featuresNote.MaximumSize = most;
-            var room = new Size(Math.Max(1, details.ClientSize.Width - 8), 0);
+            // From the page's column, not the card's own width: put back from maximized, the card was briefly measured
+            // narrow, its words then went one letter to a line, and the card kept that width and filled the page.
+            int inside = page.ClientSize.Width - page.Padding.Horizontal - card.Padding.Horizontal - details.Padding.Horizontal;
+            var room = new Size(Math.Max(1, inside - 8), 0);
             if (_alsoIn.MaximumSize != room) _alsoIn.MaximumSize = room;
-            var beside = new Size(Math.Max(1, details.ClientSize.Width - _resetAll.Width - SettingsStyle.Unit(details, 24)), 0);
+            var beside = new Size(Math.Max(1, inside - _resetAll.Width - SettingsStyle.Unit(details, 24)), 0);
             if (help.MaximumSize != beside) help.MaximumSize = beside;
             // Its switch at the card's far edge, as every other setting's is.
             int extra = Math.Max(0, sheet.ClientSize.Width - sheet.Padding.Horizontal - SettingsStyle.Unit(sheet, SwitchBox.RowWidth));
@@ -543,20 +546,7 @@ public sealed partial class SettingsWindow
             if (_features.Columns[column].Width != need[column]) { _features.Columns[column].Width = need[column]; moved = true; }
         // Windows redraws only part of a row whose columns moved, leaving words where the columns used to be.
         if (moved) { _features.Invalidate(); PlaceShortcutEditor(); }
-        // The columns fit now, but a table that was wider a moment ago keeps the sideways scroll bar it showed then,
-        // drawn in Windows' own colours, until something else redraws it. Taking it away resizes the table, which
-        // fits the columns again: only while it shows, and not from within this.
-        const long WS_HSCROLL = 0x00100000;
-        if (!_hidingSideways && need.Sum() <= _features.ClientSize.Width &&
-            (Native.User32.GetWindowLongPtr(_features.Handle, Native.User32.GWL_STYLE) & WS_HSCROLL) != 0)
-        {
-            _hidingSideways = true;
-            try { Native.User32.ShowScrollBar(_features.Handle, Native.User32.SB_HORZ, false); }
-            finally { _hidingSideways = false; }
-        }
     }
-
-    private bool _hidingSideways;
 
     internal void SetActionFilter(ActionFilter filter) => _actionFilter.SelectedIndex = (int)filter;
 

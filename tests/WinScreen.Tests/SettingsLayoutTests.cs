@@ -40,6 +40,45 @@ public sealed class SettingsLayoutTests
         });
     }
 
+    /// <summary>
+    /// 9 Dec 2026, owner: put back from maximized with the window's own button, the actions table showed only the ends
+    /// of its rows at its left edge: the details card under it had filled the page. The table keeps its room.
+    /// </summary>
+    [Fact]
+    public void The_actions_table_keeps_its_room_after_the_window_is_put_back_from_maximized()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            using var window = new SettingsWindow(new AppSettings { Language = "en" }, new StartWithWindows(tasks: NoTasks.Instance), _ => []);
+            window.StartPosition = FormStartPosition.Manual;
+            window.Bounds = new Rectangle(0, 0, 1000, 530);
+            window.Show();
+            TabControl tabs = Descendants(window).OfType<TabControl>().Single();
+            tabs.SelectedIndex = 7;
+            void Pump() { for (int i = 0; i < 15; i++) { Application.DoEvents(); Thread.Sleep(20); } }
+            Pump();
+            ListView table = Descendants(window).OfType<ListView>().Single();
+            for (int round = 0; round < 2; round++)
+            {
+                window.WindowState = FormWindowState.Maximized;
+                Pump();
+                window.WindowState = FormWindowState.Normal;
+                Pump();
+                // The details card under it had taken the whole page, its words one letter to a line.
+                Assert.True(table.Height >= 100, $"The table is {table.Height} high.");
+                int left = table.Items.Count == 0 ? 0 : table.Items[0].Bounds.Left;
+                Assert.True(left == 0, $"The rows start at {left}, scrolled sideways.");
+                Assert.True((Native.User32.GetWindowLongPtr(table.Handle, Native.User32.GWL_STYLE) & 0x00100000) == 0,
+                    "The table shows a sideways scroll bar.");
+                int columns = table.Columns.Cast<ColumnHeader>().Sum(column => column.Width);
+                Assert.True(columns <= table.ClientSize.Width, $"Columns {columns} wider than the table {table.ClientSize.Width}.");
+            }
+            window.Close();
+        });
+    }
+
+
     // The owner's order (24 Nov).
     [Fact]
     public void Pages_come_in_the_chosen_order()

@@ -27,20 +27,17 @@ internal sealed class InfoWindow : Form
 
         var heading = new SoftLabel { Text = title, Font = TitleFont, AutoSize = true, Dock = DockStyle.Top, UseMnemonic = false,
             Padding = new Padding(0, 0, 0, 12) };
-        var box = new TextBox
+        var box = new ThemedText
         {
             Text = text.Replace("\r\n", "\n").Replace("\n", Environment.NewLine), Multiline = true, ReadOnly = true,
-            BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.None, WordWrap = true, Dock = DockStyle.Fill,
+            BorderStyle = BorderStyle.None, WordWrap = true,
             BackColor = SettingsStyle.Card, ForeColor = SettingsStyle.Text, TabStop = true,
         };
-        var card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 6, 6) };
-        card.Controls.Add(box);
-        box.Resize += (_, _) =>
-        {
-            int needs = Native.DirectText.MeasureText(box.Text, box.Font, new Size(box.ClientSize.Width, 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
-            ScrollBars wanted = needs > box.ClientSize.Height ? ScrollBars.Vertical : ScrollBars.None;
-            if (box.ScrollBars != wanted) box.ScrollBars = wanted;
-        };
+        // Windows' own scroll bar is drawn thick and dark: a thin one in the card's colours instead.
+        var card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 4, 6) };
+        Panel words = ThemedText.Holding(box, SettingsStyle.Card);
+        words.Dock = DockStyle.Fill;
+        card.Controls.Add(words);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false, Padding = new Padding(0, 12, 0, 0), BackColor = SettingsStyle.Page };
