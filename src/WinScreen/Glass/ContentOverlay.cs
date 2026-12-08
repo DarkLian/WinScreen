@@ -789,6 +789,7 @@ internal sealed unsafe class ContentOverlay : Form
                 turns.Failed++;
             }
         }
+        if (_showing?.Glass is not null) _changed = true;
         _showing = null;
         turns.ChangeAt = long.MaxValue;
         if (turns.Sequence is not null)
