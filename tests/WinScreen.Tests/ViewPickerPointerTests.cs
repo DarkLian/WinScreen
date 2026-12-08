@@ -132,6 +132,7 @@ public sealed class ViewPickerPointerTests
     }
 
     [WgcTheory]
+    [Trait("Category", "Interactive")]
     [InlineData(false)]
     [InlineData(true)]
     public void Cover_parts_stays_usable_with_the_pointer_over_a_view_that_keeps_its_window_hidden(bool browser) =>
@@ -152,6 +153,7 @@ public sealed class ViewPickerPointerTests
         }));
 
     [WgcTheory]
+    [Trait("Category", "Interactive")]
     [InlineData(false)]
     [InlineData(true)]
     public void Copy_text_stays_open_until_a_part_is_chosen_with_the_pointer_over_a_view_that_keeps_its_window_hidden(bool browser) =>

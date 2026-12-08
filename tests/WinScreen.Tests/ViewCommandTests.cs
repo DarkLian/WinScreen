@@ -97,6 +97,7 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
     }
 
     [WgcFact]
+    [Trait("Category", "Interactive")]
     public void View_keys_reach_the_view_in_front_or_the_view_of_the_window_in_front()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-viewkeys-").FullName;

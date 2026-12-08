@@ -72,6 +72,7 @@ public sealed class KeptAreaFollowTests(ITestOutputHelper output)
     // marked again. Chrome went on answering for the player on the page before, where it used to be. Here the next
     // page's video is 40 pixels lower, opened in the same tab or in a new one.
     [Theory]
+    [Trait("Category", "Interactive")]
     [MemberData(nameof(NextPages))]
     public void A_followed_area_goes_to_its_control_on_the_next_page(string path, bool newTab)
     {

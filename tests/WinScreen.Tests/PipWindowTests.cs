@@ -225,6 +225,7 @@ public class PipWindowTests
     /// view's own part and over the spot the upper view covers, past the title bar's and the preview's delays.
     /// </summary>
     [Theory]
+    [Trait("Category", "Interactive")]
     [InlineData(false)]
     [InlineData(true)]
     public void Hovering_over_a_view_leaves_the_views_in_their_order(bool preview)

@@ -50,6 +50,7 @@ public sealed class ListRowTests
     /// though nothing was chosen: while a list is open the box keeps showing the choice made before it opened.
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void An_open_list_box_keeps_showing_the_choice_while_the_pointer_passes_other_rows()
     {
         Desktop.GainForegroundRights();

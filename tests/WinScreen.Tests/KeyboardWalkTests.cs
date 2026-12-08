@@ -36,6 +36,7 @@ public sealed class KeyboardWalkTests
         control.CanSelect && control.TabStop && control.Visible && control.Enabled;
 
     [Fact]
+    [Trait("Category", "Interactive")]
     public void Every_settings_page_and_every_control_on_it_is_reached_with_the_keyboard()
     {
         WindowMenuBuilderTests.OnUiThread(() =>
@@ -84,6 +85,7 @@ public sealed class KeyboardWalkTests
     }
 
     [Fact]
+    [Trait("Category", "Interactive")]
     public void Every_item_of_the_window_menu_is_reached_with_the_arrow_keys()
     {
         WindowMenuBuilderTests.OnUiThread(() =>

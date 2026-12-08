@@ -362,6 +362,7 @@ public sealed class WgcPipTests(ITestOutputHelper output)
     // Then: it should act as a minimized window does with no view, keeping its taskbar button and Alt+Tab entry, and
     // come back when picked there (Settings, on by default). Turned off, Keep hidden goes on, off the taskbar.
     [WgcTheory]
+    [Trait("Category", "Interactive")]
     [InlineData(true)]
     [InlineData(false)]
     public void An_original_minimized_while_shown_goes_behind_its_view_and_keeps_drawing(bool keepOnTaskbar)

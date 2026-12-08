@@ -355,6 +355,7 @@ public sealed class TopLayerTests
     /// dialog is kept on top. Counted as a window over the dialog, it put the dialog over it and the list closed.
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void A_list_dropped_down_from_a_dialog_stays_open_over_it()
     {
         Func<IEnumerable<nint>>? before = TopLayer.Above;

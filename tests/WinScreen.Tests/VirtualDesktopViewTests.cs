@@ -252,6 +252,7 @@ public sealed class VirtualDesktopViewTests
     /// showed it, ending Interactive, and a moment later hid it again as "away".
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void An_interactive_view_stays_interactive_on_a_new_desktop_and_Go_to_it_still_works()
     {
         if (Skip()) return;
@@ -309,6 +310,7 @@ public sealed class VirtualDesktopViewTests
     /// switch, not the person asking for the window.
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void The_focus_Windows_gives_a_hidden_original_on_a_new_desktop_changes_nothing()
     {
         if (Skip()) return;

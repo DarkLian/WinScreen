@@ -281,6 +281,7 @@ public sealed class PipScreenViewTests
     /// <summary>The overlay is dimmed, so words drawn on it let app text show through. They're solid in a box of
     /// their own instead, which doesn't take the keys or stand in the way of a drag that starts on it.</summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void The_region_overlay_words_are_solid_and_a_drag_can_start_on_them()
     {
         OnUiThread(pump =>

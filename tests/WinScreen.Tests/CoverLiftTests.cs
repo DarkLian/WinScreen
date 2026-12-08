@@ -331,6 +331,7 @@ public sealed class CoverLiftTests(ITestOutputHelper output)
     /// window that was in use is still the one that counts, and the uncovered original is itself again.
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void Minimizing_the_cover_from_its_taskbar_button_brings_the_original_back()
     {
         string chrome = Path.Combine(AppContext.BaseDirectory, "chrome-win64", "chrome.exe");

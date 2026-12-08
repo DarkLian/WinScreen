@@ -184,6 +184,7 @@ public sealed class AnchorExtrasTests
 
     /// <summary>The window's live picture comes up beside its Anchor after a rest, and goes when the pointer leaves.</summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void Resting_on_an_Anchor_shows_its_window_beside_it()
     {
         using var target = new TargetProcess(new Rectangle(240, 200, 300, 200));
@@ -216,6 +217,7 @@ public sealed class AnchorExtrasTests
     /// asked for at the size the thumbnail has.
     /// </summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     public void Resting_on_the_Anchor_of_a_minimized_window_shows_its_last_picture()
     {
         using var target = new TargetProcess(new Rectangle(240, 200, 300, 200), "C81E1E");

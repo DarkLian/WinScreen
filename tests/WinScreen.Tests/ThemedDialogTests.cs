@@ -50,6 +50,7 @@ public sealed class ThemedDialogTests
 
     /// <summary>A box with the focus is one colour, the focused one, inside and around the text alike.</summary>
     [Fact]
+    [Trait("Category", "Interactive")]
     [Trait("Category", "RealWindows")]
     public void A_focused_box_in_a_dialog_is_one_colour()
     {
