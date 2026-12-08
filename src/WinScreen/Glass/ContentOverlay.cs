@@ -470,7 +470,7 @@ internal sealed unsafe class ContentOverlay : Form
         ID3D11ShaderResourceView? cacheView = null, outputRead = null;
         ID3D11RenderTargetView? cacheTarget = null;
         ID3D11UnorderedAccessView? tilesView = null, outputView = null, finalView = null;
-        Backdrop? backdrop = null, leaving = null;
+        Backdrop? backdrop = null, leaving = null, rereading = null;
         BackdropChoice? left = null;
         BackdropSet? shown = null;
         var turns = new Turns();
@@ -566,7 +566,7 @@ internal sealed unsafe class ContentOverlay : Form
                 if (backdrop is { View: not null } && leaving is null && _showing is { } wanted && AgainFrom(backdrop, wanted, turns) is { } again)
                 {
                     (leaving, left) = (backdrop, wanted);
-                    backdrop = again;
+                    backdrop = rereading = again;
                 }
                 if (backdrop is not null)
                 {
@@ -594,8 +594,17 @@ internal sealed unsafe class ContentOverlay : Form
                         {
                             leaving.Dispose();
                             leaving = null;
+                            rereading = null;
                             redraw = true;
                         }
+                    }
+                    catch (Exception failure) when (ReferenceEquals(backdrop, rereading) && leaving is not null &&
+                                                    failure is NotSupportedException)
+                    {
+                        // What shows stays when its file can't be read again for a new fit or display.
+                        Diagnostics.Log.Swallowed(failure);
+                        backdrop.Dispose();
+                        (backdrop, leaving, rereading) = (leaving, null, null);
                     }
                     catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or NotSupportedException
                                                         or InvalidOperationException or ArgumentException)
@@ -782,7 +791,7 @@ internal sealed unsafe class ContentOverlay : Form
         return null;
     }
 
-    // What shows stays when its file can't be read again, and isn't asked about until the fit or the displays change.
+    // What shows isn't asked about again until the fit or the displays change.
     private static Backdrop? AgainFrom(Backdrop backdrop, BackdropChoice item, Turns turns)
     {
         var asked = (backdrop, item.Fit, SystemInformation.VirtualScreen.Size);
@@ -803,9 +812,14 @@ internal sealed unsafe class ContentOverlay : Form
     private void Report(BackdropChoice? item, Exception failure)
     {
         if (item is null || _stopping) return;
-        // Looked at here, not on the thread that answers clicks: a share that is gone takes seconds to say so.
-        bool missing = failure is FileNotFoundException or DirectoryNotFoundException || item.IsMissing;
-        Post(() => BackdropFailed?.Invoke(item.File, missing));
+        // Looked at away from the drawing thread and the one that answers clicks: a share that is gone takes seconds to
+        // say so.
+        Exception cause = failure.InnerException ?? failure;
+        _ = Task.Run(() =>
+        {
+            bool missing = cause is FileNotFoundException or DirectoryNotFoundException || item.IsMissing;
+            if (!_stopping) Post(() => BackdropFailed?.Invoke(item.File, missing));
+        });
     }
 
     // From the drawing thread: the window can lose its handle between a check and the call.

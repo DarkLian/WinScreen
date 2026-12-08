@@ -178,13 +178,13 @@ internal abstract class Backdrop : IDisposable
     // The same source for a new fit or larger displays, or null when what it has will do.
     public virtual Backdrop? Again(BackdropChoice item) => null;
 
-    // Once is for a set, where the next one follows; alone, a video plays round and round.
+    // Once is for a set, where the next one follows; alone, a video plays round and round. Nothing here touches the
+    // disk: a file that can't be opened fails at Update.
     public static Backdrop Open(BackdropChoice item, bool once = false)
     {
-        if (item.IsMissing) throw new FileNotFoundException(null, item.File);
         if (item.IsVideo) return new VideoBackdrop(item.File.Trim(), once, item.Speed);
         if (item.IsLink) return new LinkedPicture(item);
-        return FromStream(OpenFile(item.File), item);
+        return new OpeningPicture(item);
     }
 
     // It can be moved or deleted while it shows: a long animation goes on reading it.
@@ -447,6 +447,54 @@ internal sealed class AnimationBackdrop : Backdrop
     public override void Dispose()
     {
         _stop.Cancel();
+        base.Dispose();
+    }
+}
+
+// A picture or animation from a file, opened and decoded away from the drawing thread: under Glass that thread draws the
+// only picture of the window, and a share that has gone takes seconds to say so. Until it is ready, nothing shows.
+internal sealed class OpeningPicture : Backdrop
+{
+    private Backdrop? _picture;
+
+    public OpeningPicture(BackdropChoice item) => Opening = Task.Run(() => FromStream(OpenFile(item.File), item));
+
+    internal Task<Backdrop> Opening { get; }
+
+    public override ID3D11ShaderResourceView? View => _picture?.View;
+
+    public override Size Size => _picture?.Size ?? Size.Empty;
+
+    public override int Wait => _picture?.Wait ?? (Opening.IsCompleted ? 1 : 50);
+
+    public override void Pause(bool paused) => _picture?.Pause(paused);
+
+    public override void Speed(int percent) => _picture?.Speed(percent);
+
+    // Read again away from the drawing thread too.
+    public override Backdrop? Again(BackdropChoice item) =>
+        _picture is PictureBackdrop picture && PictureBackdrop.Outgrown(picture.Source, picture.KeptSize, item.Fit) ? new OpeningPicture(item) : null;
+
+    public override bool Update(ID3D11Device device, ID3D11DeviceContext context)
+    {
+        if (_picture is null)
+        {
+            if (!Opening.IsCompleted) return false;
+            if (!Opening.IsCompletedSuccessfully)
+                throw new NotSupportedException("The picture couldn't be opened.", Opening.Exception?.GetBaseException());
+            _picture = Opening.Result;
+        }
+        return _picture.Update(device, context);
+    }
+
+    public override void Dispose()
+    {
+        if (_picture is not null) _picture.Dispose();
+        else Opening.ContinueWith(done =>
+        {
+            if (done.IsCompletedSuccessfully) done.Result.Dispose();
+            else if (done.Exception is { } failure) Diagnostics.Log.Swallowed(failure);
+        }, TaskScheduler.Default);
         base.Dispose();
     }
 }

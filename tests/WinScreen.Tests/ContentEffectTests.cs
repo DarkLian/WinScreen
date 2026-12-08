@@ -447,7 +447,7 @@ public sealed class BackdropTests
             }
     }
 
-    // A link is a video unless its path ends as a picture's; a file that was moved or deleted is known before opening.
+    // A link is a video unless its path ends as a picture's; a file that was moved or deleted is known by its name.
     [Fact]
     public void Links_and_missing_files_are_known_by_their_names()
     {
@@ -459,7 +459,38 @@ public sealed class BackdropTests
         Assert.False(BackdropChoice.IsLinkText("file:///C:/hill.png"));
         Assert.True(new BackdropChoice(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), BackdropFit.Fill).IsMissing);
         Assert.False(new BackdropChoice("https://example.com/gone.png", BackdropFit.Fill).IsMissing);
-        Assert.Throws<FileNotFoundException>(() => Backdrop.Open(new BackdropChoice(@"C:\nowhere\gone.mp4", BackdropFit.Fill)));
+    }
+
+    // Under Glass the drawing thread draws the only picture of the window, and a picture on a share that has gone held it
+    // for the seconds Windows takes to say so, at every try. Opening one now never waits on the file: a pipe that never
+    // answers stands in for the share.
+    [Fact]
+    public void Opening_a_picture_never_waits_on_its_file()
+    {
+        string name = "winscreen-backdrop-" + Guid.NewGuid().ToString("N") + ".png";
+        using var share = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.Out, 1,
+            System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous);
+        _ = share.WaitForConnectionAsync();
+        var opening = Task.Run(() => Backdrop.Open(new BackdropChoice(@"\\.\pipe\" + name, BackdropFit.Fill)));
+        try
+        {
+            Assert.True(opening.Wait(2000), "Opening waited on the file.");
+            Assert.IsType<OpeningPicture>(opening.Result);
+        }
+        finally
+        {
+            share.Dispose(); // Lets a read that is waiting fail.
+            if (opening.Wait(5000)) opening.Result.Dispose();
+        }
+    }
+
+    [Fact]
+    public void A_picture_that_is_gone_fails_as_missing_when_it_would_show()
+    {
+        using Backdrop gone = Backdrop.Open(new BackdropChoice(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), BackdropFit.Fill));
+        var opening = Assert.IsType<OpeningPicture>(gone);
+        var failure = Assert.ThrowsAny<AggregateException>(() => opening.Opening.Wait(5000));
+        Assert.IsType<FileNotFoundException>(failure.GetBaseException());
     }
 }
 
