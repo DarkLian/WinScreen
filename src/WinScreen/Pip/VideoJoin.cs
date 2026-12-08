@@ -58,6 +58,36 @@ internal static class VideoJoin
         writer.Finalize();
     }
 
+    // The newest parts whose pictures match the newest one's (size, rate, encoding) and that have sound or not alike:
+    // only those can be joined as they are.
+    internal static IReadOnlyList<string> Joinable(IReadOnlyList<string> parts)
+    {
+        if (parts.Count == 0) return [];
+        string? newest = Format(parts[^1]);
+        if (newest is null) return [];
+        int first = parts.Count - 1;
+        while (first > 0 && Format(parts[first - 1]) == newest) first--;
+        return [.. parts.Skip(first)];
+    }
+
+    private static string? Format(string part)
+    {
+        try
+        {
+            using IMFSourceReader reader = MediaFactory.MFCreateSourceReaderFromURL(part, null);
+            (int video, int sound) = Streams(reader);
+            using IMFMediaType type = reader.GetNativeMediaType(video, 0);
+            byte[] header = type.GetBlobSize(MediaTypeAttributeKeys.MpegSequenceHeader, out uint size).Success && size > 0
+                ? type.GetBlob(MediaTypeAttributeKeys.MpegSequenceHeader) : [];
+            return $"{type.GetUInt64(MediaTypeAttributeKeys.FrameSize)} {type.GetUInt64(MediaTypeAttributeKeys.FrameRate)} {sound >= 0} {Convert.ToHexString(header)}";
+        }
+        catch (Exception unreadable) when (unreadable is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+        {
+            Diagnostics.Log.Swallowed(unreadable);
+            return null;
+        }
+    }
+
     private static readonly Guid DecodeTime = SampleAttributeKeys.DecodeTimestamp;
 
     // The first picture stream and the first sound stream (-1 when there is none).

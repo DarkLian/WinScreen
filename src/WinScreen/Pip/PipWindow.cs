@@ -1890,7 +1890,7 @@ public sealed partial class PipWindow : Form
 
     // A minimized window has nothing to measure, so it keeps its last shape. The crop itself is left alone, so it comes
     // back whole when a source that shrank past it grows again.
-    private Rectangle ShownPart(Size sourceSize) => HasAreas ? FittedPart(sourceSize) : PipGeometry.ZoomedPart(CroppedPart(sourceSize), _zoom);
+    private Rectangle ShownPart(Size sourceSize) => ShowsAreas ? FittedPart(sourceSize) : PipGeometry.ZoomedPart(CroppedPart(sourceSize), _zoom);
 
     private Rectangle CroppedPart(Size sourceSize)
     {

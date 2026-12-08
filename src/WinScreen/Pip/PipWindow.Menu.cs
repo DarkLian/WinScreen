@@ -170,6 +170,7 @@ public sealed partial class PipWindow
         _muteItem.Available = muted is not null;
         _muteItem.Checked = muted == true;
         if (_recording is { } recording && muted is not null) recording.Muted = muted == true;
+        if (_replayPart is { } part && muted is not null) part.Muted = muted == true;
         if (muted is not null)
             _muteItem.Text = PipEnhancedHover.Describe(_source).App is PipHoverApp.Browser or PipHoverApp.Firefox
                 ? T("menu.original.muteBrowser") : T("menu.original.mute");
@@ -276,6 +277,7 @@ public sealed partial class PipWindow
         if (SetSound?.Invoke(on) == false) Problem?.Invoke(T("errors.sound.failed"));
         _muteItem.Checked = SoundState?.Invoke() == true;
         if (_recording is { } recording) recording.Muted = _muteItem.Checked;
+        if (_replayPart is { } part) part.Muted = _muteItem.Checked;
     }
 
     private void FillHelp()

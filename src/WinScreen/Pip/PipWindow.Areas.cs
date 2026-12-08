@@ -17,10 +17,13 @@ public sealed partial class PipWindow
 
     internal KeptAreaOverlay? AreaEditor { get; private set; }
 
+    // Drawn by capture only: on Windows' own picture (a parked original's fallback) the view shows the first part.
+    private bool ShowsAreas => HasAreas && CanTurn;
+
     // In the source's surface pixels, as the backends take them; empty for one part.
     private Rectangle[] SurfaceAreas()
     {
-        if (!HasAreas || _whole.IsEmpty) return [];
+        if (!ShowsAreas || _whole.IsEmpty) return [];
         return [.. Areas.Select(area => Rectangle.Intersect(area with { X = area.X + _whole.X, Y = area.Y + _whole.Y }, _whole))
             .Where(area => area.Width > 0 && area.Height > 0)];
     }
@@ -29,7 +32,7 @@ public sealed partial class PipWindow
     private Rectangle FittedPart(Size sourceSize)
     {
         Rectangle cropped = CroppedPart(sourceSize);
-        if (!HasAreas) return cropped;
+        if (!ShowsAreas) return cropped;
         Size whole = ViewAreas.Layout([.. SurfaceAreas().Select(area => area.Size)]).Whole;
         return whole.IsEmpty ? cropped : new Rectangle(cropped.Location, whole);
     }

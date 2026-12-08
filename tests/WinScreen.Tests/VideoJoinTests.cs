@@ -9,10 +9,10 @@ namespace WinScreen.Tests;
 public sealed class VideoJoinTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     // One second of one color from Windows' own encoder.
-    private static async Task<RecordingResult> Part(string path, int rgb)
+    private static async Task<RecordingResult> Part(string path, int rgb, int width = 320)
     {
         var recording = new ViewRecording(path, softwareOnly: true);
-        Size size = recording.FrameSize(new Size(320, 240), 30);
+        Size size = recording.FrameSize(new Size(width, 240), 30);
         var frame = new byte[size.Width * size.Height * 4];
         for (int at = 0; at < frame.Length; at += 4)
         {
@@ -48,6 +48,32 @@ public sealed class VideoJoinTests(Xunit.Abstractions.ITestOutputHelper output)
             Color first = video.Kept[0].Picture.GetPixel(100, 100), second = video.Kept[1].Picture.GetPixel(100, 100);
             Assert.True(first.R > 150 && first.B < 90, first.ToString());
             Assert.True(second.B > 150 && second.R < 90, second.ToString());
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    // A crop, a turn or another display between parts changes the picture's shape: only the newest parts that match
+    // are joined.
+    [Fact]
+    public async Task Only_the_newest_parts_of_one_shape_are_joined()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-join-").FullName;
+        try
+        {
+            RecordingResult wide = await Part(Path.Combine(folder, "1.mp4"), 0xC81E1E, 480),
+                first = await Part(Path.Combine(folder, "2.mp4"), 0x1EC81E), second = await Part(Path.Combine(folder, "3.mp4"), 0x1E1EC8);
+            string[] parts = [wide.File!, first.File!, second.File!];
+            Assert.Equal([first.File!, second.File!], VideoJoin.Joinable(parts));
+            Assert.Equal([second.File!], VideoJoin.Joinable([first.File!, wide.File!, second.File!]));
+            Assert.Empty(VideoJoin.Joinable([]));
+            string joined = Path.Combine(folder, "joined.mp4");
+            VideoJoin.Join(VideoJoin.Joinable(parts), joined);
+            using VideoFile video = VideoFile.Read(joined, index => index == 3);
+            Assert.Equal(first.Frames + second.Frames, video.Frames);
+            Assert.Equal(new Size(320, 240), video.Size);
+            Color start = video.Kept[0].Picture.GetPixel(100, 100);
+            Assert.True(start.G > 150 && start.R < 90, start.ToString());
         }
         finally { Directory.Delete(folder, true); }
     }

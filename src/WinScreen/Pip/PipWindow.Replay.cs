@@ -11,9 +11,13 @@ public sealed partial class PipWindow
 {
     internal const int ReplaySeconds = 30, ReplayPartSeconds = 10;
 
-    private bool _replayOn;
+    private bool _replayOn, _replaySoftware;
     private ViewRecording? _replayPart;
-    private readonly List<(string File, double Seconds)> _replayParts = [];
+    // Finished parts in the order they were started (a part can finish after the next has started), and parts still
+    // being written or finished.
+    private readonly List<(long Order, string File, double Seconds)> _replayParts = [];
+    private readonly Dictionary<ViewRecording, long> _replayOpen = [];
+    private long _replayOrder;
     private readonly System.Windows.Forms.Timer _replayTurn = new() { Interval = ReplayPartSeconds * 1000 };
     private string? _replayFolder;
     private ToolStripMenuItem _replayItem = null!, _keepReplayItem = null!, _saveReplayItem = null!;
@@ -39,6 +43,10 @@ public sealed partial class PipWindow
             _replayFolder = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {Handle}");
             Directory.CreateDirectory(_replayFolder);
             ClearOldReplays();
+            // One encoder for the whole replay: parts from two encoders can't be joined without encoding again. Hardware
+            // only once it has proven itself before this.
+            VideoFileWriter.CheckHardware();
+            _replaySoftware = !VideoFileWriter.HardwareProven;
             _replayTurn.Start();
             StartReplayPart();
         }
@@ -46,8 +54,9 @@ public sealed partial class PipWindow
         {
             _replayTurn.Stop();
             EndReplayPart();
-            foreach ((string file, _) in _replayParts) Forget(file);
+            foreach ((_, string file, _) in _replayParts) Forget(file);
             _replayParts.Clear();
+            _replayOpen.Clear();
             _thumbnail?.Configure(BackendPreferences());
         }
         Diagnostics.Log.Event("view.replay", ("on", on));
@@ -63,10 +72,12 @@ public sealed partial class PipWindow
     {
         if (!_replayOn || _recording is not null || _thumbnail is null || _suspended || _cleaned || _replayFolder is null) return;
         if (RecordingRefusedBecause() is not null) { EndReplayPart(); return; }
-        string path = Path.Combine(_replayFolder, $"{DateTime.Now:HHmmss.fff}.mp4");
+        long order = ++_replayOrder;
+        string path = Path.Combine(_replayFolder, $"{order:D6}.mp4");
         uint sound = _origin.IsWindow && Pictures.RecordsSound() ? AppSoundCapture.ProcessOf(_source) : 0;
-        var part = new ViewRecording(path, sound, rate: Pictures.RecordingRate()) { Muted = sound != 0 && SoundState?.Invoke() == true };
+        var part = new ViewRecording(path, sound, _replaySoftware, Pictures.RecordingRate()) { Muted = sound != 0 && SoundState?.Invoke() == true };
         _replayPart = part;
+        _replayOpen[part] = order;
         _thumbnail.Configure(BackendPreferences());
         _thumbnail.Record(part);
         FollowReplayPart(part);
@@ -87,9 +98,19 @@ public sealed partial class PipWindow
         {
             RecordingResult result = await part.Completion;
             await UiThread.Back(this);
-            if (result.File is not { } file) return;
-            if (!_replayOn || _cleaned || IsDisposed) { Forget(file); return; }
-            Keep(file, result);
+            // Ended by the capture starting again (another display, a fallback): the next part starts now, not at the
+            // next turn.
+            if (_replayPart == part)
+            {
+                _replayPart = null;
+                StartReplayPart();
+            }
+            if (!_replayOn || _cleaned || IsDisposed)
+            {
+                if (result.File is { } gone) Forget(gone);
+                return;
+            }
+            Keep(part, result);
             while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= ReplaySeconds)
             {
                 Forget(_replayParts[0].File);
@@ -99,9 +120,12 @@ public sealed partial class PipWindow
         catch (Exception failure) { Unexpected(failure); }
     }
 
-    private void Keep(string file, RecordingResult result)
+    // In the order the parts were started.
+    private void Keep(ViewRecording part, RecordingResult result)
     {
-        if (!_replayParts.Any(part => part.File == file)) _replayParts.Add((file, result.Frames / (double)Math.Max(1, result.Rate)));
+        if (!_replayOpen.Remove(part, out long order) || result.File is not { } file) return;
+        int at = _replayParts.FindIndex(kept => kept.Order > order);
+        _replayParts.Insert(at < 0 ? _replayParts.Count : at, (order, file, result.Frames / (double)Math.Max(1, result.Rate)));
     }
 
     private static void Forget(string file)
@@ -146,8 +170,9 @@ public sealed partial class PipWindow
         _replayOn = false;
         _replayPart?.Finish();
         _replayPart = null;
-        foreach ((string file, _) in _replayParts) Forget(file);
+        foreach ((_, string file, _) in _replayParts) Forget(file);
         _replayParts.Clear();
+        _replayOpen.Clear();
         if (_replayFolder is { } folder)
             _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ =>
             {
@@ -175,13 +200,15 @@ public sealed partial class PipWindow
                 _replayPart = null;
                 current.Finish();
                 StartReplayPart();
-                await Task.WhenAny(current.Completion, Task.Delay(TimeSpan.FromSeconds(10)));
-                await UiThread.Back(this);
-                // Its own follower may not have kept it yet.
-                if (current.Completion.IsCompletedSuccessfully && current.Completion.Result.File is { } file && _replayOn) Keep(file, current.Completion.Result);
             }
-            if (_cleaned || IsDisposed) return null;
-            var chosen = new List<(string File, double Seconds)>();
+            // Every part that has ended, this one and any still finishing; their own followers may not have kept them yet.
+            ViewRecording[] ending = [.. _replayOpen.Keys.Where(part => part != _replayPart)];
+            await Task.WhenAny(Task.WhenAll(ending.Select(part => part.Completion)), Task.Delay(TimeSpan.FromSeconds(10)));
+            await UiThread.Back(this);
+            if (_cleaned || IsDisposed || !_replayOn) return null;
+            foreach (ViewRecording part in ending)
+                if (part.Completion.IsCompletedSuccessfully) Keep(part, part.Completion.Result);
+            var chosen = new List<(long Order, string File, double Seconds)>();
             for (int i = _replayParts.Count - 1; i >= 0 && chosen.Sum(part => part.Seconds) < ReplaySeconds; i--)
                 chosen.Insert(0, _replayParts[i]);
             if (chosen.Count == 0) { Say(T("pip.state.nothingRecorded")); return null; }
@@ -193,14 +220,22 @@ public sealed partial class PipWindow
                 return null;
             }
             string[] files = [.. chosen.Select(part => part.File)];
+            int joined = 0;
             Exception? failed = await Task.Run(() =>
             {
-                try { VideoJoin.Join(files, path); return null; }
+                try
+                {
+                    // Only the newest parts that match: a crop, a turn or another display in between changes the picture's shape.
+                    IReadOnlyList<string> matching = VideoJoin.Joinable(files);
+                    joined = matching.Count;
+                    VideoJoin.Join(matching, path);
+                    return null;
+                }
                 catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or System.Runtime.InteropServices.COMException or
                     InvalidOperationException or IOException or UnauthorizedAccessException) { return failure; }
             });
             await UiThread.Back(this);
-            double seconds = chosen.Sum(part => part.Seconds);
+            double seconds = chosen.TakeLast(joined).Sum(part => part.Seconds);
             if (failed is not null)
             {
                 Diagnostics.Log.Error("view.replayFailed", failed);
@@ -208,7 +243,7 @@ public sealed partial class PipWindow
                 if (!_cleaned && !IsDisposed) Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), $"0x{failed.HResult:X8}"));
                 return null;
             }
-            Diagnostics.Log.Event("view.replaySaved", ("parts", files.Length), ("seconds", (int)Math.Round(seconds)));
+            Diagnostics.Log.Event("view.replaySaved", ("parts", joined), ("left", files.Length - joined), ("seconds", (int)Math.Round(seconds)));
             if (!_cleaned && !IsDisposed) Say(T("pip.state.recordingSaved"), path);
             return path;
         }
