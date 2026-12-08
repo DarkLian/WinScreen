@@ -251,6 +251,34 @@ public sealed class PipScreenViewTests
         });
     }
 
+    // 9 Dec 2026, owner: Settings says whether new window views start hidden from screen sharing; a view's own choice in
+    // Options stays its own.
+    [WgcFact]
+    public void Settings_can_start_window_views_hidden_from_screen_sharing()
+    {
+        using var target = new TargetProcess(new(900, 450, 400, 300), "1E64C8");
+        OnUiThread(pump =>
+        {
+            uint Affinity(nint window) => User32.GetWindowDisplayAffinity(window, out uint affinity) ? affinity : uint.MaxValue;
+            using var view = new PipWindow(target.Handle, new WindowController([]));
+            view.ApplyViewPreferences(new PipViewPreferences { HideFromSharing = true });
+            view.ShowOnTop();
+            Assert.True(view.HiddenFromSharing);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(view.Handle));
+            Assert.Null(view.CurrentPreset("default").HiddenFromSharing);
+
+            view.SetHiddenFromSharing(false);
+            Assert.Equal(User32.WDA_NONE, Affinity(view.Handle));
+            Assert.False(view.CurrentPreset("shown").HiddenFromSharing ?? true);
+            view.ApplyViewPreferences(new PipViewPreferences { HideFromSharing = false });
+            pump(100);
+            Assert.False(view.HiddenFromSharing);
+            Assert.Equal(User32.WDA_NONE, Affinity(view.Handle));
+            view.Close();
+            pump(150);
+        });
+    }
+
     [Fact]
     public void The_region_overlay_opens_from_the_picker_and_the_picker_goes_away()
     {

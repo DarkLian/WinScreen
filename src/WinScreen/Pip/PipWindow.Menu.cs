@@ -62,11 +62,17 @@ public sealed partial class PipWindow
         _muteItem = new ToolStripMenuItem(T("menu.original.mute"), MenuParts.Icon(MenuParts.Volume), (_, _) => ChooseMute(!_muteItem!.Checked));
         _menu.Items.Add(_muteItem);
 
-        _menu.Items.Add(MenuParts.Header(T("menu.group.picture")));
+        // The one-click actions stay on the menu itself; the rest of the picture and recording go one level down.
+        _menu.Items.Add(_quickSeparator = new ToolStripSeparator());
         _removeCropItem = new ToolStripMenuItem(T("pip.zoom.reset"), MenuParts.Icon(MenuParts.Crop),
             (_, _) => { ResetZoom(); SetCrop(Rectangle.Empty); });
         _freezeItem = new ToolStripMenuItem(T("pip.freeze"), MenuParts.Icon(MenuParts.Pause), (_, _) => SetFrozen(!Frozen));
-        _menu.Items.Add(_freezeItem);
+        _copyPictureItem = new ToolStripMenuItem(T("pip.picture.copy"), MenuParts.Icon(MenuParts.Copy), (_, _) => CopyPicture());
+        _freezeCopyItem = new ToolStripMenuItem(T("pip.picture.freezeCopy"), MenuParts.Icon(MenuParts.Picture), (_, _) => FreezeCopy());
+        _menu.Items.AddRange([_freezeItem, _copyPictureItem, _freezeCopyItem]);
+
+        _menu.Items.Add(new ToolStripSeparator());
+        var picture = new ToolStripMenuItem(T("menu.group.picture")).WithIcon(MenuParts.Palette);
         _turnItem = new ToolStripMenuItem(T("pip.turn")).WithIcon(MenuParts.Rotate);
         foreach ((string text, AppCommand command, Func<ViewTurn, ViewTurn> next) in new (string, AppCommand, Func<ViewTurn, ViewTurn>)[]
         {
@@ -79,26 +85,20 @@ public sealed partial class PipWindow
         _uprightItem = StayingOpen.Keep(new ToolStripMenuItem(T("pip.turn.upright"), null, (_, _) => SetTurn(ViewTurn.Upright)));
         _turnItem.DropDownItems.Add(_uprightItem);
         _turnItem.DropDownOpening += (_, _) => RefreshTurnItems();
-        _menu.Items.Add(_turnItem);
-        _menu.Items.Add(BuildLookItem());
-        _menu.Items.Add(BuildAlertItem());
         _areasItem = new ToolStripMenuItem(T("pip.areas"), MenuParts.Icon(MenuParts.Tiles), (_, _) => ChooseAreas());
-        _menu.Items.Add(_areasItem);
         _areasNote = new NoteRow(T("pip.areas.watchOnly"));
-        _menu.Items.Add(_areasNote);
-        _menu.Items.Add(_removeCropItem);
+        picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _removeCropItem]);
+        _menu.Items.Add(picture);
 
-        _menu.Items.Add(MenuParts.Header(T("menu.group.capture")));
-        _copyPictureItem = new ToolStripMenuItem(T("pip.picture.copy"), MenuParts.Icon(MenuParts.Copy), (_, _) => CopyPicture());
-        _freezeCopyItem = new ToolStripMenuItem(T("pip.picture.freezeCopy"), MenuParts.Icon(MenuParts.Picture), (_, _) => FreezeCopy());
+        var recordAndMask = new ToolStripMenuItem(T("menu.group.recordAndMask").Replace("&", "&&")).WithIcon(MenuParts.Record);
         _copyTextItem = new ToolStripMenuItem(T("pip.picture.copyText"), MenuParts.Icon(MenuParts.Text), (_, _) => CopyText());
         _coverItem = new ToolStripMenuItem(T("pip.picture.cover"), MenuParts.Icon(MenuParts.Hide), (_, _) => EditCovers());
         _uncoverItem = new ToolStripMenuItem(T("pip.picture.uncover"), MenuParts.Icon(MenuParts.View), (_, _) => SetCovers([]));
         _recordItem = new ToolStripMenuItem(T("pip.picture.record"), MenuParts.Icon(MenuParts.Record), (_, _) => ToggleRecording());
         _recordNote = new NoteRow(T("pip.record.noCapture"));
-        _menu.Items.AddRange([_copyPictureItem, _copyTextItem, _freezeCopyItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _uncoverItem]);
+        recordAndMask.DropDownItems.AddRange([_copyTextItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _uncoverItem]);
+        _menu.Items.Add(recordAndMask);
 
-        _menu.Items.Add(new ToolStripSeparator());
         var size = new ToolStripMenuItem(T("pip.size")).WithIcon(ColorIcons.WindowSize);
         size.DropDownItems.Add(T("pip.size.small"), null, (_, _) => ResizeTo(Dpi.Scale(SmallLongSide, DeviceDpi)));
         size.DropDownItems.Add(T("pip.size.medium"), null, (_, _) => ResizeTo(Dpi.Scale(MediumLongSide, DeviceDpi)));
@@ -165,6 +165,7 @@ public sealed partial class PipWindow
         _middleScrollItem.Enabled = !(showInteractionOptions && _enhancedHoverItem.Checked && AppScrollsWithHover);
         _originalHeader.Available = _hideItem.Available = _goToItem.Available = _origin.IsWindow;
         _awayItem.Available = _origin.IsWindow && _awayFrom != Guid.Empty;
+        _quickSeparator.Available = _retryItem.Available || _useHeader.Available || _originalHeader.Available;
         _useOriginalItem.Available = _origin.IsWindow && _hideItem.Checked;
         bool? muted = _origin.IsWindow ? SoundState?.Invoke() : null;
         _muteItem.Available = muted is not null;
@@ -209,6 +210,7 @@ public sealed partial class PipWindow
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
         _recordItem = null!;
     private NoteRow _recordNote = null!, _areasNote = null!;
+    private ToolStripSeparator _quickSeparator = null!;
     private ToolStripMenuItem _areasItem = null!;
 
     // The keys set for the view commands, shown beside the items they do.

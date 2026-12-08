@@ -228,6 +228,8 @@ public sealed partial class PipWindow : Form
         {
             KeepOutOfScreenCapture();
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
+            // Out of sharing before it first shows, when Settings starts window views so.
+            if (!FollowScreenCapture()) Problem?.Invoke(T("errors.pip.screenUnsupported"));
             _thumbnail.Problem += text => Problem?.Invoke(text);
             _thumbnail.SetLook(_look);
             _thumbnail.Watch(_changeAlert);
@@ -652,12 +654,14 @@ public sealed partial class PipWindow : Form
             throw new WindowOperationException(T("errors.pip.screenUnsupported"));
     }
 
-    // The person's choice; a display or region view starts hidden, a window view shown.
-    internal bool HiddenFromSharing => _overrides.HiddenFromSharing ?? !_origin.IsWindow;
+    // The person's choice; a display or region view starts hidden, a window view as Settings says.
+    internal bool HiddenFromSharing => _overrides.HiddenFromSharing ?? HiddenFromSharingFirst;
+
+    private bool HiddenFromSharingFirst => !_origin.IsWindow || _viewPreferences.HideFromSharing;
 
     internal void SetHiddenFromSharing(bool on)
     {
-        Overrides = _overrides with { HiddenFromSharing = on == !_origin.IsWindow ? null : on };
+        Overrides = _overrides with { HiddenFromSharing = on == HiddenFromSharingFirst ? null : on };
         Diagnostics.Log.Event("view.hiddenFromSharing", ("on", on), ("window", _origin.IsWindow));
     }
 

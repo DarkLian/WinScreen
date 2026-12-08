@@ -71,6 +71,7 @@ public sealed partial class SettingsWindow : Form
     private readonly CheckBox _pipTaskbar = new SwitchBox { Text = T("pip.taskbar.enable"), AutoSize = true };
     private readonly CheckBox _pipTitleBar = new SwitchBox { Text = T("pip.titleBarAlways.default"), AutoSize = true };
     private readonly CheckBox _pipKeepHidden = new SwitchBox { Text = T("pip.keepHidden.default"), AutoSize = true };
+    private readonly CheckBox _pipSharing = new SwitchBox { Text = T("pip.hideFromSharing.default"), AutoSize = true };
     private readonly CheckBox _pipMinimizedOriginals = new SwitchBox { Text = T("pip.minimizedOriginals.taskbar"), AutoSize = true };
     private readonly ComboBox _pipPreview = new ThemedCombo { Width = 240 };
     private readonly ComboBox _pictureSave = new ThemedCombo { Width = 240 };
@@ -347,7 +348,7 @@ public sealed partial class SettingsWindow : Form
             [_windowMenuGesture] = '\uE962',
             [_pipBackend] = '\uE7F4', [_pipRate] = '\uE916', [_pipScaling] = '\uE9A6', [_pipOpacity] = '\uE706',
             [_pipCaptureBorder] = '\uE7A8', [_pipDiagnostics] = '\uE9D9', [_pipAutoMove] = '\uE7C2', [_pipMiddleScroll] = '\uE962',
-            [_hoverAutomatic] = '\uE713', [_pipTaskbar] = '\uE7C4', [_pipTitleBar] = '\uE8A0', [_pipKeepHidden] = '\uED1A', [_pipMinimizedOriginals] = '\uE921',[_pipPreview] = '\uE890', [_pictureSave] = '\uE722', [_pictureFolderChange] = '\uE8B7', [_recordingFolderChange] = '\uE714', [_recordSound] = '\uE767', [_recordingRate] = '\uE916', [_replaySeconds] = '\uE81C',
+            [_hoverAutomatic] = '\uE713', [_pipTaskbar] = '\uE7C4', [_pipTitleBar] = '\uE8A0', [_pipKeepHidden] = '\uED1A', [_pipSharing] = '\uE72E', [_pipMinimizedOriginals] = '\uE921',[_pipPreview] = '\uE890', [_pictureSave] = '\uE722', [_pictureFolderChange] = '\uE8B7', [_recordingFolderChange] = '\uE714', [_recordSound] = '\uE767', [_recordingRate] = '\uE916', [_replaySeconds] = '\uE81C',
             [_defaultOpacity] = '\uE706', [_opacityWheel] = '\uE962', [_opaqueOnHover] = '\uE890',
             [_pausePin] = '\uE718', [_highlightPinned] = '\uE790', [_borderColor] = '\uE790', [_borderOpacity] = '\uE706',
             [_borderThickness] = '\uE9E9', [_detectDark] = '\uE708', [_effectClickWatch] = '\uE8B0', [_layeredGlass] = '\uE706', [_glassBackground] = '\uE706',
@@ -888,6 +889,7 @@ public sealed partial class SettingsWindow : Form
         (_pipTaskbar, settings => settings.PipViews.MinimizeToTaskbar, (settings, on) => settings.PipViews = settings.PipViews with { MinimizeToTaskbar = on }),
         (_pipTitleBar, settings => settings.PipViews.AlwaysShowTitleBar, (settings, on) => settings.PipViews = settings.PipViews with { AlwaysShowTitleBar = on }),
         (_pipKeepHidden, settings => settings.PipViews.KeepHiddenOnNewViews, (settings, on) => settings.PipViews = settings.PipViews with { KeepHiddenOnNewViews = on }),
+        (_pipSharing, settings => settings.PipViews.HideFromSharing, (settings, on) => settings.PipViews = settings.PipViews with { HideFromSharing = on }),
         (_pipMinimizedOriginals, settings => settings.PipViews.KeepMinimizedOriginalsOnTaskbar,
             (settings, on) => settings.PipViews = settings.PipViews with { KeepMinimizedOriginalsOnTaskbar = on }),
         (_recordSound, settings => settings.PipViews.RecordSound, (settings, on) => settings.PipViews = settings.PipViews with { RecordSound = on }),
@@ -1570,7 +1572,7 @@ public sealed partial class SettingsWindow : Form
             Note(T("settings.pip.replay.help"))));
         ShowPictureFolder();
         ShowRecordingFolder();
-        page.Controls.Add(Section(T("pip.hover.title"), _pipKeepHidden, _pipMinimizedOriginals, _pipTaskbar, _pipTitleBar, Row(T("pip.hover.mode"), _pipPreview), Note(T("pip.hover.windowsOnly"))));
+        page.Controls.Add(Section(T("pip.hover.title"), _pipKeepHidden, _pipMinimizedOriginals, _pipTaskbar, _pipTitleBar, _pipSharing, Note(T("pip.hideFromSharing.default.help")), Row(T("pip.hover.mode"), _pipPreview), Note(T("pip.hover.windowsOnly"))));
         return page;
     }
 

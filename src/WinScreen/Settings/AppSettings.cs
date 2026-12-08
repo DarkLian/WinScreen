@@ -235,10 +235,10 @@ public static class CommandCatalog
     public static readonly AppCommand[] View =
     [
         AppCommand.ViewInteractive, AppCommand.ViewKeepHidden, AppCommand.ViewUseOriginal, AppCommand.ViewGoToOriginal,
-        AppCommand.ViewMute, AppCommand.ViewFreeze, AppCommand.ViewRotateRight, AppCommand.ViewRotateLeft,
-        AppCommand.ViewMirrorAcross, AppCommand.ViewMirrorDown, AppCommand.ViewUpright, AppCommand.ViewResetZoom,
-        AppCommand.ViewCopyPicture, AppCommand.ViewCopyText, AppCommand.ViewFreezeCopy, AppCommand.ViewRecord, AppCommand.ViewSaveReplay,
-        AppCommand.ViewCover, AppCommand.ViewMinimize,
+        AppCommand.ViewMute, AppCommand.ViewFreeze, AppCommand.ViewCopyPicture, AppCommand.ViewFreezeCopy,
+        AppCommand.ViewRotateRight, AppCommand.ViewRotateLeft, AppCommand.ViewMirrorAcross, AppCommand.ViewMirrorDown,
+        AppCommand.ViewUpright, AppCommand.ViewResetZoom, AppCommand.ViewCopyText, AppCommand.ViewRecord,
+        AppCommand.ViewSaveReplay, AppCommand.ViewCover, AppCommand.ViewMinimize,
     ];
 
     public static bool ForView(AppCommand command) => View.Contains(command);

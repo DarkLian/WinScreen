@@ -8,9 +8,10 @@ using Xunit;
 
 namespace WinScreen.Tests;
 
-// 27 Nov: the view menu was regrouped. Use this view (only for a view that can be used), Original window, Picture,
-// Capture and record, then Size, Options and Presets, then Help, Minimize and Close. Try smooth capture again sits on top
-// while it applies, and Move away from text and images moved into Options.
+// 27 Nov: the view menu was regrouped; 9 Dec it got shorter. Use this view (only for a view that can be used) and
+// Original window, then Freeze, Capture and Freeze a copy, then the Picture and Record & mask submenus with Size, Options
+// and Presets, then Help, Minimize and Close. Try smooth capture again sits on top while it applies, and Move away from
+// text and images is in Options.
 [Trait("Category", "RealWindows")]
 public sealed class ViewMenuLayoutTests
 {
@@ -80,16 +81,45 @@ public sealed class ViewMenuLayoutTests
         return [.. shown.Where(text => !Sometimes.Select(T).Contains(text))];
     }
 
+    // 9 Dec 2026, owner: the one-click actions stay on the menu, the rest of the picture and recording go one level down.
     private static readonly string[] Tail =
     [
-        "-", "pip.size", "menu.picture.options", "pip.presets", "-", "menu.help", "pip.minimize", "pip.close",
+        "-", "pip.freeze", "pip.picture.copy", "pip.picture.freezeCopy",
+        "-", "menu.group.picture", "menu.group.recordAndMask", "pip.size", "menu.picture.options", "pip.presets",
+        "-", "menu.help", "pip.minimize", "pip.close",
     ];
 
-    private static readonly string[] PictureAndCapture =
-    [
-        "menu.group.picture", "pip.freeze", "pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset",
-        "menu.group.capture", "pip.picture.copy", "pip.picture.copyText", "pip.picture.freezeCopy", "pip.picture.record", "pip.replay", "pip.picture.cover",
-    ];
+    private static readonly string[] Picture = ["pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset"];
+
+    private static readonly string[] RecordAndMask = ["pip.picture.copyText", "pip.picture.record", "pip.replay", "pip.picture.cover"];
+
+    private static string Label(string key) => key switch
+    {
+        "-" => "-",
+        // "Last {0}" names the length kept, 30 seconds unless Settings says otherwise.
+        "pip.replay" => string.Format(T(key), TimeText.Of(30)),
+        "menu.group.recordAndMask" => T(key).Replace("&", "&&"),
+        _ => T(key),
+    };
+
+    private static ToolStripMenuItem Submenu(PipWindow view, string key) =>
+        view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == Label(key));
+
+    // What a submenu offers as the menu opens, left to right as it would show.
+    private static string[] InSubmenu(PipWindow view, string key)
+    {
+        ToolStripMenuItem submenu = Submenu(view, key);
+        Show(view);
+        submenu.ShowDropDown();
+        Assert.True(Desktop.WaitFor(() => submenu.DropDown.Visible, 2000, Application.DoEvents));
+        Pump(50);
+        string[] shown = [.. submenu.DropDownItems.Cast<ToolStripItem>()
+            .Where(item => item.Available && item is not NoteRow).Select(item => item is ToolStripSeparator ? "-" : item.Text!)];
+        Save($"view-menu-{key}", view.ContextMenuStrip!, submenu.DropDown);
+        view.ContextMenuStrip!.Close();
+        Pump(30);
+        return shown;
+    }
 
     [Fact]
     public void A_window_view_shows_the_groups_in_order()
@@ -107,12 +137,11 @@ public sealed class ViewMenuLayoutTests
 
                 view.SetInteractive(true);
                 string[] interactive = Open(view, "interactive");
-                Assert.Equal([.. new[] { "menu.group.use", "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
-                    "menu.group.original", "menu.original.keepHidden", "menu.original.goTo" }.Select(T)],
-                    interactive.TakeWhile(text => text != T("menu.group.picture")).Where(text => text != "-"));
-                // "Last {0}" names the length kept, 30 seconds unless Settings says otherwise.
-                Assert.Equal([.. PictureAndCapture.Select(key => key == "pip.replay" ? string.Format(T(key), TimeText.Of(30)) : T(key))], interactive.SkipWhile(text => text != T("menu.group.picture")).Take(PictureAndCapture.Length));
-                Assert.Equal([.. Tail.Select(text => text == "-" ? "-" : T(text))], interactive.TakeLast(Tail.Length));
+                string[] head = [.. new[] { "menu.group.use", "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
+                    "menu.group.original", "menu.original.keepHidden", "menu.original.goTo" }.Select(T)];
+                Assert.Equal(["-", .. head, .. Tail.Select(Label)], interactive);
+                Assert.Equal([.. Picture.Select(Label)], InSubmenu(view, "menu.group.picture"));
+                Assert.Equal([.. RecordAndMask.Select(Label)], InSubmenu(view, "menu.group.recordAndMask"));
                 Assert.DoesNotContain(T("pip.autoMove"), interactive);
                 // Settings' Actions and shortcuts lists the view's commands in the menu's order.
                 var keyed = (Dictionary<AppCommand, ToolStripMenuItem>)typeof(PipWindow)
@@ -144,7 +173,7 @@ public sealed class ViewMenuLayoutTests
                 }
 
                 view.SetCovers([new Rectangle(10, 10, 50, 50)]);
-                Assert.Contains(T("pip.picture.uncover"), Open(view, "covers"));
+                Assert.Equal([.. RecordAndMask.Select(Label), T("pip.picture.uncover")], InSubmenu(view, "menu.group.recordAndMask"));
 
                 // Minimized, the view offers to try smooth capture again (Open checks it is at the top).
                 view.SuspendView();
@@ -191,7 +220,8 @@ public sealed class ViewMenuLayoutTests
                 string[] shown = Open(view, "display");
                 Assert.DoesNotContain(T("menu.group.original"), shown);
                 Assert.DoesNotContain(T("menu.group.use"), shown);
-                Assert.Equal(T("menu.group.picture"), shown.First(text => text != "-"));
+                // Nothing above the one-click actions, and only one divider before them.
+                Assert.Equal([.. Tail.Select(Label)], shown);
                 ToolStripMenuItem presets = view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == T("pip.presets"));
                 Show(view);
                 presets.ShowDropDown();

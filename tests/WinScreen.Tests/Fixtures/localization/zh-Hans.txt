@@ -254,12 +254,12 @@ hotkeys.someUnavailable 635A08157DBBA222
 keptAreas.instructions 4722D11C8CEE4633
 keptAreas.title 6EB5F73092393C4E
 menu.effects 86A00CF74253C265
-menu.group.capture E6406DB3D73C7593
 menu.group.elsewhere E92CF9F1E98CE7B2
 menu.group.look 86A63F23A076B11E
 menu.group.original 214F9765EFCFDE53
 menu.group.picture D051DF30A6362AD3
 menu.group.place 1FB4D574DA92F1C1
+menu.group.recordAndMask 43FF06DF97A28A0A
 menu.group.use 73E9B55E33D73912
 menu.help 06BF901B5377A5A0
 menu.more 38844B135CF70DFC
@@ -329,6 +329,8 @@ pip.freeze 0EAFCB149BCDB501
 pip.goToOriginal 72BE70B7269CF9D6
 pip.hideFromSharing B4F4A56BCC8CD65C
 pip.hideFromSharing.autoMove 3F2803BE765B431B
+pip.hideFromSharing.default BC1E9BDF7599EA70
+pip.hideFromSharing.default.help 10E60E1514474EC0
 pip.hideFromSharing.overArea A1F94EE0CCDC4A01
 pip.hover.lens 96F4E63EC0A9CCCC
 pip.hover.mode 1D7AFCA6E90FA43E
@@ -647,7 +649,7 @@ settings.pip.pictures.change 6B01FCE4DBEAEEB9
 settings.pip.pictures.copyOnly 3186A2BF792059AF
 settings.pip.pictures.copySave 86CEB11152E5CF30
 settings.pip.pictures.folder E098D62465ED3F78
-settings.pip.pictures.help 7A37F870ED956A81
+settings.pip.pictures.help 76AD6206E56A7963
 settings.pip.pictures.open FCF8B4BFF0DF782D
 settings.pip.pictures.saveOnly 0ADADA7D466C8E0D
 settings.pip.recordings.folder B56BD6EB13F8C5F9
@@ -655,7 +657,7 @@ settings.pip.recordings.rate 24B7087935F0ED5E
 settings.pip.recordings.rate.view ACED73AD9203CAB5
 settings.pip.recordings.sound B892C225624BF091
 settings.pip.replay A815F0EFE3966F01
-settings.pip.replay.help C4BB30EE46E87468
+settings.pip.replay.help 5A4CB4914F917FF5
 settings.programs 5D942DBE52A46039
 settings.savedSetups 9CEA0DA8E2A13195
 settings.search 2874151BD36BE9A3
