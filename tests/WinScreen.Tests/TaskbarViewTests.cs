@@ -90,6 +90,36 @@ public sealed class TaskbarViewTests
     }
 
     [Fact]
+    public void A_view_hidden_from_sharing_previews_its_icon_not_what_is_behind_it()
+    {
+        // Reading the screen goes through a window kept out of capture, so the picture taken at minimize would have been
+        // whatever was behind the view.
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using PipWindow view = Open(target.Handle);
+            bool PreviewIsIcon()
+            {
+                view.SuspendView();
+                Pump(200);
+                PipTaskbarProxy proxy = view.TaskbarProxy!;
+                User32.SendMessageTimeout(proxy.Handle, Thumbnail, 0, (32 << 16) | 32, 2, 1000, out _);
+                Assert.True(proxy.LastPreviewResult == 0, $"Thumbnail: {proxy.LastPreviewResult:X}");
+                bool icon = proxy.LastPreviewWasIcon;
+                User32.SendMessageTimeout(proxy.Handle, WM_SYSCOMMAND, SC_RESTORE, 0, 2, 1000, out _);
+                Pump(200);
+                Assert.True(view.Visible);
+                return icon;
+            }
+            Assert.False(PreviewIsIcon(), "A view in capture previews its own picture.");
+            view.SetHiddenFromSharing(true);
+            Assert.True(view.OutOfScreenCapture);
+            Assert.True(PreviewIsIcon(), "A view out of capture must preview its icon.");
+            view.Close();
+        });
+    }
+
+    [Fact]
     public void Closing_the_button_closes_the_view_and_leaves_no_button_behind()
     {
         using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));

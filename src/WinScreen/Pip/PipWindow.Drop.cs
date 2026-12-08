@@ -195,8 +195,8 @@ public sealed partial class PipWindow
     private void StartGrowing()
     {
         StopGrowing();
-        // It would grow a turned picture into an upright window.
-        if (!_appliedTurn.IsUpright) return;
+        // It would grow a turned picture into an upright window, and a view out of screen capture would be read through.
+        if (!_appliedTurn.IsUpright || OutOfScreenCapture) return;
         // Only a softening: whatever goes wrong taking the picture, the window comes up as before, at once.
         try { _growing = GrowingPicture.Start(RectangleToScreen(PictureArea), ShownForDropBounds, RevealForDrop); }
         catch (Exception failure) when (failure is ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException or ThreadStateException)

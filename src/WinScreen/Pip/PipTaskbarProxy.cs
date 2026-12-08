@@ -38,6 +38,7 @@ internal sealed class PipTaskbarProxy : Form
     }
 
     internal int LastPreviewResult { get; private set; } = -1;
+    internal bool LastPreviewWasIcon { get; private set; }
 
     protected override bool ShowWithoutActivation => true;
 
@@ -75,7 +76,9 @@ internal sealed class PipTaskbarProxy : Form
 
     private int Give(Size limit, Func<nint, int> give)
     {
-        using Bitmap picture = _preview(limit) ?? IconPicture(limit);
+        Bitmap? preview = _preview(limit);
+        LastPreviewWasIcon = preview is null;
+        using Bitmap picture = preview ?? IconPicture(limit);
         nint handle = ToDesktopBitmap(picture);
         try { return give(handle); }
         finally { User32.DeleteObject(handle); }
