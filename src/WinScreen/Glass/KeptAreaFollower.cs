@@ -214,8 +214,8 @@ internal sealed class KeptAreaFollower : IDisposable
             Tracked t = tracked[i];
             if (!t.Area.Follows) continue;
             Rectangle? bounds = t.Element == 0 ? null : ElementFinder.BoundsOf(t.Element);
-            // The control is gone, as when its page went: looked for again where it was marked. The owner, 28 Nov: Chrome
-            // went on answering for Bilibili's player on the page before, so the next video wasn't kept.
+            // The control is gone, as when its page went: looked for again where it was marked. Chrome goes on answering
+            // for a control on the page before, so the page is checked too.
             if (t.Element != 0 && (bounds is null || checkPage && OnAnotherPage(automation, walker, t, frame)))
             {
                 t.Release();

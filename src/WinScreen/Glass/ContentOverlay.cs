@@ -92,7 +92,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     public event Action? CameForward;
 
-    // Whether the app this window belongs to is the one in front, each time another window comes to the front;
+    // Whether this window or one it owns is the one in front, each time another window comes to the front;
     // WinScreen's own windows (its menus, Settings) change nothing.
     public event Action<bool>? FrontChanged;
 
