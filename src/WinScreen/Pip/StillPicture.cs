@@ -18,6 +18,7 @@ internal sealed class StillPicture : Form
     private Rectangle _crop;
     private RectangleF _zoom = PipGeometry.WholeView;
     private int _longSide;
+    private ViewAreaPicker? _picker;
     private Point _dragStart, _panFrom;
     private bool _pressed, _dragged, _selecting, _panning, _controlAtPress;
     private Rectangle _selection;
@@ -128,19 +129,23 @@ internal sealed class StillPicture : Form
 
     private void CopyText()
     {
+        _picker?.Close();
         var picker = new ViewAreaPicker(RectangleToScreen(PictureArea), T("pip.copyText.title"), T("pip.copyText.instructions"));
+        _picker = picker;
+        picker.FormClosed += (_, _) => { if (_picker == picker) _picker = null; };
         picker.Chosen += async part =>
         {
             try
             {
-            Rectangle shown = ShownPart;
-            Rectangle inShown = part.IsEmpty ? new Rectangle(Point.Empty, shown.Size)
-                : ViewPicture.InPicture(part with { X = part.X + PictureArea.X, Y = part.Y + PictureArea.Y }, PictureArea, shown.Size);
-            if (inShown.Width <= 0 || inShown.Height <= 0) return;
-            using Bitmap piece = _picture.Clone(inShown with { X = inShown.X + shown.X, Y = inShown.Y + shown.Y }, _picture.PixelFormat);
-            string? said = await ViewText.CopyFrom(this, piece, _shelf, text => Problem?.Invoke(text));
-            await UiThread.Back(this);
-            if (said is not null && !IsDisposed) Say(said);
+                if (IsDisposed) return;
+                Rectangle shown = ShownPart;
+                Rectangle inShown = part.IsEmpty ? new Rectangle(Point.Empty, shown.Size)
+                    : ViewPicture.InPicture(part with { X = part.X + PictureArea.X, Y = part.Y + PictureArea.Y }, PictureArea, shown.Size);
+                if (inShown.Width <= 0 || inShown.Height <= 0) return;
+                using Bitmap piece = _picture.Clone(inShown with { X = inShown.X + shown.X, Y = inShown.Y + shown.Y }, _picture.PixelFormat);
+                string? said = await ViewText.CopyFrom(this, piece, _shelf, text => Problem?.Invoke(text));
+                await UiThread.Back(this);
+                if (said is not null && !IsDisposed) Say(said);
             }
             catch (Exception failure)
             {
@@ -301,6 +306,13 @@ internal sealed class StillPicture : Form
         else if (e.KeyData == (Keys.Control | Keys.S)) SavePicture();
     }
 
+    // The copy keeps its size on screen on a display at another scale: a wheel step or crop fits from this long side.
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        _longSide = _longSide * e.DeviceDpiNew / Math.Max(1, e.DeviceDpiOld);
+    }
+
     protected override CreateParams CreateParams
     {
         get
@@ -315,6 +327,8 @@ internal sealed class StillPicture : Form
     {
         if (disposing)
         {
+            // Its picker has no owner: it would stay on the screen, and a pick would read a picture already gone.
+            _picker?.Close();
             _picture.Dispose();
             _menu.Dispose();
             _sayFor.Dispose();
