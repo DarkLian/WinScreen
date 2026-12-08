@@ -265,9 +265,8 @@ internal static class HelperLink
             try
             {
                 // Not CurrentUserOnly here: .NET checks the pipe's owner against the token's owner, which for an
-                // elevated
-                // token is the Administrators group, so it refused the real ordinary copy. The server's process is
-                // checked below instead, which is stricter: that very copy, not just this person.
+                // elevated token is the Administrators group, so it refused the real ordinary copy. The server's
+                // process is checked below instead, which is stricter: that very copy, not just this person.
                 using var pipe = new NamedPipeClientStream(".", PipeName((int)ordinary), PipeDirection.InOut, PipeOptions.Asynchronous);
                 _pipe = pipe;
                 pipe.ConnectAsync(2000, Stopping.Token).GetAwaiter().GetResult();

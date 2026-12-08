@@ -389,7 +389,7 @@ internal sealed class D3D11Renderer : IDisposable
         _context.UpdateSubresource(in constants, _constants!);
         _context.ClearRenderTargetView(_recordView!, new Color4(0, 0, 0, 1));
         _context.OMSetRenderTargets(_recordView!);
-        // Drawn only inside the picture: the shader paints outside its viewport in the view's own colour.
+        // Drawn only inside the picture: the shader paints black outside its viewport.
         _context.RSSetViewport(new Viewport(destination.X, destination.Y, destination.Width, destination.Height));
         _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         _context.VSSetShader(_vertex);

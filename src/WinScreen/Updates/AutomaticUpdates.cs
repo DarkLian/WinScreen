@@ -31,7 +31,8 @@ internal interface IUpdateSession : IDisposable
     Task ApplyOnExit(CancellationToken cancellation, bool restart);
 }
 
-// One check at a time. Turning automatic updates off cancels a check in progress and discards a downloaded update.
+// One check at a time. Turning automatic updates off cancels a check in progress and discards a downloaded update; an
+// update the person asked for with Check for updates while they were already off stays and installs at exit.
 internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> createSession, Action<string> status,
     Action<string>? available = null) : IDisposable
 {
