@@ -61,6 +61,7 @@ public sealed class CoverTrackerTests
         var stack = new List<StackedWindow> { Window(1, 0, 0, 1920, 1080) };
         for (int i = 2; i < 300; i++)
             stack.Add(Window(i, i, i, 400, 300));
+        CoverTracker.FullyCovered(stack); // The bound is for a pass, not for compiling it the first time.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         List<nint> covered = CoverTracker.FullyCovered(stack);
         Assert.Equal(Enumerable.Range(2, 298).Select(value => (nint)value), covered);
