@@ -44,7 +44,7 @@ public sealed partial class PipWindow
             -ViewLook.Most, ViewLook.Most) { Value = _look.Brightness };
         var contrast = new OpacityRow(T("pip.look.contrast"), value => Change(_look with { Contrast = value }),
             -ViewLook.Most, ViewLook.Most) { Value = _look.Contrast };
-        var dark = StayingOpen.Keep(new ToolStripMenuItem(T("pip.look.dark"), null, (sender, _) =>
+        var dark = StayingOpen.Keep(new ToolStripMenuItem(T("pip.look.dark"), MenuParts.Icon(ColorIcons.DarkMode), (sender, _) =>
         {
             Change(_look with { Dark = !_look.Dark });
             ((ToolStripMenuItem)sender!).Checked = _look.Dark;

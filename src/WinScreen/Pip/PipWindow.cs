@@ -73,8 +73,8 @@ public sealed partial class PipWindow : Form
     private ViewTurn _turn, _appliedTurn;
     private ToolStripMenuItem _viewOnlyItem;
     private ToolStripMenuItem _helpItem;
-    private ToolStripItem _originalHeader;
-    private ToolStripItem _useHeader;
+    private ToolStripItem _originalSeparator;
+    private ToolStripItem _useSeparator;
     private readonly ContextMenuStrip _menu = new() { ShowItemToolTips = true };
     private PipTitleBar? _titleBar;
     private PipHoverPreview? _hoverPreview;

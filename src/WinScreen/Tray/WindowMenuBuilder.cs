@@ -39,12 +39,12 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         PopulateOpacity(items);
         items.Add(Command(AppCommand.ToggleClickThrough));
 
-        items.Add(MenuParts.Header(T("menu.group.elsewhere")));
+        items.Add(new ToolStripSeparator());
         items.Add(Command(AppCommand.OpenPip));
         items.Add(Command(AppCommand.ToggleAnchor));
         items.Add(Command(AppCommand.MinimizeToAnchor));
 
-        items.Add(MenuParts.Header(T("menu.group.look")));
+        items.Add(new ToolStripSeparator());
         items.Add(Entry(AppCommand.ToggleGlass));
         items.Add(Entry(AppCommand.ToggleDark));
         items.Add(Command(AppCommand.ToggleBorderless));

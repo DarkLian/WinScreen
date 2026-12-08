@@ -40,6 +40,10 @@ public static class FullScreenPolicy
     public static FullScreenState Seen(FullScreenState reported, nint foreground, Func<nint, bool> filledByWinScreen) =>
         reported == FullScreenState.Busy && foreground != 0 && filledByWinScreen(foreground) ? FullScreenState.None : reported;
 
+    // Nothing shows over a game's exclusive mode; anything else full screen only steps back for the full-screen pause.
+    public static bool ShowsShortcutSheet(FullScreenState state, bool pause) =>
+        state == FullScreenState.None || !pause && state != FullScreenState.Exclusive;
+
     // anyViewOpen: a hotkey pressed in a game is aimed at the game, not at the view.
     public static FullScreenAction Decide(AppCommand command, FullScreenState state, bool pause,
         bool targetHasView, bool anyViewOpen, bool targetIsBorderless = false)

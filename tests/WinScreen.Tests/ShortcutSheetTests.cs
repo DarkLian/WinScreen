@@ -128,6 +128,28 @@ public sealed class ShortcutSheetTests
             Assert.Contains(UiText.T("actions.sheet.title"), sheet.Lines);
             Assert.Contains("Ctrl+Alt+T", sheet.Lines);
             Assert.Contains(UiText.T("gestures.menu.ctrlRight"), sheet.Lines);
+            // 9 Dec 2026, owner: no line of directions under the shortcuts.
+            Assert.DoesNotContain(sheet.Lines, line => line.StartsWith("Keep holding", StringComparison.Ordinal));
         });
+    }
+
+    // Windows keeps the keys pressed in an administrator app from a copy that isn't elevated, so the helper watches them
+    // there and has the ordinary copy show and hide the sheet; it says hide only after it said show.
+    [Fact]
+    public void The_helper_hands_the_sheet_to_the_ordinary_copy()
+    {
+        using var ui = new Control();
+        bool allowed = false;
+        var said = new List<bool>();
+        using var sheet = new ShortcutSheet(ui, () => allowed, () => []) { Elsewhere = said.Add };
+        sheet.Show();
+        sheet.Hide();
+        Assert.Empty(said);
+        allowed = true;
+        sheet.Show();
+        sheet.Hide();
+        sheet.Hide();
+        Assert.Equal([true, false], said);
+        Assert.False(sheet.Showing);
     }
 }

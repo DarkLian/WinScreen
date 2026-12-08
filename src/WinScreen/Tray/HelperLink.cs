@@ -27,6 +27,8 @@ internal static class HelperLink
     public const string Outcome = "outcome";
     // The window menu's opacity slider on an administrator app's window: Command is the level, 0 to 255.
     public const string Opacity = "opacity";
+    // The Ctrl+Alt sheet over an administrator app: Text is "show" or "hide".
+    public const string Sheet = "sheet";
 
     internal sealed record HelperView(long Handle, long Source, string Title, bool Suspended, bool SourceIsWindow,
         bool ClickThrough, bool CanRetry, long PointedAt, long SuspendedAt);

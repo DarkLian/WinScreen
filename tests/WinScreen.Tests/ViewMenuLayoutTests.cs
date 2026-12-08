@@ -8,9 +8,10 @@ using Xunit;
 
 namespace WinScreen.Tests;
 
-// 27 Nov: the view menu was regrouped; 9 Dec it got shorter. Use this view (only for a view that can be used) and
-// Original window, then Freeze, Capture and Freeze a copy, then the Picture and Record & mask submenus with Size, Options
-// and Presets, then Help, Minimize and Close. Try smooth capture again sits on top while it applies, and Move away from
+// 27 Nov: the view menu was regrouped; 9 Dec it got shorter, and later that day lost its headings. Watch only and
+// Interactive (only for a view that can be used), a divider, the original window's items, then Capture, Freeze and
+// Freeze a copy, then the Picture and Record & mask submenus with Size, Options and Presets, then Help, Minimize and
+// Close. Try smooth capture again sits on top while it applies, and Move away from
 // text and images is in Options.
 [Trait("Category", "RealWindows")]
 public sealed class ViewMenuLayoutTests
@@ -84,7 +85,7 @@ public sealed class ViewMenuLayoutTests
     // 9 Dec 2026, owner: the one-click actions stay on the menu, the rest of the picture and recording go one level down.
     private static readonly string[] Tail =
     [
-        "-", "pip.freeze", "pip.picture.copy", "pip.picture.freezeCopy",
+        "-", "pip.picture.copy", "pip.freeze", "pip.picture.freezeCopy",
         "-", "menu.group.picture", "menu.group.recordAndMask", "pip.size", "menu.picture.options", "pip.presets",
         "-", "menu.help", "pip.minimize", "pip.close",
     ];
@@ -137,9 +138,26 @@ public sealed class ViewMenuLayoutTests
 
                 view.SetInteractive(true);
                 string[] interactive = Open(view, "interactive");
-                string[] head = [.. new[] { "menu.group.use", "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
-                    "menu.group.original", "menu.original.keepHidden", "menu.original.goTo" }.Select(T)];
+                string[] head = [.. new[] { "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
+                    "-", "menu.original.keepHidden", "menu.original.goTo" }.Select(Label)];
                 Assert.Equal(["-", .. head, .. Tail.Select(Label)], interactive);
+                // Watch only and Interactive have pictures; the two options under Interactive keep their check marks.
+                ToolStripItem Item(string key) => view.ContextMenuStrip!.Items.Cast<ToolStripItem>().Single(item => item.Text == T(key));
+                Assert.NotNull(Item("menu.view.watch").Image);
+                Assert.NotNull(Item("menu.view.interactive").Image);
+                Assert.Null(Item("menu.view.hover").Image);
+                Assert.Null(Item("menu.view.middleScroll").Image);
+                // Go to it comes before Use it, then hide again.
+                Assert.True(view.ContextMenuStrip!.Items.IndexOf(Item("menu.original.goTo")) < view.ContextMenuStrip.Items.IndexOf(Item("menu.original.use")));
+                // Dark has Dark mode's picture; Keep the last 30 seconds has a picture and no line of words under it.
+                object Field(string name) => typeof(PipWindow).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+                var look = (ToolStripMenuItem)Field("_lookItem");
+                typeof(PipWindow).GetMethod("FillLook", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(view, null);
+                ToolStripItem dark = look.DropDownItems.Cast<ToolStripItem>().Single(item => item.Text == T("pip.look.dark"));
+                Assert.NotNull(dark.Image);
+                typeof(PipWindow).GetMethod("RefreshReplayItems", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(view, null);
+                Assert.NotNull(((ToolStripItem)Field("_keepReplayItem")).Image);
+                Assert.False(((ToolStripItem)Field("_replayNote")).Available);
                 Assert.Equal([.. Picture.Select(Label)], InSubmenu(view, "menu.group.picture"));
                 Assert.Equal([.. RecordAndMask.Select(Label)], InSubmenu(view, "menu.group.recordAndMask"));
                 Assert.DoesNotContain(T("pip.autoMove"), interactive);
@@ -185,7 +203,7 @@ public sealed class ViewMenuLayoutTests
     }
 
     [Fact]
-    public void A_view_that_cant_be_used_has_no_use_heading()
+    public void A_view_that_cant_be_used_starts_with_the_original_window()
     {
         using var source = new TargetProcess(new Rectangle(160, 120, 600, 400));
         WindowMenuBuilderTests.OnUiThread(() =>
@@ -198,9 +216,8 @@ public sealed class ViewMenuLayoutTests
                 view.Location = new Point(900, 200);
                 if (view.CanInteract) { Skipped.Because("This test app can be used through a view without the switch."); return; }
                 string[] shown = Open(view, "not-usable");
-                Assert.DoesNotContain(T("menu.group.use"), shown);
                 Assert.DoesNotContain(T("menu.view.watch"), shown);
-                Assert.Equal(T("menu.group.original"), shown.First(text => text != "-"));
+                Assert.Equal(["-", T("menu.original.keepHidden")], shown.Take(2));
             }
             finally { view.Close(); }
         });
@@ -218,8 +235,8 @@ public sealed class ViewMenuLayoutTests
                 view.ShowOnTop();
                 view.Location = new Point(900, 200);
                 string[] shown = Open(view, "display");
-                Assert.DoesNotContain(T("menu.group.original"), shown);
-                Assert.DoesNotContain(T("menu.group.use"), shown);
+                Assert.DoesNotContain(T("menu.original.keepHidden"), shown);
+                Assert.DoesNotContain(T("menu.view.watch"), shown);
                 // Nothing above the one-click actions, and only one divider before them.
                 Assert.Equal([.. Tail.Select(Label)], shown);
                 ToolStripMenuItem presets = view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == T("pip.presets"));

@@ -48,7 +48,6 @@ actions.restorePosition 840A459982C431B9
 actions.search 913C256B2CEDF3DD
 actions.search.none 32AB4DA69C2B250A
 actions.sheet AF568EBF2005D6A3
-actions.sheet.footer 52E893FCCB8B7DB0
 actions.sheet.title 2DC266C71392D4E2
 actions.shortcut 5753EA3780F34AD1
 actions.state.experimental 0D92DBD9B1C616AB
@@ -254,13 +253,9 @@ hotkeys.someUnavailable 1EEEDC3531A2057E
 keptAreas.instructions 79FB1FCAE86696E9
 keptAreas.title EE1E0948265D37B9
 menu.effects 358511C8C09805C9
-menu.group.elsewhere EC5923A70B6B7436
-menu.group.look A0DE5719F595FBF5
-menu.group.original 1FB683F9D154D68D
 menu.group.picture 9A1C54F55E7CFB1C
 menu.group.place E9463DCCF0541A97
 menu.group.recordAndMask 775CB5B9E0415E48
-menu.group.use B67EE66346D8C6DF
 menu.help FD28E5CBDEAE15EF
 menu.more D47D7CB0E4F8FD2B
 menu.original.awayHidden 83832693E98DDE4A
@@ -375,7 +370,6 @@ pip.rendering A9E5450A52C611F9
 pip.rendering.captureIndicatorHelp 83B1E2D7867FE894
 pip.rendering.compatibilityHelp 321DE40BEFF0C78A
 pip.replay 857C540B6BB8EF09
-pip.replay.about 7B4D4F8F299A03C6
 pip.replay.keep F83596B05C2E0619
 pip.replay.recording 1FD860BC04B8D06A
 pip.replay.save 44CF75F7978CF488

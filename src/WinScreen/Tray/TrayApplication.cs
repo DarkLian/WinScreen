@@ -268,11 +268,16 @@ public sealed partial class TrayApplication : ApplicationContext
             await _updates.Check();
         };
         if (_role != AppRole.Helper) _updateTimer.Start(); // The ordinary copy updates both.
-        // The ordinary copy only: the helper has no tray of its own, and the two would show it twice.
+        // The ordinary copy shows it. The helper only watches the keys while an administrator app is in front, where
+        // Windows keeps them from the ordinary copy.
         if (_role != AppRole.Helper)
             _shortcutSheet = new ShortcutSheet(_toolbar,
-                () => _settings.ShortcutSheet && FullScreenNow() == FullScreenState.None,
+                () => _settings.ShortcutSheet && FullScreenPolicy.ShowsShortcutSheet(FullScreenNow(), _settings.PauseInFullScreen),
                 () => ShortcutSheetContents.Of(_settings, command => _hotkeys.IsRegistered((int)command))) { Opened = _dark.Ignore };
+        else
+            _shortcutSheet = new ShortcutSheet(_toolbar,
+                () => _settings.ShortcutSheet && User32.GetForegroundWindow() is var front && front != 0 && CanReach(front), () => [])
+                { Elsewhere = show => _ordinary?.Send(new HelperLink.Message(HelperLink.Sheet, Text: show ? "show" : "hide")) };
         if (_role == AppRole.Helper) StartAsHelper();
         else if (HelperWanted) StartHelper();
 

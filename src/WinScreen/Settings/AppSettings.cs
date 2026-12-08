@@ -234,8 +234,8 @@ public static class CommandCatalog
     // view menu's order (PipWindow.BuildMenu), which Settings' Actions and shortcuts follows.
     public static readonly AppCommand[] View =
     [
-        AppCommand.ViewInteractive, AppCommand.ViewKeepHidden, AppCommand.ViewUseOriginal, AppCommand.ViewGoToOriginal,
-        AppCommand.ViewMute, AppCommand.ViewFreeze, AppCommand.ViewCopyPicture, AppCommand.ViewFreezeCopy,
+        AppCommand.ViewInteractive, AppCommand.ViewKeepHidden, AppCommand.ViewGoToOriginal, AppCommand.ViewUseOriginal,
+        AppCommand.ViewMute, AppCommand.ViewCopyPicture, AppCommand.ViewFreeze, AppCommand.ViewFreezeCopy,
         AppCommand.ViewRotateRight, AppCommand.ViewRotateLeft, AppCommand.ViewMirrorAcross, AppCommand.ViewMirrorDown,
         AppCommand.ViewUpright, AppCommand.ViewResetZoom, AppCommand.ViewCopyText, AppCommand.ViewRecord,
         AppCommand.ViewSaveReplay, AppCommand.ViewCover, AppCommand.ViewMinimize,

@@ -335,7 +335,7 @@ public sealed partial class PipWindow
     private ToolStripMenuItem BuildReplayItem()
     {
         _replayItem = new ToolStripMenuItem(ReplayText(T("pip.replay"))).WithIcon(MenuParts.History);
-        _keepReplayItem = StayingOpen.Keep(new ToolStripMenuItem(ReplayText(T("pip.replay.keep")), null, (_, _) =>
+        _keepReplayItem = StayingOpen.Keep(new ToolStripMenuItem(ReplayText(T("pip.replay.keep")), MenuParts.Icon(MenuParts.Record), (_, _) =>
         {
             SetReplay(!_replayOn);
             RefreshReplayItems();
@@ -358,6 +358,6 @@ public sealed partial class PipWindow
         _keepReplayItem.Checked = _replayOn;
         _keepReplayItem.Enabled = can || _replayOn;
         _saveReplayItem.Enabled = _replayOn && !_savingReplay && (_replayParts.Count > 0 || _replayPart is not null);
-        _replayNote.Text = _replayOn && _recording is not null ? T("pip.replay.recording") : T("pip.replay.about");
+        _replayNote.Available = _replayOn && _recording is not null;
     }
 }

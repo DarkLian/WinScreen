@@ -102,7 +102,7 @@ These checks run before any feature-specific ones. If one of them refuses, nothi
 | **Borderless** | WinScreen's own Borderless or Fill display is on for it (`PlacementBeforeBorderless`). |
 | **Fills the screen** | Covers the whole monitor and has no standard title bar: a game or a full-screen app (`WindowInfo.FillsMonitor`, `Windows/WindowController.cs`). A normal maximized window doesn't count because it has a title bar. |
 | **Pinned** | Kept on top by WinScreen (`TogglePin`). Windows that pin themselves are "topmost" but not pinned by WinScreen. |
-| **Hidden** | Hidden by WinScreen behind a view (**Keep hidden**, under **Original window** in the view's menu) or a tile (`state.Hidden`). A view the person opens starts with it on unless **Settings → Picture-in-Picture → Hide the original window for new views** is off (`PipViewPreferences.KeepHiddenOnNewViews`); a saved view keeps its saved choice, and a window that can't be hidden (Fill display, one that refuses to be see-through) keeps its view without a message (`PipWindow.HideOriginalByDefault`, `NewViewHidingTests`). |
+| **Hidden** | Hidden by WinScreen behind a view (**Keep hidden** in the view's menu) or a tile (`state.Hidden`). A view the person opens starts with it on unless **Settings → Picture-in-Picture → Hide the original window for new views** is off (`PipViewPreferences.KeepHiddenOnNewViews`); a saved view keeps its saved choice, and a window that can't be hidden (Fill display, one that refuses to be see-through) keeps its view without a message (`PipWindow.HideOriginalByDefault`, `NewViewHidingTests`). |
 | **Click-through** | WinScreen's Click-through is on. |
 | **Custom shape** | The app gives its window a region of its own (`WindowInfo.ShapeOf`). |
 | **Own transparency** | The app made itself layered without WinScreen (`EnsureLayeringSafe`). |
@@ -435,9 +435,13 @@ Tested: Windows 10 VM (test windows, Edge, Calculator, Settings, and at 150% sca
    rights, the toolbar isn't shown on the app, no automatic Anchor or saved setup is applied to it, mouse gestures leave
    it alone, and a manual Anchor says to start WinScreen as administrator. Tested with a real administrator app on
    Windows 11.
-7. Holding Ctrl+Alt by themselves for 1 second shows all active shortcuts in a click-through overlay (using raw input via
-   `Native/AltKeyWatch.cs`, so it works even while an elevated window has focus). Pauses during games and full-screen
-   apps (`Tray/ShortcutSheet.cs`). Can be turned off under **Settings → Actions and shortcuts**.
+7. Holding Ctrl+Alt by themselves for 1 second shows all active shortcuts in a click-through overlay (raw input via
+   `Native/AltKeyWatch.cs`). Windows keeps the keys pressed in an administrator app from a copy that isn't elevated
+   (raw input and `GetAsyncKeyState` both see nothing), so with **Run as administrator** on, the helper watches them
+   while an administrator app is in front and has the ordinary copy show and hide the sheet (`HelperLink.Sheet`,
+   `ShortcutSheet.Elsewhere`). Over a full-screen app it shows unless the full-screen pause is on; never over a game in
+   exclusive full screen (`FullScreenPolicy.ShowsShortcutSheet`). Can be turned off under **Settings → Actions and
+   shortcuts**.
 
 **Apps that draw their own title bar.** The toolbar asks both the main window and any child window under the pointer
 what is there (so apps such as File Explorer and Windows Terminal open it), and treats an `HTCLIENT` ("content") hit in

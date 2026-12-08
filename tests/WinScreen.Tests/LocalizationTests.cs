@@ -359,8 +359,6 @@ public sealed class LocalizationSurfaceTests
                 builder.Populate(menu.Items);
                 foreach (string key in new[] { "window.restore", "window.borderless", "pip.open", "menu.more", "menu.effects", "window.arrange" })
                     Assert.Contains(menu.Items.OfType<ToolStripMenuItem>(), item => item.Text == catalog[key]);
-                foreach (string key in new[] { "menu.group.elsewhere", "menu.group.look" })
-                    Assert.Contains(menu.Items.OfType<ToolStripLabel>(), item => item.Text == catalog[key]);
                 ToolStripMenuItem more = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == catalog["menu.more"]);
                 foreach (string key in new[] { "window.info", "common.copy", "window.openLocation" })
                     Assert.Contains(more.DropDownItems.OfType<ToolStripMenuItem>(), item => item.Text == catalog[key]);

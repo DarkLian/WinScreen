@@ -129,6 +129,12 @@ internal sealed class ShortcutSheet : IDisposable
     // Each sheet is a new window, for whatever must leave WinScreen's own windows alone (Dark mode).
     internal Action<nint>? Opened { get; init; }
 
+    // The administrator helper: Windows keeps the keys pressed in an administrator app from the ordinary copy, so the
+    // helper watches them there and has the ordinary copy show (true) and hide its sheet.
+    internal Action<bool>? Elsewhere { get; init; }
+
+    private bool _shownElsewhere;
+
     private void OnKey(int key, bool down)
     {
         ShortcutSheetTrigger.Step step;
@@ -174,9 +180,19 @@ internal sealed class ShortcutSheet : IDisposable
         catch (InvalidOperationException closing) { Diagnostics.Log.Swallowed(closing); }
     }
 
+    internal void Show() => Open();
+
+    internal void Hide() => Close();
+
     private void Open()
     {
         if (_disposed || !_allowed()) return;
+        if (Elsewhere is { } elsewhere)
+        {
+            _shownElsewhere = true;
+            elsewhere(true);
+            return;
+        }
         IReadOnlyList<ShortcutSheetGroup> groups = _contents();
         if (groups.Count == 0) return;
         _window?.Dispose();
@@ -188,6 +204,11 @@ internal sealed class ShortcutSheet : IDisposable
 
     private void Close()
     {
+        if (_shownElsewhere)
+        {
+            _shownElsewhere = false;
+            Elsewhere?.Invoke(false);
+        }
         _window?.Dispose();
         _window = null;
     }
@@ -262,7 +283,6 @@ internal sealed class ShortcutSheetWindow : Form
         Font title = MenuStyle.ForDpi(MenuStyle.MenuTitleFont, _dpi);
         Font heading = MenuStyle.ForDpi(MenuStyle.MenuHeaderFont, _dpi);
         Font text = MenuStyle.ForDpi(MenuStyle.MenuFont, _dpi);
-        Font small = MenuStyle.ForDpi(MenuStyle.SmallFont, _dpi);
         const TextFormatFlags Measure = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
         Size Of(string words, Font font) => DirectText.MeasureText(words, font, Size.Empty, Measure);
         int pad = Scale(20), row = Math.Max(Of("Ag", text).Height + Scale(12), Scale(30)), headingRow = Of("Ag", heading).Height + Scale(22);
@@ -283,8 +303,8 @@ internal sealed class ShortcutSheetWindow : Form
                 keysWidth = Math.Max(keysWidth, Of(keys, text).Width + keyPad * 2);
             }
         int columnWidth = Math.Max(nameWidth + gap + keysWidth, _groups.Max(group => Of(group.Title, heading).Width));
-        Size titleSize = Of(T("actions.sheet.title"), title), footerSize = Of(T("actions.sheet.footer"), small);
-        int room = area.Height * 8 / 10 - pad * 2 - titleSize.Height - footerSize.Height - Scale(28);
+        Size titleSize = Of(T("actions.sheet.title"), title);
+        int room = area.Height * 8 / 10 - pad * 2 - titleSize.Height - Scale(14);
         int total = entries.Sum(Height);
         int columns = 1;
         while (columns < 4 && (Split(columns).Max(column => column.Sum(Height)) > room) &&
@@ -333,9 +353,7 @@ internal sealed class ShortcutSheetWindow : Form
             left += columnWidth + columnGap;
         }
         int width = left - columnGap + pad;
-        int footerTop = top + tallest + Scale(14);
-        _parts.Add((new Rectangle(pad, footerTop, width - pad * 2, footerSize.Height), T("actions.sheet.footer"), small, MenuStyle.Muted, false));
-        return new Size(Math.Max(width, titleSize.Width + pad * 2), footerTop + footerSize.Height + pad);
+        return new Size(Math.Max(width, titleSize.Width + pad * 2), top + tallest + pad);
     }
 
     protected override void OnPaint(PaintEventArgs e)

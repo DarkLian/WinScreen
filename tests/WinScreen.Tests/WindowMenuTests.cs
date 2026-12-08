@@ -125,8 +125,13 @@ public sealed class WindowMenuBuilderTests
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == UiText.T("menu.effects"));
             Assert.Equal([AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
                 effects.DropDownItems.OfType<ToolStripItem>().Select(item => item.Tag is AppCommand command ? command : (AppCommand)(-1)));
-            // Under Look: Glass, Dark mode, Borderless and Fill display, then Effects.
-            int look = menu.Items.IndexOf(menu.Items.OfType<ToolStripLabel>().Single(item => item.Text == UiText.T("menu.group.look")));
+            // 9 Dec 2026, owner: no headings, a divider before each group. After one: Glass, Dark mode, Borderless and
+            // Fill display, then Effects.
+            Assert.DoesNotContain(menu.Items.Cast<ToolStripItem>(), item => Equals(item.Tag, MenuParts.HeaderTag));
+            int elsewhere = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.OpenPip));
+            Assert.IsType<ToolStripSeparator>(menu.Items[elsewhere - 1]);
+            int look = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.ToggleGlass)) - 1;
+            Assert.IsType<ToolStripSeparator>(menu.Items[look]);
             Assert.Equal(new AppCommand?[] { AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill },
                 Enumerable.Range(look + 1, 4).Select(index => menu.Items[index].Tag as AppCommand?));
             Assert.Same(effects, menu.Items[look + 5]);
@@ -262,8 +267,8 @@ public sealed class WindowMenuBuilderTests
                 Assert.IsType<PlacementRow>(toolbar.Items[0]);
                 Assert.Equal(rest, toolbar.Items.OfType<ToolStripMenuItem>().Select(item => (AppCommand)item.Tag!));
                 Assert.Contains(Commands(menu.Items), item => item.Text == UiText.T("common.copy"));
-                // Group headings and the two rows that hold a control are not commands, and nothing lists them as such.
-                Assert.Equal(2, menu.Items.OfType<ToolStripLabel>().Count());
+                // No group headings (9 Dec 2026); the two rows that hold a control are not commands, and nothing lists them as such.
+                Assert.Empty(menu.Items.OfType<ToolStripLabel>());
                 Assert.Empty(menu.Items.OfType<PlacementRow>());
             }
         });

@@ -218,6 +218,12 @@ public sealed partial class TrayApplication
             case HelperLink.State:
                 FromHelperState(message);
                 break;
+            case HelperLink.Sheet when message.Text == "show":
+                _shortcutSheet?.Show();
+                break;
+            case HelperLink.Sheet:
+                _shortcutSheet?.Hide();
+                break;
             case HelperLink.Outcome when _helperAnswers.Remove(message.Id, out Action<CommandLineExit>? answer):
                 answer(CommandLine.ExitFor((CommandOutcome)message.Command));
                 break;

@@ -28,6 +28,16 @@ public sealed class FullScreenPolicyTests
     public void The_hotkey_pressed_in_a_game_closes_the_latest_view(FullScreenState state) =>
         Assert.Equal(FullScreenAction.CloseLatestView, Decide(AppCommand.OpenPip, state, anyViewOpen: true));
 
+    // 9 Dec 2026, owner: Ctrl+Alt didn't open the sheet over full-screen Chrome with the pause off.
+    [Theory]
+    [InlineData(FullScreenState.None, true, true)]
+    [InlineData(FullScreenState.Busy, true, false)]
+    [InlineData(FullScreenState.Busy, false, true)]
+    [InlineData(FullScreenState.Presentation, false, true)]
+    [InlineData(FullScreenState.Exclusive, false, false)]
+    public void The_shortcut_sheet_shows_over_a_full_screen_app_unless_the_pause_is_on(FullScreenState state, bool pause, bool shows) =>
+        Assert.Equal(shows, FullScreenPolicy.ShowsShortcutSheet(state, pause));
+
     [Theory]
     [InlineData(FullScreenState.Busy)]
     [InlineData(FullScreenState.Exclusive)]

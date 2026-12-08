@@ -10,7 +10,7 @@ namespace WinScreen.Pip;
 public sealed partial class PipWindow
 {
     [MemberNotNull(nameof(_hideItem), nameof(_awayItem), nameof(_goToItem), nameof(_muteItem), nameof(_useOriginalItem), nameof(_autoMoveItem), nameof(_removeCropItem), nameof(_viewOnlyItem),
-        nameof(_helpItem), nameof(_originalHeader), nameof(_useHeader), nameof(_retryItem), nameof(_interactiveItem), nameof(_middleScrollItem),
+        nameof(_helpItem), nameof(_originalSeparator), nameof(_useSeparator), nameof(_retryItem), nameof(_interactiveItem), nameof(_middleScrollItem),
         nameof(_enhancedHoverItem), nameof(_freezeItem), nameof(_turnItem), nameof(_uprightItem))]
     private void BuildMenu()
     {
@@ -30,7 +30,8 @@ public sealed partial class PipWindow
             (_, _) => { _hoverChosen = true; SetEnhancedHover(!_enhancedHoverItem!.Checked); })
             { ToolTipText = T("pip.enhancedHover.description"), Checked = PipEnhancedHover.StartsOn(_source) };
         if (_interactiveWithoutSwitch) { _middleScrollItem.Experimental(); _enhancedHoverItem.Experimental(); }
-        _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), null, (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
+        _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), MenuParts.Icon(MenuParts.Monitor), (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
+        _interactiveItem.Image = MenuParts.Icon(MenuParts.Pointer);
         _middleScrollItem.Margin = _enhancedHoverItem.Margin = new Padding(MenuParts.Scale(16), 0, 0, 0);
         // Kept here and put back each time Options is filled.
         StayingOpen.Keep(_autoMoveItem);
@@ -46,19 +47,19 @@ public sealed partial class PipWindow
         _retryItem = new ToolStripMenuItem(T("pip.backend.retry"), MenuParts.Icon(MenuParts.Sync), (_, _) => RetryCapture());
         _menu.Items.Add(_retryItem);
 
-        _menu.Items.Add(_useHeader = MenuParts.Header(T("menu.group.use")));
+        _menu.Items.Add(_useSeparator = new ToolStripSeparator());
         _menu.Items.Add(_viewOnlyItem);
         _menu.Items.Add(_interactiveItem);
         _menu.Items.Add(_enhancedHoverItem);
         _menu.Items.Add(_middleScrollItem);
 
-        _menu.Items.Add(_originalHeader = MenuParts.Header(T("menu.group.original")));
+        _menu.Items.Add(_originalSeparator = new ToolStripSeparator());
         _awayItem = new ToolStripMenuItem(T("menu.original.awayHidden"), MenuParts.Icon(MenuParts.View)) { Enabled = false };
         _menu.Items.Add(_awayItem);
         _hideItem.Image = MenuParts.Icon(MenuParts.View);
         _menu.Items.Add(_hideItem);
-        _useOriginalItem = _menu.Items.Add(T("menu.original.use"), MenuParts.Icon(MenuParts.Undo), (_, _) => UseOriginal());
         _goToItem = _menu.Items.Add(T("menu.original.goTo"), MenuParts.Icon(MenuParts.NewWindow), (_, _) => GoToSource());
+        _useOriginalItem = _menu.Items.Add(T("menu.original.use"), MenuParts.Icon(MenuParts.Undo), (_, _) => UseOriginal());
         _muteItem = new ToolStripMenuItem(T("menu.original.mute"), MenuParts.Icon(MenuParts.Volume), (_, _) => ChooseMute(!_muteItem!.Checked));
         _menu.Items.Add(_muteItem);
 
@@ -69,7 +70,7 @@ public sealed partial class PipWindow
         _freezeItem = new ToolStripMenuItem(T("pip.freeze"), MenuParts.Icon(MenuParts.Pause), (_, _) => SetFrozen(!Frozen));
         _copyPictureItem = new ToolStripMenuItem(T("pip.picture.copy"), MenuParts.Icon(MenuParts.Copy), (_, _) => CopyPicture());
         _freezeCopyItem = new ToolStripMenuItem(T("pip.picture.freezeCopy"), MenuParts.Icon(MenuParts.Picture), (_, _) => FreezeCopy());
-        _menu.Items.AddRange([_freezeItem, _copyPictureItem, _freezeCopyItem]);
+        _menu.Items.AddRange([_copyPictureItem, _freezeItem, _freezeCopyItem]);
 
         _menu.Items.Add(new ToolStripSeparator());
         var picture = new ToolStripMenuItem(T("menu.group.picture")).WithIcon(MenuParts.Palette);
@@ -153,7 +154,8 @@ public sealed partial class PipWindow
         FillHelp();
         _retryItem.Available = CanRetryCapture;
         bool canInteract = CanInteract;
-        _useHeader.Available = _viewOnlyItem.Available = _interactiveItem.Available = canInteract;
+        _viewOnlyItem.Available = _interactiveItem.Available = canInteract;
+        _useSeparator.Available = _retryItem.Available && canInteract;
         _viewOnlyItem.Checked = !_interactiveItem.Checked;
         // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet. The two
         // options are experimental, also for a kind of app that can be used directly without the switch.
@@ -163,9 +165,10 @@ public sealed partial class PipWindow
         _enhancedHoverItem.Enabled = _enhancedHoverItem.Checked || PipEnhancedHover.CanAttempt(_source);
         // With Enhanced hover on, a browser's own middle-click scrolling works and is the better one.
         _middleScrollItem.Enabled = !(showInteractionOptions && _enhancedHoverItem.Checked && AppScrollsWithHover);
-        _originalHeader.Available = _hideItem.Available = _goToItem.Available = _origin.IsWindow;
+        _hideItem.Available = _goToItem.Available = _origin.IsWindow;
+        _originalSeparator.Available = _origin.IsWindow && (_retryItem.Available || canInteract);
         _awayItem.Available = _origin.IsWindow && _awayFrom != Guid.Empty;
-        _quickSeparator.Available = _retryItem.Available || _useHeader.Available || _originalHeader.Available;
+        _quickSeparator.Available = _retryItem.Available || canInteract || _origin.IsWindow;
         _useOriginalItem.Available = _origin.IsWindow && _hideItem.Checked;
         bool? muted = _origin.IsWindow ? SoundState?.Invoke() : null;
         _muteItem.Available = muted is not null;
