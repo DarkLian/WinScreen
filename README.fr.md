@@ -287,7 +287,9 @@ dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen en a fait la demande, et les versions publiées jusqu'ici ne sont pas signées. Une fois la demande acceptée,
+WinScreen en a fait la demande, mais elle n'est pas encore acceptée : SignPath Foundation attend d'abord que le projet
+ait plus d'utilisateurs. D'ici là, les versions ne sont pas signées.
+Une fois la demande acceptée,
 l'installeur et les fichiers propres à WinScreen sont compilés depuis ce dépôt par GitHub Actions et ne sont signés
 qu'après approbation manuelle de la demande dans SignPath.
 

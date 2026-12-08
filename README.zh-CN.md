@@ -263,7 +263,8 @@ WinScreen 由 DarkLian 在 AI 助手的协助下开发。最好的帮助就是�
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen 已提交申请，目前已发布的版本均未签名。获批后，安装程序和 WinScreen 自己的程序文件将由 GitHub Actions
+WinScreen 已提交申请，但尚未获批：SignPath Foundation 要求项目先有更多用户。在此之前，发布的版本均未签名。
+获批后，安装程序和 WinScreen 自己的程序文件将由 GitHub Actions
 从本仓库构建，并且只有在 SignPath 中经人工批准请求后才会签名。
 
 - **提交者和审查者：**[DarkLian](https://github.com/DarkLian) 在 AI 助手的协助下编写和审查 WinScreen 的代码。其他人的改动由 DarkLian 审查后才会合并。

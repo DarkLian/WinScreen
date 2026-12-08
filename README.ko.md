@@ -275,7 +275,9 @@ WinScreen이 쓸모 있었다면 [Ko-fi에서 후원](https://ko-fi.com/darklian
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen은 신청을 마쳤으며, 지금까지의 릴리스는 서명되어 있지 않습니다. 승인되면 설치 프로그램과 WinScreen 자체의
+WinScreen은 신청했지만 아직 승인되지 않았습니다. SignPath Foundation은 먼저 사용자가 더 늘어나기를 요구합니다.
+그때까지 릴리스는 서명되지 않습니다.
+승인되면 설치 프로그램과 WinScreen 자체의
 프로그램 파일은 GitHub Actions가 이 저장소에서 빌드하며, SignPath에서 사람이 직접 요청을 승인한 뒤에만 서명됩니다.
 
 - **커미터 및 검토자:** [DarkLian](https://github.com/DarkLian)이 AI 에이전트의 도움을 받아 WinScreen의 코드를 작성하고 검토합니다. 다른 사람의 변경

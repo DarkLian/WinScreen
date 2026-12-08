@@ -267,7 +267,9 @@ How each feature behaves with every kind of window, and where the code decides i
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen has applied for this, and the releases so far are unsigned. Once it's approved, the installer and
+WinScreen has applied, but isn't approved yet: SignPath Foundation wants the project to have more users first.
+Until then, releases are unsigned.
+Once it's approved, the installer and
 WinScreen's own program files are built from this repository by GitHub Actions and signed only after the request is
 approved by hand in SignPath.
 

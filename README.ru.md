@@ -283,7 +283,9 @@ WinScreen делает DarkLian с помощью ИИ-агентов. Лучш�
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen подал заявку, а выпуски до сих пор не подписаны. После одобрения установщик и собственные файлы программы
+WinScreen подал заявку, но её пока не одобрили: SignPath Foundation хочет, чтобы у проекта сначала стало больше
+пользователей. До тех пор выпуски не подписаны.
+После одобрения установщик и собственные файлы программы
 WinScreen собираются из этого репозитория в GitHub Actions и подписываются только после того, как запрос вручную
 утверждён в SignPath.
 

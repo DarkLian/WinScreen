@@ -281,7 +281,9 @@ Como cada recurso se comporta com cada tipo de janela, e em que parte do código
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-O WinScreen já fez o pedido, e as versões publicadas até agora não são assinadas. Depois da aprovação, o instalador e
+O WinScreen já fez o pedido, mas ainda não foi aprovado: a SignPath Foundation quer que o projeto tenha mais usuários
+primeiro. Até lá, as versões não são assinadas.
+Depois da aprovação, o instalador e
 os arquivos do próprio WinScreen são compilados a partir deste repositório pelo GitHub Actions e só são assinados
 depois que o pedido é aprovado manualmente no SignPath.
 

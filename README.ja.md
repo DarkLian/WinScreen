@@ -273,7 +273,8 @@ WinScreen が役に立ったら、[Ko-fi で支援](https://ko-fi.com/darklian)�
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen は申請中で、これまでのリリースには署名がありません。承認されると、インストーラーと WinScreen 自身の
+WinScreen は申請済みですが、まだ承認されていません。SignPath Foundation は、まず利用者が増えることを求めています。
+それまでのリリースには署名がありません。承認されると、インストーラーと WinScreen 自身の
 プログラムファイルは GitHub Actions でこのリポジトリからビルドされ、SignPath で手動の承認を受けてから署名されます。
 
 - **コミッターとレビュアー：** [DarkLian](https://github.com/DarkLian) が AI エージェントの助けを借りて WinScreen のコードを書き、レビューします。

@@ -284,7 +284,9 @@ Wie sich jede Funktion bei jeder Art von Fenster verhält und wo der Code das en
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen hat sich dafür beworben, die bisherigen Versionen sind nicht signiert. Nach der Zusage werden der Installer
+WinScreen hat sich beworben, ist aber noch nicht zugelassen: SignPath Foundation möchte, dass das Projekt zuerst mehr
+Nutzer hat. Bis dahin sind die Versionen nicht signiert.
+Nach der Zusage werden der Installer
 und WinScreens eigene Programmdateien von GitHub Actions aus diesem Repository gebaut und erst signiert, nachdem die
 Anfrage in SignPath von Hand freigegeben wurde.
 

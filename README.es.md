@@ -282,7 +282,9 @@ Cómo se comporta cada función con cada tipo de ventana, y en qué parte del c�
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen la ha solicitado, y las versiones publicadas hasta ahora no están firmadas. Cuando se apruebe, el instalador
+WinScreen la ha solicitado, pero aún no está aprobado: SignPath Foundation pide que el proyecto tenga antes más
+usuarios. Hasta entonces, las versiones no están firmadas.
+Cuando se apruebe, el instalador
 y los archivos propios de WinScreen se compilarán desde este repositorio con GitHub Actions y solo se firmarán después
 de que la solicitud se apruebe a mano en SignPath.
 
