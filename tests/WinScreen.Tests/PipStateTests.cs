@@ -129,6 +129,33 @@ public sealed class PipOpenTests
         });
     }
 
+    [Fact]
+    public void A_preset_that_matches_the_monitor_says_so_rather_than_a_rate_of_zero()
+    {
+        using var source = new TargetProcess(new(200, 160, 400, 300));
+        OnUiThread(pump =>
+        {
+            using var pip = new PipWindow(source.Handle, new WindowController([]))
+                { Presets = () => [new PipPreset { Name = "Monitor", FrameRate = 0 }] };
+            try
+            {
+                pip.ShowOnTop();
+                var menu = pip.ContextMenuStrip!;
+                ToolStripMenuItem presets = menu.Items.OfType<ToolStripMenuItem>()
+                    .Single(item => item.Text == WinScreen.Localization.UiText.T("pip.presets"));
+                menu.Show(pip, new Point(20, 20));
+                pump(30);
+                presets.ShowDropDown();
+                pump(30);
+                ToolStripMenuItem entry = presets.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "Monitor");
+                string note = entry.DropDownItems[0].Text ?? "";
+                menu.Close();
+                Assert.Contains(WinScreen.Localization.UiText.T("pip.frameRate") + ": " + WinScreen.Localization.UiText.T("pip.frameRate.matchMonitor"), note);
+            }
+            finally { pip.Close(); }
+        });
+    }
+
     private static void OnUiThread(Action<Action<int>> test)
     {
         Exception? failure = null;
