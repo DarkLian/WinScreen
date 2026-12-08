@@ -288,6 +288,8 @@ public sealed partial class PipWindow
             () => Overrides = _overrides with { TitleBarAlways = !TitleBarAlways }));
         options.DropDownItems.Add(new ToolStripMenuItem(T("pip.clickThrough"), null,
             (_, _) => Overrides = _overrides with { ClickThrough = true }));
+        options.DropDownItems.Add(Toggle(T("pip.hideFromSharing"), () => HiddenFromSharing, () => SetHiddenFromSharing(!HiddenFromSharing)));
+        if (!HiddenFromSharing && HiddenFromSharingBecause is { } why) options.DropDownItems.Add(new NoteRow(why));
         options.DropDownItems.Add(new ToolStripSeparator());
         options.DropDownItems.Add(new NoteRow(
             _overrides.FrameRate is null && _overrides.Scaling is null && _overrides.OpacityPercent is null
@@ -415,6 +417,7 @@ public sealed partial class PipWindow
         if (preset.TitleBarAlways is { } always && always != TitleBarAlways) changes.Add(T("pip.titleBarAlways") + ": " + (always ? T("common.yes") : T("common.no")));
         if (preset.KeepAspectRatio is { } keep && keep != _overrides.KeepAspectRatio) changes.Add(T("pip.keepAspectRatio") + ": " + (keep ? T("common.yes") : T("common.no")));
         if (preset.Turn != _turn) changes.Add(T("pip.turn"));
+        if (preset.HiddenFromSharing is { } hidden && hidden != HiddenFromSharing) changes.Add(T("pip.hideFromSharing") + ": " + (hidden ? T("common.yes") : T("common.no")));
         if (preset.Covers is { } covers && !covers.SequenceEqual(current.Covers ?? [])) changes.Add(T("pip.covers.preset"));
         return changes.Count == 0 ? T("pip.presets.noChanges") : string.Join("; ", changes);
     }

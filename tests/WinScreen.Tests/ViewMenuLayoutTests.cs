@@ -134,8 +134,8 @@ public sealed class ViewMenuLayoutTests
                     options.ShowDropDown();
                     Assert.True(Desktop.WaitFor(() => options.DropDown.Visible, 2000, Application.DoEvents));
                     Assert.Equal(T("pip.autoMove"), options.DropDownItems[0].Text);
-                    Assert.Equal([T("pip.lockPosition"), T("pip.keepAspectRatio"), T("pip.titleBarAlways"), T("pip.clickThrough")],
-                        options.DropDownItems.Cast<ToolStripItem>().Skip(1).Take(4).Select(item => item.Text));
+                    Assert.Equal([T("pip.lockPosition"), T("pip.keepAspectRatio"), T("pip.titleBarAlways"), T("pip.clickThrough"), T("pip.hideFromSharing")],
+                        options.DropDownItems.Cast<ToolStripItem>().Skip(1).Take(5).Select(item => item.Text));
                     Assert.False(options.DropDownItems[0].IsDisposed);
                     if (visit == 0) Save("view-menu-options", view.ContextMenuStrip, options.DropDown);
                     view.ContextMenuStrip.Close();

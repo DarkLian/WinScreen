@@ -44,7 +44,8 @@ public sealed class PipPreferences
 }
 
 internal sealed record PipOverrides(int? FrameRate = null, int? OpacityPercent = null, PipScaling? Scaling = null,
-    bool PositionLocked = false, bool ClickThrough = false, bool KeepAspectRatio = true, bool? TitleBarAlways = null);
+    bool PositionLocked = false, bool ClickThrough = false, bool KeepAspectRatio = true, bool? TitleBarAlways = null,
+    bool? HiddenFromSharing = null);
 
 public sealed record PipCropShares(double X, double Y, double Width, double Height)
 {
@@ -97,6 +98,8 @@ public sealed class PipPreset
     public int? ViewHeight { get; set; }
     // Parts hidden in the view, as shares of the whole source; null leaves a view's own covers as they are.
     public List<PipCropShares>? Covers { get; set; }
+    // Left out of screen sharing and screenshots; null keeps the view's own kind's default.
+    public bool? HiddenFromSharing { get; set; }
 
     [JsonIgnore]
     internal Pip.ViewTurn Turn => new(Turns ?? 0, Mirrored == true);
@@ -138,6 +141,7 @@ public sealed class PipPreset
             ViewWidth = ViewBounds is { } bounds ? Math.Min(bounds.Width, 16384) : null,
             ViewHeight = ViewBounds is { } tall ? Math.Min(tall.Height, 16384) : null,
             Covers = Covers?.Select(cover => cover?.Validated()).OfType<PipCropShares>().Take(Pip.ViewCovers.Most).ToList(),
+            HiddenFromSharing = HiddenFromSharing,
         };
     }
 }

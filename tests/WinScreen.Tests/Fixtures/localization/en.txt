@@ -311,6 +311,9 @@ pip.frameRate CD2533E008521F8D
 pip.frameRate.matchMonitor 818D87046DEC09C6
 pip.freeze 509B1035C55FA2EB
 pip.goToOriginal 0D9D30421F23F06B
+pip.hideFromSharing 55E10D494881B04E
+pip.hideFromSharing.autoMove 3F76A71B832A0BC1
+pip.hideFromSharing.overArea 8975FD0979D2C699
 pip.hover.lens 0E82549D98DAEE82
 pip.hover.mode 1944C0017BB7C7CA
 pip.hover.off CA7981B46ECF2C17

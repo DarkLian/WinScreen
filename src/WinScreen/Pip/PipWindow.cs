@@ -443,6 +443,7 @@ public sealed partial class PipWindow : Form
         {
             _overrides = value;
             Reconfigure();
+            if (!FollowScreenCapture()) Problem?.Invoke(T("errors.pip.screenUnsupported"));
         }
     }
 
@@ -534,6 +535,7 @@ public sealed partial class PipWindow : Form
             TitleBarAlways = _overrides.TitleBarAlways, KeepAspectRatio = _overrides.KeepAspectRatio,
             Turns = _turn.Turns == 0 ? null : _turn.Turns, Mirrored = _turn.Mirrored ? true : null,
             Covers = CoverShares(whole),
+            HiddenFromSharing = _overrides.HiddenFromSharing,
         };
     }
 
@@ -562,6 +564,7 @@ public sealed partial class PipWindow : Form
             PositionLocked = preset.PositionLocked ?? _overrides.PositionLocked,
             TitleBarAlways = preset.TitleBarAlways ?? _overrides.TitleBarAlways,
             KeepAspectRatio = preset.KeepAspectRatio ?? _overrides.KeepAspectRatio,
+            HiddenFromSharing = preset.HiddenFromSharing ?? _overrides.HiddenFromSharing,
         };
         _crop = preset.CropFor(WholeSize());
         _zoom = PipGeometry.WholeView;
@@ -610,8 +613,8 @@ public sealed partial class PipWindow : Form
         }, true)).ShowInFront();
     }
 
-    // A view of the screen would otherwise show itself without end. Windows honours this from version 2004; before that
-    // the view would be a black box.
+    // A view of the screen starts out of screen capture: over the area it shows, it would show itself without end.
+    // Windows honours this from version 2004; before that the view would be a black box.
     private void KeepOutOfScreenCapture()
     {
         if (_origin.IsWindow)
@@ -619,12 +622,56 @@ public sealed partial class PipWindow : Form
         if (Environment.OSVersion.Version.Build < WindowsBuild.Minimum ||
             !User32.SetWindowDisplayAffinity(Handle, User32.WDA_EXCLUDEFROMCAPTURE))
             throw new WindowOperationException(T("errors.pip.screenUnsupported"));
+        _outOfCapture = true;
     }
 
     private void KeepPartOutOfScreenCapture(Form part)
     {
-        if ((!_origin.IsWindow || _autoMoveItem.Checked) && !User32.SetWindowDisplayAffinity(part.Handle, User32.WDA_EXCLUDEFROMCAPTURE))
+        if (_outOfCapture == true && !User32.SetWindowDisplayAffinity(part.Handle, User32.WDA_EXCLUDEFROMCAPTURE))
             throw new WindowOperationException(T("errors.pip.screenUnsupported"));
+    }
+
+    // The person's choice; a display or region view starts hidden, a window view shown.
+    internal bool HiddenFromSharing => _overrides.HiddenFromSharing ?? !_origin.IsWindow;
+
+    internal void SetHiddenFromSharing(bool on)
+    {
+        Overrides = _overrides with { HiddenFromSharing = on == !_origin.IsWindow ? null : on };
+        Diagnostics.Log.Event("view.hiddenFromSharing", ("on", on), ("window", _origin.IsWindow));
+    }
+
+    // Hidden all the same, whatever the choice: Move away needs the screen without the view, and a view over the area
+    // it shows would show itself without end.
+    internal string? HiddenFromSharingBecause =>
+        _autoMoveItem.Checked ? T("pip.hideFromSharing.autoMove") : OverItsOwnArea ? T("pip.hideFromSharing.overArea") : null;
+
+    internal bool OutOfScreenCapture => _outOfCapture == true;
+
+    private bool OverItsOwnArea
+    {
+        get
+        {
+            if (_origin is not ScreenPipSource screen || !IsHandleCreated) return false;
+            Rectangle display = screen.Screen.Bounds;
+            Rectangle area = screen.Clamped(display.Size);
+            area.Offset(display.Location);
+            return Bounds.IntersectsWith(area) || OwnedForms.Any(part => part.Visible && part.Bounds.IntersectsWith(area));
+        }
+    }
+
+    private bool? _outOfCapture;
+
+    // False when Windows refused it.
+    private bool FollowScreenCapture()
+    {
+        bool wanted = HiddenFromSharing || _autoMoveItem.Checked || OverItsOwnArea;
+        if (wanted == _outOfCapture || !IsHandleCreated) return true;
+        uint affinity = wanted ? User32.WDA_EXCLUDEFROMCAPTURE : User32.WDA_NONE;
+        if (!User32.SetWindowDisplayAffinity(Handle, affinity)) return false;
+        foreach (Form part in OwnedForms)
+            if (part.IsHandleCreated) User32.SetWindowDisplayAffinity(part.Handle, affinity);
+        _outOfCapture = wanted;
+        return true;
     }
 
     // crop is measured from the window's visible top-left corner; empty shows all of it.
@@ -640,16 +687,15 @@ public sealed partial class PipWindow : Form
     // of all screen capture, screenshots and sharing included.
     public void SetAutoMove(bool on)
     {
-        if (!User32.SetWindowDisplayAffinity(Handle, on || !_origin.IsWindow ? User32.WDA_EXCLUDEFROMCAPTURE : User32.WDA_NONE))
+        bool was = _autoMoveItem.Checked;
+        _autoMoveItem.Checked = on;
+        if (!FollowScreenCapture())
         {
+            _autoMoveItem.Checked = was;
             Problem?.Invoke(T("errors.pip.autoMoveUnsupported"));
             return;
         }
-
-        _autoMoveItem.Checked = on;
         _autoMove.Enabled = on && !_suspended;
-        foreach (Form part in OwnedForms)
-            User32.SetWindowDisplayAffinity(part.Handle, on || !_origin.IsWindow ? User32.WDA_EXCLUDEFROMCAPTURE : User32.WDA_NONE);
     }
 
     public void SetOriginalHidden(bool hidden)
@@ -2056,6 +2102,8 @@ public sealed partial class PipWindow : Form
         }
         if (_resumeRequested && _retiringCapture.IsCompleted) ResumeView();
         PublishInteractionMode(_interactiveItem.Checked);
+        // A display's place or a part of the view (the title bar coming) can bring it over the area it shows.
+        FollowScreenCapture();
 
         string title = T("pip.titlePrefix") + _origin.Title;
         if (Text != title) Text = title;
@@ -2232,6 +2280,7 @@ public sealed partial class PipWindow : Form
         base.OnMove(e);
         PositionTitleBar();
         if (_recording is not null) FollowRecordingMark();
+        FollowScreenCapture();
     }
 
     protected override void OnResize(EventArgs e)

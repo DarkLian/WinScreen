@@ -131,6 +131,7 @@ public sealed class PipScreenViewTests
     }
 
     private static string MainDisplay => Screen.PrimaryScreen!.DeviceName;
+    private static Rectangle MainBounds => Screen.PrimaryScreen!.Bounds;
 
     private static Rectangle Middle(Form view) =>
         new(view.Left + view.Width / 2 - 10, view.Top + view.Height / 2 - 10, 20, 20);
@@ -191,6 +192,61 @@ public sealed class PipScreenViewTests
             Assert.True(User32.GetWindowDisplayAffinity(pip.Handle, out affinity));
             Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, affinity);
             pip.Close();
+            pump(150);
+        });
+    }
+
+    // 8 Dec 2026, owner: a screen view may be caught by screen sharing if the person wants, but never while it's over the
+    // area it shows (it would show itself without end); a window view can be hidden from sharing, and Move away going
+    // off doesn't undo that.
+    [WgcFact]
+    public void Each_view_can_be_hidden_from_screen_sharing_and_a_screen_view_always_is_over_its_own_area()
+    {
+        using var target = new TargetProcess(new(900, 450, 400, 300), "1E64C8");
+        OnUiThread(pump =>
+        {
+            uint Affinity(nint window) => User32.GetWindowDisplayAffinity(window, out uint affinity) ? affinity : uint.MaxValue;
+            var windows = new WindowController([]);
+            using var region = new PipWindow(new ScreenPipSource(MainDisplay, new Rectangle(100, 100, 300, 200)), windows);
+            region.ShowOnTop();
+            region.Location = new Point(MainBounds.Left + 700, MainBounds.Top + 400);
+            pump(100);
+            Assert.True(region.HiddenFromSharing);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(region.Handle));
+
+            region.SetHiddenFromSharing(false);
+            Assert.Null(region.HiddenFromSharingBecause);
+            Assert.Equal(User32.WDA_NONE, Affinity(region.Handle));
+            Assert.False(region.CurrentPreset("shown").HiddenFromSharing ?? true);
+
+            region.Location = new Point(MainBounds.Left + 150, MainBounds.Top + 150);
+            pump(100);
+            Assert.NotNull(region.HiddenFromSharingBecause);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(region.Handle));
+            region.Location = new Point(MainBounds.Left + 700, MainBounds.Top + 400);
+            pump(100);
+            Assert.Equal(User32.WDA_NONE, Affinity(region.Handle));
+
+            region.SetHiddenFromSharing(true);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(region.Handle));
+            Assert.Null(region.CurrentPreset("default").HiddenFromSharing);
+            region.Close();
+
+            using var view = new PipWindow(target.Handle, windows);
+            view.ShowOnTop();
+            pump(100);
+            Assert.False(view.HiddenFromSharing);
+            Assert.Equal(User32.WDA_NONE, Affinity(view.Handle));
+            view.SetHiddenFromSharing(true);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(view.Handle));
+            Assert.All(view.OwnedForms.Where(part => part.IsHandleCreated), part => Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(part.Handle)));
+            view.SetAutoMove(true);
+            view.SetAutoMove(false);
+            Assert.Equal(User32.WDA_EXCLUDEFROMCAPTURE, Affinity(view.Handle));
+            Assert.True(view.CurrentPreset("hidden").HiddenFromSharing);
+            view.SetHiddenFromSharing(false);
+            Assert.Equal(User32.WDA_NONE, Affinity(view.Handle));
+            view.Close();
             pump(150);
         });
     }
