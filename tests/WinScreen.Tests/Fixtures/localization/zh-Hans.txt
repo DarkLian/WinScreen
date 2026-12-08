@@ -372,6 +372,11 @@ pip.reenableClicks B7E779DB7F37E04D
 pip.rendering 5DE7273B1A8AD185
 pip.rendering.captureIndicatorHelp 9D98126CAD4B27C2
 pip.rendering.compatibilityHelp B3BAEB14FCC4615C
+pip.replay D8588F8AD5990EB5
+pip.replay.about 4024C3E9EF48F373
+pip.replay.keep 93EBAE217DF93594
+pip.replay.recording D77BFEA396087F96
+pip.replay.save ED57FCA6C7AF743A
 pip.restoreView 53775522189F2C55
 pip.scaling B762AEC769A35FFF
 pip.scaling.auto 2B9142E8260296FF
@@ -755,6 +760,7 @@ view.command.record 940E17993294EAA2
 view.command.resetZoom BD84001749953BF7
 view.command.rotateLeft 29601FF9549D55AF
 view.command.rotateRight 79137E501E6C257E
+view.command.saveReplay 6FB7C9D2363ED0E4
 view.command.upright 377E70C6B1DD9C23
 view.command.useOriginal 98374E72BE565390
 whatsNew.none 9EBA60F4E9B47724

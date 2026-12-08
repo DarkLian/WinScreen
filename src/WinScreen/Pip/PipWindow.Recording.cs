@@ -79,6 +79,8 @@ public sealed partial class PipWindow
         if (!reconfigure || _thumbnail is null) return;
         _thumbnail.Record(null);
         _thumbnail.Configure(BackendPreferences());
+        // The replay waited for it.
+        StartReplayPart();
     }
 
     private void FollowRecordingMark()

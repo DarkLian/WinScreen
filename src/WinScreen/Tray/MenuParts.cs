@@ -252,6 +252,7 @@ internal static class MenuParts
         AppCommand.ViewCopyText => Text,
         AppCommand.ViewCover => Hide,
         AppCommand.ViewRecord => Record,
+        AppCommand.ViewSaveReplay => History,
         _ => CommandCatalog.AnchorOf(command) is { } place ? ColorIcons.Place(place) : null,
     };
 }

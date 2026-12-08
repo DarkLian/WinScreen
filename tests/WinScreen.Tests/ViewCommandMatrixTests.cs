@@ -21,7 +21,8 @@ public sealed class ViewCommandMatrixTests(Xunit.Abstractions.ITestOutputHelper 
     // the picture commands copy or open a window of their own (ViewPictureEndToEndTests).
     private static readonly AppCommand[] Visible = CommandCatalog.View
         .Where(command => command is not (AppCommand.ViewGoToOriginal or AppCommand.ViewUseOriginal or AppCommand.ViewMute or
-            AppCommand.ViewCopyPicture or AppCommand.ViewFreezeCopy or AppCommand.ViewCopyText or AppCommand.ViewCover or AppCommand.ViewRecord)).ToArray();
+            AppCommand.ViewCopyPicture or AppCommand.ViewFreezeCopy or AppCommand.ViewCopyText or AppCommand.ViewCover or AppCommand.ViewRecord or
+            AppCommand.ViewSaveReplay)).ToArray();
 
     private static void OnUiThread(Action<Action<int>> test)
     {

@@ -88,7 +88,7 @@ public sealed class ViewMenuLayoutTests
     private static readonly string[] PictureAndCapture =
     [
         "menu.group.picture", "pip.freeze", "pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset",
-        "menu.group.capture", "pip.picture.copy", "pip.picture.copyText", "pip.picture.freezeCopy", "pip.picture.record", "pip.picture.cover",
+        "menu.group.capture", "pip.picture.copy", "pip.picture.copyText", "pip.picture.freezeCopy", "pip.picture.record", "pip.replay", "pip.picture.cover",
     ];
 
     [Fact]

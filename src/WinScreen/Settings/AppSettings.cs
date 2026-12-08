@@ -68,6 +68,7 @@ public enum AppCommand
     ViewCopyText,
     ViewCover,
     ViewRecord,
+    ViewSaveReplay,
 }
 
 public enum ModifierKey { Alt, Win }
@@ -236,8 +237,8 @@ public static class CommandCatalog
         AppCommand.ViewInteractive, AppCommand.ViewKeepHidden, AppCommand.ViewUseOriginal, AppCommand.ViewGoToOriginal,
         AppCommand.ViewMute, AppCommand.ViewFreeze, AppCommand.ViewRotateRight, AppCommand.ViewRotateLeft,
         AppCommand.ViewMirrorAcross, AppCommand.ViewMirrorDown, AppCommand.ViewUpright, AppCommand.ViewResetZoom,
-        AppCommand.ViewCopyPicture, AppCommand.ViewCopyText, AppCommand.ViewFreezeCopy, AppCommand.ViewRecord, AppCommand.ViewCover,
-        AppCommand.ViewMinimize,
+        AppCommand.ViewCopyPicture, AppCommand.ViewCopyText, AppCommand.ViewFreezeCopy, AppCommand.ViewRecord, AppCommand.ViewSaveReplay,
+        AppCommand.ViewCover, AppCommand.ViewMinimize,
     ];
 
     public static bool ForView(AppCommand command) => View.Contains(command);
@@ -369,6 +370,7 @@ public static class CommandCatalog
         AppCommand.ViewCopyText => T("view.command.copyText"),
         AppCommand.ViewCover => T("view.command.cover"),
         AppCommand.ViewRecord => T("view.command.record"),
+        AppCommand.ViewSaveReplay => T("view.command.saveReplay"),
         _ => command.ToString(),
     };
 }

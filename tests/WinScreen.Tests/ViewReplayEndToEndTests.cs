@@ -1,0 +1,74 @@
+using WinScreen.Pip;
+using WinScreen.Settings;
+using WinScreen.Tests.Support;
+using WinScreen.Windows;
+using Xunit;
+
+namespace WinScreen.Tests;
+
+// A view keeping its last seconds records itself in parts, lets the oldest go, and saves the newest joined into one
+// video in the recordings folder; Record takes over meanwhile and the replay goes on after it.
+[Trait("Category", "RealWindows")]
+public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper output)
+{
+    [WgcFact]
+    public void A_view_saves_its_last_seconds_as_one_video()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-replay-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E");
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                void Pump(int milliseconds)
+                {
+                    DateTime end = DateTime.UtcNow.AddMilliseconds(milliseconds);
+                    while (DateTime.UtcNow < end) { Application.DoEvents(); Thread.Sleep(10); }
+                }
+                using var view = new PipWindow(target.Handle, new WindowController([]))
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder } };
+                view.ShowOnTop();
+                view.Location = new Point(900, 200);
+                // Parts of a second and a half instead of ten.
+                var turn = (System.Windows.Forms.Timer)typeof(PipWindow).GetField("_replayTurn",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+                turn.Interval = 1500;
+                view.SetReplay(true);
+                Assert.True(view.KeepsReplay);
+                Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                Pump(2500);
+                target.SetColors("1E1EC8");
+                Pump(2500);
+                // Record takes the capture; the replay waits and then goes on.
+                view.ToggleRecording();
+                Assert.NotNull(view.ActiveRecording);
+                Pump(1500);
+                view.ToggleRecording();
+                Pump(2000);
+                Assert.True(view.ReplayKept > 3, $"{view.ReplayKept} s kept");
+
+                Task<string?> saving = view.SaveReplayAsync();
+                Assert.True(Desktop.WaitFor(() => saving.IsCompleted, 20000, Application.DoEvents));
+                string? saved = saving.Result;
+                Assert.NotNull(saved);
+                Assert.StartsWith(folder, saved);
+                using (VideoFile video = VideoFile.Read(saved!, index => index == 2))
+                {
+                    double seconds = video.Times[^1] / 1e7;
+                    output.WriteLine($"{video.Frames} frames, {seconds:0.00} s, {view.ReplayKept:0.0} s kept");
+                    Assert.InRange(seconds, 3, 40);
+                    for (int i = 1; i < video.Times.Count; i++) Assert.True(video.Times[i] > video.Times[i - 1], $"Frame {i} isn't after the one before.");
+                }
+                view.SetReplay(false);
+                Assert.Equal(0, view.ReplayKept);
+                view.Close();
+                Pump(300);
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(folder, true); } catch (IOException) { }
+        }
+    }
+}

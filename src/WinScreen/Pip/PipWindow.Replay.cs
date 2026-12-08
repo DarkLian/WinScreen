@@ -1,0 +1,242 @@
+using static WinScreen.Localization.UiText;
+using WinScreen.Tray;
+
+namespace WinScreen.Pip;
+
+// Keep the last 30 seconds: the view records itself all the time in short parts, keeps the newest few in a folder of
+// its own and lets the rest go; Save joins them into one video in the recordings folder. A recording made with Record
+// takes the capture's frames meanwhile, so the replay waits until it is done; a minimized view has no capture and
+// keeps what it had.
+public sealed partial class PipWindow
+{
+    internal const int ReplaySeconds = 30, ReplayPartSeconds = 10;
+
+    private bool _replayOn;
+    private ViewRecording? _replayPart;
+    private readonly List<(string File, double Seconds)> _replayParts = [];
+    private readonly System.Windows.Forms.Timer _replayTurn = new() { Interval = ReplayPartSeconds * 1000 };
+    private string? _replayFolder;
+    private ToolStripMenuItem _replayItem = null!, _keepReplayItem = null!, _saveReplayItem = null!;
+    private NoteRow _replayNote = null!;
+    private bool _savingReplay;
+
+    internal bool KeepsReplay => _replayOn;
+
+    // Seconds kept and finished, not counting the part being written.
+    internal double ReplayKept => _replayParts.Sum(part => part.Seconds);
+
+    internal void SetReplay(bool on)
+    {
+        if (on == _replayOn) return;
+        if (on && RecordingRefusedBecause() is { } reason)
+        {
+            Problem?.Invoke(reason);
+            return;
+        }
+        _replayOn = on;
+        if (on)
+        {
+            _replayFolder = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {Handle}");
+            Directory.CreateDirectory(_replayFolder);
+            ClearOldReplays();
+            _replayTurn.Start();
+            StartReplayPart();
+        }
+        else
+        {
+            _replayTurn.Stop();
+            EndReplayPart();
+            foreach ((string file, _) in _replayParts) Forget(file);
+            _replayParts.Clear();
+            _thumbnail?.Configure(BackendPreferences());
+        }
+        Diagnostics.Log.Event("view.replay", ("on", on));
+    }
+
+    // A new part, which ends the one before: the capture takes one recording at a time.
+    private void TurnReplayPart()
+    {
+        if (_replayOn && _recording is null && !_suspended && !_cleaned) StartReplayPart();
+    }
+
+    private void StartReplayPart()
+    {
+        if (!_replayOn || _recording is not null || _thumbnail is null || _suspended || _cleaned || _replayFolder is null) return;
+        if (RecordingRefusedBecause() is not null) { EndReplayPart(); return; }
+        string path = Path.Combine(_replayFolder, $"{DateTime.Now:HHmmss.fff}.mp4");
+        uint sound = _origin.IsWindow && Pictures.RecordsSound() ? AppSoundCapture.ProcessOf(_source) : 0;
+        var part = new ViewRecording(path, sound, rate: Pictures.RecordingRate()) { Muted = sound != 0 && SoundState?.Invoke() == true };
+        _replayPart = part;
+        _thumbnail.Configure(BackendPreferences());
+        _thumbnail.Record(part);
+        FollowReplayPart(part);
+    }
+
+    private void EndReplayPart()
+    {
+        if (_replayPart is not { } part) return;
+        _replayPart = null;
+        part.Finish();
+        if (_recording is null) _thumbnail?.Record(null);
+    }
+
+    // Kept once finished, while the replay is on; the oldest go once the rest are long enough.
+    private async void FollowReplayPart(ViewRecording part)
+    {
+        try
+        {
+            RecordingResult result = await part.Completion;
+            await UiThread.Back(this);
+            if (result.File is not { } file) return;
+            if (!_replayOn || _cleaned || IsDisposed) { Forget(file); return; }
+            Keep(file, result);
+            while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= ReplaySeconds)
+            {
+                Forget(_replayParts[0].File);
+                _replayParts.RemoveAt(0);
+            }
+        }
+        catch (Exception failure) { Unexpected(failure); }
+    }
+
+    private void Keep(string file, RecordingResult result)
+    {
+        if (!_replayParts.Any(part => part.File == file)) _replayParts.Add((file, result.Frames / (double)Math.Max(1, result.Rate)));
+    }
+
+    private static void Forget(string file)
+    {
+        try { if (File.Exists(file)) File.Delete(file); }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
+    }
+
+    // Folders left by a WinScreen that didn't close properly.
+    private static void ClearOldReplays()
+    {
+        try
+        {
+            foreach (string folder in Directory.EnumerateDirectories(Path.GetTempPath(), "WinScreen replay *"))
+            {
+                string[] words = Path.GetFileName(folder).Split(' ');
+                if (words.Length < 3 || !int.TryParse(words[2], out int process) || process == Environment.ProcessId || Running(process)) continue;
+                Directory.Delete(folder, true);
+            }
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
+    }
+
+    private static bool Running(int process)
+    {
+        try
+        {
+            using var running = System.Diagnostics.Process.GetProcessById(process);
+            return true;
+        }
+        catch (ArgumentException gone)
+        {
+            Diagnostics.Log.Swallowed(gone);
+            return false;
+        }
+    }
+
+    private void LetGoOfReplay()
+    {
+        _replayTurn.Stop();
+        _replayTurn.Dispose();
+        _replayOn = false;
+        _replayPart?.Finish();
+        _replayPart = null;
+        foreach ((string file, _) in _replayParts) Forget(file);
+        _replayParts.Clear();
+        if (_replayFolder is { } folder)
+            _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ =>
+            {
+                try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+                catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
+            }, TaskScheduler.Default);
+    }
+
+    internal async void SaveReplay()
+    {
+        try { await SaveReplayAsync(); }
+        catch (Exception failure) { Unexpected(failure); }
+    }
+
+    // The saved file, or null when there was nothing or it failed (said on the view).
+    internal async Task<string?> SaveReplayAsync()
+    {
+        if (!_replayOn || _savingReplay) return null;
+        _savingReplay = true;
+        try
+        {
+            // What is being written now goes in too: it ends here, and the next part starts at once.
+            if (_replayPart is { } current)
+            {
+                _replayPart = null;
+                current.Finish();
+                StartReplayPart();
+                await Task.WhenAny(current.Completion, Task.Delay(TimeSpan.FromSeconds(10)));
+                await UiThread.Back(this);
+                // Its own follower may not have kept it yet.
+                if (current.Completion.IsCompletedSuccessfully && current.Completion.Result.File is { } file && _replayOn) Keep(file, current.Completion.Result);
+            }
+            if (_cleaned || IsDisposed) return null;
+            var chosen = new List<(string File, double Seconds)>();
+            for (int i = _replayParts.Count - 1; i >= 0 && chosen.Sum(part => part.Seconds) < ReplaySeconds; i--)
+                chosen.Insert(0, _replayParts[i]);
+            if (chosen.Count == 0) { Say(T("pip.state.nothingRecorded")); return null; }
+            string path;
+            try { path = Pictures.NewRecordingPath(); }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), failure.Message));
+                return null;
+            }
+            string[] files = [.. chosen.Select(part => part.File)];
+            Exception? failed = await Task.Run(() =>
+            {
+                try { VideoJoin.Join(files, path); return null; }
+                catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or System.Runtime.InteropServices.COMException or
+                    InvalidOperationException or IOException or UnauthorizedAccessException) { return failure; }
+            });
+            await UiThread.Back(this);
+            double seconds = chosen.Sum(part => part.Seconds);
+            if (failed is not null)
+            {
+                Diagnostics.Log.Error("view.replayFailed", failed);
+                Forget(path);
+                if (!_cleaned && !IsDisposed) Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), $"0x{failed.HResult:X8}"));
+                return null;
+            }
+            Diagnostics.Log.Event("view.replaySaved", ("parts", files.Length), ("seconds", (int)Math.Round(seconds)));
+            if (!_cleaned && !IsDisposed) Say(T("pip.state.recordingSaved"), path);
+            return path;
+        }
+        finally { _savingReplay = false; }
+    }
+
+    private ToolStripMenuItem BuildReplayItem()
+    {
+        _replayItem = new ToolStripMenuItem(T("pip.replay")).WithIcon(MenuParts.History);
+        _keepReplayItem = StayingOpen.Keep(new ToolStripMenuItem(T("pip.replay.keep"), null, (_, _) =>
+        {
+            SetReplay(!_replayOn);
+            RefreshReplayItems();
+        }));
+        _saveReplayItem = new ToolStripMenuItem(T("pip.replay.save"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveReplay());
+        _replayNote = new NoteRow(T("pip.replay.recording"));
+        _replayItem.DropDownItems.AddRange([_keepReplayItem, _saveReplayItem, _replayNote]);
+        _replayItem.DropDownOpening += (_, _) => RefreshReplayItems();
+        _replayTurn.Tick += (_, _) => TurnReplayPart();
+        return _replayItem;
+    }
+
+    private void RefreshReplayItems()
+    {
+        bool can = _thumbnail is not null && RecordingRefusedBecause() is null;
+        _keepReplayItem.Checked = _replayOn;
+        _keepReplayItem.Enabled = can || _replayOn;
+        _saveReplayItem.Enabled = _replayOn && !_savingReplay && (_replayParts.Count > 0 || _replayPart is not null);
+        _replayNote.Text = _replayOn && _recording is not null ? T("pip.replay.recording") : T("pip.replay.about");
+    }
+}

@@ -327,6 +327,8 @@ public sealed partial class PipWindow : Form
         _chip?.Hide();
         _autoMove.Stop();
         LetGoOfRecording(reconfigure: false);
+        // The part being written ends with the capture and is kept.
+        _replayPart = null;
         _thumbnail?.Dispose();
         _retiringCapture = _thumbnail?.Retirement ?? Task.CompletedTask;
         _thumbnail = null;
@@ -412,6 +414,7 @@ public sealed partial class PipWindow : Form
             PushCovers();
             _thumbnail.SetViewport(PictureArea, _lastShown);
             _suspended = false;
+            StartReplayPart();
             DropTaskbarProxy();
             ApplyClickThrough();
             Show();
@@ -485,7 +488,7 @@ public sealed partial class PipWindow : Form
         PipPreferences result = _preferences.With(_overrides.ClickThrough ? new PipOverrides(OpacityPercent: 100) : new PipOverrides());
         result.RequireHiddenBorder = _origin.IsWindow && _windows.IsParked(_source);
         if (_parkedCaptureFallback) result.Backend = PipBackendPreference.Dwm;
-        else if ((_recording is not null || _changeAlert is not null || HasAreas) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
+        else if ((_recording is not null || _replayOn || _changeAlert is not null || HasAreas) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
         return result;
     }
 
@@ -1244,6 +1247,7 @@ public sealed partial class PipWindow : Form
         _selecting = false;
         if (!EndLift(CoverEnd.ViewClosed)) SettleWhenItAnswers();
         LetGoOfRecording(reconfigure: false);
+        LetGoOfReplay();
         _thumbnail?.Dispose();
         _thumbnail = null;
         if ((_hideItem.Checked || _awayFrom != Guid.Empty || _minimizedOriginal) && _origin.IsAvailable)

@@ -96,7 +96,7 @@ public sealed partial class PipWindow
         _uncoverItem = new ToolStripMenuItem(T("pip.picture.uncover"), MenuParts.Icon(MenuParts.View), (_, _) => SetCovers([]));
         _recordItem = new ToolStripMenuItem(T("pip.picture.record"), MenuParts.Icon(MenuParts.Record), (_, _) => ToggleRecording());
         _recordNote = new NoteRow(T("pip.record.noCapture"));
-        _menu.Items.AddRange([_copyPictureItem, _copyTextItem, _freezeCopyItem, _recordItem, _recordNote, _coverItem, _uncoverItem]);
+        _menu.Items.AddRange([_copyPictureItem, _copyTextItem, _freezeCopyItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _uncoverItem]);
 
         _menu.Items.Add(new ToolStripSeparator());
         var size = new ToolStripMenuItem(T("pip.size")).WithIcon(ColorIcons.WindowSize);
@@ -129,6 +129,7 @@ public sealed partial class PipWindow
         _keyed[AppCommand.ViewCopyText] = _copyTextItem;
         _keyed[AppCommand.ViewCover] = _coverItem;
         _keyed[AppCommand.ViewRecord] = _recordItem;
+        _keyed[AppCommand.ViewSaveReplay] = _saveReplayItem;
         _menu.Opening += (_, _) =>
         {
             PauseInput(true, keepTitleBar: true);
@@ -189,6 +190,7 @@ public sealed partial class PipWindow
         _recordItem.Enabled = picture && refused is null;
         _recordNote.Text = refused ?? "";
         _recordNote.Available = refused is not null;
+        _replayItem.Enabled = picture && refused is null || _replayOn;
         // Only a captured picture can be turned.
         _turnItem.Enabled = CanTurnNow || !_turn.IsUpright;
         // Capture draws the parts side by side, as it turns the picture.
@@ -233,6 +235,7 @@ public sealed partial class PipWindow
             case AppCommand.ViewCopyText when _thumbnail is not null: CopyText(); break;
             case AppCommand.ViewCover when _thumbnail is not null && !HasAreas: EditCovers(); break;
             case AppCommand.ViewRecord when _thumbnail is not null: ToggleRecording(); break;
+            case AppCommand.ViewSaveReplay when _replayOn: SaveReplay(); break;
             case AppCommand.ViewKeepHidden when there && !_interactiveItem.Checked: SetOriginalHidden(!_hideItem.Checked); break;
             case AppCommand.ViewInteractive when there && CanInteract: SetInteractive(!_interactiveItem.Checked); break;
             case AppCommand.ViewUseOriginal when there && _hideItem.Checked: UseOriginal(); break;
