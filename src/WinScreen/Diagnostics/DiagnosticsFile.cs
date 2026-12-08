@@ -13,13 +13,14 @@ internal static class DiagnosticsFile
     // Only choices from a fixed set: never text a person typed or picked from their PC.
     private static readonly HashSet<string> KeptText = [nameof(AppSettings.Language), nameof(AppSettings.Theme)];
 
-    public static string Save(string dataFolder, AppSettings settings, IReadOnlyList<string>? logFiles = null)
+    // helperFolder: where the administrator helper keeps its log (Tray.AdministratorData), the data folder by default.
+    public static string Save(string dataFolder, AppSettings settings, IReadOnlyList<string>? logFiles = null, string? helperFolder = null)
     {
         Log.Event("diagnostics.saved");
         StartupFacts.LogNow(); // The facts again, in case the start of this session has rolled out of the log.
         Log.Flush(TimeSpan.FromSeconds(2));
         logFiles ??= [.. Log.Files, .. new[] { DiagnosticLog.OlderOf(DiagnosticLog.HelperFileName), DiagnosticLog.HelperFileName }
-            .Select(name => Path.Combine(dataFolder, name)).Where(file => File.Exists(file) && !Log.Files.Contains(file, StringComparer.OrdinalIgnoreCase))];
+            .Select(name => Path.Combine(helperFolder ?? dataFolder, name)).Where(file => File.Exists(file) && !Log.Files.Contains(file, StringComparer.OrdinalIgnoreCase))];
 
         string folder = Path.Combine(dataFolder, FolderName);
         Directory.CreateDirectory(folder);

@@ -15,10 +15,30 @@ internal static class Program
         Environment.GetEnvironmentVariable(AppRoles.DataFolderVariable)
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WinScreen");
 
-    private static string SoundJournal(AppRole role) => Path.Combine(DataFolder, AppRoles.SoundJournalFile(role));
+    // The administrator helper's own files are in a folder only administrators can change (AdministratorData).
+    private static string? _helperFolder;
+
+    private static string FilesFolder(AppRole role) => role == AppRole.Helper ? _helperFolder ?? DataFolder : DataFolder;
+
+    private static string SoundJournal(AppRole role) => Path.Combine(FilesFolder(role), AppRoles.SoundJournalFile(role));
 
     private static ChangeJournal Journal(AppRole role) =>
-        new(Path.Combine(DataFolder, AppRoles.JournalFile(role)), AppRoles.RecoveryMutexName(role));
+        new(Path.Combine(FilesFolder(role), AppRoles.JournalFile(role)), AppRoles.RecoveryMutexName(role));
+
+    // Elevated: its own folder, and its temporary files there too (Path.GetTempPath reads TMP). False when it can't be
+    // made safe: the helper doesn't run then.
+    private static bool UseHelperFolder()
+    {
+        try { _helperFolder = AdministratorData.Prepare(DataFolder); }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or InvalidOperationException) { return false; }
+        if (_helperFolder != DataFolder)
+        {
+            string temporary = Path.Combine(_helperFolder, "Temp");
+            Environment.SetEnvironmentVariable("TMP", temporary);
+            Environment.SetEnvironmentVariable("TEMP", temporary);
+        }
+        return true;
+    }
 
     [STAThread]
     private static void Main(string[] arguments)
@@ -28,6 +48,7 @@ internal static class Program
         if (RecoveryWatcher.ParentFrom(arguments) is { } parent)
         {
             AppRole watched = AppRoles.WatcherRole(arguments);
+            if (watched == AppRole.Helper && !UseHelperFolder()) return;
             RecoveryWatcher.WatchUntilRecovered(parent, () => RecoverLeftWindows(watched), AppRoles.MutexName(watched),
                 AppRoles.RecoveryMutexName(watched));
             return;
@@ -102,8 +123,14 @@ internal static class Program
             return;
         }
 
+        if (role == AppRole.Helper)
+        {
+            if (!UseHelperFolder()) return;
+            Settings.ProgramIcons.File = Path.Combine(_helperFolder!, "program-paths.json");
+        }
+
         // Only the copy that carries on writes the log: not a second copy, nor one handing over to an elevated one.
-        Log.Start(DataFolder, role == AppRole.Helper ? "helper" : "app", AppRoles.LogFile(role));
+        Log.Start(FilesFolder(role), role == AppRole.Helper ? "helper" : "app", AppRoles.LogFile(role));
         StartupFacts.LogInBackground();
 
         var windows = new WindowController(settings.ExcludedPrograms, Journal(role));
@@ -146,7 +173,7 @@ internal static class Program
         AppSettings settings = AppSettings.Load(Path.Combine(DataFolder, "settings.json"));
         UiText.Initialize(settings.Language);
         // Called only once that copy is gone, so the log has a single writer.
-        Log.Start(DataFolder, "watcher", AppRoles.LogFile(role));
+        Log.Start(FilesFolder(role), "watcher", AppRoles.LogFile(role));
         var windows = new WindowController(settings.ExcludedPrograms, Journal(role));
         windows.RecoverFromJournal();
         // Sessions on a device that isn't there now wait for the next start; they don't keep the watcher going.

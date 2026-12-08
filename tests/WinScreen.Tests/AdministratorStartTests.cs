@@ -188,6 +188,41 @@ public sealed class AdministratorStartTests : IDisposable
         finally { try { Directory.Delete(work, recursive: true); } catch (IOException) { } }
     }
 
+    // The administrator helper deletes, moves and overwrites its log and journals. In the person's own data folder their
+    // programs could swap the folder for a link, and the helper would do that to whatever it pointed at. Its files are in a
+    // folder only administrators can change: an existing folder that isn't, or a link, is replaced (the link alone).
+    [Fact]
+    public void The_helpers_folder_is_changed_by_administrators_alone_and_a_link_there_is_never_followed()
+    {
+        if (!Environment.IsPrivilegedProcess) { Skipped.Because("Making a folder that administrators own needs administrator rights."); return; }
+        string work = Directory.CreateTempSubdirectory("winscreen-adminonly-").FullName;
+        try
+        {
+            var person = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+            string folder = Path.Combine(work, "helper");
+            Directory.CreateDirectory(folder); // Made by anyone, as the person's own programs could.
+            File.WriteAllText(Path.Combine(folder, "planted.json"), "x");
+            Assert.False(AdminOnlyFolder.Locked(folder));
+            AdminOnlyFolder.Make(folder, person);
+            Assert.True(AdminOnlyFolder.Locked(folder));
+            Assert.False(File.Exists(Path.Combine(folder, "planted.json")));
+            AdminOnlyFolder.Make(folder, person); // Kept as it is.
+            Assert.True(AdminOnlyFolder.Locked(folder));
+
+            string target = Path.Combine(work, "target"), link = Path.Combine(work, "linked");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "keep.txt"), "x");
+            using (var junction = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                       $"/d /c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!)
+                junction.WaitForExit(10000);
+            Assert.True(AdminOnlyFolder.IsLink(link));
+            AdminOnlyFolder.Make(link, person);
+            Assert.False(AdminOnlyFolder.IsLink(link));
+            Assert.True(File.Exists(Path.Combine(target, "keep.txt")));
+        }
+        finally { Directory.Delete(work, recursive: true); }
+    }
+
     [Fact]
     public void Uninstalling_removes_the_protected_copy_with_the_task_in_one_ask()
     {

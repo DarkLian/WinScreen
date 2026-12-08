@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
-using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 
@@ -133,10 +131,6 @@ public sealed class ProtectedCopy(string root, bool secure = true)
         return $"{safe}-{Convert.ToHexString(hash, 0, 4).ToLowerInvariant()}";
     }
 
-    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
-    private static readonly SecurityIdentifier LocalSystem = new(WellKnownSidType.LocalSystemSid, null);
-    private static readonly SecurityIdentifier Users = new(WellKnownSidType.BuiltinUsersSid, null);
-
     private void PrepareRoot()
     {
         if (!secure)
@@ -146,42 +140,14 @@ public sealed class ProtectedCopy(string root, bool secure = true)
         }
         // The folder above must be an administrator's alone too, or the root could be swapped from under it.
         string parent = Path.GetDirectoryName(Root)!;
-        if (Directory.Exists(parent) && (IsLink(parent) || !Locked(parent))) throw new IOException("The folder for the copy isn't protected.");
-        if (Directory.Exists(Root) && (IsLink(Root) || !Locked(Root)))
-        {
-            if (IsLink(Root)) Directory.Delete(Root);
-            else Directory.Delete(Root, recursive: true);
-        }
-        var rules = new DirectorySecurity();
-        rules.SetOwner(Administrators);
-        rules.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        const InheritanceFlags all = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-        rules.AddAccessRule(new FileSystemAccessRule(Administrators, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
-        rules.AddAccessRule(new FileSystemAccessRule(LocalSystem, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
-        rules.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
-        if (!Directory.Exists(Root)) rules.CreateDirectory(Root);
+        if (Directory.Exists(parent) && (AdminOnlyFolder.IsLink(parent) || !AdminOnlyFolder.Locked(parent)))
+            throw new IOException("The folder for the copy isn't protected.");
+        AdminOnlyFolder.Make(Root, AdminOnlyFolder.Users);
     }
 
-    // Owned by administrators or the system, and nobody else may write, delete or change rights.
-    private bool Locked(string folder)
-    {
-        if (!secure) return true;
-        DirectorySecurity rules = new DirectoryInfo(folder).GetAccessControl();
-        if (rules.GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner || (owner != Administrators && owner != LocalSystem &&
-            owner.Value != "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464")) // TrustedInstaller
-            return false;
-        const FileSystemRights changing = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.WriteExtendedAttributes |
-            FileSystemRights.WriteAttributes | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles |
-            FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
-        foreach (FileSystemAccessRule rule in rules.GetAccessRules(true, true, typeof(SecurityIdentifier)))
-            if (rule.AccessControlType == AccessControlType.Allow && (rule.FileSystemRights & changing) != 0 &&
-                rule.IdentityReference is SecurityIdentifier who && who != Administrators && who != LocalSystem &&
-                who.Value != "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" && who.Value != "S-1-3-0") // CREATOR OWNER
-                return false;
-        return true;
-    }
+    private bool Locked(string folder) => !secure || AdminOnlyFolder.Locked(folder);
 
-    private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+    private static bool IsLink(string path) => AdminOnlyFolder.IsLink(path);
 
     private void Tidy(string? keep)
     {
