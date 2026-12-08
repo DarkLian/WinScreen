@@ -1,24 +1,20 @@
 # Security
 
-## Reporting a problem
+## Reporting a vulnerability
 
-If you find a security problem in WinScreen, please tell us privately first:
+If you discover a security issue in WinScreen, please report it privately first:
 
 - Use **Report a vulnerability** on the [Security tab](https://github.com/DarkLian/WinScreen/security), or
-- [Open an issue](https://github.com/DarkLian/WinScreen/issues) that only says you found a security problem, and we'll
-  find a private way to talk. Please leave the details out of the issue.
+- [Open an issue](https://github.com/DarkLian/WinScreen/issues) stating only that you found a security issue (without sharing technical details), and we'll arrange a private channel to follow up.
 
-We'll reply as soon as we can and let you know when it's fixed.
+I'll respond as soon as possible and let you know once a fix is available.
 
 ## Supported versions
 
-Fixes go into the newest release, which is for Windows 10 and 11 on 64-bit Intel or AMD PCs (x64). The earlier ARM64
-builds are no longer updated.
+Security fixes are shipped in the latest release, which targets Windows 10 and Windows 11 on 64-bit Intel or AMD PCs (x64). Older ARM64 builds are no longer maintained.
 
 ## Updates
 
-WinScreen only installs an update after checking it against a signature built into the app, so an update can't be
-swapped for something else on the way. Automatic updates are off until you turn them on.
+WinScreen verifies every update against a signature embedded in the application before installing it, protecting updates against tampering in transit. Automatic updates remain off unless you explicitly enable them.
 
-The installer isn't code-signed yet, so Windows may warn you the first time you run it. Download it only from this
-project's [Releases](https://github.com/DarkLian/WinScreen/releases) page.
+Because the installer is not code-signed yet, Windows SmartScreen may show a warning the first time you run it. Only download WinScreen from this repository's official [Releases](https://github.com/DarkLian/WinScreen/releases) page.
