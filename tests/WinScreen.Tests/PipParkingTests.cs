@@ -132,4 +132,31 @@ public sealed class PipParkedRecoveryTests
         }
         finally { windows.Checkpoint = null; windows.RestoreAll(); Directory.Delete(folder, true); }
     }
+
+    /// <summary>
+    /// The owner, 8 Dec 2026: as on 17 Nov, a second Chrome window opened on the parked original's place, past the
+    /// screen's right edge; it had Glass, and a window an effect draws again counted as hidden, so it was left there.
+    /// </summary>
+    [Fact]
+    public void Another_window_of_the_app_on_the_parked_place_comes_back_even_under_an_effect()
+    {
+        using var source = new TargetProcess(new Rectangle(200, 150, 800, 600));
+        var windows = new WindowController([]);
+        try
+        {
+            windows.Hide(source.Handle);
+            windows.Park(source.Handle);
+            Rectangle parked = Desktop.BoundsOf(source.Handle);
+            Assert.False(Screen.PrimaryScreen!.Bounds.IntersectsWith(Rectangle.Inflate(parked, -3, -3)), $"Not parked: {parked}");
+            nint second = source.CreateSecondWindow(new Rectangle(300, 200, 800, 600));
+            if (User32.IsZoomed(second)) User32.ShowWindow(second, User32.SW_RESTORE);
+            User32.SetWindowPos(second, 0, parked.Left - 28, parked.Top + 10, 800, 600, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            Assert.True(Desktop.WaitFor(() => Desktop.BoundsOf(second).Left == parked.Left - 28, 2000), Desktop.BoundsOf(second).ToString());
+            windows.ConcealSolid(second); // As Glass does.
+            windows.FollowParkedPlace(source.Handle);
+            Rectangle now = Desktop.BoundsOf(second);
+            Assert.True(Screen.FromRectangle(now).WorkingArea.Contains(now), $"Left at {now}, the parked original at {parked}.");
+        }
+        finally { windows.RestoreAll(); }
+    }
 }

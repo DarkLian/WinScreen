@@ -41,6 +41,7 @@ public sealed partial class WindowController
                 state.Identity.Require();
                 if (!User32.SetWindowPos(window, 0, parked.Left, parked.Top, parked.Width, parked.Height,
                     User32.SWP_NOACTIVATE | User32.SWP_NOZORDER)) throw Failure(T("actions.move"), window);
+                Diagnostics.Log.Event("window.parked", PlaceFields(window, parked, ("maximized", state.PlacementBeforePeek.Value.ShowCommand == ShowMaximized)));
             }
             catch
             {
@@ -67,8 +68,15 @@ public sealed partial class WindowController
             if (parked == now) return;
             if (!User32.SetWindowPos(window, 0, parked.Left, parked.Top, parked.Width, parked.Height,
                     User32.SWP_NOACTIVATE | User32.SWP_NOZORDER)) throw Failure(T("actions.move"), window);
+            Diagnostics.Log.Event("window.reparked", PlaceFields(window, parked, ("fromX", now.X), ("fromY", now.Y)));
         }
     }
+
+    // Where WinScreen puts a window, so a window left in a strange place can be traced: sizes and places only.
+    internal static (string Key, Diagnostics.LogValue Value)[] PlaceFields(nint window, Rectangle place,
+        params (string Key, Diagnostics.LogValue Value)[] more) =>
+        [("program", Diagnostics.LogValue.ProgramOf(window)), ("class", Diagnostics.LogValue.ClassOf(window)),
+            ("x", place.X), ("y", place.Y), ("width", place.Width), ("height", place.Height), .. more];
 
     internal void Unpark(nint window)
     {
@@ -102,6 +110,7 @@ public sealed partial class WindowController
             state.LooseSince = 0;
             if (!User32.SetWindowPos(window, User32.HWND_TOPMOST, topLeft.X, topLeft.Y, wanted.Width, wanted.Height,
                     (wanted.IsEmpty ? User32.SWP_NOSIZE : 0) | User32.SWP_NOACTIVATE)) throw Failure(T("actions.move"), window);
+            Diagnostics.Log.Event("window.shownForDrop", PlaceFields(window, new Rectangle(topLeft, wanted)));
             state.RevealHeld |= holdReveal;
             ApplyAlpha(window, state, state.RevealHeld ? ReachableOpacity : state.AlphaBeforeHiding);
             WriteExStyle(window, ReadExStyle(window) & ~User32.WS_EX_TRANSPARENT);
@@ -286,7 +295,8 @@ public sealed partial class WindowController
             if (other == window || !User32.IsWindowVisible(other) || User32.GetWindow(other, GW_OWNER) != 0) continue;
             if (User32.GetWindowThreadProcessId(other, out uint owner) == 0 || owner != process) continue;
             if ((User32.GetWindowLongPtr(other, User32.GWL_STYLE) & WS_CAPTION) != WS_CAPTION) continue;
-            if (_changed.TryGetValue(other, out ChangedWindow? tracked) && (tracked.Parked || tracked.Hidden)) continue;
+            // One an effect draws again on top (Glass, Dark) is still where it shows, so it comes back like any other.
+            if (_changed.TryGetValue(other, out ChangedWindow? tracked) && (tracked.Parked || tracked.Hidden && !tracked.HiddenButUsable)) continue;
             var placement = new WindowPlacement { Length = System.Runtime.InteropServices.Marshal.SizeOf<WindowPlacement>() };
             if (!User32.GetWindowPlacement(other, ref placement)) continue;
             Rect n = placement.NormalPosition;
@@ -296,7 +306,7 @@ public sealed partial class WindowController
             // Writing a maximized placement shows it maximized, which activates it: only while it has the focus anyway.
             if (zoomed && User32.GetForegroundWindow() != other) continue;
             if (!AnswersQuickly(other)) continue;
-            Diagnostics.Log.Event("window.siblingOffParking", ("program", Diagnostics.LogValue.ProgramOf(other)));
+            Diagnostics.Log.Event("window.siblingOffParking", PlaceFields(other, moved, ("fromX", normal.X), ("fromY", normal.Y), ("maximized", zoomed), ("minimized", minimized)));
             if (!zoomed && !minimized)
             {
                 User32.SetWindowPos(other, 0, moved.Left, moved.Top, moved.Width, moved.Height, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);

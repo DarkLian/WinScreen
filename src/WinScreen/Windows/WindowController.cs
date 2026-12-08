@@ -1390,6 +1390,10 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
                 Conceal(window, state);
                 LiftWhileHidden(window, state);
             });
+        if (User32.GetWindowRect(window, out Rect back))
+            Diagnostics.Log.Event("window.unparked", PlaceFields(window, Rectangle.FromLTRB(back.Left, back.Top, back.Right, back.Bottom),
+                ("wasParked", state.Parked), ("maximized", placement.ShowCommand == ShowMaximized), ("fullScreen", fullScreen),
+                ("failed", failures.Count > 0)));
         if (failures.Count > 0)
             throw new WindowOperationException(string.Join(Environment.NewLine, failures));
         if (fullScreen) WatchForReturn(window, placement);

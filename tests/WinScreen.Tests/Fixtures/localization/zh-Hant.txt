@@ -509,7 +509,7 @@ settings.backgrounds.preview 88638A3F4B7FF730
 settings.backgrounds.setHelp DBABABCC2BAEA487
 settings.backgrounds.sound 65FCA0E70388ED3E
 settings.backgrounds.soundHelp DCDAEADFFE59FF39
-settings.backgrounds.soundInFront F751326C1DA91C5C
+settings.backgrounds.soundInFront 14B785586C049BDA
 settings.backgrounds.speed BBB6A2F862F046BA
 settings.backgrounds.stretch 6B16FBBABAC33F6C
 settings.backgrounds.switch 873B0AFAE9BA3A26

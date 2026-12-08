@@ -27,7 +27,7 @@ internal sealed class ContentEffects : IDisposable
     private readonly Dictionary<nint, string> _programs = [];
     private readonly HashSet<string> _reported = new(StringComparer.OrdinalIgnoreCase);
     // Sound comes from one window at a time, the one with sound that was in front last: two windows playing the same
-    // video would otherwise be heard twice, out of step. With SoundOnlyInFront, only while its app is the one in front.
+    // video would otherwise be heard twice, out of step. With SoundOnlyInFront, only while that window is the one in front.
     private nint _audible;
     private bool _front = true;
     private bool _soundOnlyInFront = true;
@@ -182,7 +182,7 @@ internal sealed class ContentEffects : IDisposable
     private void TakeOver()
     {
         _audible = _overlays.Keys.FirstOrDefault(HasSound);
-        _front = _audible != 0 && ContentOverlay.AppInFront(_audible) == true;
+        _front = _audible != 0 && ContentOverlay.WindowInFront(_audible) == true;
     }
 
     private void FrontMoved(nint window, bool front)
@@ -257,7 +257,7 @@ internal sealed class ContentEffects : IDisposable
         if (HasSound(window))
         {
             _audible = window; // Just turned on: what the person is looking at, unless another app is in front.
-            _front = ContentOverlay.AppInFront(window) ?? true;
+            _front = ContentOverlay.WindowInFront(window) ?? true;
             Hear();
         }
         Created?.Invoke(overlay.Handle);

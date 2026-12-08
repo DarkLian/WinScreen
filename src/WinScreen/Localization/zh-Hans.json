@@ -507,7 +507,7 @@
   "settings.backgrounds.setHelp": "显示方式、声音、速度、亮度和自己的玻璃程度设置的是列表中选中的那一个。",
   "settings.backgrounds.sound": "声音（%）",
   "settings.backgrounds.soundHelp": "用于视频。只有你最后使用的窗口会播放声音；“适用于所有应用”下的开关决定声音和视频何时停止。",
-  "settings.backgrounds.soundInFront": "仅在其应用位于最前面时播放声音",
+  "settings.backgrounds.soundInFront": "仅在其窗口位于最前面时播放声音",
   "settings.backgrounds.speed": "速度（%）",
   "settings.backgrounds.stretch": "拉伸",
   "settings.backgrounds.switch": "切换",

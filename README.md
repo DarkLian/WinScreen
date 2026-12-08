@@ -140,7 +140,7 @@ Several can take turns, and they can come from a web link too.
 - Pictures and videos from a web link
 - Fill, fit, stretch, tile or center
 - A large preview: click it to choose a file, or drop one onto it
-- A video's sound, with its own volume, from the window you used last, while its app is in front
+- A video's sound, with its own volume, from the window you used last, while that window is in front
 - Videos pause while their window is minimized or on another desktop, behind a game or full-screen app, and while Windows saves battery
 
 **Everyday use**

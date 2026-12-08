@@ -232,20 +232,25 @@ internal sealed unsafe class ContentOverlay : Form
             Follow();
         if (kind == Foreground && window == _source && !_stopping)
             CameForward?.Invoke();
-        if (kind == Foreground && !_stopping && AppInFront(_source, window) is { } front)
+        if (kind == Foreground && !_stopping && WindowInFront(_source, window) is { } front)
             FrontChanged?.Invoke(front);
     }
 
-    // Null when that can't be said: nothing in front, or a window of WinScreen's own.
-    internal static bool? AppInFront(nint source) => AppInFront(source, User32.GetForegroundWindow());
+    // The window itself or one it owns, such as its dialog: another window of the same app is another page or video, as
+    // every Chrome window is one app. Null when that can't be said: nothing in front, or a window of WinScreen's own.
+    internal static bool? WindowInFront(nint source) => WindowInFront(source, User32.GetForegroundWindow());
 
-    private static bool? AppInFront(nint source, nint front)
+    private static bool? WindowInFront(nint source, nint front)
     {
-        if (front == 0 || User32.GetWindowThreadProcessId(front, out uint shown) == 0 || shown == Environment.ProcessId ||
-            User32.GetWindowThreadProcessId(source, out uint mine) == 0)
+        if (front == 0 || User32.GetWindowThreadProcessId(front, out uint shown) == 0 || shown == Environment.ProcessId)
             return null;
-        return shown == mine;
+        // Owners, not GA_ROOTOWNER: that follows only popups, and a dialog with a title bar isn't one.
+        for (int step = 0; front != 0 && step < 32; step++, front = User32.GetWindow(User32.GetAncestor(front, User32.GA_ROOT), GW_OWNER))
+            if (User32.GetAncestor(front, User32.GA_ROOT) == source) return true;
+        return false;
     }
+
+    private const uint GW_OWNER = 4;
 
     private void Follow()
     {

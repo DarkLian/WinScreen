@@ -1377,6 +1377,23 @@ public sealed class ContentEffectTests
                 Desktop.Activate(target.Handle);
                 Pump(() => effects.Hearing);
                 Assert.True(effects.Hearing);
+
+                // Another window of the same app is another page: Chrome's windows are one app, and using one through its
+                // view started the sound of another's background (the owner, 8 Dec 2026). A dialog of its own keeps it.
+                nint second = target.CreateSecondWindow(new Rectangle(1050, 400, 300, 200));
+                Desktop.GainForegroundRights();
+                Desktop.Activate(second);
+                Pump(() => !effects.Hearing);
+                Assert.False(effects.Hearing, "Another window of the same app came forward, and the sound went on.");
+                Desktop.GainForegroundRights();
+                Desktop.Activate(target.Handle);
+                Pump(() => effects.Hearing);
+                nint dialog = target.ShowDialog();
+                Pump(() => User32.GetForegroundWindow() == dialog);
+                for (int i = 0; i < 15; i++) { Application.DoEvents(); Thread.Sleep(20); }
+                Assert.True(effects.Hearing, $"The window's own dialog came forward, and the sound stopped (front 0x{User32.GetForegroundWindow():X}, dialog 0x{dialog:X}, owner 0x{User32.GetWindow(dialog, 4):X}, root owner 0x{User32.GetAncestor(dialog, User32.GA_ROOTOWNER):X}, window 0x{target.Handle:X}).");
+                User32.PostMessage(dialog, 0x0010 /* WM_CLOSE */, 0, 0);
+
                 effects.Hold(true);
                 Assert.True(effects.Held);
             }

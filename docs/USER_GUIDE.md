@@ -236,7 +236,7 @@ plays once and each picture stays for the minutes you choose; on **On a timer**,
 deleted, Settings marks it **(not found)** and Glass shows the next one. It shows again by itself once it's back.
 
 Videos play without sound until you turn **Sound** up. Only the window you used last plays sound, and only
-while its app is in front. Videos pause while their window is minimized or on another desktop, behind a game or
+while that window is in front. Videos pause while their window is minimized or on another desktop, behind a game or
 full-screen app, and while Windows saves battery. Each of these can be turned off under **For every app**.
 
 ### Keep pictures and video solid
