@@ -385,6 +385,7 @@ public sealed class ConcealedPressTests
 }
 
 // No presses, so it runs with the other desktop tests.
+[Trait("Category", "RealWindows")]
 public sealed class EffectWindowMenuTests
 {
     // Glass on Chrome: Ctrl+right-click did nothing and Keep areas said "Show this window first", because the window

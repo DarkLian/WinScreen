@@ -117,6 +117,7 @@ public sealed class RecoveryWatcherTests
     }
 
     [Fact]
+    [Trait("Category", "RealWindows")]
     public void A_controller_reports_only_the_first_hide_and_the_last_reveal()
     {
         using var first = new Support.TargetProcess(new Rectangle(200, 200, 200, 150));
