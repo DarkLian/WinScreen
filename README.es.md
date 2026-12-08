@@ -112,7 +112,7 @@ Varios pueden turnarse, y también pueden venir de un enlace web.
 - Brillo, contraste y modo oscuro para una vista, sin cambiar la ventana
 - Aviso cuando la imagen de una vista cambia o deja de cambiar
 - Varias partes de una ventana, una al lado de otra, en una sola vista
-- Conservar los últimos 30 segundos de una vista y guardarlos cuando pasa algo
+- Conservar los últimos 30 segundos (o hasta 10 minutos) de una vista y guardarlos cuando pasa algo
 - Ocultar cualquier vista al compartir pantalla y en las capturas, o dejar que una vista de la pantalla aparezca en ellas
 - Arrastrar archivos, imágenes o texto a una vista para soltarlos en su aplicación, y sacar de ella archivos o enlaces
 - Usar aplicaciones desde una vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron y el Explorador de archivos, y otras aplicaciones, Enhanced hover y desplazamiento con el botón central *(experimental)*

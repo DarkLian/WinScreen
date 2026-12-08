@@ -1393,9 +1393,13 @@ internal sealed class NumberSlider : Control
 
     internal NumericUpDown Number => _number;
 
-    internal NumberSlider(NumericUpDown number)
+    // The value as shown beside the track, such as "2 min 30 s"; the bare number when not set.
+    private readonly Func<decimal, string>? _shows;
+
+    internal NumberSlider(NumericUpDown number, Func<decimal, string>? shows = null)
     {
         _number = number;
+        _shows = shows;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         TabStop = true;
@@ -1420,10 +1424,20 @@ internal sealed class NumberSlider : Control
 
     private const int TrackLength = 160;
 
-    private int NumberRoom => Math.Max(Native.DirectText.MeasureText(Shown(ShownMaximum), Font).Width,
-        Native.DirectText.MeasureText(Shown(ShownMinimum), Font).Width) + Unit(4);
+    private int NumberRoom => Widest() + Unit(4);
 
-    private static string Shown(decimal value) => ((int)value).ToString(System.Globalization.CultureInfo.CurrentCulture);
+    private int Widest()
+    {
+        if (_shows is null)
+            return Math.Max(Native.DirectText.MeasureText(Shown(ShownMaximum), Font).Width, Native.DirectText.MeasureText(Shown(ShownMinimum), Font).Width);
+        decimal step = Math.Max(1, _number.Increment);
+        int widest = 0;
+        for (decimal value = ShownMinimum; value <= ShownMaximum; value += step)
+            widest = Math.Max(widest, Native.DirectText.MeasureText(Shown(value), Font).Width);
+        return widest;
+    }
+
+    private string Shown(decimal value) => _shows?.Invoke(value) ?? ((int)value).ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     private (int Left, int Right) Track => (NumberRoom + Unit(18), Width - Unit(10));
 
@@ -1577,7 +1591,7 @@ internal sealed class NumberSlider : Control
     {
         public override string? Value
         {
-            get => Shown(owner.ShownValue);
+            get => owner.Shown(owner.ShownValue);
             set { if (decimal.TryParse(value, out decimal number)) owner.Set(number); }
         }
     }

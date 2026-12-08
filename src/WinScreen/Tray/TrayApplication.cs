@@ -2212,6 +2212,7 @@ public sealed partial class TrayApplication : ApplicationContext
             RecordingFolder = () => _settings.PipViews.Validated().RecordingFolder,
             RecordsSound = () => _settings.PipViews.RecordSound,
             RecordingRate = () => _settings.PipViews.Validated().RecordingFrameRate,
+            ReplaySeconds = () => _settings.PipViews.Validated().ReplaySeconds,
         };
         set;
     }

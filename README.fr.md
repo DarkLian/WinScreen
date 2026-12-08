@@ -114,7 +114,7 @@ Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
 - Luminosité, contraste et mode sombre pour une vue, sans changer la fenêtre
 - Être prévenu quand l'image d'une vue change ou cesse de changer
 - Plusieurs parties d'une fenêtre côte à côte dans une seule vue
-- Garder les 30 dernières secondes d'une vue et les enregistrer quand il se passe quelque chose
+- Garder les 30 dernières secondes (ou jusqu'à 10 minutes) d'une vue et les enregistrer quand il se passe quelque chose
 - Masquer n'importe quelle vue pendant un partage d'écran et dans les captures, ou y laisser apparaître une vue de l'écran
 - Glisser des fichiers, des images ou du texte sur une vue pour les déposer dans son application, et en faire sortir des fichiers ou des liens
 - Utiliser des applications dans une vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron et Explorateur de fichiers, ainsi que les autres applications, Enhanced hover et le défilement par clic du milieu *(expérimental)*

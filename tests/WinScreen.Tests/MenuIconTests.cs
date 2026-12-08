@@ -26,12 +26,12 @@ public sealed class MenuIconTests
         foreach (AppCommand command in CommandCatalog.View)
             Assert.NotNull(MenuParts.IconOf(command));
         foreach (char glyph in new[] { MenuParts.Volume, MenuParts.Pause, MenuParts.Rotate, MenuParts.Text, MenuParts.Record, MenuParts.Hide,
-                     MenuParts.News, MenuParts.Diagnostic })
+                     MenuParts.News, MenuParts.Diagnostic, MenuParts.Bell, MenuParts.Tiles })
             Assert.True(ColorIcons.Has(glyph));
 
         if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is not { } folder) return;
         char[] glyphs = [.. commands.Select(MenuParts.IconOf).OfType<char>().Distinct()
-            .Concat([MenuParts.News, MenuParts.Diagnostic, MenuParts.Sync])];
+            .Concat([MenuParts.News, MenuParts.Diagnostic, MenuParts.Sync, MenuParts.Bell, MenuParts.Tiles])];
         const int Size = 32;
         glyphs = [.. glyphs, ColorIcons.Displays, ColorIcons.WindowSize];
         using var strip = new Bitmap(glyphs.Length * (Size + 8) + 8, Size + 16);

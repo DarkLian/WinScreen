@@ -1,5 +1,6 @@
 ﻿using WinScreen.Localization;
 using WinScreen.Settings;
+using WinScreen.Tray;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -31,6 +32,35 @@ public sealed class LocalizationTests : IDisposable
         Assert.Equal(settings, UiText.T("settings.title"));
         Assert.Equal("unknown.key", UiText.T("unknown.key"));
     }
+
+    // The length of a view's "Last ..." in its menu and in Settings.
+    [Theory]
+    [InlineData("en", 30, "30 seconds", "30 s")]
+    [InlineData("en", 60, "1 minute", "1 min")]
+    [InlineData("en", 150, "2 minutes 30 seconds", "2 min 30 s")]
+    [InlineData("en", 600, "10 minutes", "10 min")]
+    [InlineData("zh-Hans", 90, "1 分钟 30 秒", "1 分钟 30 秒")]
+    [InlineData("zh-Hant", 120, "2 分鐘", "2 分鐘")]
+    public void Durations_read_as_minutes_and_seconds(string language, int seconds, string spelled, string brief)
+    {
+        UiText.Initialize(language);
+        Assert.Equal(spelled, TimeText.Of(seconds));
+        Assert.Equal(brief, TimeText.Of(seconds, brief: true));
+        Assert.Equal(language == "en" ? "Keep the last " + spelled : "保留最近 " + spelled, string.Format(UiText.T("pip.replay.keep"), spelled));
+    }
+
+    [Theory]
+    [InlineData(30, 30)]
+    [InlineData(0, 10)]
+    [InlineData(-5, 10)]
+    [InlineData(44, 40)]
+    [InlineData(46, 50)]
+    [InlineData(5000, 600)]
+    public void A_replay_length_is_kept_in_ten_second_steps_up_to_ten_minutes(int stored, int used) =>
+        Assert.Equal(used, new PipViewPreferences { ReplaySeconds = stored }.Validated().ReplaySeconds);
+
+    [Fact]
+    public void A_replay_length_defaults_to_30_seconds() => Assert.Equal(30, new PipViewPreferences().Validated().ReplaySeconds);
 
     [Theory]
     [InlineData("zh-Hans", "示例: 置顶, 不透明度 50%, 深色")]

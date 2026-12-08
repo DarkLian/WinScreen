@@ -877,6 +877,56 @@ public sealed class SettingsLayoutTests
         });
     }
 
+    // The owner, 8 Dec: "don't limit to 30s, give it a slider in winscreen settings".
+    [Theory]
+    [InlineData("en", "30 s", "2 min 30 s")]
+    [InlineData("zh-Hans", "30 秒", "2 分钟 30 秒")]
+    public void A_views_last_seconds_have_a_slider_that_reads_in_minutes_and_seconds(string language, string first, string later)
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize(language);
+            try
+            {
+                AppSettings? applied = null;
+                using var window = new SettingsWindow(new AppSettings { Language = language }, new StartWithWindows(tasks: NoTasks.Instance), chosen =>
+                {
+                    applied = chosen;
+                    return [];
+                });
+                window.Show();
+                Application.DoEvents();
+                NumberSlider slider = Descendants(window).OfType<NumberSlider>().Single(s => s.AccessibleName == UiText.T("settings.pip.replay"));
+                Assert.Equal(first, slider.AccessibilityObject.Value);
+                slider.Number.Value = 150;
+                Assert.Equal(later, slider.AccessibilityObject.Value);
+                Assert.True(window.SaveChanges());
+                Assert.Equal(150, applied!.PipViews.ReplaySeconds);
+                if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } folder)
+                {
+                    Control card = slider;
+                    while (card.Parent is { } parent && card is not SettingsCard) card = parent;
+                    Control page = card;
+                    while (page.Parent is { } parent && page is not TabPage) page = parent;
+                    Descendants(window).OfType<TabControl>().Single().SelectedTab = (TabPage)page;
+                    Application.DoEvents();
+                    (card.Parent as ScrollableControl)?.ScrollControlIntoView(card);
+                    Application.DoEvents();
+                    Directory.CreateDirectory(folder);
+                    using var whole = new Bitmap(window.Width, window.Height);
+                    window.DrawToBitmap(whole, new Rectangle(Point.Empty, window.Size));
+                    Rectangle place = window.RectangleToClient(card.RectangleToScreen(card.ClientRectangle));
+                    place.Offset(window.PointToScreen(Point.Empty).X - window.Left, window.PointToScreen(Point.Empty).Y - window.Top);
+                    place.Intersect(new Rectangle(Point.Empty, window.Size));
+                    using Bitmap image = whole.Clone(place, whole.PixelFormat);
+                    image.Save(Path.Combine(folder, $"replay-length-{language}.png"));
+                }
+                window.Close();
+            }
+            finally { UiText.Initialize("en"); }
+        });
+    }
+
     /// <summary>
     /// The wheel over any setting scrolls the page and changes nothing: over a slider, a list to choose from, a
     /// switch and the box for a program's name. A list with more in it than it shows scrolls itself until its end, and

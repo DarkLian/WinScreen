@@ -87,6 +87,8 @@ public sealed partial class SettingsWindow : Form
     private string? _recordingFolder;
     private readonly CheckBox _recordSound = new SwitchBox { Text = T("settings.pip.recordings.sound"), AutoSize = true };
     private readonly ComboBox _recordingRate = new ThemedCombo { Width = 240 };
+    private readonly NumericUpDown _replaySeconds = new()
+        { Minimum = PipViewPreferences.LeastReplaySeconds, Maximum = PipViewPreferences.MostReplaySeconds, Increment = PipViewPreferences.ReplayStep, Width = 70 };
     private readonly CheckBox _pipCaptureBorder = new SwitchBox { Text = T("pip.captureBorder.hide"), AutoSize = true };
     private readonly CheckBox _pipDiagnostics = new SwitchBox { Text = T("pip.diagnostics.includeHardware"), AutoSize = true };
     private readonly List<int> _pipRates = [.. PipPreferences.FrameRates];
@@ -346,7 +348,7 @@ private readonly ErrorProvider _errors = new();
             [_windowMenuGesture] = '\uE962',
             [_pipBackend] = '\uE7F4', [_pipRate] = '\uE916', [_pipScaling] = '\uE9A6', [_pipOpacity] = '\uE706',
             [_pipCaptureBorder] = '\uE7A8', [_pipDiagnostics] = '\uE9D9', [_pipAutoMove] = '\uE7C2', [_pipMiddleScroll] = '\uE962',
-            [_hoverAutomatic] = '\uE713', [_pipTaskbar] = '\uE7C4', [_pipTitleBar] = '\uE8A0', [_pipKeepHidden] = '\uED1A', [_pipMinimizedOriginals] = '\uE921',[_pipPreview] = '\uE890', [_pictureSave] = '\uE722', [_pictureFolderChange] = '\uE8B7', [_recordingFolderChange] = '\uE714', [_recordSound] = '\uE767', [_recordingRate] = '\uE916',
+            [_hoverAutomatic] = '\uE713', [_pipTaskbar] = '\uE7C4', [_pipTitleBar] = '\uE8A0', [_pipKeepHidden] = '\uED1A', [_pipMinimizedOriginals] = '\uE921',[_pipPreview] = '\uE890', [_pictureSave] = '\uE722', [_pictureFolderChange] = '\uE8B7', [_recordingFolderChange] = '\uE714', [_recordSound] = '\uE767', [_recordingRate] = '\uE916', [_replaySeconds] = '\uE81C',
             [_defaultOpacity] = '\uE706', [_opacityWheel] = '\uE962', [_opaqueOnHover] = '\uE890',
             [_pausePin] = '\uE718', [_highlightPinned] = '\uE790', [_borderColor] = '\uE790', [_borderOpacity] = '\uE706',
             [_borderThickness] = '\uE9E9', [_detectDark] = '\uE708', [_effectClickWatch] = '\uE8B0', [_layeredGlass] = '\uE706', [_glassBackground] = '\uE706',
@@ -927,6 +929,7 @@ private readonly ErrorProvider _errors = new();
         (_borderOpacity, settings => settings.PinBorder.OpacityPercent, (settings, n) => settings.PinBorder = settings.PinBorder with { OpacityPercent = n }),
         (_borderThickness, settings => settings.PinBorder.Thickness, (settings, n) => settings.PinBorder = settings.PinBorder with { Thickness = n }),
         (_pipOpacity, settings => settings.Pip.OpacityPercent, (settings, n) => settings.Pip.OpacityPercent = n),
+        (_replaySeconds, settings => settings.PipViews.Validated().ReplaySeconds, (settings, n) => settings.PipViews = settings.PipViews with { ReplaySeconds = n }),
     ];
 
     private (ListBox List, Func<AppSettings, List<string>> Read, Action<AppSettings, List<string>> Write)[] ProgramLists =>
@@ -1553,7 +1556,10 @@ private readonly ErrorProvider _errors = new();
         _recordingFolderRow = (SettingRowPanel)SettingRow(T("settings.pip.recordings.folder"), recordingButtons);
         _recordingRate.Items.AddRange([.. Pip.RecordingGeometry.ChoosableRates.Select(rate => (object)(rate == 0 ? T("settings.pip.recordings.rate.view") : rate + " FPS"))]);
         page.Controls.Add(Section(T("settings.pip.pictures"), Row(T("settings.pip.pictures.after"), _pictureSave), _pictureFolderRow,
-            _recordingFolderRow, Row(T("settings.pip.recordings.rate"), _recordingRate), _recordSound, Note(T("settings.pip.pictures.help"))));
+            _recordingFolderRow, Row(T("settings.pip.recordings.rate"), _recordingRate), _recordSound, Note(T("settings.pip.pictures.help")),
+            Row(T("settings.pip.replay"), new NumberSlider(_replaySeconds, seconds => TimeText.Of((int)seconds, brief: true))
+                { AccessibleName = T("settings.pip.replay") }),
+            Note(T("settings.pip.replay.help"))));
         ShowPictureFolder();
         ShowRecordingFolder();
         page.Controls.Add(Section(T("pip.hover.title"), _pipKeepHidden, _pipMinimizedOriginals, _pipTaskbar, _pipTitleBar, Row(T("pip.hover.mode"), _pipPreview), Note(T("pip.hover.windowsOnly"))));

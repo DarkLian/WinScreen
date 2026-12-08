@@ -112,7 +112,7 @@ Vários podem se revezar, e também podem vir de um link da web.
 - Brilho, contraste e modo escuro para uma visualização, sem mudar a janela
 - Aviso quando a imagem de uma visualização muda ou para de mudar
 - Várias partes de uma janela lado a lado em uma só visualização
-- Guardar os últimos 30 segundos de uma visualização e salvá-los quando algo acontecer
+- Guardar os últimos 30 segundos (ou até 10 minutos) de uma visualização e salvá-los quando algo acontecer
 - Ocultar qualquer visualização no compartilhamento de tela e em capturas, ou deixar uma visualização da tela aparecer neles
 - Arrastar arquivos, imagens ou texto para uma visualização para soltá-los no app dela, e tirar dela arquivos ou links
 - Usar aplicativos por uma visualização: Chrome, Edge, Brave, Vivaldi, Firefox, aplicativos Electron e Explorador de Arquivos, além de outros aplicativos, Enhanced hover e rolagem com o botão do meio *(experimental)*

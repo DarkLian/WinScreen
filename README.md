@@ -108,7 +108,7 @@ Several can take turns, and they can come from a web link too.
 - Brightness, contrast and Dark for a view, without changing the window
 - Be told when a view's picture changes or stops changing
 - Several parts of a window side by side in one view
-- Keep a view's last 30 seconds and save them when something happens
+- Keep a view's last 30 seconds, or up to 10 minutes, and save them when something happens
 - Hide any view from screen sharing and screenshots, or let a view of the screen show in them
 - Drag files, pictures or text onto a view to drop them into its app, and drag files or links out of one
 - Use apps through a view: Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps and File Explorer, and other apps, Enhanced hover and middle-click scrolling *(experimental)*

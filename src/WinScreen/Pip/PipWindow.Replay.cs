@@ -3,13 +3,13 @@ using WinScreen.Tray;
 
 namespace WinScreen.Pip;
 
-// Keep the last 30 seconds: the view records itself all the time in short parts, keeps the newest few in a folder of
+// Keep the last seconds (30 unless Settings says otherwise): the view records itself all the time in short parts, keeps the newest few in a folder of
 // its own and lets the rest go; Save joins them into one video in the recordings folder. A recording made with Record
 // takes the capture's frames meanwhile, so the replay waits until it is done; a minimized view has no capture and
 // keeps what it had.
 public sealed partial class PipWindow
 {
-    internal const int ReplaySeconds = 30, ReplayPartSeconds = 10;
+    internal const int ReplayPartSeconds = 10;
 
     private bool _replayOn, _replaySoftware;
     private ViewRecording? _replayPart;
@@ -111,7 +111,8 @@ public sealed partial class PipWindow
                 return;
             }
             Keep(part, result);
-            while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= ReplaySeconds)
+            int length = Pictures.ReplaySeconds();
+            while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= length)
             {
                 Forget(_replayParts[0].File);
                 _replayParts.RemoveAt(0);
@@ -209,7 +210,8 @@ public sealed partial class PipWindow
             foreach (ViewRecording part in ending)
                 if (part.Completion.IsCompletedSuccessfully) Keep(part, part.Completion.Result);
             var chosen = new List<(long Order, string File, double Seconds)>();
-            for (int i = _replayParts.Count - 1; i >= 0 && chosen.Sum(part => part.Seconds) < ReplaySeconds; i--)
+            int length = Pictures.ReplaySeconds();
+            for (int i = _replayParts.Count - 1; i >= 0 && chosen.Sum(part => part.Seconds) < length; i--)
                 chosen.Insert(0, _replayParts[i]);
             if (chosen.Count == 0) { Say(T("pip.state.nothingRecorded")); return null; }
             string path;
@@ -252,13 +254,13 @@ public sealed partial class PipWindow
 
     private ToolStripMenuItem BuildReplayItem()
     {
-        _replayItem = new ToolStripMenuItem(T("pip.replay")).WithIcon(MenuParts.History);
-        _keepReplayItem = StayingOpen.Keep(new ToolStripMenuItem(T("pip.replay.keep"), null, (_, _) =>
+        _replayItem = new ToolStripMenuItem(ReplayText(T("pip.replay"))).WithIcon(MenuParts.History);
+        _keepReplayItem = StayingOpen.Keep(new ToolStripMenuItem(ReplayText(T("pip.replay.keep")), null, (_, _) =>
         {
             SetReplay(!_replayOn);
             RefreshReplayItems();
         }));
-        _saveReplayItem = new ToolStripMenuItem(T("pip.replay.save"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveReplay());
+        _saveReplayItem = new ToolStripMenuItem(ReplayText(T("pip.replay.save")), MenuParts.Icon(MenuParts.Save), (_, _) => SaveReplay());
         _replayNote = new NoteRow(T("pip.replay.recording"));
         _replayItem.DropDownItems.AddRange([_keepReplayItem, _saveReplayItem, _replayNote]);
         _replayItem.DropDownOpening += (_, _) => RefreshReplayItems();
@@ -266,8 +268,12 @@ public sealed partial class PipWindow
         return _replayItem;
     }
 
+    private string ReplayText(string text) => string.Format(System.Globalization.CultureInfo.CurrentCulture, text, TimeText.Of(Pictures.ReplaySeconds()));
+
     private void RefreshReplayItems()
     {
+        _keepReplayItem.Text = ReplayText(T("pip.replay.keep"));
+        _saveReplayItem.Text = ReplayText(T("pip.replay.save"));
         bool can = _thumbnail is not null && RecordingRefusedBecause() is null;
         _keepReplayItem.Checked = _replayOn;
         _keepReplayItem.Enabled = can || _replayOn;

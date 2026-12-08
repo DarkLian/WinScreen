@@ -27,7 +27,7 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
                     while (DateTime.UtcNow < end) { Application.DoEvents(); Thread.Sleep(10); }
                 }
                 using var view = new PipWindow(target.Handle, new WindowController([]))
-                    { Pictures = new PictureShelf { RecordingFolder = () => folder } };
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder, ReplaySeconds = () => 3 } };
                 view.ShowOnTop();
                 view.Location = new Point(900, 200);
                 // Parts of a second and a half instead of ten.
@@ -46,7 +46,8 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
                 Pump(1500);
                 view.ToggleRecording();
                 Pump(2000);
-                Assert.True(view.ReplayKept > 3, $"{view.ReplayKept} s kept");
+                // Three seconds asked for: the oldest parts went once the rest made three.
+                Assert.InRange(view.ReplayKept, 1.5, 6);
 
                 Task<string?> saving = view.SaveReplayAsync();
                 Assert.True(Desktop.WaitFor(() => saving.IsCompleted, 20000, Application.DoEvents));
@@ -57,7 +58,7 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
                 {
                     double seconds = video.Times[^1] / 1e7;
                     output.WriteLine($"{video.Frames} frames, {seconds:0.00} s, {view.ReplayKept:0.0} s kept");
-                    Assert.InRange(seconds, 3, 40);
+                    Assert.InRange(seconds, 2.5, 8);
                     for (int i = 1; i < video.Times.Count; i++) Assert.True(video.Times[i] > video.Times[i - 1], $"Frame {i} isn't after the one before.");
                 }
                 view.SetReplay(false);

@@ -112,7 +112,7 @@ Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
 - Helligkeit, Kontrast und Dunkel für eine Ansicht, ohne das Fenster zu ändern
 - Benachrichtigung, wenn sich das Bild einer Ansicht ändert oder nicht mehr ändert
 - Mehrere Teile eines Fensters nebeneinander in einer Ansicht
-- Die letzten 30 Sekunden einer Ansicht behalten und speichern, wenn etwas passiert
+- Die letzten 30 Sekunden (oder bis zu 10 Minuten) einer Ansicht behalten und speichern, wenn etwas passiert
 - Jede Ansicht vor Bildschirmfreigabe und Screenshots verbergen oder eine Bildschirmansicht darin zeigen
 - Dateien, Bilder oder Text auf eine Ansicht ziehen, um sie in ihrer App abzulegen, und Dateien oder Links aus einer Ansicht herausziehen
 - Apps über eine Ansicht benutzen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und Datei-Explorer, dazu andere Apps, Enhanced hover und Scrollen mit der mittleren Maustaste *(experimentell)*

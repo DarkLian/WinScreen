@@ -192,6 +192,8 @@ public sealed partial class PipWindow
         _recordNote.Text = refused ?? "";
         _recordNote.Available = refused is not null;
         _replayItem.Enabled = picture && refused is null || _replayOn;
+        // The length can change in Settings.
+        _replayItem.Text = ReplayText(T("pip.replay"));
         // Only a captured picture can be turned.
         _turnItem.Enabled = CanTurnNow || !_turn.IsUpright;
         // Capture draws the parts side by side, as it turns the picture.

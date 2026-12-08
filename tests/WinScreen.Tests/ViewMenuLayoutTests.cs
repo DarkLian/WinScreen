@@ -110,7 +110,8 @@ public sealed class ViewMenuLayoutTests
                 Assert.Equal([.. new[] { "menu.group.use", "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
                     "menu.group.original", "menu.original.keepHidden", "menu.original.goTo" }.Select(T)],
                     interactive.TakeWhile(text => text != T("menu.group.picture")).Where(text => text != "-"));
-                Assert.Equal([.. PictureAndCapture.Select(T)], interactive.SkipWhile(text => text != T("menu.group.picture")).Take(PictureAndCapture.Length));
+                // "Last {0}" names the length kept, 30 seconds unless Settings says otherwise.
+                Assert.Equal([.. PictureAndCapture.Select(key => key == "pip.replay" ? string.Format(T(key), TimeText.Of(30)) : T(key))], interactive.SkipWhile(text => text != T("menu.group.picture")).Take(PictureAndCapture.Length));
                 Assert.Equal([.. Tail.Select(text => text == "-" ? "-" : T(text))], interactive.TakeLast(Tail.Length));
                 Assert.DoesNotContain(T("pip.autoMove"), interactive);
                 // Settings' Actions and shortcuts lists the view's commands in the menu's order.

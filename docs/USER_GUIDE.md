@@ -38,7 +38,7 @@ Hold **Ctrl+Alt** for a moment, anywhere, to see your shortcuts. Keep holding th
 | Put this window back | Ctrl+Alt+U |
 | Put every window back | Ctrl+Alt+R |
 
-Other commands, like moving a window to a corner, have no shortcut until you give them one. So do the view's own: Keep hidden, Interactive or Watch only, Use or go to the original, Mute, Freeze, Rotate or mirror, Reset crop and zoom, Minimize or restore, Capture, Freeze a copy, Copy text, Record, Save the last 30 seconds and Cover parts. They work on the view of the window in front, or else on the view under the pointer, or the one it was last on; a minimized view comes back with its key.
+Other commands, like moving a window to a corner, have no shortcut until you give them one. So do the view's own: Keep hidden, Interactive or Watch only, Use or go to the original, Mute, Freeze, Rotate or mirror, Reset crop and zoom, Minimize or restore, Capture, Freeze a copy, Copy text, Record, Save the last seconds and Cover parts. They work on the view of the window in front, or else on the view under the pointer, or the one it was last on; a minimized view comes back with its key.
 
 <p align="center"><img src="assets/screenshots/settings-actions.png" width="880" alt="Settings, Actions and shortcuts page"></p>
 
@@ -131,7 +131,8 @@ turn on **Always show title bar** in **Options**, or for every new view in **Set
   sound). On Windows 10, a view can't record while its original is hidden.
 - **Last 30 seconds**, under **Capture and record:** turn on **Keep the last 30 seconds** and the view keeps its last
   half minute, with the app's sound if you record sound. **Save the last 30 seconds** saves it as one video in your
-  recordings folder, for the moment you just missed. Nothing is kept once the view closes. It records all the time,
+  recordings folder, for the moment you just missed. Choose another length, from 10 seconds to 10 minutes, in
+  **Settings → Picture-in-Picture**. Nothing is kept once the view closes. It records all the time,
   so it's off until you turn it on, and waits while you use **Record**.
 - **Cover parts:** drag over anything private, such as an email address or a chat, and it's blacked out in the view.
   Copies, frozen copies, the text reader and sharing the view in a call never show it. Covers stay through zoom, crop,

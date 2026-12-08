@@ -384,6 +384,18 @@ internal static class ColorIcons
             p.Circle(2.6f, 2.6f, 10.8f, White);
             p.Line(Ink, 1.3f, 8, 4.8f, 8, 8, 10.6f, 9.6f);
         },
+        [MenuParts.Bell] = p =>
+        {
+            p.Circle(6.9f, 0.6f, 2.2f, Orange);
+            p.Shape(Yellow, 8, 1.6f, 10.6f, 2.5f, 12.2f, 4.8f, 12.5f, 9, 14.2f, 11.4f, 14.2f, 12.6f, 1.8f, 12.6f, 1.8f, 11.4f, 3.5f, 9, 3.8f, 4.8f, 5.4f, 2.5f);
+            p.Circle(6.2f, 11.8f, 3.6f, Orange);
+        },
+        [MenuParts.Tiles] = p =>
+        {
+            p.Box(1, 2.5f, 6.6f, 11, 1.2f, Blue);
+            p.Box(8.6f, 2.5f, 6.4f, 5, 1.2f, Teal);
+            p.Box(8.6f, 8.5f, 6.4f, 5, 1.2f, Purple);
+        },
         [MenuParts.Delete] = p =>
         {
             p.Box(3, 4.5f, 10, 10.5f, 1.4f, Grey);

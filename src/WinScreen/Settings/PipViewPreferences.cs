@@ -20,6 +20,10 @@ public sealed record PipViewPreferences
     public bool RecordSound { get; init; }
     // Frames a second for recordings; 0 is the view's own rate.
     public int RecordingFrameRate { get; init; }
+    // How much Keep the last ... keeps, in steps of ten seconds.
+    public int ReplaySeconds { get; init; } = 30;
+
+    internal const int LeastReplaySeconds = 10, MostReplaySeconds = 600, ReplayStep = 10;
 
     internal PipViewPreferences Validated() => this with
     {
@@ -29,5 +33,6 @@ public sealed record PipViewPreferences
         PictureFolder = string.IsNullOrWhiteSpace(PictureFolder) ? null : PictureFolder.Trim(),
         RecordingFolder = string.IsNullOrWhiteSpace(RecordingFolder) ? null : RecordingFolder.Trim(),
         RecordingFrameRate = Pip.RecordingGeometry.ChoosableRates.Contains(RecordingFrameRate) ? RecordingFrameRate : 0,
+        ReplaySeconds = Math.Clamp((int)Math.Round(ReplaySeconds / (double)ReplayStep) * ReplayStep, LeastReplaySeconds, MostReplaySeconds),
     };
 }

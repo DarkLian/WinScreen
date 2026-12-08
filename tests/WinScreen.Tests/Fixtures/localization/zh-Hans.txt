@@ -372,11 +372,11 @@ pip.reenableClicks B7E779DB7F37E04D
 pip.rendering 5DE7273B1A8AD185
 pip.rendering.captureIndicatorHelp 9D98126CAD4B27C2
 pip.rendering.compatibilityHelp B3BAEB14FCC4615C
-pip.replay D8588F8AD5990EB5
-pip.replay.about 4024C3E9EF48F373
-pip.replay.keep 93EBAE217DF93594
+pip.replay F61D98FFB06B8AE1
+pip.replay.about 9C301AA44EDD808A
+pip.replay.keep 6134DB9BF5400DA7
 pip.replay.recording D77BFEA396087F96
-pip.replay.save ED57FCA6C7AF743A
+pip.replay.save 7167BCA6DC606F70
 pip.restoreView 53775522189F2C55
 pip.scaling B762AEC769A35FFF
 pip.scaling.auto 2B9142E8260296FF
@@ -653,6 +653,8 @@ settings.pip.recordings.folder B56BD6EB13F8C5F9
 settings.pip.recordings.rate 24B7087935F0ED5E
 settings.pip.recordings.rate.view ACED73AD9203CAB5
 settings.pip.recordings.sound B892C225624BF091
+settings.pip.replay A815F0EFE3966F01
+settings.pip.replay.help C4BB30EE46E87468
 settings.programs 5D942DBE52A46039
 settings.savedSetups 9CEA0DA8E2A13195
 settings.search 2874151BD36BE9A3
@@ -701,6 +703,11 @@ status.unpinned B45A48730DD4F8BA
 still.close 3FD47EDCE45B3603
 still.saved 1BD91A7D0C53C936
 still.titlePrefix EF3A6B059607A863
+time.minute 49A64A97CDBB14D1
+time.minutes C65627EAD1308E82
+time.seconds 523FB6184D48298D
+time.short.minutes C65627EAD1308E82
+time.short.seconds 523FB6184D48298D
 toolbar.buttons.help 3ED6B65C0E269CFE
 toolbar.buttons.label 53A11A2275FC072B
 toolbar.delay.label 6B184974620E86CA
@@ -760,7 +767,7 @@ view.command.record 940E17993294EAA2
 view.command.resetZoom BD84001749953BF7
 view.command.rotateLeft 29601FF9549D55AF
 view.command.rotateRight 79137E501E6C257E
-view.command.saveReplay 6FB7C9D2363ED0E4
+view.command.saveReplay 61D42C7755D3A263
 view.command.upright 377E70C6B1DD9C23
 view.command.useOriginal 98374E72BE565390
 whatsNew.none 9EBA60F4E9B47724
