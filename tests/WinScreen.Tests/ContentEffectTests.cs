@@ -463,6 +463,19 @@ public sealed class BackdropTests
     }
 }
 
+public sealed class EffectFrameTests
+{
+    // A frame taken just after the window grew says it holds more than its surface, which still has the pool's old
+    // size. Copying the whole content size read past the surface's edge.
+    [Fact]
+    public void A_frame_is_copied_only_as_far_as_its_surface_reaches()
+    {
+        Assert.Equal((640, 480), ContentOverlay.Copyable(new Size(800, 600), new Size(640, 480)));
+        Assert.Equal((800, 480), ContentOverlay.Copyable(new Size(800, 600), new Size(1024, 480)));
+        Assert.Equal((800, 600), ContentOverlay.Copyable(new Size(800, 600), new Size(800, 600)));
+    }
+}
+
 public sealed class PageReaderTests
 {
     private static TileStats[] Tiles(int dark, int light) =>
@@ -1603,6 +1616,43 @@ public sealed class ContentEffectTests
                 nint overlay = effects.OverlayOf(target.Handle);
                 Assert.True(Desktop.IsAbove(popup, overlay), "The popup went under the effect.");
                 Assert.True(Desktop.IsAbove(overlay, target.Handle), "The effect went under its window.");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // A window that grows under Glass: the first frame at the new size comes in a surface of the old size, and was
+    // copied past its edge. The copy was dropped and a blank picture showed (a black page here) until the window drew again.
+    [GraphicsCardFact]
+    public void A_window_growing_under_glass_never_shows_a_blank_frame()
+    {
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            effects.SetLevels(new ContentLevels(1, 1, Shadow: 0));
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                Rectangle bounds = Desktop.BoundsOf(target.Handle);
+                Pump(() => Middle(bounds).GetBrightness() > 0.8f);
+                Assert.True(Middle(bounds).GetBrightness() > 0.8f, $"{Middle(bounds)} rather than the white page");
+                for (int step = 1; step <= 8; step++)
+                {
+                    User32.SetWindowPos(target.Handle, 0, 0, 0, Spot.Width + step * 40, Spot.Height + step * 20,
+                        User32.SWP_NOMOVE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+                    for (int look = 0; look < 6; look++)
+                    {
+                        Pump(() => false, 50);
+                        Color now = Middle(bounds);
+                        Assert.True(now.GetBrightness() > 0.8f, $"Growing, step {step}: {now} rather than the white page");
+                    }
+                }
             }
             finally
             {

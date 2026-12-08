@@ -464,6 +464,7 @@ internal sealed unsafe class ContentOverlay : Form
         var size = Size.Empty;
         ID3D11Texture2D? cache = null, tiles = null, output = null, staging = null, final = null;
         ID3D11ShaderResourceView? cacheView = null, outputRead = null;
+        ID3D11RenderTargetView? cacheTarget = null;
         ID3D11UnorderedAccessView? tilesView = null, outputView = null, finalView = null;
         Backdrop? backdrop = null, leaving = null;
         BackdropChoice? left = null;
@@ -628,10 +629,12 @@ internal sealed unsafe class ContentOverlay : Form
                             if (content != size)
                             {
                                 size = content;
-                                DisposeAll(cache, tiles, output, staging, final, cacheView, outputRead, tilesView, outputView, finalView);
+                                DisposeAll(cache, tiles, output, staging, final, cacheView, cacheTarget, outputRead, tilesView, outputView, finalView);
                                 int columns = size.Width / PageReader.Tile, rows = size.Height / PageReader.Tile;
-                                cache = _device!.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width, (uint)size.Height, 1, 1, BindFlags.ShaderResource));
+                                cache = _device!.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width, (uint)size.Height, 1, 1,
+                                    BindFlags.ShaderResource | BindFlags.RenderTarget));
                                 cacheView = _device.CreateShaderResourceView(cache);
+                                cacheTarget = _device.CreateRenderTargetView(cache);
                                 tiles = _device.CreateTexture2D(new Texture2DDescription(Format.R16G16B16A16_Float, (uint)columns, (uint)rows, 1, 1, BindFlags.UnorderedAccess));
                                 tilesView = _device.CreateUnorderedAccessView(tiles);
                                 staging = _device.CreateTexture2D(new Texture2DDescription(Format.R16G16B16A16_Float, (uint)columns, (uint)rows, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
@@ -649,7 +652,18 @@ internal sealed unsafe class ContentOverlay : Form
                             }
 
                             using (var texture = WgcInterop.Texture(next))
-                                _context!.CopySubresourceRegion(cache, 0, 0, 0, 0, texture, 0, new Vortice.Mathematics.Box(0, 0, 0, size.Width, size.Height, 1));
+                            {
+                                // Just after the window grew, a frame says it holds more than its surface, which still has the
+                                // pool's old size: a copy past the surface's edge is undefined (D3D11 drops it, and a blank frame
+                                // showed). What the surface has is copied and the rest shows the page until the next frame.
+                                (int width, int height) = Copyable(size, new Size((int)texture.Description.Width, (int)texture.Description.Height));
+                                if (width < size.Width || height < size.Height)
+                                {
+                                    (float r, float g, float b) = _page.Page;
+                                    _context!.ClearRenderTargetView(cacheTarget!, new Vortice.Mathematics.Color4(r, g, b, 1));
+                                }
+                                _context!.CopySubresourceRegion(cache, 0, 0, 0, 0, texture, 0, new Vortice.Mathematics.Box(0, 0, 0, width, height, 1));
+                            }
                             Process(size, cacheView!, tilesView!, tiles!, staging!, outputView!);
                             Frames++;
                             drawn = true;
@@ -689,11 +703,14 @@ internal sealed unsafe class ContentOverlay : Form
         {
             backdrop?.Dispose();
             leaving?.Dispose();
-            DisposeAll(cache, tiles, output, staging, final, cacheView, outputRead, tilesView, outputView, finalView);
+            DisposeAll(cache, tiles, output, staging, final, cacheView, cacheTarget, outputRead, tilesView, outputView, finalView);
             if (Interlocked.Exchange(ref _renderEnd, RenderEnded) == RenderHandedOver)
                 Release();
         }
     }
+
+    internal static (int Width, int Height) Copyable(Size content, Size surface) =>
+        (Math.Min(content.Width, surface.Width), Math.Min(content.Height, surface.Height));
 
     // Where the drawing thread is in a set: which shows, when the next is due, how many failed in a row, and when to try
     // again once none opened, each time after twice as long.
