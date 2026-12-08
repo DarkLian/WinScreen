@@ -31,7 +31,7 @@ internal sealed class RecoveryWatcher : IDisposable
         get { lock (_gate) return _watcher is { HasExited: false }; }
     }
 
-    private static string StopName(int parent) => @"Local\WinScreen.Watch." + parent;
+    internal static string StopName(int parent) => @"Local\WinScreen.Watch." + parent;
 
     // Failing to start is never a reason to stop the app.
     public void Follow(bool needed)

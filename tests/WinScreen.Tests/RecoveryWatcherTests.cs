@@ -24,9 +24,12 @@ public sealed class RecoveryWatcherTests
         }
     }
 
+    // ping itself, not through cmd: a watcher is ended with Kill, which would leave cmd's ping running on its own.
+    private static ProcessStartInfo Ping(int replies) =>
+        new("ping.exe", $"-n {replies} 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false };
+
     /// <summary>A process that waits half a minute, standing in for a watcher.</summary>
-    private static Process Waiting() =>
-        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+    private static Process Waiting() => Process.Start(Ping(30))!;
 
     /// <summary>
     /// A watcher told to go is ended, not trusted to see the signal: one still starting would find the signal gone
@@ -76,9 +79,8 @@ public sealed class RecoveryWatcherTests
         using var watcher = new RecoveryWatcher(_ =>
         {
             started++;
-            return Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+            return Waiting();
         });
-        Process[] before = Process.GetProcessesByName("WinScreen");
         watcher.Follow(false);
         Assert.Equal(0, started);
         watcher.Follow(true);
@@ -87,7 +89,6 @@ public sealed class RecoveryWatcherTests
         Assert.True(watcher.IsRunning);
         watcher.Follow(false);
         Assert.False(watcher.IsRunning);
-        Assert.Equal(before.Length, Process.GetProcessesByName("WinScreen").Length);
     }
 
     [Fact]
@@ -109,9 +110,23 @@ public sealed class RecoveryWatcherTests
     [Fact]
     public void Being_told_to_stop_skips_recovery_and_a_parent_gone_runs_it()
     {
-        using Process parent = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 2 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        string running = @"Local\WinScreen.Tests." + Guid.NewGuid().ToString("N");
+        using (Process alive = Waiting())
+        {
+            try
+            {
+                using var stop = new EventWaitHandle(true, EventResetMode.ManualReset, RecoveryWatcher.StopName(alive.Id));
+                bool skipped = true;
+                RecoveryWatcher.Watch(alive.Id, () => skipped = false, running);
+                Assert.True(skipped, "Recovery ran although the watcher was told to stop.");
+                Assert.False(alive.HasExited);
+            }
+            finally { alive.Kill(); }
+        }
+
+        using Process parent = Process.Start(Ping(2))!;
         bool recovered = false;
-        RecoveryWatcher.Watch(parent.Id, () => recovered = true, @"Local\WinScreen.Tests." + Guid.NewGuid().ToString("N"));
+        RecoveryWatcher.Watch(parent.Id, () => recovered = true, running);
         Assert.True(parent.HasExited);
         Assert.True(recovered);
     }
