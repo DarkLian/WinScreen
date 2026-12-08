@@ -69,8 +69,7 @@ internal static class Program
 
         ApplicationConfiguration.Initialize();
         string settingsPath = Path.Combine(DataFolder, "settings.json");
-        AppSettings settings = AppSettings.Load(settingsPath);
-        Settings.ProgramIcons.File = Path.Combine(DataFolder, "program-paths.json");
+        AppSettings settings = AppSettings.Load(settingsPath, keepDamaged: !Native.ProcessInfo.SelfElevated);
         UiText.Initialize(settings.Language);
         MenuStyle.UseTheme(settings.Theme);
         Native.Translucency.Allowed = settings.MenuTransparency;
@@ -123,11 +122,8 @@ internal static class Program
             return;
         }
 
-        if (role == AppRole.Helper)
-        {
-            if (!UseHelperFolder()) return;
-            Settings.ProgramIcons.File = Path.Combine(_helperFolder!, "program-paths.json");
-        }
+        if (role == AppRole.Helper && !UseHelperFolder()) return;
+        Settings.ProgramIcons.File = Path.Combine(FilesFolder(role), "program-paths.json");
 
         // Only the copy that carries on writes the log: not a second copy, nor one handing over to an elevated one.
         Log.Start(FilesFolder(role), role == AppRole.Helper ? "helper" : "app", AppRoles.LogFile(role));
@@ -170,7 +166,7 @@ internal static class Program
 
     private static bool RecoverLeftWindows(AppRole role)
     {
-        AppSettings settings = AppSettings.Load(Path.Combine(DataFolder, "settings.json"));
+        AppSettings settings = AppSettings.Load(Path.Combine(DataFolder, "settings.json"), keepDamaged: !Native.ProcessInfo.SelfElevated);
         UiText.Initialize(settings.Language);
         // Called only once that copy is gone, so the log has a single writer.
         Log.Start(FilesFolder(role), "watcher", AppRoles.LogFile(role));

@@ -78,7 +78,7 @@ internal sealed class SchtasksScheduler : ITaskScheduler
     internal static string RemoveCommand(string name, string folder) =>
         $"/d /s /c \"\"{SystemProgram("schtasks.exe")}\" /Delete /TN \"{name}\" /F" +
         $" & for /d %G in (\"{folder}\\*\") do @(del /f /q \"%G\\WinScreen.exe\" 2>nul & if not exist \"%G\\WinScreen.exe\" rmdir /s /q \"%G\")" +
-        $" & rmdir \"{folder}\" 2>nul & rmdir \"{Path.GetDirectoryName(folder)}\" 2>nul & exit /b 0\"";
+        $" & rmdir \"{folder}\" 2>nul & rmdir /s /q \"{AdministratorData.Root}\" 2>nul & rmdir \"{Path.GetDirectoryName(folder)}\" 2>nul & exit /b 0\"";
 
     internal static string SystemProgram(string name) => Path.Combine(Environment.SystemDirectory, name);
 

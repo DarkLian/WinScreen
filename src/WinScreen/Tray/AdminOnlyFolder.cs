@@ -34,15 +34,16 @@ internal static class AdminOnlyFolder
 
     private static bool Trusted(SecurityIdentifier who) => who == Administrators || who == LocalSystem || who.Value == TrustedInstaller;
 
-    // Makes the folder, or keeps it if it is locked already. One that is a link or isn't locked is removed first (the
-    // link alone, never what it points at). readers may read and run what is in it.
+    // Makes the folder, or keeps it if it is locked already. Only under a folder the person can't make folders in
+    // (Program Files): one there that is a link or isn't locked is refused, never deleted, since deleting what someone
+    // else could have made in a place they can reach is itself a way in. Checked again once made. readers may read and
+    // run what is in it.
     internal static void Make(string folder, params SecurityIdentifier[] readers)
     {
-        if (Directory.Exists(folder))
+        if (Directory.Exists(folder) || File.Exists(folder))
         {
-            if (!IsLink(folder) && Locked(folder)) return;
-            if (IsLink(folder)) Directory.Delete(folder);
-            else Directory.Delete(folder, recursive: true);
+            if (Directory.Exists(folder) && !IsLink(folder) && Locked(folder)) return;
+            throw new IOException("A folder WinScreen needs isn't protected.");
         }
         var rules = new DirectorySecurity();
         rules.SetOwner(Administrators);
@@ -53,5 +54,6 @@ internal static class AdminOnlyFolder
         foreach (SecurityIdentifier reader in readers)
             rules.AddAccessRule(new FileSystemAccessRule(reader, FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
         rules.CreateDirectory(folder);
+        if (IsLink(folder) || !Locked(folder)) throw new IOException("A folder WinScreen needs isn't protected.");
     }
 }

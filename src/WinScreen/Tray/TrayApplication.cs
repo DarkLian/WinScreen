@@ -1766,7 +1766,7 @@ public sealed partial class TrayApplication : ApplicationContext
         try
         {
             string data = Path.GetDirectoryName(_settingsPath)!;
-        string path = Diagnostics.DiagnosticsFile.Save(data, _settings, helperFolder: AdministratorData.Folder(data));
+            string path = Diagnostics.DiagnosticsFile.Save(data, _settings, helperFolder: AdministratorData.Folder(data));
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)

@@ -5,11 +5,12 @@ namespace WinScreen.Tray;
 // The administrator helper's own files (log, journals, temporary files): in a folder only administrators can change,
 // one per person, which the person may read (Save diagnostics packs the helper's log). In the person's own data folder
 // their programs could swap a file for a link, and the helper would delete or overwrite whatever it points at with
-// administrator rights. A copy given a data folder (tests) keeps it.
+// administrator rights. Under Program Files, where the person can't make folders (ProgramData lets them). A copy given
+// a data folder (tests) keeps it.
 internal static class AdministratorData
 {
     internal static string Root =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinScreen", "Administrator");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinScreen", "Data");
 
     internal static string FolderFor(SecurityIdentifier person) => Path.Combine(Root, person.Value);
 
@@ -24,7 +25,9 @@ internal static class AdministratorData
         if (Environment.GetEnvironmentVariable(AppRoles.DataFolderVariable) is not null) return dataFolder;
         SecurityIdentifier person = WindowsIdentity.GetCurrent().User ?? throw new IOException("No user to make the folder for.");
         string winScreen = Path.GetDirectoryName(Root)!;
-        AdminOnlyFolder.Make(winScreen, AdminOnlyFolder.Users);
+        if (Directory.Exists(winScreen) && (AdminOnlyFolder.IsLink(winScreen) || !AdminOnlyFolder.Locked(winScreen)))
+            throw new IOException("A folder WinScreen needs isn't protected.");
+        Directory.CreateDirectory(winScreen); // Program Files' own rights: administrators change it.
         AdminOnlyFolder.Make(Root, AdminOnlyFolder.Users);
         string folder = FolderFor(person);
         AdminOnlyFolder.Make(folder, person);

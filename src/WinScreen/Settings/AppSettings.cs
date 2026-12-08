@@ -664,7 +664,9 @@ public sealed class AppSettings
             property.SetValue(this, property.GetValue(copy));
     }
 
-    public static AppSettings Load(string path)
+    // keepDamaged: a damaged file is copied aside and older copies pruned. Never in a copy running as administrator: the
+    // folder is the person's, and its programs could point those copies and deletes elsewhere with links.
+    public static AppSettings Load(string path, bool keepDamaged = true)
     {
         var defaults = new AppSettings();
         if (!File.Exists(path))
@@ -676,11 +678,11 @@ public sealed class AppSettings
             if (new FileInfo(path).Length > 1024 * 1024)
                 throw new JsonException("Settings file is too large.");
             string json = File.ReadAllText(path);
-            return Parse(json, () => BackupInvalid(path));
+            return Parse(json, () => { if (keepDamaged) BackupInvalid(path); });
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            BackupInvalid(path);
+            if (keepDamaged) BackupInvalid(path);
             return defaults;
         }
     }

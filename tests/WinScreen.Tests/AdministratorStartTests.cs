@@ -190,37 +190,47 @@ public sealed class AdministratorStartTests : IDisposable
 
     // The administrator helper deletes, moves and overwrites its log and journals. In the person's own data folder their
     // programs could swap the folder for a link, and the helper would do that to whatever it pointed at. Its files are in a
-    // folder only administrators can change: an existing folder that isn't, or a link, is replaced (the link alone).
+    // folder only administrators can change. One already there that isn't, or a link, is refused, never deleted:
+    // deleting what someone else made is itself a way in.
     [Fact]
-    public void The_helpers_folder_is_changed_by_administrators_alone_and_a_link_there_is_never_followed()
+    public void The_helpers_folder_is_changed_by_administrators_alone_and_one_made_by_others_is_refused()
     {
         if (!Environment.IsPrivilegedProcess) { Skipped.Because("Making a folder that administrators own needs administrator rights."); return; }
         string work = Directory.CreateTempSubdirectory("winscreen-adminonly-").FullName;
         try
         {
             var person = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
-            string folder = Path.Combine(work, "helper");
-            Directory.CreateDirectory(folder); // Made by anyone, as the person's own programs could.
-            File.WriteAllText(Path.Combine(folder, "planted.json"), "x");
-            Assert.False(AdminOnlyFolder.Locked(folder));
-            AdminOnlyFolder.Make(folder, person);
-            Assert.True(AdminOnlyFolder.Locked(folder));
-            Assert.False(File.Exists(Path.Combine(folder, "planted.json")));
-            AdminOnlyFolder.Make(folder, person); // Kept as it is.
-            Assert.True(AdminOnlyFolder.Locked(folder));
+            string made = Path.Combine(work, "made");
+            AdminOnlyFolder.Make(made, person);
+            Assert.True(AdminOnlyFolder.Locked(made));
+            AdminOnlyFolder.Make(made, person); // Kept as it is.
+
+            string planted = Path.Combine(work, "planted");
+            Directory.CreateDirectory(planted); // Made by anyone, as the person's own programs could.
+            File.WriteAllText(Path.Combine(planted, "keep.txt"), "x");
+            Assert.False(AdminOnlyFolder.Locked(planted));
+            Assert.Throws<IOException>(() => AdminOnlyFolder.Make(planted, person));
+            Assert.True(File.Exists(Path.Combine(planted, "keep.txt")));
 
             string target = Path.Combine(work, "target"), link = Path.Combine(work, "linked");
             Directory.CreateDirectory(target);
             File.WriteAllText(Path.Combine(target, "keep.txt"), "x");
             using (var junction = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
                        $"/d /c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!)
+            {
                 junction.WaitForExit(10000);
+                Assert.Equal(0, junction.ExitCode);
+            }
             Assert.True(AdminOnlyFolder.IsLink(link));
-            AdminOnlyFolder.Make(link, person);
-            Assert.False(AdminOnlyFolder.IsLink(link));
+            Assert.Throws<IOException>(() => AdminOnlyFolder.Make(link, person));
             Assert.True(File.Exists(Path.Combine(target, "keep.txt")));
         }
-        finally { Directory.Delete(work, recursive: true); }
+        finally
+        {
+            string link = Path.Combine(work, "linked");
+            if (Directory.Exists(link)) Directory.Delete(link);
+            Directory.Delete(work, recursive: true);
+        }
     }
 
     [Fact]
@@ -243,7 +253,8 @@ public sealed class AdministratorStartTests : IDisposable
             Assert.Equal([copy.Root], _tasks.FoldersAsAdministrator);
             string command = SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\W\A");
             Assert.StartsWith($"/d /s /c \"\"{Path.Combine(Environment.SystemDirectory, "schtasks.exe")}\" /Delete /TN \"WinScreen as administrator\" /F", command);
-            Assert.EndsWith("& rmdir \"C:\\P\\W\\A\" 2>nul & rmdir \"C:\\P\\W\" 2>nul & exit /b 0\"", command);
+            Assert.Contains($"& rmdir /s /q \"{AdministratorData.Root}\" 2>nul", command); // The helper's own files go too.
+            Assert.EndsWith("& rmdir \"C:\\P\\W\" 2>nul & exit /b 0\"", command);
         }
         finally { Directory.Delete(work, recursive: true); }
     }
