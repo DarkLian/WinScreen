@@ -479,8 +479,13 @@ private readonly ErrorProvider _errors = new();
         base.OnFormClosing(e);
         if (e.Cancel) return;
         RefreshApply();
-        if (_pending && InputsComplete() && !_applying) ApplyChanges();
+        if (_pending && !_applying && (InputsComplete() || ChangedBesidesColor())) ApplyChanges();
     }
+
+    private bool ChangedBesidesColor() =>
+        _pendingImport is not null || WithoutColorText(CurrentState()) != WithoutColorText(_savedState);
+
+    private static string WithoutColorText(string state) => state[..Math.Max(0, state.LastIndexOf('\0'))];
 
     internal void SetupsChanged()
     {
@@ -565,12 +570,15 @@ private readonly ErrorProvider _errors = new();
         }
     }
 
-    // What is typed in the colour box is taken as it is: a colour still being typed is a change not yet in effect.
+    // The colour box's text goes last, as typed, so WithoutColorText can cut it off; while it is still being typed the
+    // draft keeps the colour in effect.
     private string CurrentState()
     {
         AppSettings draft = Draft(new AppSettings());
+        if (!InputsComplete())
+            draft.PinBorder = draft.PinBorder with { ColorHex = (_pendingImport ?? _settings).PinBorder.ColorHex };
         draft.SavedSetups = _setups.Items.Cast<ProgramSetup>().ToList();
-        return System.Text.Json.JsonSerializer.Serialize(draft) + "\0" + _borderColor.Text.Trim() + "\0" + string.Join("|", _removedKept.Order());
+        return System.Text.Json.JsonSerializer.Serialize(draft) + "\0" + string.Join("|", _removedKept.Order()) + "\0" + _borderColor.Text.Trim();
     }
 
     internal void SetBorderColor(string text) => _borderColor.Text = text;

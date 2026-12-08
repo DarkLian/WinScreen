@@ -110,6 +110,31 @@ public sealed class SettingsLayoutTests
     }
 
     /// <summary>
+    /// Closing Settings while the colour is still being typed puts every other change into effect and keeps the colour
+    /// in effect: only the colour waited, but closing dropped them all.
+    /// </summary>
+    [Fact]
+    public void Closing_with_a_colour_half_typed_keeps_the_other_changes()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            var settings = new AppSettings { Language = "en", PinBorder = new() { ColorHex = "#2368AB" } };
+            AppSettings? saved = null;
+            IReadOnlyList<HotkeyProblem> Save(AppSettings draft) { saved = draft; return []; }
+
+            using var window = new SettingsWindow(settings, new StartWithWindows(tasks: NoTasks.Instance), Save);
+            _ = window.Handle;
+            window.SetBorderColor("#12AB");
+            window.SetNotifications(NotificationMode.Off);
+            window.Close();
+            Assert.NotNull(saved);
+            Assert.Equal(NotificationMode.Off, saved.Notifications);
+            Assert.Equal("#2368AB", saved.PinBorder.ColorHex);
+        });
+    }
+
+    /// <summary>
     /// Every box people type in or choose from, and every button, is as tall as the others, as in Windows 11: lists that
     /// drop down were taller than the number boxes beside them, and the search boxes taller again.
     /// </summary>
