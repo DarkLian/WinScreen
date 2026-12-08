@@ -23,6 +23,30 @@ public sealed class WindowMenuBuilderTests
     private static IEnumerable<ToolStripMenuItem> Commands(ToolStripItemCollection items) =>
         items.OfType<ToolStripMenuItem>().SelectMany(item => new[] { item }.Concat(Commands(item.DropDownItems)));
 
+    // The tray menu is made once and kept: its Move to display list was the displays at start, so one connected later
+    // never showed there. Refresh, run as the menu opens, lists them again when they changed. A list emptied and marked
+    // as made for other displays stands for a display that came or went.
+    [Fact]
+    public void Move_to_display_lists_the_displays_again_when_they_changed()
+    {
+        OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            using var menu = new ContextMenuStrip();
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+                { MoveToDisplay = (_, _) => { } };
+            builder.Populate(menu.Items, true);
+            ToolStripMenuItem moves = Commands(menu.Items).Single(item =>
+                item.DropDownItems.OfType<ToolStripItem>().Any(child => child.Tag?.GetType().Name == "DisplayMove"));
+            while (moves.DropDownItems.Count > 0) moves.DropDownItems[0].Dispose();
+            moves.GetType().GetField("_listed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.SetValue(moves, "a display that was unplugged");
+            builder.Refresh(menu.Items);
+            Assert.Equal(Screen.AllScreens.Select(screen => screen.DeviceName),
+                moves.DropDownItems.OfType<ToolStripItem>().Select(item => item.Text!.Split(' ')[0]));
+        });
+    }
+
     // The owner, 28 Nov: a video page's long Chinese title made the window menu about 700 px wide, and the opacity
     // slider with it. The title is cut to the width the commands need.
     [Theory]

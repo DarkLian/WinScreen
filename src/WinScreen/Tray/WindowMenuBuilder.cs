@@ -103,14 +103,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         items.Add(new ToolStripSeparator());
         if (MoveToDisplay is { } move)
         {
-            var displays = new ToolStripMenuItem(T("placement.moveToDisplay")).WithIcon(ColorIcons.Displays);
-            foreach (Screen screen in Screen.AllScreens)
-            {
-                string device = screen.DeviceName;
-                displays.DropDownItems.Add($"{device} ({screen.Bounds.Width}×{screen.Bounds.Height})", null,
-                    (_, _) => WithTarget(window => move(window, device))).Tag = new DisplayMove(device);
-            }
-            items.Add(displays);
+            items.Add(new DisplayList(WithTarget, move).WithIcon(ColorIcons.Displays));
         }
         if (ResizeTo is { } resize)
         {
@@ -122,6 +115,36 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         }
         foreach (AppCommand? action in CommandCatalog.ArrangeMenu.SkipWhile(action => action is { } place && CommandCatalog.AnchorOf(place) is not null).Skip(1))
             items.Add(action is { } entry ? Entry(entry) : new ToolStripSeparator());
+    }
+
+    // Made again when the displays changed, as FillDisplay is: the tray menu is made once and kept.
+    private sealed class DisplayList : ToolStripMenuItem
+    {
+        private readonly Action<Action<nint>> _withTarget;
+        private readonly Action<nint, string> _move;
+        private string? _listed;
+
+        public DisplayList(Action<Action<nint>> withTarget, Action<nint, string> move) : base(T("placement.moveToDisplay"))
+        {
+            (_withTarget, _move) = (withTarget, move);
+            DropDownOpening += (_, _) => ListDisplays();
+            ListDisplays();
+        }
+
+        public void ListDisplays()
+        {
+            Screen[] screens = Screen.AllScreens;
+            string now = string.Join("|", screens.Select(screen => $"{screen.DeviceName} {screen.Bounds}"));
+            if (now == _listed) return;
+            _listed = now;
+            while (DropDownItems.Count > 0) DropDownItems[0].Dispose();
+            foreach (Screen screen in screens)
+            {
+                string device = screen.DeviceName;
+                DropDownItems.Add($"{device} ({screen.Bounds.Width}×{screen.Bounds.Height})", null,
+                    (_, _) => _withTarget(window => _move(window, device))).Tag = new DisplayMove(device);
+            }
+        }
     }
 
     // Fill display asks which display when there are several; the list is made again each time the menu opens.
@@ -242,6 +265,8 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
                 places.Enabled = window != 0 && enabled(AppCommand.AlignCenter, window);
             else if (entry is FillDisplay displays)
                 displays.ListDisplays();
+            else if (entry is DisplayList moves)
+                moves.ListDisplays();
             if (entry is not ToolStripMenuItem item) continue;
             if (item.Tag is AppCommand command)
             {
