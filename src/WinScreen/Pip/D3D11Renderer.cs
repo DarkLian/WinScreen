@@ -27,6 +27,7 @@ internal sealed class D3D11Renderer : IDisposable
     // With covers, the frame as it came is kept here and the cache is it with the covers blacked out: everything drawn
     // or copied from the cache has them, and they can change without waiting for the window to change.
     private ID3D11Texture2D? _whole, _staging;
+    private bool _readingBack;
     private ID3D11RenderTargetView? _cacheTarget;
     private ID3D11DeviceContext1? _clearing;
     private Rectangle[] _covers = [];
@@ -223,7 +224,8 @@ internal sealed class D3D11Renderer : IDisposable
         if (content.Width <= 0 || content.Height <= 0 || content.Width > max || content.Height > max ||
             (long)content.Width * content.Height > 67_108_864 || content.Width > desc.Width || content.Height > desc.Height)
             throw new InvalidOperationException("Capture dimensions exceed supported bounds.");
-        if (SourceSize != content)
+        bool resized = SourceSize != content;
+        if (resized)
         {
             _sourceView?.Dispose(); _sourceView = null;
             _cacheTarget?.Dispose(); _cacheTarget = null;
@@ -246,6 +248,8 @@ internal sealed class D3D11Renderer : IDisposable
             _context.CopySubresourceRegion(_whole, 0, 0, 0, 0, texture, 0, box);
             Cover();
         }
+        // The read the worker waits for went with the old staging copy.
+        if (resized && _readingBack) BeginReadBack();
         _diagnostics.Source = content;
     }
 
@@ -290,6 +294,7 @@ internal sealed class D3D11Renderer : IDisposable
     internal void BeginReadBack()
     {
         if (_cache is null) return;
+        _readingBack = true;
         _staging ??= Device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)SourceSize.Width,
             (uint)SourceSize.Height, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
         _context.CopyResource(_staging, _cache);
@@ -313,6 +318,7 @@ internal sealed class D3D11Renderer : IDisposable
                         bits.Stride, picture.Width * 4L);
             }
             finally { picture.UnlockBits(bits); }
+            _readingBack = false;
             return picture;
         }
         finally

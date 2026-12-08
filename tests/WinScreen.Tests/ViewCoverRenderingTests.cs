@@ -88,4 +88,45 @@ public sealed class ViewCoverRenderingTests
             throw new TimeoutException("The copy never arrived.");
         }
     }
+
+    [WgcFact]
+    public void A_copy_asked_for_as_the_frame_changes_size_arrives_at_the_new_size()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var destination = new Form { ClientSize = new(140, 110), Location = new(900, 180),
+                    StartPosition = FormStartPosition.Manual, FormBorderStyle = FormBorderStyle.None, TopMost = true, ShowInTaskbar = false };
+                destination.Show();
+                Application.DoEvents();
+                using var renderer = new D3D11Renderer(destination.Handle, WinScreen.Native.User32.MonitorFromWindow(destination.Handle),
+                    new(), new PipDiagnostics(), false);
+                PipTurnRenderingTests.Load(renderer, 120, 90);
+                renderer.BeginReadBack();
+                renderer.EndWork();
+                PipTurnRenderingTests.Load(renderer, 100, 80);
+                renderer.EndWork();
+                Bitmap? copy = null;
+                for (int i = 0; i < 200 && copy is null; i++)
+                {
+                    copy = renderer.TryReadBack();
+                    if (copy is null) Thread.Sleep(5);
+                }
+                Assert.NotNull(copy);
+                using (copy)
+                {
+                    Assert.Equal(new Size(100, 80), copy.Size);
+                    for (int y = 0; y < 80; y += 7)
+                        for (int x = 0; x < 100; x += 7)
+                            Assert.Equal(PipTurnRenderingTests.Pattern(x, y) & 0xFFFFFF, copy.GetPixel(x, y).ToArgb() & 0xFFFFFF);
+                }
+                destination.Close();
+            }
+            catch (Exception e) { failure = e; }
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join();
+        if (failure is not null) throw new Xunit.Sdk.XunitException(failure.ToString());
+    }
 }
