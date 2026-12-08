@@ -72,4 +72,56 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
             try { Directory.Delete(folder, true); } catch (IOException) { }
         }
     }
+
+    private static readonly System.Reflection.BindingFlags Private =
+        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+    private static void PumpFor(int milliseconds)
+    {
+        DateTime end = DateTime.UtcNow.AddMilliseconds(milliseconds);
+        while (DateTime.UtcNow < end) { Application.DoEvents(); Thread.Sleep(10); }
+    }
+
+    // Parts that can't be written (a full drive, a blocked file) wait for the next turn, and a few in a row turn the
+    // replay off with a message instead of starting new parts as fast as they fail.
+    [WgcFact]
+    public void Parts_that_keep_failing_turn_the_replay_off_instead_of_restarting_at_once()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-replay-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E");
+        target.Animate(30);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var view = new PipWindow(target.Handle, new WindowController([]))
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder, ReplaySeconds = () => 3 } };
+                var problems = new List<string>();
+                view.Problem += problems.Add;
+                view.ShowOnTop();
+                view.Location = new Point(900, 200);
+                ((System.Windows.Forms.Timer)typeof(PipWindow).GetField("_replayTurn", Private)!.GetValue(view)!).Interval = 1500;
+                view.SetReplay(true);
+                Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                var replayFolder = typeof(PipWindow).GetField("_replayFolder", Private)!;
+                string own = (string)replayFolder.GetValue(view)!;
+                replayFolder.SetValue(view, Path.Combine(Path.GetTempPath(), $"winscreen-missing-{Guid.NewGuid():N}", "parts"));
+                Assert.True(Desktop.WaitFor(() => !view.KeepsReplay, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                Assert.NotEmpty(problems);
+                long parts = (long)typeof(PipWindow).GetField("_replayOrder", Private)!.GetValue(view)!;
+                output.WriteLine($"{parts} parts started; {problems[0]}");
+                Assert.InRange(parts, 1, 8);
+                PumpFor(1000);
+                Assert.Equal(parts, (long)typeof(PipWindow).GetField("_replayOrder", Private)!.GetValue(view)!);
+                replayFolder.SetValue(view, own);
+                view.Close();
+                PumpFor(300);
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(folder, true); } catch (IOException) { }
+        }
+    }
 }

@@ -18,6 +18,8 @@ public sealed partial class PipWindow
     private readonly List<(long Order, string File, double Seconds)> _replayParts = [];
     private readonly Dictionary<ViewRecording, long> _replayOpen = [];
     private long _replayOrder;
+    // Parts in a row that failed (a full drive, a blocked file): after a few the replay turns itself off.
+    private int _replayFailures;
     private readonly System.Windows.Forms.Timer _replayTurn = new() { Interval = ReplayPartSeconds * 1000 };
     private string? _replayFolder;
     private ToolStripMenuItem _replayItem = null!, _keepReplayItem = null!, _saveReplayItem = null!;
@@ -45,6 +47,7 @@ public sealed partial class PipWindow
             _replayFolder = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {Handle}");
             Directory.CreateDirectory(_replayFolder);
             ClearOldReplays();
+            _replayFailures = 0;
             // One encoder for the whole replay: parts from two encoders can't be joined without encoding again. Hardware
             // only once it has proven itself before this.
             VideoFileWriter.CheckHardware();
@@ -100,12 +103,13 @@ public sealed partial class PipWindow
         {
             RecordingResult result = await part.Completion;
             await UiThread.Back(this);
+            bool failed = result.Problem != 0;
             // Ended by the capture starting again (another display, a fallback): the next part starts now, not at the
-            // next turn.
+            // next turn. One that failed waits for the next turn.
             if (_replayPart == part)
             {
                 _replayPart = null;
-                StartReplayPart();
+                if (!failed) StartReplayPart();
             }
             if (!_replayOn || _cleaned || IsDisposed)
             {
@@ -113,6 +117,16 @@ public sealed partial class PipWindow
                 return;
             }
             Keep(part, result);
+            if (failed)
+            {
+                if (++_replayFailures >= 3)
+                {
+                    SetReplay(false);
+                    Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), $"0x{result.Problem:X8}"));
+                }
+                return;
+            }
+            _replayFailures = 0;
             int length = Pictures.ReplaySeconds();
             while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= length)
             {
