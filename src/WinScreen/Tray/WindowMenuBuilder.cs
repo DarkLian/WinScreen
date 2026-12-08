@@ -32,7 +32,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
     private sealed record Group;
     private sealed record MoreGroup;
 
-    public void Populate(ToolStripItemCollection items, bool tray)
+    public void Populate(ToolStripItemCollection items)
     {
         // The same groups and order as the toolbar's buttons (CommandCatalog.ToolbarButtons).
         items.Add(Command(AppCommand.TogglePin));

@@ -356,7 +356,7 @@ public sealed class LocalizationSurfaceTests
                 using var menu = new ContextMenuStrip();
                 var builder = new Tray.WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true,
                     (_, _) => true, (_, _) => false, () => { });
-                builder.Populate(menu.Items, false);
+                builder.Populate(menu.Items);
                 foreach (string key in new[] { "window.restore", "window.borderless", "pip.open", "menu.more", "menu.effects", "window.arrange" })
                     Assert.Contains(menu.Items.OfType<ToolStripMenuItem>(), item => item.Text == catalog[key]);
                 foreach (string key in new[] { "menu.group.elsewhere", "menu.group.look" })

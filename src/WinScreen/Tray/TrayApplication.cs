@@ -300,7 +300,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _targetTitle.Image = MenuParts.Icon(MenuParts.Page);
         menu.Items.Add(_targetTitle);
         var builder = CreateWindowMenuBuilder(() => _menuIdentity);
-        builder.Populate(_targetTitle.DropDownItems, true);
+        builder.Populate(_targetTitle.DropDownItems);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem(T("window.restoreAll"), MenuParts.Icon(MenuParts.Undo), (_, _) => Run(AppCommand.RestoreAll, 0)));
         var everywhere = CommandCatalog.Everywhere.ToDictionary(command => command, command =>
@@ -418,7 +418,7 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             menu.Items.Add(new ToolStripMenuItem(MenuText(WindowInfo.Title(window))) { Enabled = false, Name = MenuRenderer.TitleName });
             menu.Items.Add(new ToolStripSeparator());
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
         });
     }
 
@@ -472,7 +472,7 @@ public sealed partial class TrayApplication : ApplicationContext
         IReadOnlySet<AppCommand> onBar = _toolbar.ShownButtons;
         ShowHostedMenu(window, point, AppCommand.ShowWindowMenu, (menu, builder) =>
         {
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             WindowMenuBuilder.LeaveOut(menu.Items, onBar);
         });
     }
@@ -1183,6 +1183,12 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             _setupNone.Remove(stale);
             _setupNoneTitle.Remove(stale);
+        }
+        // A window that closed before its setup was done never reaches _setupDone: its timings go with it.
+        foreach (nint gone in _setupFirstSeen.Keys.Concat(_setupRetryAt.Keys).Where(handle => !User32.IsWindow(handle)).Distinct().ToArray())
+        {
+            _setupFirstSeen.Remove(gone);
+            _setupRetryAt.Remove(gone);
         }
         foreach (nint gone in _setupTold.Keys.Concat(_setupLeft.Keys).Where(known => !User32.IsWindow(known)).ToArray())
         {
@@ -2228,13 +2234,14 @@ public sealed partial class TrayApplication : ApplicationContext
             tile.Close();
             if (!tile.IsDisposed) throw new WindowOperationException(T("errors.window.showFirst"));
         }
-        _content.TurnOff(window);
-        if (_content.Has(window)) throw new WindowOperationException(T("errors.window.showFirst"));
         WindowIdentity identity = WindowIdentity.Capture(window);
+        // Asked before the effect goes: Cancel leaves Dark or Glass on.
         if (User32.IsIconic(window) && ThemedMessage.Show(null, string.Format(T("pip.sources.restoreWarning"), WindowInfo.Title(window)),
             T("pip.open"), okCancel: true) != DialogResult.OK)
             return null;
         identity.Require();
+        _content.TurnOff(window);
+        if (_content.Has(window)) throw new WindowOperationException(T("errors.window.showFirst"));
         var pip = new PipWindow(window, _windows);
         _pips[window] = pip;
         pip.FormClosed += (_, _) => { _pips.Remove(window); _sound.Unmute(window); };

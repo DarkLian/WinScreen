@@ -233,7 +233,7 @@ public sealed class ActionsPageTests
                     ? new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
                         { OpacityPercent = _ => opacity, SetOpacityPercent = (_, value) => opacity = value }
                     : new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
-                builder.Populate(menu.Items, false);
+                builder.Populate(menu.Items);
                 var found = new HashSet<AppCommand>();
                 void Walk(ToolStripItemCollection items)
                 {

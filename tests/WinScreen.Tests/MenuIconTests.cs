@@ -56,7 +56,7 @@ public sealed class MenuIconTests
                 OpacityPercent = _ => 90, SetOpacityPercent = (_, _) => { }, MoveToDisplay = (_, _) => { }, ResizeTo = (_, _) => { },
             };
             using var menu = new ContextMenuStrip();
-            Builder().Populate(menu.Items, false);
+            Builder().Populate(menu.Items);
             Assert.NotNull(menu.Items.OfType<OpacityRow>().Single().Image);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == Localization.UiText.T("menu.effects"));
             Assert.False(MenuParts.IsExperimental(effects));
@@ -82,12 +82,12 @@ public sealed class MenuIconTests
                 {
                     MenuStyle.UseTheme(theme);
                     using var whole = new ContextMenuStrip();
-                    Builder().Populate(whole.Items, false);
+                    Builder().Populate(whole.Items);
                     Save(whole, $"menu-window-{theme}.png");
                     foreach (ToolStripMenuItem parent in whole.Items.OfType<ToolStripMenuItem>().Where(item => item.HasDropDownItems))
                         Save(parent.DropDown, $"menu-window-{theme}-{(parent.Tag is AppCommand command ? command.ToString() : parent.Text)}.png");
                     using var fromBar = new ContextMenuStrip();
-                    Builder().Populate(fromBar.Items, false);
+                    Builder().Populate(fromBar.Items);
                     WindowMenuBuilder.LeaveOut(fromBar.Items, ToolbarPreferences.DefaultButtons().ToHashSet());
                     Save(fromBar, $"menu-toolbar-{theme}.png");
                     using var arranged = new ContextMenuStrip();

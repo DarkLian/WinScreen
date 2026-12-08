@@ -101,7 +101,7 @@ public sealed class KeyboardWalkTests
             int opacity = 100;
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
                 { OpacityPercent = _ => opacity, SetOpacityPercent = (_, value) => opacity = value };
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             MenuRenderer.Apply(menu);
             Desktop.Activate(target.Handle);
             Pump(200);

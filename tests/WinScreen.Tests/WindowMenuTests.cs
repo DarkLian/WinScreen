@@ -35,7 +35,7 @@ public sealed class WindowMenuBuilderTests
             using var menu = new ContextMenuStrip();
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
                 { MoveToDisplay = (_, _) => { } };
-            builder.Populate(menu.Items, true);
+            builder.Populate(menu.Items);
             ToolStripMenuItem moves = Commands(menu.Items).Single(item =>
                 item.DropDownItems.OfType<ToolStripItem>().Any(child => child.Tag?.GetType().Name == "DisplayMove"));
             while (moves.DropDownItems.Count > 0) moves.DropDownItems[0].Dispose();
@@ -64,7 +64,7 @@ public sealed class WindowMenuBuilderTests
                     menu.Items.Add(new ToolStripMenuItem(shown) { Enabled = false, Name = MenuRenderer.TitleName });
                 menu.Items.Add(new ToolStripSeparator());
                 var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
-                builder.Populate(menu.Items, false);
+                builder.Populate(menu.Items);
                 MenuRenderer.Apply(menu);
                 if (shown is not null)
                 {
@@ -121,7 +121,7 @@ public sealed class WindowMenuBuilderTests
             UiText.Initialize("en");
             using var menu = new ContextMenuStrip();
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == UiText.T("menu.effects"));
             Assert.Equal([AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
                 effects.DropDownItems.OfType<ToolStripItem>().Select(item => item.Tag is AppCommand command ? command : (AppCommand)(-1)));
@@ -150,7 +150,7 @@ public sealed class WindowMenuBuilderTests
                 var menu = new ContextMenuStrip();
                 var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
                     { OpacityPercent = _ => 100, SetOpacityPercent = (_, _) => { } };
-                builder.Populate(menu.Items, false);
+                builder.Populate(menu.Items);
                 WindowMenuBuilder.LeaveOut(menu.Items, onBar);
                 return menu.Items;
             }
@@ -208,7 +208,7 @@ public sealed class WindowMenuBuilderTests
             using var menu = new ContextMenuStrip();
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
                 { OpacityPercent = _ => 100, SetOpacityPercent = (_, _) => { } };
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             AppCommand[] inMenu = [.. Commands(menu.Items).Select(item => item.Tag).OfType<AppCommand>()];
             Assert.Equal(CommandCatalog.ToolbarButtons.Where(inMenu.Contains), inMenu.Where(CommandCatalog.ToolbarButtons.Contains));
             Assert.Equal(CommandCatalog.ToolbarButtons.Length - 1, inMenu.Count(CommandCatalog.ToolbarButtons.Contains)); // All but the Window menu button.
@@ -236,7 +236,7 @@ public sealed class WindowMenuBuilderTests
                 using var menu = new ContextMenuStrip();
                 var builder = new WindowMenuBuilder(() => null, (_, _) => Assert.Fail("No target"), (_, _) => Assert.Fail("No target"),
                     command => !CommandCatalog.IsExperimental(command), (_, _) => true, (_, _) => false, () => { });
-                builder.Populate(menu.Items, tray);
+                builder.Populate(menu.Items);
                 builder.Refresh(menu.Items);
                 var commands = Commands(menu.Items).Where(item => item.Tag is AppCommand).ToArray();
                 // The nine places are the grid at the top of Arrange, not rows; everything else is a command row.
@@ -316,7 +316,7 @@ public sealed class WindowMenuBuilderTests
             int stale = 0;
             var builder = new WindowMenuBuilder(() => null, (_, _) => Assert.Fail("Stale target dispatched"), (_, _) => Assert.Fail("Stale target dispatched"),
                 _ => true, (_, _) => true, (_, _) => false, () => stale++);
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             Assert.Single(Commands(menu.Items), item => Equals(item.Tag, AppCommand.TogglePin)).PerformClick();
             Assert.Equal(1, stale);
         });
@@ -354,7 +354,7 @@ public sealed class WindowMenuOnScreenTests
             using var menu = new ContextMenuStrip();
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => stale++)
                 { OpacityPercent = _ => 80, SetOpacityPercent = (_, _) => { }, MoveToDisplay = (_, _) => { }, ResizeTo = (_, _) => { } };
-            builder.Populate(menu.Items, false);
+            builder.Populate(menu.Items);
             MenuRenderer.Apply(menu);
             Rectangle area = Screen.PrimaryScreen!.WorkingArea;
             menu.Show(new Point(area.Left + 40, area.Top + 40));
