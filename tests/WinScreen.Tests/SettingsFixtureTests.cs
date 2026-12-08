@@ -58,6 +58,20 @@ public class SettingsFixtureTests
         }
     }
 
+    // The generator can't use this list (it builds against old versions), so it has its own copy: the two must agree.
+    [Fact]
+    public void The_generator_sets_the_same_later_choices_this_test_checks()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "WinScreen.slnx"))) root = root.Parent;
+        if (root is null) { Support.Skipped.Because("No checkout here to read the fixture generator from."); return; }
+        string generator = File.ReadAllText(Path.Combine(root.FullName, "tools", "settings-fixtures", "Program.cs"));
+        string Literal(object value) => value switch { string text => $"\"{text}\"", bool flag => flag ? "true" : "false", _ => value.ToString()! };
+        foreach ((string path, object value) in LaterChoices)
+            Assert.Contains($"(\"{path}\", {Literal(value)})", generator);
+        Assert.Equal(LaterChoices.Length, System.Text.RegularExpressions.Regex.Matches(generator, @"\(""[A-Za-z.]+"", [^()]+\)").Count);
+    }
+
     private static object? Read(object? owner, string path)
     {
         foreach (string name in path.Split('.'))
