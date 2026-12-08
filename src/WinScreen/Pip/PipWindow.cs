@@ -2164,6 +2164,7 @@ public sealed partial class PipWindow : Form
             }
             if (_panning && (MouseButtons & _panButton) == 0) _panning = false;
             FollowTurn();
+            FollowAreas();
             if (!_parkedCaptureFallback && _origin.IsWindow && _windows.IsParked(_source) && _thumbnail?.CaptureBorderVisible == true)
                 ConfigureParkedCapture();
         }

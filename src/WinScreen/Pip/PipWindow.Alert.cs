@@ -72,7 +72,7 @@ public sealed partial class PipWindow
             _alertItem.DropDownItems.Add(new ToolStripSeparator());
             _alertItem.DropDownItems.Add(T("pip.alert.off"), null, (_, _) => WatchForChange(null));
         }
-        string note = !can && _changeAlert is null ? T("pip.alert.cant") : Frozen && _changeAlert is not null ? T("pip.alert.frozen") : T("pip.alert.once");
+        string note = !can ? T("pip.alert.cant") : Frozen && _changeAlert is not null ? T("pip.alert.frozen") : T("pip.alert.once");
         _alertItem.DropDownItems.Add(new NoteRow(note));
     }
 

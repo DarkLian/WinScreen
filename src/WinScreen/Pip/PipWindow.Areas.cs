@@ -17,8 +17,19 @@ public sealed partial class PipWindow
 
     internal KeptAreaOverlay? AreaEditor { get; private set; }
 
-    // Drawn by capture only: on Windows' own picture (a parked original's fallback) the view shows the first part.
-    private bool ShowsAreas => HasAreas && CanTurn;
+    // Drawn by capture only: once the view is held to Windows' own picture (a parked original's fallback) it shows the
+    // first part. While capture is only starting, the parts already count, so a recording starts at their shape.
+    private bool ShowsAreas => HasAreas && _thumbnail?.CanCapture == true;
+    private bool _showedAreas;
+
+    // Capture held back or come back: the shape and the parts follow.
+    private void FollowAreas()
+    {
+        if (ShowsAreas == _showedAreas) return;
+        _showedAreas = ShowsAreas;
+        PushCovers();
+        Attempt(() => FitToSource());
+    }
 
     // In the source's surface pixels, as the backends take them; empty for one part.
     private Rectangle[] SurfaceAreas()

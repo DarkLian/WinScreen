@@ -8,6 +8,35 @@ namespace WinScreen.Tests;
 // 8 Dec 2026, owner: a view keeps its last 30 seconds in short parts, joined into one video when saved.
 public sealed class VideoJoinTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+    // Parts of the user's screen don't stay in the temporary folder: a dead WinScreen's at the next start, this one's at
+    // its exit or sign-out (the reviewer, 8 Dec: they stayed after every exit).
+    [Fact]
+    public void Replay_folders_go_once_their_WinScreen_has_ended()
+    {
+        using var ended = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit") { CreateNoWindow = true, UseShellExecute = false })!;
+        ended.WaitForExit();
+        string dead = Path.Combine(Path.GetTempPath(), $"WinScreen replay {ended.Id} 1"),
+            own = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} 1");
+        try
+        {
+            foreach (string folder in new[] { dead, own })
+            {
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, "000001.mp4"), "part");
+            }
+            PipWindow.ClearOldReplays();
+            Assert.False(Directory.Exists(dead));
+            Assert.True(Directory.Exists(own));
+            PipWindow.ClearOldReplays(ownToo: true);
+            Assert.False(Directory.Exists(own));
+        }
+        finally
+        {
+            foreach (string folder in new[] { dead, own })
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     // One second of one color from Windows' own encoder.
     private static async Task<RecordingResult> Part(string path, int rgb, int width = 320)
     {

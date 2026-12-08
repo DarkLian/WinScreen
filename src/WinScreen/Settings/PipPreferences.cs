@@ -98,7 +98,7 @@ public sealed class PipPreset
     public int? ViewHeight { get; set; }
     // Parts hidden in the view, as shares of the whole source; null leaves a view's own covers as they are.
     public List<PipCropShares>? Covers { get; set; }
-    // Left out of screen sharing and screenshots; null keeps the view's own kind's default.
+    // Left out of screen sharing and screenshots; null leaves the view's own choice as it is.
     public bool? HiddenFromSharing { get; set; }
     // Colours as the view draws them (ViewLook); left out when plain.
     public int? Brightness { get; set; }

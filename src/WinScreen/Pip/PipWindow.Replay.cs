@@ -23,6 +23,8 @@ public sealed partial class PipWindow
     private ToolStripMenuItem _replayItem = null!, _keepReplayItem = null!, _saveReplayItem = null!;
     private NoteRow _replayNote = null!;
     private bool _savingReplay;
+    // Let go of while a save was joining them; deleted once it is done.
+    private readonly List<string> _replayLater = [];
 
     internal bool KeepsReplay => _replayOn;
 
@@ -54,7 +56,7 @@ public sealed partial class PipWindow
         {
             _replayTurn.Stop();
             EndReplayPart();
-            foreach ((_, string file, _) in _replayParts) Forget(file);
+            foreach ((_, string file, _) in _replayParts) LetGo(file);
             _replayParts.Clear();
             _replayOpen.Clear();
             _thumbnail?.Configure(BackendPreferences());
@@ -107,14 +109,14 @@ public sealed partial class PipWindow
             }
             if (!_replayOn || _cleaned || IsDisposed)
             {
-                if (result.File is { } gone) Forget(gone);
+                if (result.File is { } gone) LetGo(gone);
                 return;
             }
             Keep(part, result);
             int length = Pictures.ReplaySeconds();
             while (_replayParts.Count > 1 && ReplayKept - _replayParts[0].Seconds >= length)
             {
-                Forget(_replayParts[0].File);
+                LetGo(_replayParts[0].File);
                 _replayParts.RemoveAt(0);
             }
         }
@@ -129,25 +131,32 @@ public sealed partial class PipWindow
         _replayParts.Insert(at < 0 ? _replayParts.Count : at, (order, file, result.Frames / (double)Math.Max(1, result.Rate)));
     }
 
+    private void LetGo(string file)
+    {
+        if (_savingReplay) _replayLater.Add(file);
+        else Forget(file);
+    }
+
     private static void Forget(string file)
     {
         try { if (File.Exists(file)) File.Delete(file); }
         catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
     }
 
-    // Folders left by a WinScreen that didn't close properly.
-    private static void ClearOldReplays()
+    // Folders left by a WinScreen that didn't close properly; at exit and sign-out, this one's own too.
+    internal static void ClearOldReplays(bool ownToo = false)
     {
-        try
+        IEnumerable<string> folders;
+        try { folders = [.. Directory.EnumerateDirectories(Path.GetTempPath(), "WinScreen replay *")]; }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); return; }
+        foreach (string folder in folders)
         {
-            foreach (string folder in Directory.EnumerateDirectories(Path.GetTempPath(), "WinScreen replay *"))
-            {
-                string[] words = Path.GetFileName(folder).Split(' ');
-                if (words.Length < 3 || !int.TryParse(words[2], out int process) || process == Environment.ProcessId || Running(process)) continue;
-                Directory.Delete(folder, true);
-            }
+            string[] words = Path.GetFileName(folder).Split(' ');
+            if (words.Length < 3 || !int.TryParse(words[2], out int process)) continue;
+            if (process == Environment.ProcessId ? !ownToo : Running(process)) continue;
+            try { Directory.Delete(folder, true); }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
         }
-        catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
     }
 
     private static bool Running(int process)
@@ -171,7 +180,7 @@ public sealed partial class PipWindow
         _replayOn = false;
         _replayPart?.Finish();
         _replayPart = null;
-        foreach ((_, string file, _) in _replayParts) Forget(file);
+        foreach ((_, string file, _) in _replayParts) LetGo(file);
         _replayParts.Clear();
         _replayOpen.Clear();
         if (_replayFolder is { } folder)
@@ -230,13 +239,19 @@ public sealed partial class PipWindow
                     // Only the newest parts that match: a crop, a turn or another display in between changes the picture's shape.
                     IReadOnlyList<string> matching = VideoJoin.Joinable(files);
                     joined = matching.Count;
-                    VideoJoin.Join(matching, path);
+                    if (joined > 0) VideoJoin.Join(matching, path);
                     return null;
                 }
                 catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or System.Runtime.InteropServices.COMException or
-                    InvalidOperationException or IOException or UnauthorizedAccessException) { return failure; }
+                    InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException) { return failure; }
             });
             await UiThread.Back(this);
+            if (failed is null && joined == 0)
+            {
+                Forget(path);
+                if (!_cleaned && !IsDisposed) Say(T("pip.state.nothingRecorded"));
+                return null;
+            }
             double seconds = chosen.TakeLast(joined).Sum(part => part.Seconds);
             if (failed is not null)
             {
@@ -249,7 +264,12 @@ public sealed partial class PipWindow
             if (!_cleaned && !IsDisposed) Say(T("pip.state.recordingSaved"), path);
             return path;
         }
-        finally { _savingReplay = false; }
+        finally
+        {
+            _savingReplay = false;
+            foreach (string file in _replayLater) Forget(file);
+            _replayLater.Clear();
+        }
     }
 
     private ToolStripMenuItem BuildReplayItem()

@@ -437,7 +437,7 @@ public sealed partial class PipWindow
         if (preset.KeepAspectRatio is { } keep && keep != _overrides.KeepAspectRatio) changes.Add(T("pip.keepAspectRatio") + ": " + (keep ? T("common.yes") : T("common.no")));
         if (preset.Turn != _turn) changes.Add(T("pip.turn"));
         if (preset.Look != _look) changes.Add(T("pip.look"));
-        if ((preset.Areas?.Count ?? 0) != _areas.Count) changes.Add(T("pip.areas.preset"));
+        if (!(preset.Areas ?? []).SequenceEqual(current.Areas ?? [])) changes.Add(T("pip.areas.preset"));
         if (preset.HiddenFromSharing is { } hidden && hidden != HiddenFromSharing) changes.Add(T("pip.hideFromSharing") + ": " + (hidden ? T("common.yes") : T("common.no")));
         if (preset.Covers is { } covers && !covers.SequenceEqual(current.Covers ?? [])) changes.Add(T("pip.covers.preset"));
         return changes.Count == 0 ? T("pip.presets.noChanges") : string.Join("; ", changes);

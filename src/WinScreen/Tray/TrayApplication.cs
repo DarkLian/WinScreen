@@ -238,6 +238,8 @@ public sealed partial class TrayApplication : ApplicationContext
         _tray.Visible = _role != AppRole.Helper; // The helper speaks through the ordinary copy's icon.
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += FollowWindowsTheme;
         Microsoft.Win32.SystemEvents.SessionEnded += FinishRecordings;
+        // A replay left by a WinScreen that ended without its own exit.
+        if (_role != AppRole.Helper) _ = Task.Run(() => Pip.PipWindow.ClearOldReplays());
         ShowStatus();
 
         bool firstRun = !_settings.WelcomeShown;
@@ -749,8 +751,11 @@ public sealed partial class TrayApplication : ApplicationContext
     }
 
     // Signing out or shutting down may end WinScreen without its own exit: recordings are completed first.
-    private static void FinishRecordings(object? sender, Microsoft.Win32.SessionEndedEventArgs e) =>
+    private static void FinishRecordings(object? sender, Microsoft.Win32.SessionEndedEventArgs e)
+    {
         Pip.ViewRecording.FinishAll(TimeSpan.FromSeconds(5));
+        Pip.PipWindow.ClearOldReplays(ownToo: true);
+    }
 
     private void FollowWindowsTheme(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
     {
@@ -1871,6 +1876,7 @@ public sealed partial class TrayApplication : ApplicationContext
             form.Close();
         // The views have let go of their recordings; each file is completed before WinScreen goes.
         if (!Pip.ViewRecording.FinishAll(TimeSpan.FromSeconds(10))) Diagnostics.Log.Event("recording.unfinishedAtExit");
+        Pip.PipWindow.ClearOldReplays(ownToo: true);
         _shortcutSheet?.Dispose();
         _toolbar.Dispose();
         _flash.Dispose();
