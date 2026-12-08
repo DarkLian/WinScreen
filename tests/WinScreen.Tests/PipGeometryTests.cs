@@ -97,6 +97,17 @@ public class PipGeometryTests
     }
 
     [Fact]
+    public void A_moved_crop_keeps_its_size_and_stays_on_the_window()
+    {
+        var crop = new Rectangle(50, 40, 200, 150);
+        Assert.Equal(new Rectangle(70, 30, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), 20, -10));
+        Assert.Equal(new Rectangle(200, 0, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), 500, -500));
+        Assert.Equal(new Rectangle(0, 150, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), -500, 500));
+        // The window shrank under the crop: that side stays put.
+        Assert.Equal(new Rectangle(50, 60, 200, 150), PipGeometry.MoveCrop(crop, new Size(180, 300), 30, 20));
+    }
+
+    [Fact]
     public void Fit_height_keeps_the_source_shape()
     {
         Assert.Equal(242, PipGeometry.FitHeight(484, new Rectangle(0, 0, 800, 400)));

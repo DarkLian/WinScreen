@@ -98,7 +98,7 @@ internal static class PipShaders
         }
         float4 PS(float4 position : SV_Position) : SV_Target {
             float2 p = position.xy;
-            if (any(p < viewport.xy) || any(p >= viewport.xy + viewport.zw)) return float4(79.0/255,140.0/255,1,1);
+            if (any(p < viewport.xy) || any(p >= viewport.xy + viewport.zw)) return float4(0,0,0,1);
             float2 relative = p - viewport.xy - 0.5;
             // The upright picture's pixel shown here, as ViewTurn.ToUpright works it out: whole pixels, so a turned
             // picture keeps every edge.

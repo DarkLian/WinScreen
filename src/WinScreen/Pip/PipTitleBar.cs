@@ -116,6 +116,8 @@ internal sealed class PipTitleBar : Form
             };
             control.MouseMove += (_, e) =>
             {
+                Cursor shape = _locked() ? Cursors.Default : Cursors.SizeAll; // It moves the view.
+                if (control.Cursor != shape) control.Cursor = shape;
                 if (!Dragging || _locked()) return;
                 Point point = control.PointToScreen(e.Location);
                 Point place = _original + new Size(point.X - _start.X, point.Y - _start.Y);
@@ -178,7 +180,7 @@ internal sealed class PipTitleBar : Form
 
     private static Button MakeButton(string glyph, string name, Action action)
     {
-        var button = new Button { Text = glyph, AccessibleName = name, Dock = DockStyle.Right, TabStop = false,
+        var button = new Button { Text = glyph, AccessibleName = name, Dock = DockStyle.Right, TabStop = false, Cursor = Cursors.Default,
             FlatStyle = FlatStyle.Flat, ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText : Color.White,
             BackColor = SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(32, 32, 32) };
         button.FlatAppearance.BorderSize = 0;

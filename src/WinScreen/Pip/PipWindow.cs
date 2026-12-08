@@ -95,8 +95,10 @@ public sealed partial class PipWindow : Form
     private PipPreferences _global = new() { Backend = PipBackendPreference.Dwm };
     private PipOverrides _overrides = new();
     private RectangleF _zoom = PipGeometry.WholeView;
-    private bool _panning;
+    private bool _panning, _shiftAtPress;
+    private MouseButtons _panButton;
     private Point _panFrom;
+    private PointF _panRest;
     private ToolStripMenuItem _retryItem;
     private Rectangle _crop = Rectangle.Empty;
     private Rectangle _whole = Rectangle.Empty;
@@ -198,6 +200,7 @@ public sealed partial class PipWindow : Form
     public event Action<string>? AlwaysShowOriginal;
 
     public Rectangle Crop => _crop;
+    internal RectangleF Zoom => _zoom;
 
     protected override bool ShowWithoutActivation => true;
 
@@ -826,7 +829,10 @@ public sealed partial class PipWindow : Form
         if (m.Msg == 0x0200) _live?.ViewPointerMoved(User32.GetMessageTime());
         // Keep the modifiers carried by the press. This inactive view may process it after Ctrl is released.
         if (m.Msg is 0x0201 or 0x0203)
+        {
             _controlAtPress = (m.WParam.ToInt64() & 0x0008) != 0; // MK_CONTROL
+            _shiftAtPress = (m.WParam.ToInt64() & 0x0004) != 0; // MK_SHIFT
+        }
         // Presses in quick succession don't move the pointer, and a visit starts with a move, so a right press can reach
         // the view itself between visits. It starts one and goes to the app, never to the view's menu.
         // With an administrator window in front no visit starts (BeginLive), so a left press reaches the view too: it
@@ -977,10 +983,16 @@ public sealed partial class PipWindow : Form
     {
         base.OnMouseDown(e);
         PointedAt = Environment.TickCount64;
-        if (e.Button == MouseButtons.Middle && _zoom != PipGeometry.WholeView)
+        // Shift+drag pans too, only while watching: used directly, the press is the app's.
+        if (CanPan && (e.Button == MouseButtons.Middle ||
+            e.Button == MouseButtons.Left && _shiftAtPress && !_controlAtPress && !_interactiveItem.Checked))
         {
             _panning = true;
+            _panButton = e.Button;
             _panFrom = e.Location;
+            _panRest = PointF.Empty;
+            Cursor.Current = Cursors.SizeAll;
+            if (e.Button == MouseButtons.Left) return;
         }
 
         if (e.Button != MouseButtons.Left)
@@ -1004,13 +1016,11 @@ public sealed partial class PipWindow : Form
             BeginLive(e.Location);
         else if (_interactiveItem.Checked)
             NoVisitBecause = $"move with {e.Button}, pressed {_pressed}";
-        if (_panning && e.Button == MouseButtons.Middle)
+        if (_panning && (e.Button & _panButton) != 0)
         {
-            Rectangle area = PictureArea;
-            SizeF moved = _appliedTurn.ToUpright(new SizeF((_panFrom.X - e.X) / (float)area.Width, (_panFrom.Y - e.Y) / (float)area.Height));
-            _zoom = PipGeometry.Pan(_zoom, moved.Width * _zoom.Width, moved.Height * _zoom.Height);
+            Cursor.Current = Cursors.SizeAll;
+            PanBy(_panFrom.X - e.X, _panFrom.Y - e.Y);
             _panFrom = e.Location;
-            Attempt(() => FitToSource());
             return;
         }
 
@@ -1038,8 +1048,11 @@ public sealed partial class PipWindow : Form
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        if (e.Button == MouseButtons.Middle)
+        if (_panning && e.Button == _panButton)
+        {
             _panning = false;
+            Cursor.Current = Cursors.Default;
+        }
         if (e.Button != MouseButtons.Left || !_pressed)
             return;
 
@@ -1072,6 +1085,28 @@ public sealed partial class PipWindow : Form
             return;
         if (!ResetZoom())
             SetCrop(Rectangle.Empty);
+    }
+
+    private bool CanPan => _zoom != PipGeometry.WholeView || !_crop.IsEmpty;
+
+    // By pixels of the view, in the direction the picture moves away from. The zoom moves first; past its edge, the crop.
+    internal void PanBy(int across, int down)
+    {
+        Rectangle area = PictureArea;
+        if (area.Width <= 0 || area.Height <= 0) return;
+        SizeF moved = _appliedTurn.ToUpright(new SizeF(across / (float)area.Width * _zoom.Width, down / (float)area.Height * _zoom.Height));
+        RectangleF zoom = PipGeometry.Pan(_zoom, moved.Width, moved.Height);
+        float restX = moved.Width - (zoom.X - _zoom.X), restY = moved.Height - (zoom.Y - _zoom.Y);
+        _zoom = zoom;
+        if (!_crop.IsEmpty && _thumbnail is not null && !_whole.IsEmpty)
+        {
+            Rectangle cropped = CroppedPart(_thumbnail.SourceSize);
+            float x = restX * cropped.Width + _panRest.X, y = restY * cropped.Height + _panRest.Y;
+            Rectangle crop = PipGeometry.MoveCrop(_crop, _whole.Size, (int)x, (int)y);
+            _panRest = new PointF(crop.X == _crop.X + (int)x ? x - (int)x : 0, crop.Y == _crop.Y + (int)y ? y - (int)y : 0);
+            _crop = crop;
+        }
+        Attempt(() => FitToSource());
     }
 
     internal void ZoomAt(PointF spot, double factor)
@@ -2033,6 +2068,10 @@ public sealed partial class PipWindow : Form
         try
         {
             _thumbnail?.Poll(ClientSize);
+            // The picture drawn in an old place left a band of the view empty (the owner, 8 Dec 2026).
+            if (_thumbnail is { } view && !_lastShown.IsEmpty && !_fitting && ClientSize.Width > 4 && ClientSize.Height > 4 &&
+                view.Viewport != PictureArea)
+                view.SetViewport(PictureArea, _lastShown);
             FollowTurn();
             if (!_parkedCaptureFallback && _origin.IsWindow && _windows.IsParked(_source) && _thumbnail?.CaptureBorderVisible == true)
                 ConfigureParkedCapture();
@@ -2140,8 +2179,10 @@ public sealed partial class PipWindow : Form
         // Not where another view or a menu covers it: the pointer there is over that one. A bar inside the view (one that
         // fills its display) comes only at its top edge, so it doesn't cover the page's own top while the view is used.
         Rectangle reveal = _titleBarInside ? new Rectangle(Left, _titleBarTop, Width, Dpi.Scale(TitleBarRevealHeight, DeviceDpi)) : Bounds;
+        // Nor the concealed original: used directly in full screen it comes above the view (8 Dec 2026).
         bool over = _titleBar.Dragging || (reveal.Contains(pointer) || (_titleBar.Visible && _titleBar.Bounds.Contains(pointer))) &&
-            !WindowStack.CoveredAt(Handle, pointer, window => WindowInfo.IsOwnedBy(window, Handle));
+            !WindowStack.CoveredAt(Handle, pointer, window => WindowInfo.IsOwnedBy(window, Handle) ||
+                window == _source && WindowInfo.IsConcealed(window));
         if (_menu.Visible || _titleBar.Dragging || TitleBarAlways) _titleBar.HoldVisible();
         else _titleBar.FollowHover(over, now);
         if (over && !_pressed && !_menu.Visible) FollowHoverPreview(pointer, now);

@@ -294,7 +294,7 @@ pip.clickThrough 981E41EA1481D879
 pip.close A58A4B33E6C0DC92
 pip.commands.noView C4B0A9431973DB84
 pip.controls.directHelp FA968539EC57ACCD
-pip.controls.help 74ED93D3EA2E8ADD
+pip.controls.help 58D3297A4E8C49DE
 pip.copyText.instructions D3BC25BDC84BDAB7
 pip.copyText.title AF332E3A99562A25
 pip.covers.instructions C590AF69CA2AA36A

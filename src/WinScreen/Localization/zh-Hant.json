@@ -292,7 +292,7 @@
   "pip.close": "關閉子母畫面(&C)",
   "pip.commands.noView": "前景視窗沒有子母畫面。",
   "pip.controls.directHelp": "操作應用程式\t拖曳畫面\n移動\t拖曳標題列\n移動\tAlt+拖曳",
-  "pip.controls.help": "移動\t拖曳\n裁切\tCtrl+拖曳\n調整大小\t滾輪\n縮放\tCtrl+滾輪\n平移\t中鍵拖曳",
+  "pip.controls.help": "移動\t拖曳\n裁切\tCtrl+拖曳\n調整大小\t滾輪\n縮放\tCtrl+滾輪\n平移\tShift+拖曳或中鍵拖曳",
   "pip.copyText.instructions": "拖曳選取要複製的文字，或點選以複製子母畫面中的全部文字。按 Esc 取消。",
   "pip.copyText.title": "WinScreen 複製文字",
   "pip.covers.instructions": "拖曳選取要在此子母畫面中隱藏的每個部分。複製、凍結的副本和分享此子母畫面都不會顯示它。點選遮蓋可將其移除。按 Enter 或按右鍵保留；按 Esc 取消。",

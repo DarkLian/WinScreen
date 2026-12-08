@@ -91,6 +91,8 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         return valid;
     }
 
+    internal Rectangle Viewport => _viewport;
+
     public void SetViewport(Rectangle destination, Rectangle source)
     {
         _viewport = destination; _crop = source;

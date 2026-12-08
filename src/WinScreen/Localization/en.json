@@ -292,7 +292,7 @@
   "pip.close": "&Close view",
   "pip.commands.noView": "The window in front has no view.",
   "pip.controls.directHelp": "Use the app\tDrag the picture\nMove\tDrag the title bar\nMove\tAlt+drag",
-  "pip.controls.help": "Move\tDrag\nCrop\tCtrl+drag\nResize\tWheel\nZoom\tCtrl+wheel\nPan\tMiddle-button drag",
+  "pip.controls.help": "Move\tDrag\nCrop\tCtrl+drag\nResize\tWheel\nZoom\tCtrl+wheel\nPan\tShift+drag or middle-button drag",
   "pip.copyText.instructions": "Drag over the text to copy, or click to copy all the text in the view. Esc cancels.",
   "pip.copyText.title": "WinScreen copy text",
   "pip.covers.instructions": "Drag over each part to hide in this view. Copies, frozen copies and sharing the view won't show it. Click a cover to remove it. Enter or a right-click keeps them; Esc cancels.",

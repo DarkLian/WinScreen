@@ -168,6 +168,83 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
         }
     }
 
+    // Used directly, a view of Chrome in full screen never showed its title bar while the pointer was on the view, and the
+    // title bar is the way to its menu (the owner, 8 Dec 2026).
+    // Only once a press in the view had given the original the focus (the owner, 8 Dec 2026).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_view_of_a_page_in_full_screen_still_shows_its_title_bar(bool enhancedHover)
+    {
+        if (Browser is not { } path) { Skipped.Because("No browser found."); return; }
+        var (browser, window, root) = BrowserInputTests.Open(Page, "Movie", app: true, path);
+        var log = new StringBuilder();
+        try
+        {
+            Assert.True(window != 0, "The browser didn't open the page.");
+            Rectangle screen = Screen.FromHandle(window).Bounds;
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                var windows = new WindowController([]);
+                Point pointer = Desktop.CursorPosition();
+                Desktop.MoveMouse(new Point(screen.Left + 40, screen.Bottom - 120));
+                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                view.Problem += problem => log.AppendLine("problem: " + problem);
+                view.ShowOnTop();
+                view.Location = new Point(screen.Right - 560, screen.Top + 200);
+                view.SetInteractive(true);
+                view.SetEnhancedHover(enhancedHover);
+                Exception? failure = null;
+                var driver = new Thread(() =>
+                {
+                    try
+                    {
+                        Point middle = new(view.Left + view.Width / 2, view.Top + view.Height / 2);
+                        Desktop.SlideMouse(middle);
+                        Assert.True(Desktop.WaitFor(() => view.LiveInteraction is not null), "No direct-input visit started.");
+                        Thread.Sleep(300);
+                        DoubleClick(middle);
+                        Assert.True(Desktop.WaitFor(() => WindowInfo.Title(window).Contains("fs=1"), 4000), "The page didn't go full screen.");
+                        Thread.Sleep(1000);
+                        // Out and back, then a press, which gives the original the focus.
+                        Desktop.SlideMouse(new Point(view.Left - 60, view.Top + 40));
+                        Thread.Sleep(1500);
+                        Desktop.SlideMouse(middle);
+                        Assert.True(Desktop.WaitFor(() => view.LiveInteraction is not null), "No visit after coming back.");
+                        Thread.Sleep(300);
+                        Desktop.MouseButton(true);
+                        Thread.Sleep(40);
+                        Desktop.MouseButton(false);
+                        Thread.Sleep(1500);
+                        log.AppendLine($"front after the press {WindowInfo.ClassName(User32.GetForegroundWindow())} 0x{User32.GetForegroundWindow():X}");
+                        Rectangle? bar = null;
+                        foreach (Point at in new[] { new Point(middle.X + 20, middle.Y + 10), new Point(middle.X + 40, middle.Y - 10) })
+                        {
+                            Desktop.SlideMouse(at);
+                            bool shown = Desktop.WaitFor(() => { view.Invoke(() => bar = view.TitleBarBounds); return bar is not null; }, 2000);
+                            nint top = Desktop.TopWindowAt(at);
+                            Assert.True(shown, $"The title bar didn't show: view {view.Bounds}, original {Desktop.BoundsOf(window)} " +
+                                $"ex 0x{Desktop.ExStyle(window):X} opacity {Desktop.Alpha(window)}, full screen {FullScreen.Current()}, " +
+                                $"top at the pointer {WindowInfo.ClassName(top)} 0x{top:X} (original 0x{window:X}), front 0x{User32.GetForegroundWindow():X}, visit {view.LiveInteraction is not null}; {view.StateDescription}");
+                        }
+                    }
+                    catch (Exception e) { failure = e; }
+                    finally { Desktop.MouseButton(false); Desktop.MoveMouse(pointer); }
+                });
+                driver.Start();
+                while (driver.IsAlive) { Application.DoEvents(); Thread.Sleep(5); }
+                view.Close();
+                if (failure is not null) throw new Xunit.Sdk.XunitException(failure + Environment.NewLine + log);
+            });
+        }
+        finally
+        {
+            output.WriteLine(log.ToString());
+            if (WindowInfo.Title(window).Contains("fs=1")) { Desktop.Activate(window); Desktop.Press(Keys.Escape); }
+            BrowserInputTests.Close(browser, root);
+        }
+    }
+
     private static void DoubleClick(Point at)
     {
         Desktop.SlideMouse(at);

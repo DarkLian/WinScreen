@@ -292,7 +292,7 @@
   "pip.close": "关闭画中画(&C)",
   "pip.commands.noView": "前台窗口没有画中画。",
   "pip.controls.directHelp": "操作应用\t拖动画面\n移动\t拖动标题栏\n移动\tAlt+拖动",
-  "pip.controls.help": "移动\t拖动\n裁剪\tCtrl+拖动\n调整大小\t滚轮\n缩放\tCtrl+滚轮\n平移\t中键拖动",
+  "pip.controls.help": "移动\t拖动\n裁剪\tCtrl+拖动\n调整大小\t滚轮\n缩放\tCtrl+滚轮\n平移\tShift+拖动或中键拖动",
   "pip.copyText.instructions": "拖动选择要复制的文字，或点击以复制画中画里的全部文字。按 Esc 取消。",
   "pip.copyText.title": "WinScreen 复制文字",
   "pip.covers.instructions": "拖动选择要在此画中画里隐藏的每个部分。复制、冻结的副本和共享此画中画都不会显示它。点击遮盖可将其移除。按 Enter 或右键点击保留；按 Esc 取消。",

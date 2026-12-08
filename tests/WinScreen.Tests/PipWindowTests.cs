@@ -673,6 +673,73 @@ public class PipWindowTests
         });
     }
 
+    // Seeing another part of a cropped view meant taking the crop off and cropping again (the owner, 8 Dec 2026). Shift and a
+    // drag move the crop over the window instead; the view stays where it is.
+    [Fact]
+    public void Shift_and_a_drag_move_a_cropped_view_over_the_window()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        OnUiThread(pump =>
+        {
+            using PipWindow pip = OpenAwayFromToasts(source.Handle);
+            pump(200);
+            var crop = new Rectangle(50, 50, 200, 150);
+            pip.SetCrop(crop);
+            pump(200);
+            Rectangle before = pip.Bounds;
+            double scale = pip.Width / (double)crop.Width;
+            var from = new Point(pip.Left + pip.Width / 2, pip.Top + pip.Height / 2);
+            var driver = new Thread(() =>
+            {
+                Desktop.MoveMouse(from);
+                Thread.Sleep(80);
+                Desktop.Key(Keys.ShiftKey, true);
+                try
+                {
+                    Desktop.MouseButton(true);
+                    for (int i = 1; i <= 8; i++) { Desktop.MoveMouse(new Point(from.X - 5 * i, from.Y - 4 * i)); Thread.Sleep(25); }
+                    Thread.Sleep(150);
+                    Desktop.MouseButton(false);
+                }
+                finally { Desktop.Key(Keys.ShiftKey, false); }
+            });
+            driver.Start();
+            while (driver.IsAlive) pump(10);
+            pump(150);
+
+            Assert.Equal(before, pip.Bounds);
+            Assert.Equal(crop.Size, pip.Crop.Size);
+            // Dragged left and up by 40 and 32: what was to the right and below comes into view.
+            Assert.InRange(pip.Crop.X - crop.X, 40 / scale - 2, 40 / scale + 2);
+            Assert.InRange(pip.Crop.Y - crop.Y, 32 / scale - 2, 32 / scale + 2);
+        });
+    }
+
+    [Fact]
+    public void Panning_a_zoomed_crop_moves_the_zoom_first_and_then_the_crop_up_to_the_window_edge()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        OnUiThread(pump =>
+        {
+            using PipWindow pip = OpenAwayFromToasts(source.Handle);
+            pump(200);
+            var crop = new Rectangle(50, 50, 200, 150);
+            pip.SetCrop(crop);
+            pip.ZoomAt(new PointF(0.5f, 0.5f), 2);
+            pump(150);
+            Rectangle before = pip.Bounds;
+            pip.PanBy(pip.Width / 4, 0); // A quarter of the zoomed part: the zoom only, from the middle (0.25).
+            Assert.Equal(crop, pip.Crop);
+            Assert.Equal(0.375f, pip.Zoom.X, 0.01f);
+            pip.PanBy(pip.Width, 0); // To the zoom's edge, the rest moves the crop.
+            Assert.Equal(0.5f, pip.Zoom.X, 0.01f);
+            Assert.True(pip.Crop.X > crop.X, pip.Crop.ToString());
+            pip.PanBy(10 * pip.Width, 10 * pip.Height); // Never past the window.
+            Assert.Equal(new Rectangle(SourceSpot.Width - crop.Width, SourceSpot.Height - crop.Height, crop.Width, crop.Height), pip.Crop);
+            Assert.Equal(before.Size, pip.Size);
+        });
+    }
+
     [Fact]
     public void A_crop_survives_the_source_shrinking_and_growing_back()
     {

@@ -73,7 +73,7 @@ its size and place on the screen, crop and options. Open it again from **Saved s
 | Drag | Move the view |
 | Wheel | Resize the view |
 | Ctrl+wheel | Zoom in; Ctrl+double-click to zoom out |
-| Middle-button drag | Pan while zoomed in |
+| Shift+drag or middle-button drag | Show another part of a cropped or zoomed-in view |
 | Ctrl+drag | Crop to the part you want; Ctrl+double-click to remove the crop |
 | Right-click | Open the view's menu, with **Go to it** under **Original window** |
 
