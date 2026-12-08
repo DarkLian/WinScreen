@@ -701,6 +701,15 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                 var log = new System.Text.StringBuilder($"start {start} end {end}; ");
                 Desktop.SlideMouse(start);
                 Thread.Sleep(250);
+                if (what != "a held button")
+                {
+                    // Explorer drags only a file that is already selected (owner, 8 Dec): click it first, then wait out
+                    // the double-click time so the press that starts the drag doesn't open it.
+                    Desktop.MouseButton(true);
+                    Thread.Sleep(60);
+                    Desktop.MouseButton(false);
+                    Thread.Sleep((int)SystemInformation.DoubleClickTime + 300);
+                }
                 Desktop.MouseButton(true);
                 Thread.Sleep(150);
                 for (int step = 1; step <= 30; step++)
