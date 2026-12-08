@@ -414,7 +414,7 @@ internal sealed class ThemedCombo : ComboBox
     {
         base.OnDropDownClosed(e);
         Invalidate();
-        // The owner saw lists close right after opening and it couldn't be made to happen here: what was going on then.
+        // Lists have been seen closing right after opening, never reproduced: log what else happened meanwhile.
         long openMs = Environment.TickCount64 - _opened.At;
         if (openMs >= 1500 || SelectedIndex != _chosen) return;
         nint front = Native.User32.GetForegroundWindow();
