@@ -401,7 +401,7 @@ internal sealed class PipInteraction : IDisposable
         var point = new Point(info.X, info.Y);
         Interlocked.Exchange(ref _observedPointer, Pack(point));
         // A move while the left button is held can start a drag: where it went, and whether Windows marks it as made by a
-        // program (TD-77: a move nobody sent turned a test's click into a drag).
+        // program (a move nobody sent can turn a click into a drag).
         if ((int)message == WM_MOUSEMOVE && (Volatile.Read(ref _swallowedBits) & (int)MouseButtons.Left) != 0)
             Trail(WM_MOUSEMOVE, TrailPoint(point, info.Flags & 3));
         return (int)message switch

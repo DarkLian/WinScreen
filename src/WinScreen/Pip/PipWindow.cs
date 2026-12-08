@@ -188,8 +188,7 @@ public sealed partial class PipWindow : Form
         _watch.Tick += (_, _) => FollowSource();
         _autoMove.Tick += (_, _) => MoveAwayFromContent();
         // A drag over the view goes to its original: see OnDragEnter. Windows takes drops only on a thread set up for
-        // them,
-        // as WinScreen's own is; anywhere else the view would fail to open.
+        // them, as WinScreen's own is; anywhere else the view would fail to open.
         AllowDrop = Thread.CurrentThread.GetApartmentState() == ApartmentState.STA;
     }
 
@@ -1671,9 +1670,7 @@ public sealed partial class PipWindow : Form
     private int _restacksLogged;
     private long _restackLogSince = -100_000;
 
-    // The owner, 29 Nov: views still took turns on top under the pointer, which tests didn't reproduce. Each move in
-    // the stack and each activation is logged with what in WinScreen asked for it ("windows" when nothing did), at
-    // most 40 a minute per view.
+    // Each move in the stack and each activation, with what in WinScreen asked for it ("windows" when nothing did).
     private void LogRestack(bool activated, nint after)
     {
         long now = Environment.TickCount64;
