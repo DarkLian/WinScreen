@@ -492,10 +492,10 @@ it turns off automatically on Windows 10 and in high-contrast themes (`Native/Tr
   WinScreen's own.
 - **Elevated windows:** most changes find out they can't reach one when they try, and then say so; gestures, the
   toolbar, saved setups and automatic Anchors check first and stay away. Running WinScreen as administrator lifts this, and with
-  **Run as administrator** on, starting with Windows keeps those rights. The helper's sign-in task starts a copy of
-  WinScreen kept under Program Files, which only administrators can change, so it never asks; after each update Windows
-  asks once while that copy is made again. With the helper off, the one copy running as administrator starts from
-  where WinScreen is installed, as before.
+  **Run as administrator** on, starting with Windows keeps those rights. With the helper, it starts a copy of
+  WinScreen kept under Program Files, which only administrators can change; after each update Windows asks once while
+  that copy is made again. With the helper off, the one copy running as administrator starts from where WinScreen is
+  installed, as before.
 - **Borderless windows from other apps** (not WinScreen's Borderless) are treated as normal unless they fill the
   screen.
 - **Multiple monitors with different scaling**: snapping does a second pass if the margins change on the way. Tested
