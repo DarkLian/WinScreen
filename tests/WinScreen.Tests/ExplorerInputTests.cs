@@ -409,6 +409,18 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         Assert.Single(BrowserAccessibility.Read(window), c => c.Type == 50007 && c.Name == name && c.Bounds.Width > 0);
 
     /// <summary>
+    /// The part of a row that shows. With a wide navigation pane (the owner's, 8 Dec) a narrow window's list scrolls
+    /// sideways: the row's middle was past the window's edge and the drag started on the desktop.
+    /// </summary>
+    private static Rectangle Visible(nint window, Rectangle row)
+    {
+        Rectangle shown = Rectangle.Intersect(row, Desktop.BoundsOf(window));
+        foreach (var list in BrowserAccessibility.Read(window).Where(c => c.Type == 50008 && c.Bounds.Contains(Middle(row) with { X = c.Bounds.Left + 1 })))
+            shown = Rectangle.Intersect(shown, list.Bounds);
+        return shown.Width > 0 ? shown : row;
+    }
+
+    /// <summary>
     /// Owner, 17 Nov (beta 9): minimizing a view used directly showed its hidden original instead and the view came
     /// back. After a click in it, by the view's own minimize button or its menu, it goes to the taskbar and the
     /// original stays hidden.
@@ -680,8 +692,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             Thread.Sleep(1200);
             InView(root, (window, view, toView) =>
             {
-                Rectangle item = Item(source, "come-in").Bounds;
                 Rectangle sourceBounds = Desktop.BoundsOf(source);
+                Rectangle item = Visible(source, Item(source, "come-in").Bounds);
                 // Empty space below the file, in the other window: a press there starts a selection box.
                 Point start = what != "a held button" ? Middle(item) : new Point(item.Left + 40, Math.Min(item.Bottom + 120, sourceBounds.Bottom - 40));
                 bool everHanded = false, everDragged = false;
