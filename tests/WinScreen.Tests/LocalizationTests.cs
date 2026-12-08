@@ -346,7 +346,7 @@ public sealed class LocalizationSurfaceTests
                 UiText.Initialize(language);
                 var catalog = UiText.GetCatalog(language);
                 using var settings = new SettingsWindow(new AppSettings { Language = language },
-                    new Tray.StartWithWindows(@"Software\WinScreenTests\Localization"), _ => []);
+                    new Tray.StartWithWindows(@"Software\WinScreenTests\Localization", NoTasks.Instance), _ => []);
                 Assert.Equal(catalog["settings.window.title"], settings.Text);
                 var controls = Descendants(settings).ToArray();
                 Assert.Contains(controls, control => control.Text == catalog["settings.transfer.export"]);
