@@ -11,6 +11,7 @@ namespace WinScreen.Tests;
 public sealed class WorkflowRegressionTests
 {
     [Fact]
+    [Trait("Category", "RealWindows")]
     public void A_disk_save_failure_releases_reserved_shortcuts_and_keeps_live_settings()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-failed-save-").FullName;
@@ -45,6 +46,7 @@ public sealed class WorkflowRegressionTests
 
     // Dark mode left experimental in 1.5.0: its shortcut is taken with the switch off.
     [Fact]
+    [Trait("Category", "RealWindows")]
     public void Dark_modes_shortcut_is_taken_without_experimental_features()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-shortcuts-").FullName;
