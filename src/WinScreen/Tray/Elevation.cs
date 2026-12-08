@@ -85,19 +85,32 @@ internal sealed class SchtasksScheduler : ITaskScheduler
 
     private static int Run(out string output, params string[] arguments)
     {
-        output = "";
         var start = new ProcessStartInfo("schtasks.exe")
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
         };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
+        return Run(start, 15000, out output);
+    }
+
+    // Some callers are on the UI thread: the limit holds even while the program never ends. Reading its output to
+    // the end first would wait for that.
+    internal static int Run(ProcessStartInfo start, int milliseconds, out string output)
+    {
+        output = "";
         try
         {
             using Process process = Process.Start(start)!;
-            var error = process.StandardError.ReadToEndAsync();
-            output = process.StandardOutput.ReadToEnd();
-            error.GetAwaiter().GetResult();
-            return process.WaitForExit(15000) ? process.ExitCode : -1;
+            Task<string> read = process.StandardOutput.ReadToEndAsync();
+            Task<string> error = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(milliseconds))
+            {
+                try { process.Kill(entireProcessTree: true); }
+                catch (Exception failure) when (failure is Win32Exception or InvalidOperationException) { Diagnostics.Log.Swallowed(failure); }
+                return -1;
+            }
+            if (Task.WaitAll(new Task[] { read, error }, 1000)) output = read.Result;
+            return process.ExitCode;
         }
         catch (Win32Exception) { return -1; }
     }

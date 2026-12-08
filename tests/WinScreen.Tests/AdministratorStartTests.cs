@@ -211,6 +211,32 @@ public sealed class AdministratorStartTests : IDisposable
         Assert.False(tasks.Exists(name));
     }
 
+    /// <summary>
+    /// schtasks is asked from the UI thread (Settings, starting the helper). Its 15-second limit only began once its
+    /// output had been read to the end, so a Task Scheduler that hung froze WinScreen for as long as it hung. A program
+    /// that keeps writing for half a minute stands in for it; it is ended at the limit, with what it started.
+    /// </summary>
+    [Fact]
+    public void A_program_that_doesnt_end_is_given_up_at_the_limit()
+    {
+        static System.Diagnostics.ProcessStartInfo Command(params string[] arguments)
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("cmd.exe")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            };
+            foreach (string argument in arguments) start.ArgumentList.Add(argument);
+            return start;
+        }
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(-1, SchtasksScheduler.Run(Command("/c", "ping", "-n", "30", "127.0.0.1"), 500, out _));
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 5000);
+
+        Assert.Equal(0, SchtasksScheduler.Run(Command("/c", "echo", "done"), 5000, out string output));
+        Assert.Equal("done", output.Trim());
+    }
+
     [Theory]
     [InlineData(new[] { "--elevated", "--after", "1234" }, 1234)]
     [InlineData(new[] { "--after" }, null)]
