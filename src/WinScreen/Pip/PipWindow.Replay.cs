@@ -69,6 +69,7 @@ public sealed partial class PipWindow
         {
             ClearOldReplays();
             _replayFailures = 0;
+            _replayBuffers.Open();
             // One encoder for the whole replay: parts from two encoders can't be joined without encoding again. Hardware
             // only once it has proven itself before this.
             VideoFileWriter.CheckHardware();
@@ -80,7 +81,7 @@ public sealed partial class PipWindow
         {
             _replayTurn.Stop();
             EndReplayPart();
-            _replayBuffers.Clear();
+            _replayBuffers.Close();
             foreach ((_, string file, _) in _replayParts) LetGo(file);
             _replayParts.Clear();
             _replayOpen.Clear();
@@ -224,7 +225,7 @@ public sealed partial class PipWindow
         _replayOn = false;
         _replayPart?.Finish();
         _replayPart = null;
-        _replayBuffers.Clear();
+        _replayBuffers.Close();
         foreach ((_, string file, _) in _replayParts) LetGo(file);
         _replayParts.Clear();
         _replayOpen.Clear();

@@ -36,7 +36,8 @@ internal sealed class ViewRecording
 
     private readonly FrameBuffers? _buffers;
 
-    // How long the program's sound may take to start before the recording goes on without it; tests shorten it.
+    // How long the program's sound may take to start before the recording goes on without it. Zero counts the sound as
+    // refused at once, for tests: a capture can start within no wait at all.
     private readonly TimeSpan _soundWait;
 
     // softwareOnly: Windows' own encoder even where a hardware one has proved itself (tests try both). rate: frames a
@@ -165,7 +166,7 @@ internal sealed class ViewRecording
             // The clock starts with the first frame: the time the sound and the encoder take to start (over a second, cold,
             // on the test VM) is caught up with that frame, so the video is as long as the recording.
             long start = Stopwatch.GetTimestamp();
-            bool soundRefused = sound is not null && !sound.WaitUntilReady(_soundWait);
+            bool soundRefused = sound is not null && (_soundWait <= TimeSpan.Zero || !sound.WaitUntilReady(_soundWait));
             if (soundRefused) { sound!.Dispose(); sound = null; }
             Size size;
             int wanted;
@@ -309,13 +310,25 @@ internal sealed class FrameBuffers
         }
     }
 
+    private bool _closed;
+
+    // A part finishes on its own thread after the replay went off: what it gives back then is dropped.
     internal void Give(byte[] buffer)
     {
-        lock (_spare) if (_spare.Count < Kept) _spare.Push(buffer);
+        lock (_spare) if (!_closed && _spare.Count < Kept) _spare.Push(buffer);
     }
 
-    internal void Clear()
+    internal void Open()
     {
-        lock (_spare) _spare.Clear();
+        lock (_spare) _closed = false;
+    }
+
+    internal void Close()
+    {
+        lock (_spare)
+        {
+            _closed = true;
+            _spare.Clear();
+        }
     }
 }

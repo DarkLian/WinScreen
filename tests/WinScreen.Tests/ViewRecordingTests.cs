@@ -212,6 +212,13 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
             Assert.NotNull(reused);
             Assert.Contains(reused, handed);
             Assert.Null(buffers.Take(16)); // Another size is never handed out.
+            // Once the replay is off, a part that finishes later gives its buffers to no one.
+            buffers.Close();
+            buffers.Give(new byte[16]);
+            Assert.Null(buffers.Take(16));
+            buffers.Open();
+            buffers.Give(new byte[16]);
+            Assert.NotNull(buffers.Take(16));
         }
         finally { Directory.Delete(folder, true); }
     }
