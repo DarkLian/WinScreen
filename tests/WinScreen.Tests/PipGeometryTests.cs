@@ -5,6 +5,18 @@ namespace WinScreen.Tests;
 
 public class PipGeometryTests
 {
+    // Dragging by the title bar had no "inside" case: for a view as tall as the working area the bar went below the
+    // area, over the taskbar, until the drag ended. The drag and the view now place it by one rule.
+    [Theory]
+    [InlineData(100, 400, 72)]   // Room above.
+    [InlineData(10, 400, 410)]   // Room only below.
+    [InlineData(0, 1040, 0)]     // As tall as the area: inside its top edge.
+    public void The_title_bar_goes_above_then_below_then_inside_the_top_edge(int top, int height, int expected)
+    {
+        var area = new Rectangle(0, 0, 1920, 1040);
+        Assert.Equal(expected, PipTitleBar.TopFor(new Rectangle(200, top, 600, height), 28, area));
+    }
+
     [Theory]
     [InlineData(400, 300)]
     [InlineData(300, 1600)]

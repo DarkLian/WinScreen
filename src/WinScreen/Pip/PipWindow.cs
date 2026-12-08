@@ -314,16 +314,18 @@ public sealed partial class PipWindow : Form
         StepAside(false);
         CancelPress();
         EndLive();
+        // The chip and the hover preview sit over the view: gone first, or the taskbar's picture holds them.
+        DropHoverPreview();
+        _titleBar?.Dismiss();
+        _chip?.Hide();
+        Dwmapi.DwmFlush();
         CacheTaskbarPicture();
         _suspended = true;
         _suspendedAt = Environment.TickCount64;
         _resumeRequested = false;
-        DropHoverPreview();
         AreaPicker?.Close();
         CoverEditor?.Close();
         AreaEditor?.Close();
-        _titleBar?.Dismiss();
-        _chip?.Hide();
         _autoMove.Stop();
         LetGoOfRecording(reconfigure: false);
         // The part being written ends with the capture and is kept.
@@ -602,14 +604,18 @@ public sealed partial class PipWindow : Form
 
     private void SavePreset()
     {
+        // Laid out by size, not in pixels: at 200% the text box covered the button.
         using var dialog = new Form
         {
             Text = T("pip.presets.save"), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
-            StartPosition = FormStartPosition.CenterScreen, TopMost = true, ClientSize = new Size(320, 72), ShowInTaskbar = false,
+            StartPosition = FormStartPosition.CenterScreen, TopMost = true, ShowInTaskbar = false,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
         };
-        var name = new TextBox { Left = 10, Top = 10, Width = 300, MaxLength = PipPreset.NameLimit };
-        var save = new Button { Text = T("common.save"), Left = 235, Top = 40, Width = 75, DialogResult = DialogResult.OK };
-        dialog.Controls.AddRange([name, save]);
+        var name = new TextBox { Width = Dpi.Scale(300, dialog.DeviceDpi), MaxLength = PipPreset.NameLimit, AccessibleName = T("pip.presets.save") };
+        var save = new Button { Text = T("common.save"), AutoSize = true, DialogResult = DialogResult.OK };
+        var page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(10) };
+        page.Controls.AddRange([name, save]);
+        dialog.Controls.Add(page);
         dialog.AcceptButton = save;
         if (dialog.ShowDialog() == DialogResult.OK && name.Text.Trim().Length > 0)
             PresetSaved?.Invoke(CurrentPreset(name.Text.Trim()));
@@ -1550,6 +1556,8 @@ public sealed partial class PipWindow : Form
             live.Dispose();
             try { _windows.SetParkedReachable(_source, false); _windows.SetParkedHoverSurface(_source, false); } catch (WindowOperationException caught) { Diagnostics.Log.Swallowed(caught); }
             SetInputPassesThrough(false);
+            // Not SetInteractive(false): a visit that fails to start is often an app that isn't answering, and showing
+            // its original then fails too. Kept hidden is the safe state (InteractiveViewTests' hung-app test).
             _interactiveItem.Checked = false;
             Problem?.Invoke(failure.Message);
         }
@@ -2301,7 +2309,7 @@ public sealed partial class PipWindow : Form
         if (_titleBar is null || IsDisposed || _titleBar.Dragging) return;
         int height = Dpi.Scale(28, DeviceDpi);
         Rectangle area = Screen.FromControl(this).WorkingArea;
-        int top = Top - height >= area.Top ? Top - height : Bottom + height <= area.Bottom ? Bottom : Math.Max(Top, area.Top);
+        int top = PipTitleBar.TopFor(Bounds, height, area);
         _titleBarInside = top != Top - height && top != Bottom;
         _titleBarTop = top;
         User32.SetWindowPos(_titleBar.Handle, 0, Left, top, _titleBar.FittedWidth(Width), height, User32.SWP_NOACTIVATE | User32.SWP_NOZORDER);

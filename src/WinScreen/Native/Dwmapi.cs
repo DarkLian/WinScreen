@@ -45,6 +45,10 @@ internal static partial class Dwmapi
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetIconicThumbnail(nint window, nint bitmap, uint flags);
 
+    // Waits for the next composed frame, so a window just hidden is gone from what the screen reads give.
+    [LibraryImport("dwmapi.dll")]
+    public static partial int DwmFlush();
+
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetIconicLivePreviewBitmap(nint window, nint bitmap, nint offset, uint flags);
     public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;

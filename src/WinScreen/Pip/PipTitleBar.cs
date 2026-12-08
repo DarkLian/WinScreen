@@ -123,7 +123,7 @@ internal sealed class PipTitleBar : Form
                 Point place = _original + new Size(point.X - _start.X, point.Y - _start.Y);
                 Rectangle area = Screen.FromPoint(point).WorkingArea;
                 place = PipGeometry.KeepInside(new Rectangle(place, _view.Size), area);
-                int top = place.Y - Height >= area.Top ? place.Y - Height : place.Y + _view.Height;
+                int top = TopFor(new Rectangle(place, _view.Size), Height, area);
                 const uint flags = User32.SWP_NOACTIVATE | User32.SWP_NOZORDER | User32.SWP_NOSIZE;
                 nint batch = User32.BeginDeferWindowPos(2);
                 if (batch != 0) batch = User32.DeferWindowPos(batch, _view.Handle, 0, place.X, place.Y, 0, 0, flags);
@@ -135,6 +135,11 @@ internal sealed class PipTitleBar : Form
             control.MouseCaptureChanged += (_, _) => { if (!control.Capture) Dragging = false; };
         }
     }
+
+    // Above the view, else below it, else inside its top edge (a view as tall as the working area); one rule for the
+    // view's own placement and for a drag by the bar.
+    internal static int TopFor(Rectangle view, int height, Rectangle area) =>
+        view.Top - height >= area.Top ? view.Top - height : view.Bottom + height <= area.Bottom ? view.Bottom : Math.Max(view.Top, area.Top);
 
     internal void UpdateTitle(string title, Icon? icon)
     {
