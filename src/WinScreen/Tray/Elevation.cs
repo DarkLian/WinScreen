@@ -73,11 +73,12 @@ internal sealed class SchtasksScheduler : ITaskScheduler
         return deleting.Wait(TimeSpan.FromSeconds(20)) && deleting.Result;
     }
 
-    // /s keeps cmd from taking the inner quotes apart; the folder may be gone already, and the one above it goes once
-    // it is empty.
+    // /s keeps cmd from taking the inner quotes apart. A copy whose program is running (the helper) can't lose that
+    // program, and then stays whole: a half-deleted copy would lose its manifest. The folders above go once empty.
     internal static string RemoveCommand(string name, string folder) =>
-        $"/d /s /c \"\"{SystemProgram("schtasks.exe")}\" /Delete /TN \"{name}\" /F & if exist \"{folder}\" rmdir /s /q \"{folder}\"" +
-        $" & rmdir \"{Path.GetDirectoryName(folder)}\" 2>nul\"";
+        $"/d /s /c \"\"{SystemProgram("schtasks.exe")}\" /Delete /TN \"{name}\" /F" +
+        $" & for /d %G in (\"{folder}\\*\") do @(del /f /q \"%G\\WinScreen.exe\" 2>nul & if not exist \"%G\\WinScreen.exe\" rmdir /s /q \"%G\")" +
+        $" & rmdir \"{folder}\" 2>nul & rmdir \"{Path.GetDirectoryName(folder)}\" 2>nul & exit /b 0\"";
 
     internal static string SystemProgram(string name) => Path.Combine(Environment.SystemDirectory, name);
 

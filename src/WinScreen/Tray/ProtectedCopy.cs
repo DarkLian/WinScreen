@@ -203,14 +203,21 @@ public sealed class ProtectedCopy(string root, bool secure = true)
             CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
     }
 
-    // A copy the helper runs from is in use: it stays until the next time. A link is removed, never what it points at.
+    // A copy the helper runs from is in use: it stays whole until the next time (its program can't be deleted while it
+    // runs, so that goes first; a half-deleted copy would lose its manifest). A link is removed, never what it points at.
     private static void TryDelete(string folder)
     {
         try
         {
             if (!Directory.Exists(folder)) return;
-            if (IsLink(folder)) Directory.Delete(folder);
-            else Directory.Delete(folder, recursive: true);
+            if (IsLink(folder))
+            {
+                Directory.Delete(folder);
+                return;
+            }
+            string program = Path.Combine(folder, "WinScreen.exe");
+            if (File.Exists(program)) File.Delete(program);
+            Directory.Delete(folder, recursive: true);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(failure); }
     }

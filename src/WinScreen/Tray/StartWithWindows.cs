@@ -63,6 +63,14 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
                 else key.DeleteValue(ValueName, throwOnMissingValue: false);
             }
             if (TaskByHelper && !_elevated()) return;
+            // A helper Windows started without asking (from the copy) never writes a task for a program outside the
+            // copy: settings the person's programs can write would otherwise have it make one. The one elevated copy's
+            // task is left to a copy Windows elevated with the person's yes.
+            if (byTask && _copy?.Read(Running) is not null && TaskArguments != AppRoles.HelperArgument)
+            {
+                if (_tasks.Exists(TaskName)) _tasks.Delete(TaskName);
+                return;
+            }
             if (byTask) _tasks.Create(TaskName, Elevation.TaskXml(TaskCommand(), Elevation.CurrentUser, TaskArguments));
             else
             {

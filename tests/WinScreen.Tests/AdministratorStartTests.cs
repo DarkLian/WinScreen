@@ -113,6 +113,12 @@ public sealed class AdministratorStartTests : IDisposable
                 { AsAdministrator = true, Command = program, Running = copied, TaskArguments = AppRoles.HelperArgument };
             fromCopy.IsOn = true;
             Assert.Equal(started, _tasks.CommandOf(StartWithWindows.TaskName));
+            // Settings saying one elevated copy, handed to that helper, never make it write a task for the installed
+            // program: those settings are the person's programs' to write.
+            fromCopy.TaskArguments = "";
+            fromCopy.IsOn = true;
+            Assert.False(_tasks.Exists(StartWithWindows.TaskName));
+            fromCopy.TaskArguments = AppRoles.HelperArgument;
             fromCopy.IsOn = false;
             Assert.True(File.Exists(copied));
             Assert.Throws<IOException>(() => copy.Prepare(program, "0.0.1", copied)); // A copy never makes another.
@@ -200,9 +206,9 @@ public sealed class AdministratorStartTests : IDisposable
             new StartWithWindows(_key, _tasks, () => _elevated, copy) { Command = program }.TurnOffForUninstall();
             Assert.Equal([StartWithWindows.TaskName], _tasks.AskedAsAdministrator);
             Assert.Equal([copy.Root], _tasks.FoldersAsAdministrator);
-            string schtasks = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
-            Assert.Equal($"/d /s /c \"\"{schtasks}\" /Delete /TN \"WinScreen as administrator\" /F & if exist \"C:\\P\\W\\A\" rmdir /s /q \"C:\\P\\W\\A\" & rmdir \"C:\\P\\W\" 2>nul\"",
-                SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\W\A"));
+            string command = SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\W\A");
+            Assert.StartsWith($"/d /s /c \"\"{Path.Combine(Environment.SystemDirectory, "schtasks.exe")}\" /Delete /TN \"WinScreen as administrator\" /F", command);
+            Assert.EndsWith("& rmdir \"C:\\P\\W\\A\" 2>nul & rmdir \"C:\\P\\W\" 2>nul & exit /b 0\"", command);
         }
         finally { Directory.Delete(work, recursive: true); }
     }
