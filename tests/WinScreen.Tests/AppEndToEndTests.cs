@@ -1912,7 +1912,18 @@ public sealed class AppEndToEndTests : IDisposable
         Assert.Equal(1, Desktop.CountProcessWindows(_app.Id, title => title.StartsWith("PiP - ", StringComparison.Ordinal)));
     }
 
-    private static int Copies() => Process.GetProcessesByName("WinScreen").Length;
+    // Copies of the program under test only (the app and the watcher it starts), never another WinScreen on the PC, such
+    // as an installed one.
+    private static int Copies()
+    {
+        string program = Path.GetFullPath(Program);
+        int count = 0;
+        foreach (Process process in Process.GetProcessesByName("WinScreen"))
+            using (process)
+                if (string.Equals(ProcessInfo.PathOf((uint)process.Id), program, StringComparison.OrdinalIgnoreCase))
+                    count++;
+        return count;
+    }
 
     private void ShrinkAndAwaitWatcher(TargetProcess target)
     {
