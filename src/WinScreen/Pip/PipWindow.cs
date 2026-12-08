@@ -1211,7 +1211,9 @@ public sealed partial class PipWindow : Form
             (_windows.IsHidden(_source) || _windows.IsOutOfSwitcher(_source)))
         {
             ChangeInteractionMode(false, false);
-            if (_windows.IsHidden(_source) || _windows.IsOutOfSwitcher(_source)) e.Cancel = true;
+            // Refusing here would hold up the sign-out or shutdown itself.
+            if ((_windows.IsHidden(_source) || _windows.IsOutOfSwitcher(_source)) && e.CloseReason != CloseReason.WindowsShutDown)
+                e.Cancel = true;
         }
         base.OnFormClosing(e);
     }

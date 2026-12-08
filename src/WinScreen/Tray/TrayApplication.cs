@@ -237,6 +237,7 @@ public sealed partial class TrayApplication : ApplicationContext
         };
         _tray.Visible = _role != AppRole.Helper; // The helper speaks through the ordinary copy's icon.
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += FollowWindowsTheme;
+        Microsoft.Win32.SystemEvents.SessionEnding += PutBackForSessionEnd;
         Microsoft.Win32.SystemEvents.SessionEnded += FinishRecordings;
         // A replay left by a WinScreen that ended without its own exit.
         if (_role != AppRole.Helper) _ = Task.Run(() => Pip.PipWindow.ClearOldReplays());
@@ -760,6 +761,20 @@ public sealed partial class TrayApplication : ApplicationContext
         _settings.SettingsWindowPlacement = placement;
         try { _settings.Save(_settingsPath); }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(failure); }
+    }
+
+    // Apps save where their windows are as the session ends, so the windows go back now, as at exit, whatever goes
+    // wrong with one. If the sign-out is then called off, WinScreen runs on with nothing changed.
+    private void PutBackForSessionEnd(object? sender, Microsoft.Win32.SessionEndingEventArgs e)
+    {
+        if (_toolbar.InvokeRequired)
+        {
+            _toolbar.Invoke(() => PutBackForSessionEnd(sender, e));
+            return;
+        }
+        int failed = 0;
+        foreach (WindowPart part in PutBackOrder.Exit) failed += TakeAwayEverywhere(part);
+        Diagnostics.Log.Event("app.sessionEnding", ("failed", failed));
     }
 
     // Signing out or shutting down may end WinScreen without its own exit: recordings are completed first.
@@ -1875,6 +1890,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _updateTimer.Dispose();
         _menuGuard.Dispose();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= FollowWindowsTheme;
+        Microsoft.Win32.SystemEvents.SessionEnding -= PutBackForSessionEnd;
         Microsoft.Win32.SystemEvents.SessionEnded -= FinishRecordings;
         _watch.Dispose();
         _borders.Dispose();
