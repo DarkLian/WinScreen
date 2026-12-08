@@ -81,7 +81,7 @@ scrollen, Text markieren und Menüs öffnen. Das klappt mit Chrome, Edge, Brave,
 Datei-Explorer; für andere Apps ist es *(experimentell)*. Das echte Fenster bleibt versteckt und aus dem Weg, so bleiben
 ein Video, ein Chat oder ein Dokument in einer Ecke griffbereit, während du arbeitest.
 
-**Enhanced hover** sorgt dafür, dass Hover-Effekte in Browsern und Apps wie VS Code und Discord weiter funktionieren.
+**Enhanced hover** *(experimentell)* sorgt dafür, dass Hover-Effekte in Browsern und Apps wie VS Code und Discord weiter funktionieren.
 Bei einer App, die über eine Ansicht nicht gut läuft, etwa einem Spiel, kann ein Klick auf die Ansicht stattdessen das
 echte Fenster zurückholen, und es versteckt sich wieder, sobald du wegwechselst.
 [Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch) listet die Details auf.

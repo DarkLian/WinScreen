@@ -81,7 +81,7 @@ desplazarte, seleccionar texto y abrir menús. Está lista para Chrome, Edge, Br
 Electron y el Explorador de archivos; para otras aplicaciones es *(experimental)*. La ventana real se queda oculta y
 fuera del camino, así que un vídeo, un chat o un documento siguen a mano en una esquina mientras trabajas.
 
-**Enhanced hover** hace que los efectos al pasar el ratón sigan funcionando en navegadores y en aplicaciones como
+**Enhanced hover** *(experimental)* hace que los efectos al pasar el ratón sigan funcionando en navegadores y en aplicaciones como
 VS Code y Discord. Para una aplicación que no funciona bien a través de una vista, como un juego, un clic en su vista
 puede traer de vuelta la ventana real, que se vuelve a ocultar cuando cambias a otra.
 [Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés) tiene los detalles.

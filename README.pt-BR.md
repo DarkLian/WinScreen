@@ -81,7 +81,7 @@ texto e abrir menus. Está pronto para Chrome, Edge, Brave, Vivaldi, Firefox, ap
 Arquivos; para outros aplicativos, é *(experimental)*. A janela real fica escondida e fora do caminho, então um vídeo,
 um chat ou um documento continua à mão em um canto enquanto você trabalha.
 
-O **Enhanced hover** mantém os efeitos de passar o mouse funcionando em navegadores e em aplicativos como VS Code e
+O **Enhanced hover** *(experimental)* mantém os efeitos de passar o mouse funcionando em navegadores e em aplicativos como VS Code e
 Discord. Para um aplicativo que não funciona bem por uma visualização, como um jogo, um clique na visualização pode
 trazer a janela real de volta, e ela se esconde de novo quando você muda para outra.
 [O que funciona onde](docs/FEATURE_COMPATIBILITY.md) (em inglês) traz os detalhes.

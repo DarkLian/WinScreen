@@ -78,7 +78,7 @@ menu and you can use the app right inside the view: click, type, scroll, select 
 Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps and File Explorer; for other apps it's *(experimental)*.
 The real window stays hidden out of the way, so a video, chat or document stays at hand in a corner while you work.
 
-**Enhanced hover** keeps hover effects working in browsers and apps like VS Code and Discord. For an app that doesn't
+**Enhanced hover** *(experimental)* keeps hover effects working in browsers and apps like VS Code and Discord. For an app that doesn't
 work well through a view, such as a game, a click on its view can bring the real window back instead, and it hides
 again when you switch away. [What works where](docs/FEATURE_COMPATIBILITY.md) lists the details.
 

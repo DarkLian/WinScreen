@@ -82,7 +82,7 @@ applications Electron et l'Explorateur de fichiers ; pour les autres application
 fenêtre reste cachée, à l'écart : une vidéo, une discussion ou un document reste ainsi à portée de main dans un coin
 pendant que vous travaillez.
 
-**Enhanced hover** fait fonctionner les effets de survol dans les navigateurs et dans des applications comme VS Code et
+**Enhanced hover** *(expérimental)* fait fonctionner les effets de survol dans les navigateurs et dans des applications comme VS Code et
 Discord. Pour une application qui fonctionne mal dans une vue, comme un jeu, un clic sur sa vue peut plutôt ramener la
 vraie fenêtre, qui se cache à nouveau quand vous passez à autre chose.
 [Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais) donne les détails.
