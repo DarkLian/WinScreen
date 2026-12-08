@@ -116,7 +116,7 @@ internal sealed class PipTitleBar : Form
             };
             control.MouseMove += (_, e) =>
             {
-                Cursor shape = _locked() ? Cursors.Default : Cursors.SizeAll; // It moves the view.
+                Cursor shape = _locked() ? Cursors.Default : Cursors.SizeAll;
                 if (control.Cursor != shape) control.Cursor = shape;
                 if (!Dragging || _locked()) return;
                 Point point = control.PointToScreen(e.Location);

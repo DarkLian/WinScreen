@@ -103,8 +103,11 @@ public class PipGeometryTests
         Assert.Equal(new Rectangle(70, 30, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), 20, -10));
         Assert.Equal(new Rectangle(200, 0, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), 500, -500));
         Assert.Equal(new Rectangle(0, 150, 200, 150), PipGeometry.MoveCrop(crop, new Size(400, 300), -500, 500));
-        // The window shrank under the crop: that side stays put.
-        Assert.Equal(new Rectangle(50, 60, 200, 150), PipGeometry.MoveCrop(crop, new Size(180, 300), 30, 20));
+        // The window shrank under the crop: it isn't pulled in, by a move along that side or across it.
+        var over = new Rectangle(250, 40, 200, 150);
+        Assert.Equal(new Rectangle(250, 60, 200, 150), PipGeometry.MoveCrop(over, new Size(400, 300), 0, 20));
+        Assert.Equal(new Rectangle(250, 40, 200, 150), PipGeometry.MoveCrop(over, new Size(400, 300), 30, 0));
+        Assert.Equal(new Rectangle(240, 40, 200, 150), PipGeometry.MoveCrop(over, new Size(400, 300), -10, 0));
     }
 
     [Fact]

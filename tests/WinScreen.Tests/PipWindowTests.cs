@@ -675,6 +675,7 @@ public class PipWindowTests
 
     // Seeing another part of a cropped view meant taking the crop off and cropping again (the owner, 8 Dec 2026). Shift and a
     // drag move the crop over the window instead; the view stays where it is.
+    [Trait("Category", "Interactive")]
     [Fact]
     public void Shift_and_a_drag_move_a_cropped_view_over_the_window()
     {
@@ -689,6 +690,7 @@ public class PipWindowTests
             Rectangle before = pip.Bounds;
             double scale = pip.Width / (double)crop.Width;
             var from = new Point(pip.Left + pip.Width / 2, pip.Top + pip.Height / 2);
+            Point home = Desktop.CursorPosition();
             var driver = new Thread(() =>
             {
                 Desktop.MoveMouse(from);
@@ -701,7 +703,7 @@ public class PipWindowTests
                     Thread.Sleep(150);
                     Desktop.MouseButton(false);
                 }
-                finally { Desktop.Key(Keys.ShiftKey, false); }
+                finally { Desktop.Key(Keys.ShiftKey, false); Desktop.MoveMouse(home); }
             });
             driver.Start();
             while (driver.IsAlive) pump(10);
@@ -735,7 +737,8 @@ public class PipWindowTests
             Assert.Equal(0.5f, pip.Zoom.X, 0.01f);
             Assert.True(pip.Crop.X > crop.X, pip.Crop.ToString());
             pip.PanBy(10 * pip.Width, 10 * pip.Height); // Never past the window.
-            Assert.Equal(new Rectangle(SourceSpot.Width - crop.Width, SourceSpot.Height - crop.Height, crop.Width, crop.Height), pip.Crop);
+            Size whole = Desktop.BoundsOf(source.Handle).Size;
+            Assert.Equal(new Rectangle(whole.Width - crop.Width, whole.Height - crop.Height, crop.Width, crop.Height), pip.Crop);
             Assert.Equal(before.Size, pip.Size);
         });
     }

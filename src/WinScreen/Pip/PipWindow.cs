@@ -983,9 +983,10 @@ public sealed partial class PipWindow : Form
     {
         base.OnMouseDown(e);
         PointedAt = Environment.TickCount64;
-        // Shift+drag pans too, only while watching: used directly, the press is the app's.
-        if (CanPan && (e.Button == MouseButtons.Middle ||
-            e.Button == MouseButtons.Left && _shiftAtPress && !_controlAtPress && !_interactiveItem.Checked))
+        _panning = false; // A release lost to another window mustn't turn this press into a pan.
+        // Only while watching: used directly, the press is the app's.
+        if (CanPan && !_interactiveItem.Checked &&
+            (e.Button == MouseButtons.Middle || e.Button == MouseButtons.Left && _shiftAtPress && !_controlAtPress))
         {
             _panning = true;
             _panButton = e.Button;
@@ -1106,7 +1107,13 @@ public sealed partial class PipWindow : Form
             _panRest = new PointF(crop.X == _crop.X + (int)x ? x - (int)x : 0, crop.Y == _crop.Y + (int)y ? y - (int)y : 0);
             _crop = crop;
         }
-        Attempt(() => FitToSource());
+        // The same size shown: the view keeps its own size and place, even one reshaped by hand.
+        if (_thumbnail is { } view && ShownPart(view.SourceSize) is var shown && shown.Size == _lastShown.Size)
+        {
+            _lastShown = shown;
+            Attempt(() => { PushCovers(); view.SetViewport(PictureArea, shown); });
+        }
+        else Attempt(() => FitToSource());
     }
 
     internal void ZoomAt(PointF spot, double factor)
@@ -2068,10 +2075,16 @@ public sealed partial class PipWindow : Form
         try
         {
             _thumbnail?.Poll(ClientSize);
-            // The picture drawn in an old place left a band of the view empty (the owner, 8 Dec 2026).
-            if (_thumbnail is { } view && !_lastShown.IsEmpty && !_fitting && ClientSize.Width > 4 && ClientSize.Height > 4 &&
+            // A picture drawn in an old place leaves a band of the view empty.
+            if (_thumbnail is { } view && !_lastShown.IsEmpty && ClientSize.Width > 4 && ClientSize.Height > 4 &&
                 view.Viewport != PictureArea)
-                view.SetViewport(PictureArea, _lastShown);
+            {
+                Rectangle was = view.Viewport, now = PictureArea;
+                Diagnostics.Log.Event("view.viewportResent", ("wasWidth", was.Width), ("wasHeight", was.Height),
+                    ("width", now.Width), ("height", now.Height), ("clientWidth", ClientSize.Width), ("clientHeight", ClientSize.Height));
+                Attempt(() => view.SetViewport(PictureArea, _lastShown));
+            }
+            if (_panning && (MouseButtons & _panButton) == 0) _panning = false;
             FollowTurn();
             if (!_parkedCaptureFallback && _origin.IsWindow && _windows.IsParked(_source) && _thumbnail?.CaptureBorderVisible == true)
                 ConfigureParkedCapture();
@@ -2179,13 +2192,14 @@ public sealed partial class PipWindow : Form
         // Not where another view or a menu covers it: the pointer there is over that one. A bar inside the view (one that
         // fills its display) comes only at its top edge, so it doesn't cover the page's own top while the view is used.
         Rectangle reveal = _titleBarInside ? new Rectangle(Left, _titleBarTop, Width, Dpi.Scale(TitleBarRevealHeight, DeviceDpi)) : Bounds;
-        // Nor the concealed original: used directly in full screen it comes above the view (8 Dec 2026).
+        // Nor the original while it is unseen and lets presses through: used directly in full screen it comes above the view.
         bool over = _titleBar.Dragging || (reveal.Contains(pointer) || (_titleBar.Visible && _titleBar.Bounds.Contains(pointer))) &&
             !WindowStack.CoveredAt(Handle, pointer, window => WindowInfo.IsOwnedBy(window, Handle) ||
-                window == _source && WindowInfo.IsConcealed(window));
+                window == _source && WindowInfo.IsConcealed(window) &&
+                (User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE) & User32.WS_EX_TRANSPARENT) != 0);
         if (_menu.Visible || _titleBar.Dragging || TitleBarAlways) _titleBar.HoldVisible();
         else _titleBar.FollowHover(over, now);
-        if (over && !_pressed && !_menu.Visible) FollowHoverPreview(pointer, now);
+        if (over && !_pressed && !_panning && !_menu.Visible) FollowHoverPreview(pointer, now);
         else DropHoverPreview();
     }
 

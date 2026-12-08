@@ -242,11 +242,14 @@ public static class PipGeometry
         return KeepInPicture(new RectangleF(x, y, side, side));
     }
 
-    // The same size, kept within the window; a crop bigger than the window now stays where it is on that side.
+    // The same size, stopping at the window's edge. A crop already past an edge (the window shrank under it) is never
+    // pulled in, so it is whole again when the window grows back.
     public static Rectangle MoveCrop(Rectangle crop, Size whole, int across, int down) => new(
-        crop.Width >= whole.Width ? crop.X : Math.Clamp(crop.X + across, 0, whole.Width - crop.Width),
-        crop.Height >= whole.Height ? crop.Y : Math.Clamp(crop.Y + down, 0, whole.Height - crop.Height),
-        crop.Width, crop.Height);
+        MoveSide(crop.X, crop.Width, whole.Width, across), MoveSide(crop.Y, crop.Height, whole.Height, down), crop.Width, crop.Height);
+
+    private static int MoveSide(int start, int length, int room, int by) =>
+        by > 0 ? Math.Max(start, Math.Min(start + by, room - length)) :
+        by < 0 ? Math.Min(start, Math.Max(start + by, 0)) : start;
 
     public static RectangleF Pan(RectangleF view, float across, float down) =>
         KeepInPicture(new RectangleF(view.X + across, view.Y + down, view.Width, view.Height));

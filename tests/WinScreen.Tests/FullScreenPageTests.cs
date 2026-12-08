@@ -195,6 +195,7 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                 view.SetInteractive(true);
                 view.SetEnhancedHover(enhancedHover);
                 Exception? failure = null;
+                string? skipped = null;
                 var driver = new Thread(() =>
                 {
                     try
@@ -217,6 +218,12 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                         Desktop.MouseButton(false);
                         Thread.Sleep(1500);
                         log.AppendLine($"front after the press {WindowInfo.ClassName(User32.GetForegroundWindow())} 0x{User32.GetForegroundWindow():X}");
+                        // What this is about: the focused browser in full screen above the view. Elsewhere there is nothing to check.
+                        if ((Desktop.ExStyle(window) & User32.WS_EX_TOPMOST) == 0)
+                        {
+                            skipped = "The browser in full screen didn't go always on top.";
+                            return;
+                        }
                         Rectangle? bar = null;
                         foreach (Point at in new[] { new Point(middle.X + 20, middle.Y + 10), new Point(middle.X + 40, middle.Y - 10) })
                         {
@@ -226,6 +233,10 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                             Assert.True(shown, $"The title bar didn't show: view {view.Bounds}, original {Desktop.BoundsOf(window)} " +
                                 $"ex 0x{Desktop.ExStyle(window):X} opacity {Desktop.Alpha(window)}, full screen {FullScreen.Current()}, " +
                                 $"top at the pointer {WindowInfo.ClassName(top)} 0x{top:X} (original 0x{window:X}), front 0x{User32.GetForegroundWindow():X}, visit {view.LiveInteraction is not null}; {view.StateDescription}");
+                            Rectangle shownBar = bar!.Value;
+                            var onBar = new Point(shownBar.Left + shownBar.Width / 3, shownBar.Top + shownBar.Height / 2);
+                            nint atBar = User32.GetAncestor(Desktop.TopWindowAt(onBar), User32.GA_ROOT);
+                            Assert.True(atBar != window && atBar != 0, $"The title bar at {shownBar} is under {WindowInfo.ClassName(atBar)}.");
                         }
                     }
                     catch (Exception e) { failure = e; }
@@ -235,6 +246,7 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                 while (driver.IsAlive) { Application.DoEvents(); Thread.Sleep(5); }
                 view.Close();
                 if (failure is not null) throw new Xunit.Sdk.XunitException(failure + Environment.NewLine + log);
+                if (skipped is not null) Skipped.Because(skipped);
             });
         }
         finally
