@@ -181,6 +181,27 @@ public sealed class TaskbarViewTests
     }
 
     [Fact]
+    public void Windows_asking_before_a_sign_out_neither_closes_the_view_nor_is_refused_by_its_button()
+    {
+        // The question comes before every sign-out, which another app can still call off. The button used to close its
+        // view on the question alone; and with a view that can't close, refusing would hold the sign-out up.
+        const int WM_QUERYENDSESSION = 0x0011;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using PipWindow view = Open(target.Handle);
+            view.SuspendView();
+            nint button = view.TaskbarProxy!.Handle;
+            Assert.True(User32.SendMessageTimeout(button, WM_QUERYENDSESSION, 0, 0, 2, 5000, out nint answer) != 0);
+            Pump(200);
+            Assert.NotEqual((nint)0, answer);
+            Assert.False(view.IsDisposed);
+            Assert.True(User32.IsWindow(button));
+            view.Close();
+        });
+    }
+
+    [Fact]
     public void A_view_closed_by_its_owner_takes_its_button_with_it()
     {
         using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));

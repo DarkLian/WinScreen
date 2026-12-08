@@ -129,7 +129,8 @@ internal sealed class PipTaskbarProxy : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (_dismissed || _closing) return;
+        // Windows asks every window before a sign-out, which may still be called off: the view answers for itself.
+        if (_dismissed || _closing || e.CloseReason == CloseReason.WindowsShutDown) return;
         _closing = true;
         try { _close(); } // The button's Close means the view. The original is restored as with any close.
         finally { _closing = false; }
