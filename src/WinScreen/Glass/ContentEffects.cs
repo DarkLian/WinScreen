@@ -32,6 +32,7 @@ internal sealed class ContentEffects : IDisposable
     private bool _front = true;
     private bool _soundOnlyInFront = true;
     private bool _held;
+    private bool _leaveAlreadyDark = true;
 
     public bool SoundOnlyInFront
     {
@@ -56,7 +57,16 @@ internal sealed class ContentEffects : IDisposable
 
     internal bool Hearing => _audible != 0 && (!_soundOnlyInFront || _front);
 
-    public bool LeaveAlreadyDark { get; set; } = true;
+    public bool LeaveAlreadyDark
+    {
+        get => _leaveAlreadyDark;
+        set
+        {
+            if (_leaveAlreadyDark == value) return;
+            _leaveAlreadyDark = value;
+            foreach (ContentOverlay overlay in _overlays.Values) overlay.SetLeaveAlreadyDark(value);
+        }
+    }
 
     public event Action<string>? Problem;
 

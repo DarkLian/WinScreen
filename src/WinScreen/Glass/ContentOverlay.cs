@@ -47,7 +47,7 @@ internal sealed unsafe class ContentOverlay : Form
     private volatile bool _changed;
     private volatile Settings.KeptArea[] _kept;
     private volatile KeptAreaFollower? _follower;
-    private readonly bool _leaveAlreadyDark;
+    private volatile bool _leaveAlreadyDark;
     private volatile BackdropSet? _backdrop;
     private volatile BackdropChoice? _showing;
     private volatile int _showingAt = -1;
@@ -148,6 +148,14 @@ internal sealed unsafe class ContentOverlay : Form
     {
         _kept = kept;
         if (_renderer is not null) FollowControls(kept);
+        _changed = true;
+        Wake();
+    }
+
+    public void SetLeaveAlreadyDark(bool leave)
+    {
+        if (_leaveAlreadyDark == leave) return;
+        _leaveAlreadyDark = leave;
         _changed = true;
         Wake();
     }

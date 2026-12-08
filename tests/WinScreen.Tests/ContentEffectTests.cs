@@ -1037,6 +1037,39 @@ public sealed class ContentEffectTests
         });
     }
 
+    // Turning off Leave already dark windows as they are reached only windows given Dark afterwards: one already dark
+    // stayed as it was until Dark was turned off and on again.
+    [GraphicsCardFact]
+    public void Leaving_dark_windows_as_they_are_reaches_a_window_already_under_dark()
+    {
+        using var target = new TargetProcess(Spot, "202020");
+        Rectangle bounds = Desktop.BoundsOf(target.Handle);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Dark));
+                Pump(() => false, 1000);
+                Assert.True(Middle(bounds).GetBrightness() < 0.3f, $"{Middle(bounds)}: a dark window should be left as it is.");
+
+                effects.LeaveAlreadyDark = false;
+                Pump(() => Middle(bounds).GetBrightness() > 0.6f);
+                Assert.True(Middle(bounds).GetBrightness() > 0.6f, $"{Middle(bounds)}: with nothing left as it is, Dark turns the page.");
+
+                effects.LeaveAlreadyDark = true;
+                Pump(() => Middle(bounds).GetBrightness() < 0.3f);
+                Assert.True(Middle(bounds).GetBrightness() < 0.3f, $"{Middle(bounds)}: left as it is again.");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
     // A picture with its own Glass levels is drawn with them while it shows: all of the page over it here, where the
     // window's levels show all of the picture.
     [GraphicsCardFact]
