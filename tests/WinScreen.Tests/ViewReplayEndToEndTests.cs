@@ -137,7 +137,7 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
             view.Problem += problems.Add;
             view.ShowOnTop();
             view.Location = new Point(900, 200);
-            Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+            // A standard view uses Windows' thumbnail until the replay asks for capture.
             Assert.Null(view.RecordingRefusedBecause());
             // A file where the folder goes.
             string blocked = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {view.Handle}");

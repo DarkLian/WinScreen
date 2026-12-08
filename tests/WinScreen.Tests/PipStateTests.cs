@@ -118,8 +118,9 @@ public sealed class PipOpenTests
                         return rows;
                     }
                     ToolStripItem[] first = Open();
-                    ToolStripItem[] second = Open();
+                    // Asked before the second opening: a disposed row has no drop-down items left.
                     Assert.Contains(first, row => row is ToolStripMenuItem { HasDropDownItems: true });
+                    ToolStripItem[] second = Open();
                     foreach (ToolStripItem row in first.Except(second))
                         Assert.True(row.IsDisposed, $"{key}: \"{row.Text}\" was kept after the menu was filled again.");
                     Assert.All(second, row => Assert.False(row.IsDisposed));
