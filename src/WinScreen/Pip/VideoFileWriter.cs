@@ -51,9 +51,13 @@ internal sealed class VideoFileWriter : IDisposable
             _hardwareCheck = answer.Task;
             if (!Started.Value || !HasHardware.Value) { answer.SetResult(false); return; }
             // One an earlier run's encoder never let go of goes now.
-            foreach (string old in Directory.EnumerateFiles(System.IO.Path.GetTempPath(), "WinScreen encoder check *.mp4"))
-                try { File.Delete(old); }
-                catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
+            try
+            {
+                foreach (string old in Directory.EnumerateFiles(System.IO.Path.GetTempPath(), "WinScreen encoder check *.mp4"))
+                    try { File.Delete(old); }
+                    catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
+            }
+            catch (Exception unlisted) when (unlisted is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(unlisted); }
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"WinScreen encoder check {Environment.ProcessId}.mp4");
             var check = new Thread(() =>
             {

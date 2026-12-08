@@ -105,6 +105,34 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
         Assert.Null(new PipViewPreferences { RecordingFolder = "  " }.Validated().RecordingFolder);
     }
 
+    // A temporary folder that can't be listed doesn't stop the encoder check, so a recording still starts.
+    [Fact]
+    public void The_encoder_check_goes_on_when_the_temporary_folder_cannot_be_listed()
+    {
+        var check = typeof(VideoFileWriter).GetField("_hardwareCheck",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        object? before = check.GetValue(null);
+        string? tmp = Environment.GetEnvironmentVariable("TMP"), temp = Environment.GetEnvironmentVariable("TEMP");
+        string missing = Path.Combine(Path.GetTempPath(), $"winscreen-missing-{Guid.NewGuid():N}");
+        try
+        {
+            check.SetValue(null, null);
+            Environment.SetEnvironmentVariable("TMP", missing);
+            Environment.SetEnvironmentVariable("TEMP", missing);
+            Assert.StartsWith(missing, Path.GetTempPath());
+            VideoFileWriter.CheckHardware();
+            Assert.NotNull(check.GetValue(null));
+            Assert.True(VideoFileWriter.HardwareCheck.Wait(TimeSpan.FromSeconds(10)));
+            output.WriteLine($"Hardware encoder proven with no temporary folder: {VideoFileWriter.HardwareProven}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TMP", tmp);
+            Environment.SetEnvironmentVariable("TEMP", temp);
+            check.SetValue(null, before);
+        }
+    }
+
     [Fact]
     public async Task A_recording_finished_before_any_frame_leaves_no_file()
     {

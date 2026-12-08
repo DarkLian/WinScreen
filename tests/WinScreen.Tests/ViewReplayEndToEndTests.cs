@@ -124,4 +124,36 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
             try { Directory.Delete(folder, true); } catch (IOException) { }
         }
     }
+
+    [WgcFact]
+    public void A_replay_folder_that_cannot_be_made_leaves_the_replay_off_and_says_why()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var view = new PipWindow(target.Handle, new WindowController([]));
+            var problems = new List<string>();
+            view.Problem += problems.Add;
+            view.ShowOnTop();
+            view.Location = new Point(900, 200);
+            Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+            Assert.Null(view.RecordingRefusedBecause());
+            // A file where the folder goes.
+            string blocked = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {view.Handle}");
+            File.WriteAllBytes(blocked, []);
+            try
+            {
+                view.SetReplay(true);
+                Assert.False(view.KeepsReplay);
+                Assert.Single(problems);
+            }
+            finally { File.Delete(blocked); }
+            view.SetReplay(true);
+            Assert.True(view.KeepsReplay);
+            view.SetReplay(false);
+            view.Close();
+            PumpFor(300);
+        });
+    }
 }

@@ -41,11 +41,20 @@ public sealed partial class PipWindow
             Problem?.Invoke(reason);
             return;
         }
+        if (on)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {Handle}");
+            try { Directory.CreateDirectory(folder); }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), failure.Message));
+                return;
+            }
+            _replayFolder = folder;
+        }
         _replayOn = on;
         if (on)
         {
-            _replayFolder = Path.Combine(Path.GetTempPath(), $"WinScreen replay {Environment.ProcessId} {Handle}");
-            Directory.CreateDirectory(_replayFolder);
             ClearOldReplays();
             _replayFailures = 0;
             // One encoder for the whole replay: parts from two encoders can't be joined without encoding again. Hardware

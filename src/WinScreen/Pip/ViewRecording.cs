@@ -42,8 +42,8 @@ internal sealed class ViewRecording
         _path = path;
         _soundProcess = soundProcess;
         _softwareOnly = softwareOnly;
-        lock (Unfinished) Unfinished.Add(this);
         if (!softwareOnly) VideoFileWriter.CheckHardware();
+        lock (Unfinished) Unfinished.Add(this);
         var thread = new Thread(Run) { IsBackground = true, Name = "WinScreen recording" };
         thread.SetApartmentState(ApartmentState.MTA);
         thread.Start();
