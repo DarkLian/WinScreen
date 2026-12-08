@@ -604,7 +604,6 @@ public sealed partial class PipWindow : Form
 
     private void SavePreset()
     {
-        // Laid out by size, not in pixels: at 200% the text box covered the button.
         using var dialog = new Form
         {
             Text = T("pip.presets.save"), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
