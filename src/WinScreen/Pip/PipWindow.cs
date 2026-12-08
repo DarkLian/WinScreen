@@ -230,6 +230,7 @@ public sealed partial class PipWindow : Form
             KeepOutOfScreenCapture();
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
             _thumbnail.Problem += text => Problem?.Invoke(text);
+            _thumbnail.SetLook(_look);
             OpenInFreeSpot(_thumbnail);
             ApplyClickThrough();
             Show();
@@ -398,6 +399,7 @@ public sealed partial class PipWindow : Form
         {
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
             _thumbnail.Problem += text => Problem?.Invoke(text);
+            _thumbnail.SetLook(_look);
             // A new capture starts on Windows' thumbnail, which shows upright; the turn comes back once capture draws.
             if (!_appliedTurn.IsUpright)
             {
@@ -536,6 +538,9 @@ public sealed partial class PipWindow : Form
             Turns = _turn.Turns == 0 ? null : _turn.Turns, Mirrored = _turn.Mirrored ? true : null,
             Covers = CoverShares(whole),
             HiddenFromSharing = _overrides.HiddenFromSharing,
+            Brightness = _look.Brightness == 0 ? null : _look.Brightness,
+            Contrast = _look.Contrast == 0 ? null : _look.Contrast,
+            Dark = _look.Dark ? true : null,
         };
     }
 
@@ -574,6 +579,7 @@ public sealed partial class PipWindow : Form
             _covers = covers.Select(cover => cover.Within(whole)).Take(ViewCovers.Most).ToList();
         }
         SetTurn(preset.Turn);
+        SetLook(preset.Look);
         if (preset.LongSide > 0)
             _longSide = preset.LongSide;
         Attempt(() => FitToSource());

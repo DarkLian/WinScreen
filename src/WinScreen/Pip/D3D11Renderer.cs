@@ -44,6 +44,7 @@ internal sealed class D3D11Renderer : IDisposable
     internal Size SourceSize { get; private set; }
     internal PipScaling ViewScaling { get; set; }
     internal ViewTurn Turn { get; set; }
+    internal ViewLook Look { get; set; }
     private readonly PipPreferences _preferences;
     private readonly PipDiagnostics _diagnostics;
     private bool _disposed;
@@ -57,7 +58,7 @@ internal sealed class D3D11Renderer : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct Constants
     {
-        public Vector4 Crop, Viewport, Surface, Selection, Options, Orient;
+        public Vector4 Crop, Viewport, Surface, Selection, Options, Orient, Look;
     }
 
     internal D3D11Renderer(nint hwnd, nint monitor, PipPreferences preferences, PipDiagnostics diagnostics, bool software,
@@ -330,6 +331,7 @@ internal sealed class D3D11Renderer : IDisposable
             Selection = Vector4.Zero,
             Options = new(1, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, 0),
             Orient = new(Turn.Turns, Turn.Mirrored ? 1 : 0, upright.Width, upright.Height),
+            Look = Look.ForShader,
         };
         _context.UpdateSubresource(in constants, _constants!);
         _context.ClearRenderTargetView(_recordView!, new Color4(0, 0, 0, 1));
@@ -436,6 +438,7 @@ internal sealed class D3D11Renderer : IDisposable
             Selection = selection is { } s ? new(s.X, s.Y, s.Width, s.Height) : Vector4.Zero,
             Options = new(opacity / 255f, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, selection.HasValue ? 1 : 0),
             Orient = new(Turn.Turns, Turn.Mirrored ? 1 : 0, upright.Width, upright.Height),
+            Look = Look.ForShader,
         };
         bool compute = _compute is not null && ViewScaling == PipScaling.Auto &&
             crop.Width >= upright.Width && crop.Height >= upright.Height;

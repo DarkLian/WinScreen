@@ -39,6 +39,8 @@ internal interface IPipCaptureBackend : IPipRenderBackend
 
     void SetTurn(ViewTurn turn) { }
 
+    void SetLook(ViewLook look) { }
+
     // In the capture's pixels: blacked out of everything drawn or copied.
     void SetCovers(Rectangle[] covers) { }
 

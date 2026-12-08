@@ -80,6 +80,7 @@ public sealed partial class PipWindow
         _turnItem.DropDownItems.Add(_uprightItem);
         _turnItem.DropDownOpening += (_, _) => RefreshTurnItems();
         _menu.Items.Add(_turnItem);
+        _menu.Items.Add(BuildLookItem());
         _menu.Items.Add(_removeCropItem);
 
         _menu.Items.Add(MenuParts.Header(T("menu.group.capture")));
@@ -185,6 +186,7 @@ public sealed partial class PipWindow
         _recordNote.Available = refused is not null;
         // Only a captured picture can be turned.
         _turnItem.Enabled = CanTurn || !_turn.IsUpright;
+        _lookItem.Enabled = CanTurn || !_look.IsPlain;
         RefreshTurnItems();
         foreach ((AppCommand command, ToolStripMenuItem item) in _keyed) MenuParts.ShowKeys(item, Hotkey?.Invoke(command));
     }
@@ -417,6 +419,7 @@ public sealed partial class PipWindow
         if (preset.TitleBarAlways is { } always && always != TitleBarAlways) changes.Add(T("pip.titleBarAlways") + ": " + (always ? T("common.yes") : T("common.no")));
         if (preset.KeepAspectRatio is { } keep && keep != _overrides.KeepAspectRatio) changes.Add(T("pip.keepAspectRatio") + ": " + (keep ? T("common.yes") : T("common.no")));
         if (preset.Turn != _turn) changes.Add(T("pip.turn"));
+        if (preset.Look != _look) changes.Add(T("pip.look"));
         if (preset.HiddenFromSharing is { } hidden && hidden != HiddenFromSharing) changes.Add(T("pip.hideFromSharing") + ": " + (hidden ? T("common.yes") : T("common.no")));
         if (preset.Covers is { } covers && !covers.SequenceEqual(current.Covers ?? [])) changes.Add(T("pip.covers.preset"));
         return changes.Count == 0 ? T("pip.presets.noChanges") : string.Join("; ", changes);

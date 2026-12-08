@@ -294,7 +294,9 @@ internal sealed class OpacityRow : ToolStripControlHost
     private readonly Slider _slider;
     private bool _setting;
 
-    public OpacityRow(string title, Action<int> changed) : base(new Slider(title))
+    // Opacity by default; minimum below zero shows a sign, for a change either way.
+    public OpacityRow(string title, Action<int> changed, int minimum = AppSettings.LowestOpacityPercent, int maximum = 100)
+        : base(new Slider(title, minimum, maximum))
     {
         _slider = (Slider)Control;
         AutoSize = false;
@@ -320,15 +322,18 @@ internal sealed class OpacityRow : ToolStripControlHost
 
     private sealed class Slider : Control
     {
-        private const int Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Step = 1, BigStep = 10;
+        private const int Step = 1, BigStep = 10;
+        private readonly int Minimum, Maximum;
         private readonly string _title;
-        private int _value = Maximum;
+        private int _value;
         private bool _dragging;
         internal event Action? ValueChanged;
 
-        internal Slider(string title)
+        internal Slider(string title, int minimum, int maximum)
         {
             _title = title;
+            Minimum = minimum;
+            Maximum = _value = maximum;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             TabStop = true;
@@ -363,7 +368,7 @@ internal sealed class OpacityRow : ToolStripControlHost
             Color text = Enabled ? MenuStyle.Text : MenuStyle.Disabled, accent = Enabled ? MenuStyle.Accent : MenuStyle.Disabled;
             var top = new Rectangle(Left0 - MenuParts.Scale(4), 0, Right0 - Left0 + MenuParts.Scale(8), TitleHeight);
             Native.DirectText.DrawText(g, _title, MenuStyle.ForDpi(MenuStyle.MenuFont, DeviceDpi), top, text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            Native.DirectText.DrawText(g, _value + "%", MenuStyle.ForDpi(MenuStyle.MenuFont, DeviceDpi), top, Enabled ? MenuStyle.Muted : MenuStyle.Disabled,
+            Native.DirectText.DrawText(g, (Minimum < 0 && _value > 0 ? "+" : "") + _value + "%", MenuStyle.ForDpi(MenuStyle.MenuFont, DeviceDpi), top, Enabled ? MenuStyle.Muted : MenuStyle.Disabled,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             int thick = MenuParts.Scale(4), radius = MenuParts.Scale(Focused ? 8 : 7);
             using (var rest = new Pen(MenuStyle.Line, thick) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })

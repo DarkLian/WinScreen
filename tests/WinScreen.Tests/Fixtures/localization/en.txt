@@ -325,6 +325,11 @@ pip.interactive 72ECCCC07833C097
 pip.keepAspectRatio 7E8913018537C262
 pip.keepHidden.default 274C864777087E15
 pip.lockPosition 20CD3751F574E232
+pip.look F332AF7922570B78
+pip.look.brightness EC811D30A89CE96D
+pip.look.contrast 08795BA031BCD121
+pip.look.dark 60ACC53F13A5D1BF
+pip.look.reset 6AAA0D0B610F1890
 pip.minimize 8D074C6B563CF245
 pip.minimizedOriginals.taskbar EE02C7068EEAE069
 pip.opacity 6062652E10DD84C6

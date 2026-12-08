@@ -116,6 +116,15 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         _advanced?.SetTurn(turn);
     }
 
+    // Capture draws it; the compositor's thumbnail keeps the window's own colours.
+    public void SetLook(ViewLook look)
+    {
+        _look = look;
+        _advanced?.SetLook(look);
+    }
+
+    private ViewLook _look;
+
     private Rectangle[] CaptureCovers()
     {
         if (_visibleSource.IsEmpty || !_source.IsMinimized)
@@ -323,6 +332,7 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         advanced.SetVisible(_visible);
         advanced.SetFrozen(_frozen);
         advanced.SetTurn(_turn);
+        advanced.SetLook(_look);
         advanced.SetRecording(_active ? _recording : null);
         // WGC starts at the extended frame bounds; DWM's surface can include invisible resize borders.
         // Translate the shared DWM crop once, so click and crop geometry remain in their existing coordinate space.

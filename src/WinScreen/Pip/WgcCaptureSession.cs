@@ -21,7 +21,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
         public void Dispose() => Interlocked.Exchange(ref _value, null)?.Dispose();
     }
     private sealed record View(Size Client, Rectangle Destination, Rectangle Crop, byte Opacity,
-        Rectangle? Selection, bool Visible, int SourceHz, int TargetHz, int FrameRate, PipScaling Scaling, ViewTurn Turn = default)
+        Rectangle? Selection, bool Visible, int SourceHz, int TargetHz, int FrameRate, PipScaling Scaling, ViewTurn Turn = default,
+        ViewLook Look = default)
     {
         // In the capture's pixels. A new array each time they change, so the record tells a change by reference.
         public Rectangle[] Covers { get; init; } = [];
@@ -93,6 +94,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
     public void SetVisible(bool visible) => Change(v => v with { Visible = visible });
     public void SetSelection(Rectangle? selection) => Change(v => v with { Selection = selection });
     public void SetTurn(ViewTurn turn) => Change(v => v with { Turn = turn });
+    public void SetLook(ViewLook look) => Change(v => v with { Look = look });
     public void SetCovers(Rectangle[] covers) => Change(v => v with { Covers = covers });
 
     // The frame the view shows (frozen or not), covers included; null once the capture has ended.
@@ -237,6 +239,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 int viewRate = view.FrameRate == 0 ? view.TargetHz : view.FrameRate;
                 renderer.ViewScaling = view.Scaling;
                 renderer.Turn = view.Turn;
+                renderer.Look = view.Look;
                 if (_software) viewRate = Math.Min(viewRate, 30);
                 // A recording asked to be faster than the view makes the capture as fast while it records: capture only
                 // makes new frames at its own pace, and the recording would repeat them.

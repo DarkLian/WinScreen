@@ -13,6 +13,8 @@ internal static class PipShaders
             float4 selection; float4 options;
             // orient: quarter turns clockwise, mirrored left to right (1), and the upright picture's size.
             float4 orient;
+            // look: brightness and contrast (-1 to 1), Dark (1); ViewLook.Apply does the same for copies.
+            float4 look;
         };
         // Reads stay inside the crop, whose edge texels repeat beyond it as the frame's do: what lies outside a crop
         // never bleeds into its edge.
@@ -21,6 +23,17 @@ internal static class PipShaders
             return sourceTexture.SampleLevel(linearSampler, clamp(p, crop.xy + 0.5, crop.xy + crop.zw - 0.5) / surface.xy, 0);
         }
         float luma(float4 c) { return dot(c.rgb, float3(0.299, 0.587, 0.114)); }
+        float3 looked(float3 c) {
+            if (look.z == 1) {
+                float light = dot(c, float3(0.3,0.59,0.11));
+                float3 hue = c - light;
+                float coloured = smoothstep(0.04, 0.12, length(hue));
+                c = 25.0 / 255 + saturate(lerp(1 - c + 2 * hue, c + (1 - 2 * light), coloured)) * (1 - 25.0 / 255);
+            }
+            if (look.x != 0) c = pow(saturate(c), exp2(-1.5 * look.x));
+            if (look.y != 0) c = saturate((c - 0.5) * (look.y >= 0 ? 1 + 2 * look.y : 1 + look.y) + 0.5);
+            return c;
+        }
         // Cubic convolution weights (a = -0.5) for the four texels around a fraction f.
         float4 cubic(float f) {
             float f2 = f * f, f3 = f2 * f;
@@ -108,6 +121,7 @@ internal static class PipShaders
             float4 color;
             if (options.z == 1) color = sourceTexture.Load(int3(int2(upright),0));
             else color = area(upright, orient.zw);
+            color.rgb = looked(color.rgb);
             float alpha = options.x;
             if (options.w == 1 && (any(p < selection.xy) || any(p >= selection.xy+selection.zw))) alpha *= 90.0/255;
             return float4(color.rgb * alpha,1);

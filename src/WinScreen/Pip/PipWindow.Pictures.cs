@@ -56,11 +56,12 @@ public sealed partial class PipWindow
             Rectangle shown = ShownPart(size);
             Rectangle[] covers = SurfaceCovers();
             ViewTurn turn = _appliedTurn;
+            ViewLook look = _look;
             if (view.TakePicture() is { } capture)
             {
                 using Bitmap? whole = await Within(capture.Picture, TimeSpan.FromSeconds(3));
                 await UiThread.Back(this);
-                return whole is null ? null : ViewPicture.Compose(whole, capture.Origin, shown, covers, turn);
+                return whole is null ? null : Looked(ViewPicture.Compose(whole, capture.Origin, shown, covers, turn), look);
             }
             if (_origin.IsWindow)
             {
@@ -80,6 +81,13 @@ public sealed partial class PipWindow
             await UiThread.Back(this);
         }
         return null;
+    }
+
+    // Only capture draws the look, so a picture taken any other way is as the view shows it then: plain.
+    private static Bitmap? Looked(Bitmap? picture, ViewLook look)
+    {
+        if (picture is not null) look.ApplyTo(picture);
+        return picture;
     }
 
     private static async Task<Bitmap?> Within(Task<Bitmap?> picture, TimeSpan limit)

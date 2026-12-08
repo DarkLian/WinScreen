@@ -100,6 +100,13 @@ public sealed class PipPreset
     public List<PipCropShares>? Covers { get; set; }
     // Left out of screen sharing and screenshots; null keeps the view's own kind's default.
     public bool? HiddenFromSharing { get; set; }
+    // Colours as the view draws them (ViewLook); left out when plain.
+    public int? Brightness { get; set; }
+    public int? Contrast { get; set; }
+    public bool? Dark { get; set; }
+
+    [JsonIgnore]
+    internal Pip.ViewLook Look => new Pip.ViewLook(Brightness ?? 0, Contrast ?? 0, Dark == true).Validated();
 
     [JsonIgnore]
     internal Pip.ViewTurn Turn => new(Turns ?? 0, Mirrored == true);
@@ -142,6 +149,9 @@ public sealed class PipPreset
             ViewHeight = ViewBounds is { } tall ? Math.Min(tall.Height, 16384) : null,
             Covers = Covers?.Select(cover => cover?.Validated()).OfType<PipCropShares>().Take(Pip.ViewCovers.Most).ToList(),
             HiddenFromSharing = HiddenFromSharing,
+            Brightness = Look.Brightness == 0 ? null : Look.Brightness,
+            Contrast = Look.Contrast == 0 ? null : Look.Contrast,
+            Dark = Look.Dark ? true : null,
         };
     }
 }
