@@ -27,17 +27,26 @@ internal static class SettingsTransfer
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
+    // Every JsonException leaves here with the translated text: Settings shows its message as it is.
     internal static AppSettings Import(string path, AppSettings current)
     {
-        if (new FileInfo(path).Length > MaximumBytes) throw new JsonException("Settings file is too large.");
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("FormatVersion", out var version) ||
-            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int number) || number != Version ||
-            !root.TryGetProperty("Settings", out var content))
-            throw new JsonException(Localization.UiText.T("settings.transfer.invalid"));
-        AppSettings imported = AppSettings.Parse(content.GetRawText(),
-            () => throw new JsonException(Localization.UiText.T("settings.transfer.invalid")));
+        string invalid = Localization.UiText.T("settings.transfer.invalid");
+        AppSettings imported;
+        try
+        {
+            if (new FileInfo(path).Length > MaximumBytes) throw new JsonException(invalid);
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("FormatVersion", out var version) ||
+                version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int number) || number != Version ||
+                !root.TryGetProperty("Settings", out var content))
+                throw new JsonException(invalid);
+            imported = AppSettings.Parse(content.GetRawText(), () => throw new JsonException(invalid));
+        }
+        catch (JsonException failure) when (failure.Message != invalid)
+        {
+            throw new JsonException(invalid, failure);
+        }
         imported.StartWithWindows = current.StartWithWindows;
         imported.RunAsAdministrator = current.RunAsAdministrator;
         imported.AdministratorHelper = current.AdministratorHelper;

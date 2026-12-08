@@ -57,6 +57,17 @@ public sealed class CustomizationTests : IDisposable
         Assert.Equal(64, current.DefaultOpacityPercent);
     }
 
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("""{"FormatVersion":1,"Settings":[]}""")]
+    public void A_file_that_is_not_settings_is_reported_in_the_persons_language(string json)
+    {
+        string file = Path.Combine(_folder, "import.json");
+        File.WriteAllText(file, json);
+        var failure = Assert.Throws<JsonException>(() => SettingsTransfer.Import(file, new AppSettings()));
+        Assert.Equal(WinScreen.Localization.UiText.T("settings.transfer.invalid"), failure.Message);
+    }
+
     [Fact]
     public void Import_and_startup_use_the_same_range_and_enum_validation()
     {
