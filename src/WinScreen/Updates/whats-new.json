@@ -2,7 +2,8 @@
   "1.6.0": {
     "en": [
       "# New features",
-      "Picture-in-Picture views: show or hide each one in screen sharing and screenshots (Options).",
+      "Picture-in-Picture views: show or hide each one in screen sharing and screenshots (Options), or hide new ones from the start in Settings.",
+      "A shorter view menu: Freeze, Capture and Freeze a copy on top, the rest under Picture and Record & mask.",
       "Colors and brightness for a view's picture.",
       "Tell me when it changes: a view lets you know when its window changes, or stops changing. Your own zooming, panning and covers don't count.",
       "Show several areas of one window side by side in a view.",
@@ -13,6 +14,7 @@
       "An Anchor's preview shows its window even while it's minimized.",
       "# Bug fixes",
       "Signing out or shutting down puts changed windows back first, as Exit does, and a view no longer holds up the sign-out.",
+      "A view of an app such as Free Download Manager closes again instead of showing an error each time.",
       "Restart as administrator puts windows back before the new copy starts, and asks first when views would close.",
       "Uninstalling removes the administrator sign-in task and can close a WinScreen running as administrator.",
       "Starting as administrator at sign-in is safer. After each update, Windows asks once.",
@@ -24,7 +26,8 @@
     ],
     "zh-Hans": [
       "# 新功能",
-      "画中画：每个画中画都可以选择在屏幕共享和截图中显示或隐藏（选项）。",
+      "画中画：每个画中画都可以选择在屏幕共享和截图中显示或隐藏（选项），也可以在设置中让新画中画默认隐藏。",
+      "画中画菜单更简洁：冻结、截取和冻结一份副本放在最上层，其余功能位于“画面”和“录制与遮盖”中。",
       "画中画的颜色和亮度。",
       "画面变化时通知我：画中画的窗口有变化或停止变化时告诉你。你自己缩放、平移或遮盖画中画都不算。",
       "在一个画中画里并排显示同一窗口的多个区域。",
@@ -35,6 +38,7 @@
       "浮动锚点的预览在窗口最小化时也能显示窗口。",
       "# 问题修复",
       "注销或关机时会先像退出一样还原改动过的窗口，画中画也不会再阻止注销。",
+      "Free Download Manager 等应用的画中画可以正常关闭，不会再每次都显示错误。",
       "以管理员身份重启时会先还原窗口再启动新的副本，会关闭画中画时先询问。",
       "卸载会删除以管理员身份登录启动的任务，也能关闭以管理员身份运行的 WinScreen。",
       "登录时以管理员身份启动更安全了。每次更新后，Windows 会询问一次。",
@@ -46,7 +50,8 @@
     ],
     "zh-Hant": [
       "# 新功能",
-      "子母畫面：每個子母畫面都可以選擇在螢幕分享和螢幕擷取畫面中顯示或隱藏（選項）。",
+      "子母畫面：每個子母畫面都可以選擇在螢幕分享和螢幕擷取畫面中顯示或隱藏（選項），也可以在設定中讓新子母畫面預設隱藏。",
+      "子母畫面選單更簡潔：凍結、擷取和凍結一份副本放在最上層，其餘功能位於「畫面」和「錄製與遮蓋」中。",
       "子母畫面的色彩和亮度。",
       "畫面變化時通知我：子母畫面的視窗有變化或停止變化時告訴你。你自己縮放、平移或遮蓋子母畫面都不算。",
       "在一個子母畫面裡並排顯示同一視窗的多個區域。",
@@ -57,6 +62,7 @@
       "浮動錨點的預覽在視窗最小化時也能顯示視窗。",
       "# 問題修正",
       "登出或關機時會先像結束一樣還原變更過的視窗，子母畫面也不會再阻擋登出。",
+      "Free Download Manager 等應用程式的子母畫面可以正常關閉，不會再每次都顯示錯誤。",
       "以系統管理員身分重新啟動時會先還原視窗再啟動新的複本，會關閉子母畫面時先詢問。",
       "解除安裝會刪除以系統管理員身分登入啟動的工作，也能關閉以系統管理員身分執行的 WinScreen。",
       "登入時以系統管理員身分啟動更安全了。每次更新後，Windows 會詢問一次。",
