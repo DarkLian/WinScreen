@@ -227,6 +227,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
             int previousRate = -1, previousSourceHz = -1;
             long cachedTimestamp = 0, cachedArrival = 0;
             long? mismatchedSince = null;
+            // The first picture is waited for from the start, or from when a minimized window was last restored.
+            long waitingSince = Started;
             bool newCachedFrame = false, needsPresent = false, everPresented = false, readingBack = false;
             // Recording: a frame is drawn for it when the picture changes, at most at its rate; it repeats the last one
             // meanwhile.
@@ -263,6 +265,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                     previousRate = rate; previousSourceHz = view.SourceHz;
                 }
                 bool sourcePaused = _source.IsMinimized;
+                if (sourcePaused) waitingSince = Stopwatch.GetTimestamp();
                 bool ready = renderer.ReadyForWork(), submitted = false;
                 if (renderer.SetCovers(view.Covers)) { submitted = true; needsPresent = true; recordPending = true; }
                 // Retain the capture buffer until EndWork has flushed its copy commands.
@@ -410,7 +413,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                     }
                 }
                 if (submitted) renderer.EndWork();
-                if (!everPresented && Stopwatch.GetElapsedTime(Started).TotalSeconds > 5)
+                if (!everPresented && Stopwatch.GetElapsedTime(waitingSince).TotalSeconds > 5)
                     throw new TimeoutException("No presentable WGC frame within five seconds.");
                 if (everPresented && (sourcePaused || Stopwatch.GetElapsedTime(Diagnostics.LastArrival).TotalSeconds > 2))
                     _state = PipSessionState.SourcePaused;

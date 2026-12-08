@@ -203,6 +203,34 @@ public sealed class WgcPipTests(ITestOutputHelper output)
     }
 
     [WgcFact]
+    public void A_capture_started_while_its_window_is_minimized_waits_for_it_instead_of_failing()
+    {
+        using var source = new TargetProcess(new(200, 160, 400, 300));
+        User32.ShowWindow(source.Handle, User32.SW_MINIMIZE);
+        Assert.True(Desktop.WaitFor(() => User32.IsIconic(source.Handle), 3000));
+        OnUiThread(pump =>
+        {
+            using var destination = new Form { Bounds = new(800, 120, 404, 304), FormBorderStyle = FormBorderStyle.None, TopMost = true,
+                ShowInTaskbar = false };
+            destination.Show();
+            using var capture = new WgcCaptureSession(WindowIdentity.Capture(source.Handle), destination.Handle,
+                destination.ClientSize, User32.MonitorFromWindow(destination.Handle), new(), 60, 60, false);
+            try
+            {
+                capture.SetViewport(new(2, 2, 400, 300), new(0, 0, 400, 300));
+                pump(7000);
+                Assert.True(capture.State != PipSessionState.Failed,
+                    capture.Diagnostics.Snapshot(capture.Kind, capture.State, 60, 60, 60, false));
+                User32.ShowWindow(source.Handle, User32.SW_RESTORE);
+                Assert.True(Desktop.WaitFor(() => capture.State == PipSessionState.Live, 10000, () => pump(20)),
+                    capture.Diagnostics.Snapshot(capture.Kind, capture.State, 60, 60, 60, false));
+            }
+            finally { capture.Dispose(); }
+            Assert.True(Desktop.WaitFor(() => capture.Completion.IsCompleted, 5000, () => pump(10)));
+        });
+    }
+
+    [WgcFact]
     public void Resizing_capture_keeps_arriving_and_completes_shutdown_without_callback_deadlock()
     {
         using var source = new TargetProcess(new(160, 160, 400, 300));
