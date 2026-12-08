@@ -53,6 +53,7 @@ public class SettingsTests
     [Theory]
     [InlineData("{\"Hotkeys\":null,\"ExcludedPrograms\":null,\"IncludedPrograms\":null,\"SavedSetups\":null}")]
     [InlineData("{\"Hotkeys\":{\"TogglePin\":null},\"SavedSetups\":[null,{\"Program\":null}]}")]
+    [InlineData("{\"Hotkeys\":{\"ViewMute\":null}}")]
     public void Valid_JSON_with_null_collections_and_entries_cannot_prevent_startup(string json)
     {
         string path = NewPath();
@@ -63,6 +64,7 @@ public class SettingsTests
         Assert.NotNull(loaded.ExcludedPrograms);
         Assert.NotNull(loaded.IncludedPrograms);
         Assert.Empty(loaded.SavedSetups);
+        Assert.DoesNotContain(loaded.Hotkeys.Values, value => value is null);
         Assert.NotEmpty(Directory.GetFiles(Path.GetDirectoryName(path)!, "settings.json.invalid-*"));
     }
 

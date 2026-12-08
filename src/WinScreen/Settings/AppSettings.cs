@@ -748,7 +748,8 @@ public sealed class AppSettings
                 loaded.Hotkeys[command] = hotkey;
         }
 
-        foreach (AppCommand command in loaded.Hotkeys.Keys.Where(command => !Enum.IsDefined(command)).ToArray())
+        foreach (AppCommand command in loaded.Hotkeys.Keys
+                     .Where(command => !Enum.IsDefined(command) || loaded.Hotkeys[command] is null).ToArray())
             loaded.Hotkeys.Remove(command);
         return loaded;
     }
