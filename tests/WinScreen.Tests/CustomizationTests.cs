@@ -74,6 +74,17 @@ public sealed class CustomizationTests : IDisposable
         Assert.Equal(loaded.ModifierKey, imported.ModifierKey);
     }
 
+    [Theory]
+    [InlineData("# 12345")]
+    [InlineData("#12345 ")]
+    public void A_typed_colour_with_a_space_in_it_is_not_a_colour(string typed)
+    {
+        Assert.Null(ColorText.Parse(typed));
+        var border = new PinBorderPreferences { ColorHex = typed };
+        Assert.Equal("#E82020", border.Validated().ColorHex);
+        Assert.Equal(Color.FromArgb(0xE8, 0x20, 0x20).ToArgb(), border.Color.ToArgb());
+    }
+
     [Fact]
     public void Wheel_accumulates_partial_notches_and_keeps_the_direction()
     {

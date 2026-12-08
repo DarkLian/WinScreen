@@ -9,7 +9,7 @@ internal static class ColorText
     internal static string Hex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
     internal static Color? Parse(string text) =>
-        text.Trim() is { Length: 7 } hex && hex[0] == '#' && int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber,
+        text.Trim() is { Length: 7 } hex && hex[0] == '#' && hex.Skip(1).All(char.IsAsciiHexDigit) && int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber,
             System.Globalization.CultureInfo.InvariantCulture, out int rgb)
             ? Color.FromArgb(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF) : null;
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace WinScreen.Settings;
@@ -11,13 +10,11 @@ public sealed record PinBorderPreferences
 
     public PinBorderPreferences Validated() => this with
     {
-        ColorHex = ColorHex is { Length: 7 } && ColorHex[0] == '#' &&
-            int.TryParse(ColorHex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)
-            ? ColorHex.ToUpperInvariant() : "#E82020",
+        ColorHex = ColorHex is { } text && ColorText.Parse(text) is { } color ? ColorText.Hex(color) : "#E82020",
         OpacityPercent = Math.Clamp(OpacityPercent, 0, 100),
         Thickness = Math.Clamp(Thickness, 1, 12),
     };
 
     [JsonIgnore]
-    internal Color Color => ColorTranslator.FromHtml(Validated().ColorHex);
+    internal Color Color => ColorText.Parse(Validated().ColorHex) ?? Color.FromArgb(0xE8, 0x20, 0x20);
 }
