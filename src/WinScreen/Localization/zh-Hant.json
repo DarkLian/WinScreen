@@ -486,6 +486,7 @@
   "settings.admin.declined": "WinScreen 將繼續在沒有系統管理員權限的情況下執行，因此此選項保持關閉。",
   "settings.admin.help": "讓 WinScreen 也能處理工作管理員等系統管理員應用程式。Windows 可能會先詢問你。",
   "settings.admin.helperFailed": "WinScreen 無法啟動它的系統管理員輔助程式，因此暫時不會處理系統管理員應用程式。",
+  "settings.admin.restart": "WinScreen 需要重新啟動才能以系統管理員身分執行。重新啟動前會關閉 {0} 個子母畫面，並還原它變更過的 {1} 個視窗。現在重新啟動嗎？",
   "settings.admin.unavailable": "需要這台電腦上的系統管理員帳戶。",
   "settings.apps.darkHelp": "關閉時，此應用程式使用「所有應用程式」的深色模式程度。也可以在視窗選單中設定：選擇「效果」，然後選擇「效果設定」。",
   "settings.apps.everyBackground": "「所有應用程式」的背景",

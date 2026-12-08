@@ -488,6 +488,7 @@ settings.admin 7A172DA75CD120BE
 settings.admin.declined EC58D1E4F9F74CC2
 settings.admin.help 3FFB756AA9FB7DD6
 settings.admin.helperFailed BC7A6C4094665506
+settings.admin.restart D639A06DCCF56949
 settings.admin.unavailable 734E5F740A3D1F22
 settings.apps.darkHelp 970BAB1A29C74735
 settings.apps.everyBackground 1271F0AEF33B66BC

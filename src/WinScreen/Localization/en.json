@@ -486,6 +486,7 @@
   "settings.admin.declined": "WinScreen keeps running without administrator rights, so this stays off.",
   "settings.admin.help": "Lets WinScreen work on administrator apps such as Task Manager. Windows may ask first.",
   "settings.admin.helperFailed": "WinScreen couldn't start its administrator helper, so administrator apps are left alone for now.",
+  "settings.admin.restart": "WinScreen restarts to run as administrator. First it closes its views ({0}) and puts back the windows it changed ({1}). Restart now?",
   "settings.admin.unavailable": "Needs an administrator account on this PC.",
   "settings.apps.darkHelp": "When off, the app uses Every app's Dark mode levels. You can also set them from a window's menu: Effects, then Effect settings.",
   "settings.apps.everyBackground": "Every app's background",

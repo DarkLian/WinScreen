@@ -88,7 +88,8 @@ public sealed partial class TrayApplication : ApplicationContext
         _role = role ?? (ProcessInfo.SelfElevated ? AppRole.Elevated : AppRole.Ordinary);
         _hotkeys = new HotkeyHost(AppRoles.HostTitle(_role));
         _recoveryWatcher = _role == AppRole.Helper ? new RecoveryWatcher([AppRoles.HelperArgument]) : new RecoveryWatcher();
-        AskToRestart = AskInSettings;
+        AskToRestart = (views, changed) => AskInSettings(T("settings.language.restart"), views, changed);
+        AskToRestartAsAdministrator = (views, changed) => AskInSettings(T("settings.admin.restart"), views, changed);
         _windows = windows;
         _sound = sound ?? new ProgramSound(Native.AudioSessions.Instance, null);
         _placer = new WindowPlacer(windows);
@@ -634,9 +635,13 @@ public sealed partial class TrayApplication : ApplicationContext
         return [];
     }
 
-    // As RestartForLanguage: the elevated copy can't be called back once started, so the windows go back first.
+    // As RestartForLanguage: the elevated copy can't be called back once started, so the windows go back first, once
+    // the person agrees to it. Later leaves the setting on for the next start.
     private void RestartAsAdministrator()
     {
+        int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
+        if (views + changed > 0 && !AskToRestartAsAdministrator(views, changed))
+            return;
         if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
         if (!TakeEverythingAwayForExit())
         {
@@ -665,9 +670,11 @@ public sealed partial class TrayApplication : ApplicationContext
 
     internal Func<bool> StartElevated { get; init; } = () => Elevation.StartElevatedCopy();
 
-    private bool AskInSettings(int views, int changed) =>
+    internal Func<int, int, bool> AskToRestartAsAdministrator { get; init; }
+
+    private bool AskInSettings(string question, int views, int changed) =>
         ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null,
-            string.Format(T("settings.language.restart"), views, changed), "WinScreen", okCancel: true) == DialogResult.OK;
+            string.Format(question, views, changed), "WinScreen", okCancel: true) == DialogResult.OK;
 
     private bool _restarting;
 
