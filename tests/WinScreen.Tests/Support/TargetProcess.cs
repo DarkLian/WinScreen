@@ -333,6 +333,20 @@ internal sealed class TargetProcess : IDisposable
         if (NextReport() != "responsive") throw new InvalidOperationException("The target did not resume.");
     }
 
+    /// <summary>Lets a hung window go on, and returns what it reported for the messages queued while it hung.</summary>
+    internal List<string> UnhangAndCollect()
+    {
+        _process.StandardInput.WriteLine("unhang");
+        _process.StandardInput.Flush();
+        var before = new List<string>();
+        while (NextReport() is { } report)
+        {
+            if (report == "responsive") return before;
+            before.Add(report);
+        }
+        throw new InvalidOperationException("The target did not resume.");
+    }
+
     public void Dispose()
     {
         Open.TryRemove(this, out _);

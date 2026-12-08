@@ -165,14 +165,14 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
     {
         if (_hook == 0) return;
         if (_disabled || _disarmed) return;
-        if (_identity?.StillThere() != true || User32.IsHungAppWindow(_target)) { Dispose(); return; }
+        if (_identity?.StillThere() != true || User32.IsHungAppWindow(_target)) { GiveUp(); return; }
         if (Environment.TickCount64 - _renewed < 500) return;
         Filtered = _renew!(_hook);
         _renewed = Environment.TickCount64;
         long point = _inspect!(_hook, 1);
         if (_inspect(_hook, 2) == 0)
         {
-            if (Environment.TickCount64 - _installedAt > 1500) { Dispose(); Status = "failed: target helper did not respond"; }
+            if (Environment.TickCount64 - _installedAt > 1500) { GiveUp(); Status = "failed: target helper did not respond"; }
             else Status = "installed; awaiting target";
             return;
         }
@@ -181,6 +181,14 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         long readyAt = _inspect(_hook, 7);
         double activation = readyAt == 0 ? 0 : Stopwatch.GetElapsedTime(_activationStarted, readyAt).TotalMilliseconds;
         Status = $"active; filtered={Filtered} moves={_inspect(_hook, 0)} point={(short)point},{(short)(point >> 16)} native({timing}) activation={activation:F3}ms";
+    }
+
+    // Not again until the target changes: each try is another load in the other app.
+    private void GiveUp()
+    {
+        nint target = _target;
+        Dispose();
+        _attempted = target;
     }
 
     // UI teardown can disarm without racing the worker's native context and module lifetime.
@@ -204,11 +212,13 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         ClearMarker(WindowController.EnhancedHoverActiveProperty);
         if (_hook != 0)
         {
+            // A helper that never answered swallowed nothing: the app had its own leaves.
+            bool answered = _inspect!(_hook, 2) != 0;
             long start = Stopwatch.GetTimestamp();
             bool removed = _stop!(_hook);
             UninstallMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             _disarmed = true;
-            if (!_leaveSent && _identity?.StillThere() == true)
+            if (!_leaveSent && answered && _identity?.StillThere() == true)
             {
                 if (User32.SendMessageTimeout(_identity.Window, 0x2A3, 0, 0, 2, 30, out _) == 0)
                     User32.PostMessage(_identity.Window, 0x2A3, 0, 0);

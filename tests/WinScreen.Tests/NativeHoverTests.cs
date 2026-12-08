@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using WinScreen.Native;
+using WinScreen.Pip;
+using WinScreen.Settings;
 using WinScreen.Tests.Support;
 using WinScreen.Windows;
 using Xunit;
@@ -112,5 +114,40 @@ public sealed class NativeHoverTests(Xunit.Abstractions.ITestOutputHelper output
             target.Dispose(); Assert.True(stop(session)); session = 0;
         }
         finally { if (session != 0) stop(session); NativeLibrary.Free(module); }
+    }
+
+    /// <summary>
+    /// A helper the app never answers (its thread busy for a few seconds, short of Windows calling it hung) is given up
+    /// once and not put back on the next move. It used to go back in every 1.5 s, and each time it came out the page was
+    /// told the pointer had left: the very leave Enhanced hover keeps away. Having swallowed nothing, it sends none.
+    /// </summary>
+    [NativeHoverFact]
+    public void A_helper_the_app_never_answers_is_given_up_once_and_tells_the_page_nothing()
+    {
+        using var target = new TargetProcess(new Rectangle(40, 40, 180, 100));
+        target.BehaveLikeBrowser();
+        PipHoverPreferences before = PipHoverApps.Preferences;
+        PipHoverApps.Preferences = new PipHoverPreferences { ChooseForMe = false, Programs = ["WinScreen.TestTarget"] };
+        var hover = new PipEnhancedHover(WindowIdentity.Capture(target.Handle));
+        try
+        {
+            while (target.NextReport(100) is not null) { }
+            target.Hang();
+            hover.Update(target.Handle);
+            Assert.True(hover.Installed, hover.Status);
+            // Moves go on as a visit's do, past the 1.5 s the helper has to answer, and the target hangs under 5 s.
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 2700)
+            {
+                hover.Update(target.Handle);
+                hover.Renew();
+                Thread.Sleep(50);
+            }
+            Assert.False(hover.Installed, $"Put back after it was given up: {hover.Status}");
+            Assert.Equal("failed: target helper did not respond", hover.Status);
+        }
+        finally { hover.Dispose(); PipHoverApps.Preferences = before; }
+        List<string> queued = target.UnhangAndCollect();
+        Assert.DoesNotContain(queued, report => report.StartsWith("event 2A3", StringComparison.Ordinal));
     }
 }
