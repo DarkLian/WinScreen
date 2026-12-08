@@ -17,7 +17,7 @@ internal sealed class PipTaskbarProxy : Form
     private readonly Action _restore;
     private readonly Action _close;
     private readonly Icon _icon;
-    private bool _dismissed;
+    private bool _dismissed, _closing;
 
     public PipTaskbarProxy(string title, Icon icon, Rectangle place, Func<Size, Bitmap?> preview, Action restore, Action close)
     {
@@ -129,10 +129,11 @@ internal sealed class PipTaskbarProxy : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        if (!_dismissed)
-        {
-            _dismissed = true;
-            _close(); // The button's Close means the view. The original is restored as with any close.
-        }
+        if (_dismissed || _closing) return;
+        _closing = true;
+        try { _close(); } // The button's Close means the view. The original is restored as with any close.
+        finally { _closing = false; }
+        // A view that closed dismissed its button; one that refused (its original couldn't be shown) keeps it.
+        if (!_dismissed) e.Cancel = true;
     }
 }

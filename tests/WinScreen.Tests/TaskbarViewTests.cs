@@ -136,6 +136,51 @@ public sealed class TaskbarViewTests
     }
 
     [Fact]
+    public void A_view_that_cant_close_from_its_button_keeps_the_button()
+    {
+        // A hung original can't be shown again, so the view refuses to close and stays minimized: before, the button went
+        // all the same and the view was left with no way back.
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            var view = new PipWindow(target.Handle, windows);
+            bool hung = false;
+            try
+            {
+                view.ApplyViewPreferences(new PipViewPreferences { MinimizeToTaskbar = true });
+                view.ShowOnTop();
+                Pump(150);
+                view.SetOriginalHidden(true);
+                view.SuspendView();
+                Pump(100);
+                PipTaskbarProxy proxy = view.TaskbarProxy!;
+                nint button = proxy.Handle;
+                target.Hang();
+                hung = true;
+                User32.SendMessageTimeout(button, WM_CLOSE, 0, 0, 2, 5000, out _);
+                Pump(200);
+                Assert.False(view.IsDisposed, "The view should have refused to close while its original is hung.");
+                Assert.True(User32.IsWindow(button), "The view is still there, so its button must stay.");
+                Assert.Same(proxy, view.TaskbarProxy);
+
+                target.Unhang();
+                hung = false;
+                User32.SendMessageTimeout(button, WM_CLOSE, 0, 0, 2, 5000, out _);
+                Pump(200);
+                Assert.True(view.IsDisposed);
+                Assert.False(User32.IsWindow(button));
+            }
+            finally
+            {
+                if (hung) target.Unhang();
+                if (!view.IsDisposed) view.Close();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    [Fact]
     public void A_view_closed_by_its_owner_takes_its_button_with_it()
     {
         using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
