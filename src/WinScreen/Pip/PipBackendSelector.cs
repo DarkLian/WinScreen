@@ -225,12 +225,6 @@ internal sealed class PipBackendSelector : IPipRenderBackend
 
     internal void Poll(Size client)
     {
-        PollCapture(client);
-
-    }
-
-    private void PollCapture(Size client)
-    {
         if (_disposed) return;
         _source.Require();
         _client = client;
