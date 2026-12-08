@@ -13,6 +13,7 @@ public sealed partial class PipWindow
 
     private bool _replayOn, _replaySoftware;
     private ViewRecording? _replayPart;
+    private readonly FrameBuffers _replayBuffers = new();
     // Finished parts in the order they were started (a part can finish after the next has started), and parts still
     // being written or finished.
     private readonly List<(long Order, string File, double Seconds)> _replayParts = [];
@@ -79,6 +80,7 @@ public sealed partial class PipWindow
         {
             _replayTurn.Stop();
             EndReplayPart();
+            _replayBuffers.Clear();
             foreach ((_, string file, _) in _replayParts) LetGo(file);
             _replayParts.Clear();
             _replayOpen.Clear();
@@ -100,7 +102,8 @@ public sealed partial class PipWindow
         long order = ++_replayOrder;
         string path = Path.Combine(_replayFolder, $"{order:D6}.mp4");
         uint sound = _origin.IsWindow && Pictures.RecordsSound() ? AppSoundCapture.ProcessOf(_source) : 0;
-        var part = new ViewRecording(path, sound, _replaySoftware, Pictures.RecordingRate()) { Muted = sound != 0 && SoundState?.Invoke() == true };
+        var part = new ViewRecording(path, sound, _replaySoftware, Pictures.RecordingRate(), _replayBuffers)
+            { Muted = sound != 0 && SoundState?.Invoke() == true };
         _replayPart = part;
         _replayOpen[part] = order;
         _thumbnail.Configure(BackendPreferences());
@@ -221,6 +224,7 @@ public sealed partial class PipWindow
         _replayOn = false;
         _replayPart?.Finish();
         _replayPart = null;
+        _replayBuffers.Clear();
         foreach ((_, string file, _) in _replayParts) LetGo(file);
         _replayParts.Clear();
         _replayOpen.Clear();

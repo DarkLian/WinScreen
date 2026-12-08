@@ -152,6 +152,70 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
         finally { Directory.Delete(folder, true); }
     }
 
+    // A replay joins only parts of one format. A part whose sound Windows didn't share had no sound track, and the save
+    // then cut every older part out: sound asked for but refused is a track of silence.
+    [Fact]
+    public async Task Sound_asked_for_but_refused_is_still_a_track_of_silence()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-recordings-").FullName;
+        try
+        {
+            string path = new PictureShelf { RecordingFolder = () => folder }.NewRecordingPath();
+            // No wait at all for the sound: it counts as refused, as when Windows doesn't answer in time.
+            var recording = new ViewRecording(path, soundProcess: (uint)Environment.ProcessId, softwareOnly: true, soundWait: TimeSpan.Zero);
+            Size size = recording.FrameSize(new Size(320, 240), 30);
+            var clock = Stopwatch.StartNew();
+            while (clock.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                if (recording.Rent() is { } frame)
+                {
+                    Fill(frame, size, 0x1E1EC8);
+                    recording.Deliver(frame);
+                }
+                Thread.Sleep(30);
+            }
+            recording.Finish();
+            RecordingResult result = await recording.Completion.WaitAsync(TimeSpan.FromSeconds(20));
+            output.WriteLine(result.ToString());
+            Assert.Equal(path, result.File);
+            Assert.True(result.SoundRefused, "The sound started without any wait.");
+            Assert.False(result.Sound);
+            using VideoFile video = VideoFile.Read(path, _ => false);
+            Assert.True(video.HasSound, "The part has no sound track, so a replay can't join it to parts that have one.");
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    // A replay starts a part every ten seconds; each made its own full-size frame buffers. The parts of one replay now
+    // share them: a finished part's spare buffers go to the next.
+    [Fact]
+    public async Task A_finished_part_hands_its_frame_buffers_to_the_next()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-recordings-").FullName;
+        try
+        {
+            var buffers = new FrameBuffers();
+            var first = new ViewRecording(new PictureShelf { RecordingFolder = () => folder }.NewRecordingPath(), softwareOnly: true, buffers: buffers);
+            Size size = first.FrameSize(new Size(320, 240), 30);
+            var handed = new HashSet<byte[]>(ReferenceEqualityComparer.Instance);
+            var clock = Stopwatch.StartNew();
+            while (clock.Elapsed < TimeSpan.FromSeconds(1))
+            {
+                if (first.Rent() is { } frame) { handed.Add(frame); first.Deliver(frame); }
+                Thread.Sleep(20);
+            }
+            first.Finish();
+            Assert.NotNull((await first.Completion.WaitAsync(TimeSpan.FromSeconds(20))).File);
+            byte[]? reused = buffers.Take(size.Width * 4 * size.Height);
+            Assert.NotNull(reused);
+            Assert.Contains(reused, handed);
+            Assert.Null(buffers.Take(16)); // Another size is never handed out.
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     [Theory]
     [InlineData(true, 60)]
     [InlineData(false, 60)]

@@ -34,11 +34,19 @@ internal sealed class ViewRecording
     // The view's Mute: while it is on, the program's sound is recorded as silence.
     internal bool Muted { get => _muted; set => _muted = value; }
 
+    private readonly FrameBuffers? _buffers;
+
+    // How long the program's sound may take to start before the recording goes on without it; tests shorten it.
+    private readonly TimeSpan _soundWait;
+
     // softwareOnly: Windows' own encoder even where a hardware one has proved itself (tests try both). rate: frames a
-    // second asked for in Settings, 0 for the view's own.
-    internal ViewRecording(string path, uint soundProcess = 0, bool softwareOnly = false, int rate = 0)
+    // second asked for in Settings, 0 for the view's own. buffers: shared by the parts of one replay.
+    internal ViewRecording(string path, uint soundProcess = 0, bool softwareOnly = false, int rate = 0, FrameBuffers? buffers = null,
+        TimeSpan? soundWait = null)
     {
         RequestedRate = Math.Max(0, rate);
+        _buffers = buffers;
+        _soundWait = soundWait ?? TimeSpan.FromSeconds(3);
         _path = path;
         _soundProcess = soundProcess;
         _softwareOnly = softwareOnly;
@@ -83,7 +91,8 @@ internal sealed class ViewRecording
             if (_free.TryPop(out byte[]? free)) return free;
             if (_allocated == Buffers) return null;
             _allocated++;
-            return new byte[_size.Width * 4 * _size.Height];
+            int length = _size.Width * 4 * _size.Height;
+            return _buffers?.Take(length) ?? new byte[length];
         }
     }
 
@@ -156,12 +165,15 @@ internal sealed class ViewRecording
             // The clock starts with the first frame: the time the sound and the encoder take to start (over a second, cold,
             // on the test VM) is caught up with that frame, so the video is as long as the recording.
             long start = Stopwatch.GetTimestamp();
-            bool soundRefused = sound is not null && !sound.WaitUntilReady(TimeSpan.FromSeconds(3));
+            bool soundRefused = sound is not null && !sound.WaitUntilReady(_soundWait);
             if (soundRefused) { sound!.Dispose(); sound = null; }
             Size size;
             int wanted;
             lock (_gate) { size = _size; wanted = _rate == 0 ? RecordingGeometry.DefaultRate : _rate; }
-            writer = VideoFileWriter.Open(_path, size, wanted, sound is not null, _softwareOnly, current);
+            // Sound asked for but refused still gets a track, of silence: a replay joins only parts of one format, so a
+            // part without one would cut every older part out of the saved video.
+            bool track = _soundProcess != 0;
+            writer = VideoFileWriter.Open(_path, size, wanted, track, _softwareOnly, current);
             int rate = writer.Rate;
             long startMilliseconds;
             lock (_gate)
@@ -195,7 +207,7 @@ internal sealed class ViewRecording
                 double elapsed = Stopwatch.GetElapsedTime(start).TotalSeconds;
                 tick = RecordingGeometry.NextTick(tick + 1, elapsed, rate);
                 // Sound is written a little behind the pictures, so packets still on their way fit where they belong.
-                if (sound is not null) timeline.Write(sound, start, (long)((elapsed - 0.25) * VideoFileWriter.SoundRate));
+                if (track) timeline.Write(sound, start, (long)((elapsed - 0.25) * VideoFileWriter.SoundRate));
             }
             // The newest picture ends the video, at the time it was stopped: an encoder that fell behind (a slow processor at
             // a high rate) leaves fewer frames, never a shorter video.
@@ -210,7 +222,7 @@ internal sealed class ViewRecording
             tick++;
             frames++;
             Return(current);
-            if (sound is not null) timeline.Write(sound, start, tick * VideoFileWriter.SoundRate / rate);
+            if (track) timeline.Write(sound, start, tick * VideoFileWriter.SoundRate / rate);
             writer.Finish();
             result = new(_path, frames, writer.Hardware, sound is not null, soundRefused, Rate: rate, StartMilliseconds: startMilliseconds);
             Diagnostics.Log.Event("recording.saved", ("frames", frames), ("hardware", writer.Hardware), ("sound", sound is not null));
@@ -226,7 +238,17 @@ internal sealed class ViewRecording
             sound?.Dispose();
             writer?.Dispose();
             Finish();
-            lock (_gate) _signal.Dispose();
+            lock (_gate)
+            {
+                _signal.Dispose();
+                // Only buffers no one holds: a frame the capture is still drawing comes back to this recording, not the pool.
+                if (_buffers is not null)
+                {
+                    while (_free.TryPop(out byte[]? spare)) _buffers.Give(spare);
+                    if (_newest is not null) _buffers.Give(_newest);
+                    _newest = null;
+                }
+            }
             if (result?.File is null)
                 try { if (File.Exists(_path)) File.Delete(_path); }
                 catch (Exception gone) when (gone is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(gone); }
@@ -242,9 +264,9 @@ internal sealed class ViewRecording
         private long _written;
         private static readonly byte[] Quiet = new byte[VideoFileWriter.SoundRate / 10 * VideoFileWriter.SoundFrameBytes];
 
-        internal void Write(AppSoundCapture sound, long start, long until)
+        internal void Write(AppSoundCapture? sound, long start, long until)
         {
-            while (sound.Packets.TryDequeue(out AppSoundCapture.Packet packet))
+            while (sound is not null && sound.Packets.TryDequeue(out AppSoundCapture.Packet packet))
             {
                 long at = (packet.At - start) * VideoFileWriter.SoundRate / Stopwatch.Frequency;
                 long count = packet.Pcm.Length / VideoFileWriter.SoundFrameBytes;
@@ -267,5 +289,33 @@ internal sealed class ViewRecording
                 _written += count;
             }
         }
+    }
+}
+
+// Frame buffers kept between the parts of one replay: a part every 10 s at 4096 x 2304 was over 100 MB of new large
+// objects each time. Kept only while the replay is on.
+internal sealed class FrameBuffers
+{
+    private const int Kept = 4;
+    private readonly Stack<byte[]> _spare = new();
+
+    internal byte[]? Take(int length)
+    {
+        lock (_spare)
+        {
+            while (_spare.TryPop(out byte[]? spare))
+                if (spare.Length == length) return spare;
+            return null;
+        }
+    }
+
+    internal void Give(byte[] buffer)
+    {
+        lock (_spare) if (_spare.Count < Kept) _spare.Push(buffer);
+    }
+
+    internal void Clear()
+    {
+        lock (_spare) _spare.Clear();
     }
 }
