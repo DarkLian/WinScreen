@@ -107,7 +107,7 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
 
     // A temporary folder that can't be listed doesn't stop the encoder check, so a recording still starts.
     [Fact]
-    public void The_encoder_check_goes_on_when_the_temporary_folder_cannot_be_listed()
+    public async Task The_encoder_check_goes_on_when_the_temporary_folder_cannot_be_listed()
     {
         var check = typeof(VideoFileWriter).GetField("_hardwareCheck",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
@@ -122,7 +122,7 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
             Assert.StartsWith(missing, Path.GetTempPath());
             VideoFileWriter.CheckHardware();
             Assert.NotNull(check.GetValue(null));
-            Assert.True(VideoFileWriter.HardwareCheck.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(await Task.WhenAny(VideoFileWriter.HardwareCheck, Task.Delay(TimeSpan.FromSeconds(10))) == VideoFileWriter.HardwareCheck);
             output.WriteLine($"Hardware encoder proven with no temporary folder: {VideoFileWriter.HardwareProven}");
         }
         finally

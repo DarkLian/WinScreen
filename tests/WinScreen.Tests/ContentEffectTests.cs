@@ -491,7 +491,7 @@ public sealed class BackdropTests
     // for the seconds Windows takes to say so, at every try. Opening one now never waits on the file: a pipe that never
     // answers stands in for the share.
     [Fact]
-    public void Opening_a_picture_never_waits_on_its_file()
+    public async Task Opening_a_picture_never_waits_on_its_file()
     {
         string name = "winscreen-backdrop-" + Guid.NewGuid().ToString("N") + ".png";
         using var share = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.Out, 1,
@@ -500,13 +500,13 @@ public sealed class BackdropTests
         var opening = Task.Run(() => Backdrop.Open(new BackdropChoice(@"\\.\pipe\" + name, BackdropFit.Fill)));
         try
         {
-            Assert.True(opening.Wait(2000), "Opening waited on the file.");
-            Assert.IsType<OpeningPicture>(opening.Result);
+            Assert.True(await Task.WhenAny(opening, Task.Delay(2000)) == opening, "Opening waited on the file.");
+            Assert.IsType<OpeningPicture>(await opening);
         }
         finally
         {
             share.Dispose(); // Lets a read that is waiting fail.
-            if (opening.Wait(5000)) opening.Result.Dispose();
+            if (await Task.WhenAny(opening, Task.Delay(5000)) == opening) (await opening).Dispose();
         }
     }
 
