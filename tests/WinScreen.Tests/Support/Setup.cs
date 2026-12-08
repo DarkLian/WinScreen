@@ -12,11 +12,6 @@ internal static class Setup
     internal static void UseRealPixels() => Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
     /// <summary>
-    /// For every tray app a test makes: starting with Windows through a key and task list of its own. With the real ones,
-    /// saving Settings on a PC whose WinScreen runs as administrator wrote the person's sign-in entry and tried to remove
-    /// their task (23 Nov 2026). <see cref="AdministratorStartTests"/> checks that every test passes it.
-    /// </summary>
-    /// <summary>
     /// Before WinScreen is started on a test data folder: no notifications. Windows keeps one on the screen while it sees
     /// no input from a person, in front, and every later test that needs the focus failed (21 on 23 Nov 2026).
     /// </summary>
@@ -29,6 +24,11 @@ internal static class Setup
         settings.Save(file);
     }
 
+    /// <summary>
+    /// For every tray app a test makes: starting with Windows through a key and task list of its own. With the real ones,
+    /// saving Settings on a PC whose WinScreen runs as administrator wrote the person's sign-in entry and tried to remove
+    /// their task (23 Nov 2026). <see cref="AdministratorStartTests"/> checks that every test passes it.
+    /// </summary>
     internal static WinScreen.Tray.StartWithWindows OwnStartup() =>
         new(@"Software\WinScreenTests\TrayStartup", NoTasks.Instance);
 }
