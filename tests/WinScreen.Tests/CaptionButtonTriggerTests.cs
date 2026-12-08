@@ -62,14 +62,8 @@ public sealed class CaptionButtonTriggerTests
         nint window = 0;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true })?.Dispose();
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var process in Process.GetProcessesByName("explorer"))
-                    using (process)
-                        if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal)) window = process.MainWindowHandle;
-                return window != 0;
-            }, 15000), "File Explorer didn't open the folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             Thread.Sleep(1500);
             User32.SetWindowPos(window, 0, 200, 120, 1000, 600, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
             Thread.Sleep(500);

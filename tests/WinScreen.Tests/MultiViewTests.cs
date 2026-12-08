@@ -209,7 +209,8 @@ public sealed class MultiViewTests
         try
         {
             windowA = OpenExplorer(rootA);
-            windowB = OpenExplorer(rootB);
+            windowB = windowA == 0 ? 0 : OpenExplorer(rootB);
+            if (windowA == 0 || windowB == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             Views([windowA, windowB], views =>
             {
                 DoubleClickFolder(views[0], windowA, folderA);
@@ -237,20 +238,8 @@ public sealed class MultiViewTests
 
     private static nint OpenExplorer(string root)
     {
-        string name = Path.GetFileName(root);
-        Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-        nint found = 0;
-        Assert.True(Desktop.WaitFor(() =>
-        {
-            foreach (Process process in Process.GetProcessesByName("explorer"))
-                using (process)
-                {
-                    nint window = Desktop.FindProcessWindow(process.Id, title => title.StartsWith(name, StringComparison.Ordinal));
-                    if (window != 0) found = window;
-                }
-            return found != 0;
-        }, 15000), "Explorer didn't open " + root);
-        Thread.Sleep(800);
+        nint found = TestExplorer.Open(root);
+        if (found != 0) Thread.Sleep(800);
         return found;
     }
 

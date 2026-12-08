@@ -21,14 +21,8 @@ public sealed class ExplorerHoverTests(Xunit.Abstractions.ITestOutputHelper outp
         var log = new StringBuilder();
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var process in Process.GetProcessesByName("explorer"))
-                    using (process)
-                        if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal)) window = process.MainWindowHandle;
-                return window != 0;
-            }, 15000), "Explorer did not open the probe folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             Thread.Sleep(1500);
             Assert.Equal((PipHoverApp.FileExplorer, true), PipEnhancedHover.Describe(window));
             WindowMenuBuilderTests.OnUiThread(() =>

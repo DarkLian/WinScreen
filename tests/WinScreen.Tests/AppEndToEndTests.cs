@@ -1264,14 +1264,8 @@ public sealed class AppEndToEndTests : IDisposable
         nint window = 0;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true })?.Dispose();
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var process in Process.GetProcessesByName("explorer"))
-                    using (process)
-                        if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal)) window = process.MainWindowHandle;
-                return window != 0;
-            }, 15000), "File Explorer didn't open the folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             Thread.Sleep(1500);
             User32.SetWindowPos(window, 0, 200, 120, 1000, 600, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
             Desktop.GainForegroundRights();
@@ -2283,15 +2277,8 @@ public sealed class AppEndToEndTests : IDisposable
         Point home = Desktop.CursorPosition();
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var explorer in Process.GetProcessesByName("explorer"))
-                    using (explorer)
-                        if (explorer.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal))
-                            window = explorer.MainWindowHandle;
-                return window != 0;
-            }, 15000), "Explorer did not open the probe folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             User32.ShowWindow(window, 9);
             User32.SetWindowPos(window, 0, 120, 80, 600, 420, 0x14); // Small, so the file is large in the view.
             Thread.Sleep(1500);

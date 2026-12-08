@@ -322,14 +322,8 @@ public sealed class ConcealedPressTests
             }
             else
             {
-                Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true })?.Dispose();
-                Assert.True(Desktop.WaitFor(() =>
-                {
-                    foreach (var process in Process.GetProcessesByName("explorer"))
-                        using (process)
-                            if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal)) window = process.MainWindowHandle;
-                    return window != 0;
-                }, 15000), "File Explorer didn't open the folder.");
+                window = TestExplorer.Open(root);
+                if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
                 Thread.Sleep(1500);
             }
             Assert.NotEqual(0, window);

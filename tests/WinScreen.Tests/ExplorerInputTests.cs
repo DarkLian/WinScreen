@@ -76,15 +76,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         nint window = 0;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var process in Process.GetProcessesByName("explorer"))
-                    using (process)
-                        if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal))
-                            window = process.MainWindowHandle;
-                return window != 0;
-            }, 15000), "Explorer did not open the probe folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             Thread.Sleep(800);
             WindowMenuBuilderTests.OnUiThread(() =>
             {
@@ -177,17 +170,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         PipInteraction.DiagnoseInput = true;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-            Assert.True(Desktop.WaitFor(() =>
-            {
-                foreach (var process in Process.GetProcessesByName("explorer"))
-                {
-                    using (process)
-                        if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal))
-                            window = process.MainWindowHandle;
-                }
-                return window != 0;
-            }, 15000), "Explorer did not open the probe folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = false };
@@ -342,22 +326,6 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
 
     // ?? Used directly without experimental features (roadmap P1-3, 14 Nov 2026) ?????????????????????????????????????
 
-    /// <summary>The folder's Explorer window, opened by the test, or 0.</summary>
-    private static nint OpenFolder(string root)
-    {
-        nint window = 0;
-        Process.Start(new ProcessStartInfo("explorer.exe", root) { UseShellExecute = true });
-        Desktop.WaitFor(() =>
-        {
-            foreach (var process in Process.GetProcessesByName("explorer"))
-                using (process)
-                    if (process.MainWindowTitle.StartsWith(Path.GetFileName(root), StringComparison.Ordinal))
-                        window = process.MainWindowHandle;
-            return window != 0;
-        }, 15000);
-        return window;
-    }
-
     /// <summary>The names of the items selected in the test's Explorer window, as Explorer itself reports them.</summary>
     internal static string[] Selected(nint window)
     {
@@ -387,8 +355,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         nint window = 0;
         try
         {
-            window = OpenFolder(root);
-            Assert.True(window != 0, "Explorer did not open the probe folder.");
+            window = TestExplorer.Open(root);
+            if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             User32.ShowWindow(window, 9);
             User32.SetWindowPos(window, 0, 100, 80, 900, 640, 0x14);
             Thread.Sleep(1200);
@@ -552,7 +520,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         {
             if (where is "to another window" or "to another view")
             {
-                target = OpenFolder(other);
+                target = TestExplorer.Open(other);
+                if (target == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
                 User32.ShowWindow(target, 9);
                 User32.SetWindowPos(target, 0, 60, 600, 800, 380, 0x14);
                 Thread.Sleep(1000);
@@ -686,9 +655,15 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         string root = Directory.CreateTempSubdirectory("WinScreenExplorer-").FullName;
         string other = Directory.CreateTempSubdirectory("WinScreenSource-").FullName;
         File.WriteAllText(fromDesktop ? desktopFile : Path.Combine(other, "come-in"), "x");
-        nint source = fromDesktop ? DesktopList() : OpenFolder(other);
+        nint source = fromDesktop ? DesktopList() : TestExplorer.Open(other);
         try
         {
+            if (source == 0)
+            {
+                Skipped.Because(TestExplorer.OpenedAsATab);
+                try { Directory.Delete(root, true); } catch (IOException) { }
+                return;
+            }
             if (fromDesktop)
             {
                 // The icon appears a moment after the file does; it must be in sight to be dragged.
