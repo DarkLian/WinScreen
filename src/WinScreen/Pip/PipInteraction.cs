@@ -237,6 +237,7 @@ internal sealed class PipInteraction : IDisposable
 
     internal void ViewPointerMoved(int messageTime)
     {
+        if (_stopping) return;
         if (!_rechecked.IsSet && messageTime - Volatile.Read(ref _unsharedAt) >= 0) _rechecked.Set();
     }
 
@@ -961,15 +962,16 @@ internal sealed class PipInteraction : IDisposable
         Share(false);
         _rechecked.Set();
         _moved.Set();
+        bool hookDone = true;
         if (_hookThread is not null)
         {
             User32.PostThreadMessage(_hookThreadId, WM_QUIT, 0, 0);
-            _hookThread.Join(2000);
+            hookDone = _hookThread.Join(2000);
         }
         // The hook is gone: what it queued still goes out, releases included, then the worker ends.
         _work.Set();
         bool workerDone = _worker?.Join(2000) ?? true;
-        _watcher?.Join(2000);
+        bool watcherDone = _watcher?.Join(2000) ?? true;
         if (workerDone)
         {
             PipMapping map = Geometry();
@@ -984,6 +986,13 @@ internal sealed class PipInteraction : IDisposable
         }
         if (_watcher is not null)
             Interlocked.Decrement(ref _active);
+        // A visit starts on every entry; its wait handles go with it, unless a thread that may still wait on them didn't end.
+        if (hookDone && workerDone && watcherDone)
+        {
+            _moved.Dispose();
+            _work.Dispose();
+            _rechecked.Dispose();
+        }
         if (DiagnoseInput && InputDiagnostics.Length > 0)
         {
             // One bounded file, written after the hook has stopped, never from its callback.
