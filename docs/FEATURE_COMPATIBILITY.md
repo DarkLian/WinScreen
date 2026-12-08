@@ -1,7 +1,7 @@
 # WinScreen feature compatibility
 
 What each WinScreen feature does with each kind of window, as the code behaves today (last checked
-2026-11-29, for version 1.5.3). Where the code and its tests don't settle a case, it says
+2026-12-08, for version 1.5.5 beta). Where the code and its tests don't settle a case, it says
 **Unverified** rather than guessing.
 
 Paths are relative to `src/WinScreen/` unless they start with `tests/`.
