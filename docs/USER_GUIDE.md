@@ -262,8 +262,8 @@ Glass fades every color close to the page's own, so dark scenes on a dark page, 
 a little too. Two settings help:
 
 - **Fade range** under Glass in **Settings → Effects**: lower it and only colors very near the page's fade,
-  so pictures and videos stay solid. Text edges look a little sharper. Raise it past 100% and colors further from the
-  page fade too; at the top, all of them.
+  so pictures and videos stay solid. Text edges look a little sharper. 50 is the usual range. Raise it and colors further
+  from the page fade too; at 100, all of them.
 - **Select areas to keep**, under **Effects** in a window's menu: drag over a video or picture, or click a
   highlighted part, and Glass and Dark mode leave it as it is. Click a marked area to remove it, and press Enter or
   right-click when you're done (Esc cancels). An app can have up to eight, and they're kept for all its windows and
