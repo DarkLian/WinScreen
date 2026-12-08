@@ -115,6 +115,8 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         if (target == 0) return;
         if (RuntimeInformation.OSArchitecture != Architecture.X64 || RuntimeInformation.ProcessArchitecture != Architecture.X64) { Status = "unavailable: requires native x64 Windows"; return; }
         uint thread = User32.GetWindowThreadProcessId(target, out _);
+        // Another view lets go of the thread when its visit ends: asked again on every move, before the costly checks.
+        lock (Threads) if (Threads.Contains(thread)) { _attempted = 0; Status = "unavailable: thread already in use"; return; }
         try
         {
             var (app, native) = Describe(target);
@@ -124,7 +126,7 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
             if (!File.Exists(path)) { Status = "unavailable: helper missing"; return; }
             lock (Threads)
             {
-                if (!Threads.Add(thread)) { Status = "unavailable: thread already in use"; return; }
+                if (!Threads.Add(thread)) { _attempted = 0; Status = "unavailable: thread already in use"; return; }
                 _thread = thread;
             }
             _identity = WindowIdentity.Capture(target);

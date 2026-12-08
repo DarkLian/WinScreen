@@ -150,4 +150,31 @@ public sealed class NativeHoverTests(Xunit.Abstractions.ITestOutputHelper output
         List<string> queued = target.UnhangAndCollect();
         Assert.DoesNotContain(queued, report => report.StartsWith("event 2A3", StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// Two views of windows that share one thread, as two Chrome windows do: the helper serves one of them at a time.
+    /// Once the first lets go, the second gets it on its next move. It used to stay without it for the rest of its visit.
+    /// </summary>
+    [NativeHoverFact]
+    public void A_window_whose_thread_another_view_holds_gets_the_helper_once_the_thread_is_free()
+    {
+        using var target = new TargetProcess(new Rectangle(40, 40, 180, 100));
+        nint second = target.CreateSecondWindow(new Rectangle(260, 40, 180, 100));
+        PipHoverPreferences before = PipHoverApps.Preferences;
+        PipHoverApps.Preferences = new PipHoverPreferences { ChooseForMe = false, Programs = ["WinScreen.TestTarget"] };
+        var first = new PipEnhancedHover(WindowIdentity.Capture(target.Handle));
+        var other = new PipEnhancedHover(WindowIdentity.Capture(second));
+        try
+        {
+            first.Update(target.Handle);
+            Assert.True(first.Installed, first.Status);
+            other.Update(second);
+            Assert.False(other.Installed);
+            Assert.Equal("unavailable: thread already in use", other.Status);
+            first.Dispose();
+            other.Update(second);
+            Assert.True(other.Installed, other.Status);
+        }
+        finally { other.Dispose(); first.Dispose(); PipHoverApps.Preferences = before; }
+    }
 }
