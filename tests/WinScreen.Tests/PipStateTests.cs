@@ -156,6 +156,36 @@ public sealed class PipOpenTests
         });
     }
 
+    [Fact]
+    public void Copy_text_and_Cover_open_one_overlay_at_a_time()
+    {
+        // A second overlay took the first one's place: closing either then let go of both, and the one still open
+        // wasn't kept above the view.
+        using var source = new TargetProcess(new(200, 160, 400, 300));
+        OnUiThread(pump =>
+        {
+            using var pip = new PipWindow(source.Handle, new WindowController([]));
+            try
+            {
+                pip.ShowOnTop();
+                pump(300);
+                pip.CopyText();
+                pump(50);
+                ViewAreaPicker? first = pip.AreaPicker;
+                Assert.NotNull(first);
+                pip.CopyText();
+                pip.EditCovers();
+                pump(50);
+                Assert.Same(first, pip.AreaPicker);
+                Assert.Null(pip.CoverEditor);
+                first!.Close();
+                pump(50);
+                Assert.Null(pip.AreaPicker);
+            }
+            finally { pip.Close(); }
+        });
+    }
+
     private static void OnUiThread(Action<Action<int>> test)
     {
         Exception? failure = null;

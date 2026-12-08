@@ -187,6 +187,7 @@ public sealed partial class PipWindow
     // A part dragged over, or all the view's text for a click.
     internal void CopyText()
     {
+        if (Picking) return;
         EndLive();
         CancelPress();
         Rectangle area = PictureArea;
@@ -219,7 +220,7 @@ public sealed partial class PipWindow
     // Covers outside what the view shows now stay as they are; one partly outside stays whole unless it's changed.
     internal void EditCovers()
     {
-        if (_thumbnail is null || _lastShown.IsEmpty) return;
+        if (_thumbnail is null || _lastShown.IsEmpty || Picking) return;
         EndLive();
         CancelPress();
         Rectangle area = PictureArea;
