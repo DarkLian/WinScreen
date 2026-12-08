@@ -100,7 +100,7 @@ public sealed partial class SettingsWindow : Form
     private readonly CheckBox _experimental = new SwitchBox
         { Text = T("settings.experimental.enable"), AutoSize = true };
 
-private readonly ErrorProvider _errors = new();
+    private readonly ErrorProvider _errors = new();
     private readonly ComboBox _language = new ThemedCombo { Width = 240 };
     private static readonly string[] Languages = ["system", "en", "zh-Hans", "zh-Hant"];
     private readonly ComboBox _theme = new ThemedCombo { Width = 150 };
@@ -326,10 +326,9 @@ private readonly ErrorProvider _errors = new();
     private void FollowColumn()
     {
         Rectangle page = _tabs.DisplayRectangle; // A page just chosen may not have its size yet.
-        int left = _tabs.Margin.Left + page.Left, gap = _tabs.Margin.Right + _tabs.Width - page.Right;
+        int left = _tabs.Margin.Left + page.Left;
         int column = ColumnOf(_tabs.SelectedTab)?.Shift ?? 0;
         int shift = column + left;
-        _ = gap;
         if (_pageTitle.Margin.Left == shift && _status.Margin.Left == shift) return;
         _pageTitle.Margin = _pageTitle.Margin with { Left = shift };
         _status.Margin = _status.Margin with { Left = shift };
