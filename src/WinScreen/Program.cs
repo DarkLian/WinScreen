@@ -92,6 +92,15 @@ internal static class Program
             !arguments.Contains(Elevation.ElevatedArgument) && Elevation.StartElevatedCopy(fromShortcut))
             return;
 
+        // A helper the sign-in task started from a protected copy made before an update: it starts the person's own,
+        // updated copy, which refuses this one and starts the new helper (Windows asks once), and goes.
+        if (role == AppRole.Helper && ProtectedCopy.Default.IsStale(Environment.ProcessPath))
+        {
+            if (HelperLink.FindCopy(Hotkeys.HotkeyHost.WindowTitle, elevated: false) == 0)
+                Native.UnelevatedStart.Run(ProtectedCopy.Default.OrdinaryProgram(Environment.ProcessPath!), Elevation.DataFolderArguments());
+            return;
+        }
+
         // Only the copy that carries on writes the log: not a second copy, nor one handing over to an elevated one.
         Log.Start(DataFolder, role == AppRole.Helper ? "helper" : "app", AppRoles.LogFile(role));
         StartupFacts.LogInBackground();

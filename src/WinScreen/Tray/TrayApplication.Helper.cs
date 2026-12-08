@@ -180,7 +180,7 @@ public sealed partial class TrayApplication
         }
         _helperStarts++;
         Diagnostics.Log.Event("helper.starting", ("attempt", _helperStarts));
-        if (Elevation.StartHelper(_startup.Tasks)) return;
+        if (Elevation.StartHelper(_startup.Tasks, _startup.Copy)) return;
         // Windows asked and the person said no: as before, the choice goes back to off.
         StopHelper();
         _settings.RunAsAdministrator = false;
@@ -276,7 +276,7 @@ public sealed partial class TrayApplication
         if (look <= OrdinaryLooksAllowed)
         {
             // A start the shell took gets a few seconds to show its window before the next.
-            if (look % 3 == 1 && UnelevatedStart.Run(Environment.ProcessPath!, Elevation.DataFolderArguments()))
+            if (look % 3 == 1 && UnelevatedStart.Run(ProtectedCopy.Default.OrdinaryProgram(Environment.ProcessPath!), Elevation.DataFolderArguments()))
                 Diagnostics.Log.Event("helper.startedOrdinaryCopy", ("attempt", look / 3 + 1));
             return;
         }

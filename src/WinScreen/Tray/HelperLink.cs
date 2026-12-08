@@ -56,9 +56,10 @@ internal static class HelperLink
 
     private const int MaximumLine = 2 * 1024 * 1024; // Settings travel whole; their file is at most 1 MB.
 
+    // The same program file, or this program and its protected copy (the helper started by the sign-in task).
     internal static bool IsCopyOfThis(uint process, bool elevated) =>
         process != 0 && process != Environment.ProcessId &&
-        string.Equals(ProcessInfo.PathOf(process), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) &&
+        ProtectedCopy.Default.SameProgram(ProcessInfo.PathOf(process), Environment.ProcessPath!, Updates.AppInfo.Version) &&
         ProcessInfo.IsElevated(process) == elevated;
 
     internal static uint FindCopy(string hostTitle, bool elevated)

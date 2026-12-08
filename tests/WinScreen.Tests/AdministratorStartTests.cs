@@ -57,10 +57,12 @@ public sealed class AdministratorStartTests : IDisposable
         public void Create(string name, string xml) => Made[name] = xml;
         public void Delete(string name) => Made.Remove(name);
         public List<string> AskedAsAdministrator { get; } = [];
+        public List<string?> FoldersAsAdministrator { get; } = [];
 
-        public bool DeleteAsAdministrator(string name)
+        public bool DeleteAsAdministrator(string name, string? folder = null)
         {
             AskedAsAdministrator.Add(name);
+            FoldersAsAdministrator.Add(folder);
             return Made.Remove(name);
         }
 
@@ -74,6 +76,120 @@ public sealed class AdministratorStartTests : IDisposable
     /// Uninstalling runs without administrator rights, which can't remove the sign-in task a copy running as
     /// administrator made, so it was left behind, starting a program that was gone (5 Dec 2026).
     /// </summary>
+    // The helper's sign-in task starts without asking, so it must not start a program the person's own programs can
+    // replace (the installed one, under %LOCALAPPDATA%). It starts a copy of the program's folder under a folder only
+    // administrators can change (Program Files; here a temporary one, not locked down). Owner, 8 Dec 2026.
+    [Fact]
+    public void The_helpers_task_starts_a_protected_copy_of_the_whole_program()
+    {
+        string work = Directory.CreateTempSubdirectory("winscreen-protected-").FullName;
+        try
+        {
+            string install = Path.Combine(work, "install");
+            Directory.CreateDirectory(Path.Combine(install, "runtimes"));
+            string program = Path.Combine(install, "WinScreen.exe");
+            File.WriteAllText(program, "program");
+            File.WriteAllText(Path.Combine(install, "WinScreen.Hover.dll"), "helper");
+            File.WriteAllText(Path.Combine(install, "runtimes", "native.dll"), "native");
+            var copy = new ProtectedCopy(Path.Combine(work, "Administrator"), secure: false);
+            _elevated = true;
+            var admin = new StartWithWindows(_key, _tasks, () => _elevated, copy)
+                { AsAdministrator = true, Command = program, TaskArguments = AppRoles.HelperArgument };
+            admin.IsOn = true;
+
+            string? started = _tasks.CommandOf(StartWithWindows.TaskName);
+            ProtectedCopy.Manifest manifest = Assert.IsType<ProtectedCopy.Manifest>(copy.Read(started));
+            Assert.Equal((WinScreen.Updates.AppInfo.Version, program), (manifest.Version, manifest.Source));
+            string folder = Path.GetDirectoryName(started)!;
+            Assert.StartsWith(copy.Root + Path.DirectorySeparatorChar, folder);
+            Assert.True(File.Exists(Path.Combine(folder, "WinScreen.Hover.dll")));
+            Assert.True(File.Exists(Path.Combine(folder, "runtimes", "native.dll")));
+            Assert.True(admin.IsOurs(started));
+            Assert.Equal(program, copy.OrdinaryProgram(started!));
+
+            // Again for the same version: the same copy, nothing made twice.
+            admin.IsOn = true;
+            Assert.Equal(started, _tasks.CommandOf(StartWithWindows.TaskName));
+            Assert.Single(Directory.GetDirectories(copy.Root));
+
+            // The one elevated copy (no helper) updates itself where it is installed: its task starts the program.
+            admin.TaskArguments = "";
+            admin.IsOn = true;
+            Assert.Equal(program, _tasks.CommandOf(StartWithWindows.TaskName));
+
+            // Turned off: the task and the copies go.
+            admin.TaskArguments = AppRoles.HelperArgument;
+            admin.IsOn = true;
+            admin.IsOn = false;
+            Assert.False(_tasks.Exists(StartWithWindows.TaskName));
+            Assert.False(Directory.Exists(copy.Root));
+        }
+        finally { Directory.Delete(work, recursive: true); }
+    }
+
+    [Fact]
+    public void Uninstalling_removes_the_protected_copy_with_the_task_in_one_ask()
+    {
+        string work = Directory.CreateTempSubdirectory("winscreen-protected-").FullName;
+        try
+        {
+            string program = Path.Combine(work, "install", "WinScreen.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+            File.WriteAllText(program, "program");
+            var copy = new ProtectedCopy(Path.Combine(work, "Administrator"), secure: false);
+            _elevated = true;
+            new StartWithWindows(_key, _tasks, () => _elevated, copy)
+                { AsAdministrator = true, Command = program, TaskArguments = AppRoles.HelperArgument }.IsOn = true;
+            _elevated = false;
+            new StartWithWindows(_key, _tasks, () => _elevated, copy) { Command = program }.TurnOffForUninstall();
+            Assert.Equal([StartWithWindows.TaskName], _tasks.AskedAsAdministrator);
+            Assert.Equal([copy.Root], _tasks.FoldersAsAdministrator);
+            Assert.Equal("/d /s /c \"schtasks /Delete /TN \"WinScreen as administrator\" /F & if exist \"C:\\P\\A\" rmdir /s /q \"C:\\P\\A\"\"",
+                SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\A"));
+        }
+        finally { Directory.Delete(work, recursive: true); }
+    }
+
+    // Each end of the link between the ordinary copy and the helper checks the other is this program. The helper now runs
+    // from its protected copy: that copy counts, of this version only (a copy left from before an update is stale and
+    // must not stand in), and never another program that merely carries a manifest somewhere else.
+    [Fact]
+    public void Only_this_program_and_its_protected_copy_of_this_version_count_as_this_program()
+    {
+        string work = Directory.CreateTempSubdirectory("winscreen-protected-").FullName;
+        try
+        {
+            string program = typeof(WinScreen.Updates.AppInfo).Assembly.Location; // Carries this version.
+            string version = WinScreen.Updates.AppInfo.Version;
+            var copy = new ProtectedCopy(Path.Combine(work, "Administrator"), secure: false);
+            string current = Copied(copy, version, program), old = Copied(copy, "0.0.1", program);
+            string elsewhere = Path.Combine(work, "elsewhere", "WinScreen.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
+            File.WriteAllText(Path.Combine(work, "elsewhere", ProtectedCopy.ManifestName),
+                System.Text.Json.JsonSerializer.Serialize(new ProtectedCopy.Manifest(version, program)));
+
+            Assert.True(copy.SameProgram(program, program, version));
+            Assert.True(copy.SameProgram(current, program, version)); // The ordinary copy looks at the helper.
+            Assert.True(copy.SameProgram(program, current, version)); // The helper looks at the ordinary copy.
+            Assert.False(copy.SameProgram(old, program, version));
+            Assert.False(copy.SameProgram(elsewhere, program, version));
+            Assert.False(copy.SameProgram(Path.Combine(work, "other.exe"), program, version));
+            Assert.Null(copy.Read(elsewhere));
+            Assert.False(copy.IsStale(current));
+            Assert.True(copy.IsStale(old)); // Updated since: the helper starts the ordinary copy and goes.
+        }
+        finally { Directory.Delete(work, recursive: true); }
+
+        static string Copied(ProtectedCopy copy, string version, string source)
+        {
+            string folder = Path.Combine(copy.Root, ProtectedCopy.FolderName(source, version));
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, ProtectedCopy.ManifestName),
+                System.Text.Json.JsonSerializer.Serialize(new ProtectedCopy.Manifest(version, source)));
+            return Path.Combine(folder, "WinScreen.exe");
+        }
+    }
+
     [Fact]
     public void Uninstalling_asks_for_administrator_rights_to_remove_the_task()
     {

@@ -3,15 +3,19 @@ using Microsoft.Win32;
 namespace WinScreen.Tray;
 
 // A start as administrator is a scheduled task instead of a Run entry, which only an elevated copy can set up or take
-// away.
+// away. The helper's task starts a protected copy (ProtectedCopy); with real Task Scheduler and no copy given, the one
+// under Program Files.
 public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, ITaskScheduler? tasks = null,
-    Func<bool>? elevated = null)
+    Func<bool>? elevated = null, ProtectedCopy? copy = null)
 {
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string TaskName = "WinScreen as administrator";
     private const string ValueName = "WinScreen";
 
     private readonly ITaskScheduler _tasks = tasks ?? new SchtasksScheduler();
+    private readonly ProtectedCopy? _copy = copy ?? (tasks is null ? ProtectedCopy.Default : null);
+
+    internal ProtectedCopy? Copy => _copy;
 
     internal ITaskScheduler Tasks => _tasks;
     private readonly Func<bool> _elevated = elevated ?? (() => Native.ProcessInfo.SelfElevated);
@@ -55,10 +59,24 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
                 else key.DeleteValue(ValueName, throwOnMissingValue: false);
             }
             if (TaskByHelper && !_elevated()) return;
-            if (byTask) _tasks.Create(TaskName, Elevation.TaskXml(Command, Elevation.CurrentUser, TaskArguments));
-            else if (_tasks.Exists(TaskName)) _tasks.Delete(TaskName);
+            if (byTask) _tasks.Create(TaskName, Elevation.TaskXml(TaskCommand(), Elevation.CurrentUser, TaskArguments));
+            else
+            {
+                if (_tasks.Exists(TaskName)) _tasks.Delete(TaskName);
+                _copy?.Remove();
+            }
         }
     }
+
+    // The helper's task starts the protected copy. The one elevated copy (no helper) updates itself where it is
+    // installed, which a copy under Program Files couldn't, so its task starts the program itself, as before.
+    private string TaskCommand() =>
+        _copy is not null && TaskArguments == AppRoles.HelperArgument ? _copy.Prepare(Command, Updates.AppInfo.Version) : Command;
+
+    // A task that starts this program, or a protected copy made from it.
+    internal bool IsOurs(string? command) =>
+        string.Equals(command, Command, StringComparison.OrdinalIgnoreCase) ||
+        _copy?.Read(command) is { } copied && string.Equals(copied.Source, Command, StringComparison.OrdinalIgnoreCase);
 
     // The uninstaller runs without administrator rights, which can't remove the task, so Windows is asked for them,
     // and only for a task that starts this program: a copy elsewhere keeps its own.
@@ -66,8 +84,12 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
     {
         using (RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath))
             key.DeleteValue(ValueName, throwOnMissingValue: false);
-        if (!string.Equals(_tasks.CommandOf(TaskName), Command, StringComparison.OrdinalIgnoreCase)) return;
-        if (_elevated()) _tasks.Delete(TaskName);
-        else _tasks.DeleteAsAdministrator(TaskName);
+        if (!IsOurs(_tasks.CommandOf(TaskName))) return;
+        if (_elevated())
+        {
+            _tasks.Delete(TaskName);
+            _copy?.Remove();
+        }
+        else _tasks.DeleteAsAdministrator(TaskName, _copy?.Root);
     }
 }

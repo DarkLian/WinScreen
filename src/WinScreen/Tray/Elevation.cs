@@ -13,7 +13,8 @@ public interface ITaskScheduler
 
     bool Run(string name) => false;
 
-    bool DeleteAsAdministrator(string name) => false;
+    // folder: removed in the same elevated step, so Windows asks once.
+    bool DeleteAsAdministrator(string name, string? folder = null) => false;
 
     string? CommandOf(string name) => null;
 }
@@ -44,17 +45,23 @@ internal sealed class SchtasksScheduler : ITaskScheduler
 
     // Windows asks the person first. Velopack ends an uninstall hook after 30 seconds, so this waits 20 at most; a
     // yes given later still removes the task.
-    public bool DeleteAsAdministrator(string name)
+    public bool DeleteAsAdministrator(string name, string? folder = null)
     {
         var deleting = Task.Run(() =>
         {
             try
             {
-                using Process? process = Process.Start(new ProcessStartInfo("schtasks.exe")
-                {
-                    UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
-                    Arguments = $"/Delete /TN \"{name}\" /F",
-                });
+                using Process? process = Process.Start(folder is null
+                    ? new ProcessStartInfo("schtasks.exe")
+                    {
+                        UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+                        Arguments = $"/Delete /TN \"{name}\" /F",
+                    }
+                    : new ProcessStartInfo("cmd.exe")
+                    {
+                        UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+                        Arguments = RemoveCommand(name, folder),
+                    });
                 return process is not null && process.WaitForExit(15000) && process.ExitCode == 0;
             }
             catch (Win32Exception failure) // Including "The operation was canceled by the user."
@@ -65,6 +72,10 @@ internal sealed class SchtasksScheduler : ITaskScheduler
         });
         return deleting.Wait(TimeSpan.FromSeconds(20)) && deleting.Result;
     }
+
+    // /s keeps cmd from taking the inner quotes apart; the folder may be gone already.
+    internal static string RemoveCommand(string name, string folder) =>
+        $"/d /s /c \"schtasks /Delete /TN \"{name}\" /F & if exist \"{folder}\" rmdir /s /q \"{folder}\"\"";
 
     public string? CommandOf(string name)
     {
@@ -205,13 +216,16 @@ internal static class Elevation
     public static string CurrentUser => WindowsIdentity.GetCurrent().Name;
 
     // The sign-in task runs as administrator without asking; otherwise Windows asks the person first.
-    public static bool StartHelper(ITaskScheduler tasks)
+    public static bool StartHelper(ITaskScheduler tasks, ProtectedCopy? copy)
     {
-        // The task only when it starts this very program: another copy (an installed one, beside a portable one) would
-        // start its own helper. A copy with its data elsewhere (tests) tells its helper where, which a task can't.
+        // The task only when it starts the protected copy of this very program and version: another copy (an installed
+        // one, beside a portable one) would start its own helper, a stale copy an older one, and a task that starts a
+        // program the person's programs can change is never run without asking. A copy with its data elsewhere (tests)
+        // tells its helper where, which a task can't.
         string? dataFolder = Environment.GetEnvironmentVariable(AppRoles.DataFolderVariable);
-        if (dataFolder is null && string.Equals(tasks.CommandOf(StartWithWindows.TaskName), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) &&
-            tasks.Run(StartWithWindows.TaskName))
+        if (dataFolder is null && copy?.Read(tasks.CommandOf(StartWithWindows.TaskName)) is { } copied &&
+            copied.Version == Updates.AppInfo.Version &&
+            string.Equals(copied.Source, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) && tasks.Run(StartWithWindows.TaskName))
             return true;
         try
         {
