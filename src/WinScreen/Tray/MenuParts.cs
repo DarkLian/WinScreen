@@ -15,7 +15,7 @@ internal static class MenuParts
         FullScreen = '', Undo = '', Copy = '', Folder = '', Save = '', More = '',
         Settings = '', Sync = '', Info = '', Power = '', View = '', Crop = '',
         Star = '', Help = '', Minimize = '', Close = '', Warning = '', Page = '',
-        Monitor = '', Home = '', Keyboard = '', Mouse = '', Bar = '', Palette = '', Apps = '', Search = '', Sliders = '', Brightness = '', Repair = '', Volume = '\uE767', Pause = '\uE769', Rotate = '\uE7AD', Text = '\uE8D2', Record = '\uE7C8', Hide = '\uED1A', News = '\uE789', Diagnostic = '\uE9D9', History = '', Delete = '', Picture = '';
+        Monitor = '', Home = '', Keyboard = '', Mouse = '', Bar = '', Palette = '', Apps = '', Search = '', Sliders = '', Brightness = '', Repair = '', Volume = '\uE767', Pause = '\uE769', Rotate = '\uE7AD', Text = '\uE8D2', Record = '\uE7C8', Hide = '\uED1A', News = '\uE789', Diagnostic = '\uE9D9', History = '', Delete = '', Picture = '', Bell = '';
 
     // The system DPI is fixed for the life of the process.
     private static readonly Lazy<int> s_systemDpi = new(() =>

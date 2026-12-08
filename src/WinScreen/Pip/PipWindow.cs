@@ -231,6 +231,7 @@ public sealed partial class PipWindow : Form
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
             _thumbnail.Problem += text => Problem?.Invoke(text);
             _thumbnail.SetLook(_look);
+            _thumbnail.Watch(_changeAlert);
             OpenInFreeSpot(_thumbnail);
             ApplyClickThrough();
             Show();
@@ -400,6 +401,7 @@ public sealed partial class PipWindow : Form
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
             _thumbnail.Problem += text => Problem?.Invoke(text);
             _thumbnail.SetLook(_look);
+            _thumbnail.Watch(_changeAlert);
             // A new capture starts on Windows' thumbnail, which shows upright; the turn comes back once capture draws.
             if (!_appliedTurn.IsUpright)
             {
@@ -482,7 +484,7 @@ public sealed partial class PipWindow : Form
         PipPreferences result = _preferences.With(_overrides.ClickThrough ? new PipOverrides(OpacityPercent: 100) : new PipOverrides());
         result.RequireHiddenBorder = _origin.IsWindow && _windows.IsParked(_source);
         if (_parkedCaptureFallback) result.Backend = PipBackendPreference.Dwm;
-        else if (_recording is not null && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
+        else if ((_recording is not null || _changeAlert is not null) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
         return result;
     }
 

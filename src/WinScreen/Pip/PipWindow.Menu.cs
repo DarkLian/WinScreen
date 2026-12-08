@@ -81,6 +81,7 @@ public sealed partial class PipWindow
         _turnItem.DropDownOpening += (_, _) => RefreshTurnItems();
         _menu.Items.Add(_turnItem);
         _menu.Items.Add(BuildLookItem());
+        _menu.Items.Add(BuildAlertItem());
         _menu.Items.Add(_removeCropItem);
 
         _menu.Items.Add(MenuParts.Header(T("menu.group.capture")));

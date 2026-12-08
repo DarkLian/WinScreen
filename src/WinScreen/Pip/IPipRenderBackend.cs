@@ -46,6 +46,8 @@ internal interface IPipCaptureBackend : IPipRenderBackend
 
     Task<Bitmap?> TakePicture() => Task.FromResult<Bitmap?>(null);
 
+    void SetWatch(ChangeAlert? alert) { }
+
     // Its frames go to the recording; ending, the capture finishes it.
     void SetRecording(ViewRecording? recording) => recording?.Finish();
 }

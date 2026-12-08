@@ -386,6 +386,94 @@ internal sealed class D3D11Renderer : IDisposable
         }
     }
 
+    // A change alert's samples: what the view shows (covers in, upright, its own colors) drawn small, read back once the
+    // graphics card has finished it: blue, green and red a cell.
+    private ID3D11Texture2D? _sampleTarget, _sampleStaging;
+    private ID3D11RenderTargetView? _sampleView;
+    private bool _samplePending;
+    private Size _sampleSize;
+
+    internal void StopSampling()
+    {
+        _sampleView?.Dispose(); _sampleView = null;
+        _sampleTarget?.Dispose(); _sampleTarget = null;
+        _sampleStaging?.Dispose(); _sampleStaging = null;
+        _samplePending = false;
+        _sampleSize = Size.Empty;
+    }
+
+    internal bool DrawSample(Size size, Rectangle requestedCrop)
+    {
+        if (_cache is null || _samplePending || size.Width <= 0 || size.Height <= 0) return false;
+        if (size != _sampleSize)
+        {
+            StopSampling();
+            _sampleTarget = Device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width,
+                (uint)size.Height, 1, 1, BindFlags.RenderTarget));
+            _sampleView = Device.CreateRenderTargetView(_sampleTarget);
+            _sampleStaging = Device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width,
+                (uint)size.Height, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+            _sampleSize = size;
+        }
+        Rectangle crop = PipRenderGeometry.Crop(requestedCrop, SourceSize);
+        var constants = new Constants
+        {
+            Crop = new(crop.X, crop.Y, crop.Width, crop.Height),
+            Viewport = new(0, 0, size.Width, size.Height),
+            Surface = new(SourceSize.Width, SourceSize.Height, size.Width, size.Height),
+            Selection = Vector4.Zero,
+            Options = new(1, (int)PipScaling.Smooth, 0, 0),
+            Orient = new(0, 0, size.Width, size.Height),
+            Look = Vector4.Zero,
+        };
+        _context.UpdateSubresource(in constants, _constants!);
+        _context.OMSetRenderTargets(_sampleView!);
+        _context.RSSetViewport(new Viewport(0, 0, size.Width, size.Height));
+        _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+        _context.VSSetShader(_vertex);
+        _context.PSSetShader(_pixel);
+        _context.PSSetConstantBuffer(0, _constants);
+        _context.PSSetShaderResource(0, _sourceView!);
+        _context.PSSetSampler(0, _sampler);
+        _context.Draw(3, 0);
+        _context.PSSetShaderResource(0, null!);
+        _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
+        _context.CopyResource(_sampleStaging!, _sampleTarget!);
+        _samplePending = true;
+        return true;
+    }
+
+    // Null while there is none or the graphics card is still copying it.
+    internal unsafe byte[]? CollectSample()
+    {
+        if (!_samplePending) return null;
+        Result mapped = _context.Map(_sampleStaging!, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.DoNotWait, out MappedSubresource map);
+        if (mapped.Code == unchecked((int)0x887A000A)) return null; // Still copying.
+        mapped.CheckError();
+        try
+        {
+            var levels = new byte[_sampleSize.Width * _sampleSize.Height * 3];
+            for (int y = 0, at = 0; y < _sampleSize.Height; y++)
+            {
+                byte* row = (byte*)map.DataPointer + (long)y * map.RowPitch;
+                for (int x = 0; x < _sampleSize.Width; x++, row += 4, at += 3)
+                {
+                    levels[at] = row[0];
+                    levels[at + 1] = row[1];
+                    levels[at + 2] = row[2];
+                }
+            }
+            return levels;
+        }
+        finally
+        {
+            _context.Unmap(_sampleStaging!, 0);
+            _samplePending = false;
+        }
+    }
+
+    internal Size SampleSize => _sampleSize;
+
     internal bool ReadyForWork()
     {
         if (!_gpuPending) return true;
@@ -512,6 +600,7 @@ internal sealed class D3D11Renderer : IDisposable
         catch (Exception e) when (e is SharpGenException or ExternalException) { Log.Swallowed(e); }
         _context?.ClearState();
         StopRecording();
+        StopSampling();
         _sourceView?.Dispose(); _cacheTarget?.Dispose(); _cache?.Dispose(); _whole?.Dispose(); _staging?.Dispose(); _clearing?.Dispose();
         _scaledOutput?.Dispose(); _scaledView?.Dispose(); _scaled?.Dispose();
         _renderTarget?.Dispose(); _swapChain?.Dispose();

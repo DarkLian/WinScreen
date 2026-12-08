@@ -16,9 +16,11 @@ public sealed partial class PipWindow
     internal event Action<RecordingResult>? Recorded;
 
     // Why this view can't record now, or null when it can.
-    internal string? RecordingRefusedBecause()
+    internal string? RecordingRefusedBecause() => ViewRecording.Supported ? CaptureRefusedBecause() : T("pip.record.noEncoder");
+
+    // Why capture can't draw this view now (said as a recording's reason), or null.
+    private string? CaptureRefusedBecause()
     {
-        if (!ViewRecording.Supported) return T("pip.record.noEncoder");
         if (_origin.IsWindow && (_parkedCaptureFallback || _windows.IsParked(_source) && !CaptureBorder.TryHide(_ => { }, wait: 0)))
             return T("pip.record.notHidden");
         if (_origin.IsWindow && Environment.OSVersion.Version.Build < FirstBuildCapturingSwitcherHiddenWindows && _windows.IsOutOfSwitcher(_source))

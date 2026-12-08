@@ -125,6 +125,14 @@ internal sealed class PipBackendSelector : IPipRenderBackend
 
     private ViewLook _look;
 
+    internal void Watch(ChangeAlert? alert)
+    {
+        _alert = alert;
+        _advanced?.SetWatch(alert);
+    }
+
+    private ChangeAlert? _alert;
+
     private Rectangle[] CaptureCovers()
     {
         if (_visibleSource.IsEmpty || !_source.IsMinimized)
@@ -333,6 +341,7 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         advanced.SetFrozen(_frozen);
         advanced.SetTurn(_turn);
         advanced.SetLook(_look);
+        advanced.SetWatch(_alert);
         advanced.SetRecording(_active ? _recording : null);
         // WGC starts at the extended frame bounds; DWM's surface can include invisible resize borders.
         // Translate the shared DWM crop once, so click and crop geometry remain in their existing coordinate space.

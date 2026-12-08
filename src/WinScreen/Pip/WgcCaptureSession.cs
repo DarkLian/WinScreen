@@ -43,6 +43,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
     private int _generation;
     private TaskCompletionSource<Bitmap?>? _pictureWanted;
     private ViewRecording? _recording;
+    private ChangeAlert? _alert;
     private Size _sourceSize;
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public Task Completion => _completion.Task;
@@ -121,6 +122,9 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
             _wake.Set();
         }
     }
+
+    // Samples of what the view shows go to the alert, twice a second, until another comes or none.
+    public void SetWatch(ChangeAlert? alert) => Volatile.Write(ref _alert, alert);
 
     // The view goes on passing its state after the capture ends, as when the PC is locked; the worker's signal is
     // gone by then, and using it throws.
@@ -226,6 +230,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
             ViewRecording? recordingFor = null;
             bool recordPending = false;
             long lastRecorded = 0;
+            ChangeAlert? sampledFor = null;
+            long lastSampled = 0;
             session.StartCapture();
             while (!_stopping && Volatile.Read(ref closed) == 0 && _state != PipSessionState.Failed)
             {
@@ -380,6 +386,23 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                             lastRecorded = Stopwatch.GetTimestamp();
                             submitted = true;
                         }
+                    }
+                }
+                ChangeAlert? alert = Volatile.Read(ref _alert);
+                if (alert != sampledFor)
+                {
+                    renderer.StopSampling();
+                    sampledFor = alert;
+                }
+                if (alert is not null && renderer.HasFrame)
+                {
+                    // A window that can't change now (minimized) or a frozen picture is never taken as still.
+                    if (renderer.CollectSample() is { } levels) alert.Sampled(levels, renderer.SampleSize, sourcePaused || _frozen);
+                    if (ready && Stopwatch.GetElapsedTime(lastSampled).TotalMilliseconds >= ChangeAlert.Period &&
+                        renderer.DrawSample(ChangeAlert.SampleSize(PipRenderGeometry.Crop(view.Crop, renderer.SourceSize).Size), view.Crop))
+                    {
+                        lastSampled = Stopwatch.GetTimestamp();
+                        submitted = true;
                     }
                 }
                 if (submitted) renderer.EndWork();

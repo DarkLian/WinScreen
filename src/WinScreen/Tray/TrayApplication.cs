@@ -2225,6 +2225,8 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.FormClosed += (_, _) => _viewsInOrder.Remove(pip);
         pip.Problem += text => Alert(T("errors.operation.title"), text);
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);
+        // Asked for on the view itself, so said even with notifications off.
+        pip.ChangeSeen += text => { Remember(T("pip.open"), text); Balloon(T("pip.open"), text, ToolTipIcon.Info); };
         pip.AlwaysShowOriginal += ShowOriginalFor;
         pip.Hotkey = MenuHotkey;
         pip.Presets = () => _settings.PipPresets;

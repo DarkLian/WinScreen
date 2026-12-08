@@ -276,6 +276,17 @@ menu.view.interactive 99F1B08F6464952C
 menu.view.middleScroll A1F54AC03A206781
 menu.view.middleScroll.tip 465E902365DB0836
 menu.view.watch 66FA8C7999229C6F
+pip.alert 55B8CA0F71D6C3E2
+pip.alert.cant 113AE700C8899321
+pip.alert.changed 5C41F78AB66D3EBF
+pip.alert.changes 5C5A6638B7D20A34
+pip.alert.frozen 723CDD09903809D4
+pip.alert.off EC1E4DB5437361FC
+pip.alert.once 066ED363C6437715
+pip.alert.saidChanged A1EE0A772495D19A
+pip.alert.saidStopped E89C6280358F47A0
+pip.alert.stopped 0001B6D0EF863E86
+pip.alert.stops 06FED03E458F95E1
 pip.autoMove EE40A80F0AC3DDBC
 pip.backend.advanced 12CFCC6F6FD00373
 pip.backend.compatibility FF60C1909DE9AC1D
