@@ -66,7 +66,7 @@ public sealed class SkippedTests : IDisposable
 
     // ── Tests that return early without saying so ─────────────────────────────────────────────────────────────────
 
-    private static readonly Lazy<IReadOnlyDictionary<string, string>> Sources = new(() =>
+    internal static readonly Lazy<IReadOnlyDictionary<string, string>> Sources = new(() =>
     {
         Assembly assembly = typeof(SkippedTests).Assembly;
         const string prefix = "TestSource.";
