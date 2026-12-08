@@ -328,13 +328,16 @@ internal sealed class MouseGestures : IDisposable
 
                 break;
             case WM_LBUTTONDOWN:
+                ForgetLostRelease(WM_LBUTTONUP);
                 swallow = _gesture is null && !_swallowRelease && Begin(new Point(info.X, info.Y), false);
                 break;
             case WM_RBUTTONDOWN:
+                ForgetLostRelease(WM_RBUTTONUP);
                 swallow = _gesture is null && !_swallowRelease &&
                           (BeginMenu(new Point(info.X, info.Y), false) || Begin(new Point(info.X, info.Y), true));
                 break;
             case WM_MBUTTONDOWN:
+                ForgetLostRelease(WM_MBUTTONUP);
                 swallow = _gesture is null && !_swallowRelease && BeginMenu(new Point(info.X, info.Y), true);
                 break;
             case WM_LBUTTONUP:
@@ -413,6 +416,25 @@ internal sealed class MouseGestures : IDisposable
         User32.PostThreadMessage(_hookThreadId, ReleaseEscape, 0, 0);
         if (dragged) MaskModifier();
         return true;
+    }
+
+    // A button can't go down twice without coming up: its release went where this hook isn't told, as to an
+    // administrator window in front. The claimed press ends here, or it would swallow this press's release and keep the
+    // hook from being removed.
+    private void ForgetLostRelease(int release)
+    {
+        if (!_swallowRelease || _pendingRelease != release)
+            return;
+        Diagnostics.Log.Event("hook.gestures.releaseLost");
+        _swallowRelease = false;
+        _dragClaimed = false;
+        if (_gesture is { } gesture)
+        {
+            _gesture = null;
+            _endings.Enqueue((gesture, false));
+            _moved.Set();
+        }
+        User32.PostThreadMessage(_hookThreadId, ReleaseEscape, 0, 0);
     }
 
     // The button is still down, so its release is still WinScreen's to swallow. The mover puts the window back: this
