@@ -157,8 +157,9 @@ internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> 
         {
             Diagnostics.Log.Swallowed(caught);
         }
-        catch (Exception)
+        catch (Exception caught)
         {
+            Diagnostics.Log.Error("update.checkFailed", caught);
             _lastCheckFailed = true;
             if (_generation == generation && !_disposed && !quiet)
                 status(UiText.T("updates.checkFailed"));
