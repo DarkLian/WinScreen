@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Stabil.</strong> Als <em>experimentell</em> markierte Funktionen können sich noch ändern. Dein Feedback hilft gerade am meisten.
+  <strong>Stabile Version.</strong> Als <em>experimentell</em> markierte Funktionen können sich noch ändern. Dein Feedback hilft uns gerade am meisten.
 </p>
 
 <p align="center">
@@ -21,164 +21,166 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
-Die App und die Anleitung gibt es bisher nur auf Englisch und Chinesisch.
+Hinweis: Die App selbst und das Benutzerhandbuch sind derzeit nur auf Englisch und Chinesisch verfügbar.
 
-## So sieht es aus
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Die 3-minütige Demo auf YouTube ansehen"></a>
-</p>
-
-<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Die 3-minütige Demo auf YouTube ansehen</strong></a></p>
-
-Zwei Ansichten zugleich: eine auf das Video zugeschnitten, in der anderen scrollst du die Seite direkt in der Ansicht. Auf einen anderen virtuellen Desktop kommen sie mit.
+## In Aktion
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Zwei Ansichten zugleich: eine auf das Video zugeschnitten, in der anderen scrollst du die Seite direkt in der Ansicht. Auf einen anderen virtuellen Desktop kommen sie mit.">
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="3-minütige Demo auf YouTube ansehen"></a>
 </p>
 
-Friere eine Ansicht ein, behalte eine eingefrorene Kopie daneben, nimm einen Clip auf oder verdecke private Stellen.
+<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>3-minütige Demo auf YouTube ansehen</strong></a></p>
+
+Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, behalte eine eingefrorene Kopie daneben, nimm einen Clip auf oder verdecke private Stellen.">
+  <img src="docs/assets/demos/views.gif" width="880" alt="Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.">
 </p>
 
-Ein Bild oder Video hinter jeder App, abwechselnd. Ein Video spielt seinen eigenen Ton, und jedes hat seine eigene Geschwindigkeit und Helligkeit.
+Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Ein Bild oder Video hinter jeder App, abwechselnd. Ein Video spielt seinen eigenen Ton, und jedes hat seine eigene Geschwindigkeit und Helligkeit.">
+  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.">
 </p>
 
-Glas blendet nur die Seite aus. Stärke, Text und Textschatten änderst du und siehst es sofort.
+Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Glas blendet nur die Seite aus. Stärke, Text und Textschatten änderst du und siehst es sofort.">
+  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.">
 </p>
 
-Ein Foto oder Video bleibt unter Dunkelmodus und Glas, wie es ist.
+Der Glaseffekt blendet gezielt nur den Seitenhintergrund aus. Intensität, Textfarbe und Textschatten stellst du mit sofortiger Live-Vorschau ein.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Ein Foto oder Video bleibt unter Dunkelmodus und Glas, wie es ist.">
+  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Der Glaseffekt blendet gezielt nur den Seitenhintergrund aus. Intensität, Textfarbe und Textschatten stellst du mit sofortiger Live-Vorschau ein.">
 </p>
 
-Anker holen Fenster mit einem Klick zurück, von jedem Desktop aus. Halte den Zeiger darauf, um das Fenster zu sehen, oder zieh eine Datei darauf, um sie dort abzulegen.
+Fotos und Videos bleiben trotz Dunkelmodus und Glaseffekt unverfälscht.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Anker holen Fenster mit einem Klick zurück, von jedem Desktop aus. Halte den Zeiger darauf, um das Fenster zu sehen, oder zieh eine Datei darauf, um sie dort abzulegen.">
+  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Fotos und Videos bleiben trotz Dunkelmodus und Glaseffekt unverfälscht.">
 </p>
 
-Die Symbolleiste auf der Titelleiste: das Fenster im Vordergrund fixieren, in eine Ecke setzen, durchsichtig machen oder Klicks durchlassen und mit Alt+Ziehen verschieben.
+Anker holen Fenster mit einem Klick zurück – egal auf welchem virtuellen Desktop du gerade bist. Fahr mit der Maus darüber für eine Vorschau, oder zieh eine Datei direkt darauf, um sie im Fenster abzulegen.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="Die Symbolleiste auf der Titelleiste: das Fenster im Vordergrund fixieren, in eine Ecke setzen, durchsichtig machen oder Klicks durchlassen und mit Alt+Ziehen verschieben.">
+  <img src="docs/assets/demos/anchors.gif" width="880" alt="Anker holen Fenster mit einem Klick zurück – egal auf welchem virtuellen Desktop du gerade bist. Fahr mit der Maus darüber für eine Vorschau, oder zieh eine Datei direkt darauf, um sie im Fenster abzulegen.">
 </p>
 
-## Apps über eine kleine Ansicht benutzen
+Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in eine Ecke schieben, Transparenz oder Klick-Durchlass umschalten und per Alt+Ziehen frei verschieben.
 
-Drück **Strg+Alt+P** auf einem Fenster, und du bekommst eine kleine Live-Ansicht davon, die immer im Vordergrund bleibt.
-Schalte im Menü der Ansicht **Interactive** ein, und du kannst die App direkt in der Ansicht benutzen: klicken, tippen,
-scrollen, Text markieren und Menüs öffnen. Das klappt mit Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und dem
-Datei-Explorer; für andere Apps ist es *(experimentell)*. Das echte Fenster bleibt versteckt und aus dem Weg, so bleiben
-ein Video, ein Chat oder ein Dokument in einer Ecke griffbereit, während du arbeitest.
+<p align="center">
+  <img src="docs/assets/demos/toolbar.gif" width="880" alt="Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in eine Ecke schieben, Transparenz oder Klick-Durchlass umschalten und per Alt+Ziehen frei verschieben.">
+</p>
 
-**Enhanced hover** *(experimentell)* sorgt dafür, dass Hover-Effekte in Browsern und Apps wie VS Code und Discord weiter funktionieren.
-Bei einer App, die über eine Ansicht nicht gut läuft, etwa einem Spiel, kann ein Klick auf die Ansicht stattdessen das
-echte Fenster zurückholen, und es versteckt sich wieder, sobald du wegwechselst.
-[Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch) listet die Details auf.
+## Apps direkt über eine kleine Live-Ansicht bedienen
 
-## Ein Bild oder Video hinter jeder App
+Drück **Strg+Alt+P** auf einem beliebigen Fenster, um eine kompakte Live-Ansicht zu öffnen, die immer im Vordergrund
+bleibt. Aktivierst du im Menü der Ansicht **Interactive**, kannst du die App direkt darin bedienen – klicken, tippen,
+scrollen, Text markieren und Menüs öffnen. Das funktioniert direkt mit Chrome, Edge, Brave, Vivaldi, Firefox,
+Electron-Apps und dem Datei-Explorer; für andere Programme ist die Funktion *(experimentell)*. Das eigentliche Fenster
+bleibt dabei diskret im Hintergrund versteckt, sodass Video, Chat oder Referenzdokument platzsparend in einer Ecke
+griffbereit bleiben, während du arbeitest.
 
-Schalte Glas für ein Fenster ein (**Strg+Alt+G**), und hinter seinem Text kann ein Bild, ein animiertes GIF oder ein
-Video erscheinen. Unter **Settings → Effects** wählst du eins für alle Apps oder gibst einer App ihr eigenes. Ein
-Video kann mit Ton laufen und pausiert, solange sein Fenster minimiert oder auf einem anderen Desktop ist.
-Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
+**Enhanced hover** *(experimentell)* sorgt dafür, dass Hover-Effekte auch in Browsern sowie Apps wie VS Code und
+Discord zuverlässig greifen. Bei Anwendungen, die sich nicht gut über eine Ansicht steuern lassen – etwa Spielen –,
+holt ein Klick auf die Ansicht auf Wunsch stattdessen das echte Fenster nach vorn und blendet es wieder aus, sobald du
+wegwechselst. Alle Details findest du unter [Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
 
-## Funktionen
+## Bilder oder Videos als Hintergrund für jede App
+
+Aktiviere für ein Fenster den Glaseffekt (**Strg+Alt+G**), und schon erscheinen Bilder, animierte GIFs oder Videos
+direkt hinter dem Text. Unter **Settings → Effects** kannst du einen einheitlichen Hintergrund für alle Apps festlegen
+oder einzelnen Programmen ihren eigenen zuweisen. Videos laufen auf Wunsch mit Ton und pausieren automatisch, wenn das
+Fenster minimiert oder auf einem anderen virtuellen Desktop ist. Du kannst mehrere Hintergründe abwechseln lassen und
+Medien auch direkt per Weblink einbinden.
+
+## Funktionsübersicht
 
 **Fenster**
-- Im Vordergrund fixieren, wahlweise mit farbigem Rahmen
-- Durchsichtig, mit einer Standardstufe, Strg+Alt+Mausrad unter dem Zeiger und wieder deckend, solange die Maus darüber ist
-- Klicks durchlassen
-- Rahmenlos, Bildschirm ausfüllen, dunkle Titelleiste
-- Die Einstellungen eines Programms für seine Fenster merken, erkannt an Titel oder Klasse, einmal oder jedes Mal
+- Immer im Vordergrund fixieren, optional mit farbigem Rahmen
+- Transparenz mit Standardstufe, Feinsteuerung per Strg+Alt+Mausrad unter dem Zeiger und automatischer Deckkraft beim Überfahren mit der Maus
+- Klick-Durchlass (Klicks gehen direkt an dahinterliegende Fenster)
+- Rahmenloser Modus, Bildschirm ausfüllen und dunkle Titelleisten
+- App-Einstellungen anhand von Fenstertitel oder -klasse merken – einmalig oder automatisch bei jedem Start
 
-**Bild im Bild**
-- Live-Ansichten eines Fensters, eines ganzen Bildschirms oder eines Bildschirmausschnitts
-- Zuschneiden, zoomen, Größe ändern, feste Größen, Vorlagen und gespeicherte Quellen
-- Eine Ansicht in Vierteldrehungen drehen oder spiegeln und Apps weiter darin benutzen
-- Das Original versteckt halten und die Ansicht trotzdem aktualisieren
-- Den Ton des Originals aus der Ansicht stummschalten
-- Eine Ansicht einfrieren, ihr Bild oder ihren Text kopieren, eine eingefrorene Kopie behalten, sie aufnehmen oder private Stellen abdecken
-- Helligkeit, Kontrast und Dunkel für eine Ansicht, ohne das Fenster zu ändern
-- Benachrichtigung, wenn sich das Bild einer Ansicht ändert oder nicht mehr ändert
-- Mehrere Teile eines Fensters nebeneinander in einer Ansicht
-- Die letzten 30 Sekunden (oder bis zu 10 Minuten) einer Ansicht behalten und speichern, wenn etwas passiert
-- Jede Ansicht vor Bildschirmfreigabe und Screenshots verbergen oder eine Bildschirmansicht darin zeigen
-- Dateien, Bilder oder Text auf eine Ansicht ziehen, um sie in ihrer App abzulegen, und Dateien oder Links aus einer Ansicht herausziehen
-- Apps über eine Ansicht benutzen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und Datei-Explorer, dazu andere Apps, Enhanced hover und Scrollen mit der mittleren Maustaste *(experimentell)*
-- Bildraten-Grenze, Deckkraft, Positionssperre und Klick-Durchlass pro Ansicht
-- Ansichten in die Taskleiste minimieren, Vorschau beim Darüberfahren und eine Leselupe
-- Ansichten, die Text und Bildern ausweichen
+**Bild im Bild (PiP)**
+- Live-Ansichten einzelner Fenster, ganzer Bildschirme oder frei gewählter Bildschirmausschnitte
+- Zuschneiden, Zoomen, Größe ändern, feste Größenvorlagen, Presets und gespeicherte Quellen
+- Ansichten in 90°-Schritten drehen oder spiegeln und trotzdem weiter darin arbeiten
+- Originalfenster versteckt halten, während sich die Live-Ansicht weiter aktualisiert
+- Ton des Originalfensters direkt aus der Ansicht stummschalten
+- Ansicht einfrieren, Bild oder Text kopieren, eingefrorene Kopie behalten, Clips aufnehmen oder sensible Bereiche verdecken
+- Helligkeit, Kontrast und Dunkelmodus individuell für eine Ansicht – ohne das Originalfenster zu verändern
+- Änderungsbenachrichtigungen, sobald sich der Inhalt einer Ansicht verändert oder stillsteht
+- Mehrere Ausschnitte eines Fensters nebeneinander in einer einzigen Ansicht kombinieren
+- Replay-Puffer: die letzten 30 Sekunden (bis zu 10 Minuten) im Speicher behalten und bei Bedarf sofort sichern
+- Ansichten gezielt vor Bildschirmfreigaben und Screenshots verbergen – oder Bildschirmansichten darin sichtbar lassen
+- Drag-and-Drop in beide Richtungen: Dateien, Bilder oder Text auf eine Ansicht ziehen, um sie an die App zu übergeben, sowie Dateien oder Links herausziehen
+- Apps direkt über eine Ansicht bedienen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und Datei-Explorer; weitere Apps, Enhanced hover und Scrollen per Mittelklick *(experimentell)*
+- Bildraten-Limit, Deckkraft, Positionssperre und Klick-Durchlass pro Ansicht
+- Ansichten in die Taskleiste minimieren, Vorschau beim Darüberfahren und Leselupe
+- Smarte Ansichten, die Texten und Bildern automatisch ausweichen
 
 **Anker**
 - Schwebende Schaltflächen, die ein Fenster mit einem Klick zurückholen
-- Dateien darauf ziehen, den Zeiger darauf ruhen lassen für eine Live-Vorschau
-- Werden automatisch hinzugefügt und entfernt, wenn Fenster verdeckt werden
-- Ein Fenster in seinen Anker minimieren
-- Ihre Fenster aus der Taskleiste nehmen oder vorübergehend alle verstecken
-- Auf jedem virtuellen Desktop anzeigen oder nur auf dem ihres Fensters
+- Dateien direkt darauf ablegen oder Mauszeiger darüber halten für eine Live-Vorschau
+- Erscheinen und verschwinden automatisch, sobald Fenster verdeckt werden
+- Fenster direkt in seinen Anker minimieren
+- Verankerte Fenster aus der Taskleiste ausblenden oder alle Anker vorübergehend verstecken
+- Auf allen virtuellen Desktops sichtbar halten oder nur auf dem Desktop des jeweiligen Fensters
 
 **Anordnen**
-- Neun Stellen auf dem Bildschirm, der nächste Bildschirm, eine genaue Position und Größe, die vorherige Position
-- Verschieben und Größe ändern mit gedrückter Alt- oder Win-Taste beim Ziehen, mit Einrasten an Kanten
-- Bis zur Titelleiste aufrollen, nach hinten schicken
+- Neun Positionen auf dem Bildschirm, Wechsel auf den nächsten Monitor, exakte Position & Größe sowie Rückkehr zur vorherigen Position
+- Fenster verschieben und skalieren durch Ziehen mit gedrückter Alt- oder Win-Taste, inklusive Einrasten an Bildschirmkanten
+- Fenster bis zur Titelleiste aufrollen oder in den Hintergrund schicken
 
 **Effekte**
-- Dunkelmodus für jede App, der den Farbton jeder Farbe behält
-- Wie hell der Dunkelmodus Seiten und Schrift macht und wie viel Farbe er behält, für alle Apps oder jede App einzeln
-- Glas, das nur den Hintergrund ausblendet
-- Wie stark Glas ausblendet, für jede App oder für ein einzelnes Fenster
-- Helle oder dunkle Schrift über Glas, mit einem weichen Schatten, dessen Stärke und Breite du einstellen kannst
-- Bereiche eines App-Fensters, etwa ein Video, die Glas und Dunkelmodus unverändert lassen – und die beim Scrollen mitwandern
-- Ein Fenster zuschneiden (oder auf einen Teil klicken und den Zuschnitt beim Ändern der Fenstergröße behalten), oder es zu einer Live-Kachel verkleinern
+- Universeller Dunkelmodus für jede App, der die ursprünglichen Farbtöne erhält
+- Helligkeit von Seiten und Text sowie Farbsättigung im Dunkelmodus global oder pro App feinjustieren
+- Glaseffekt, der gezielt nur den Hintergrund transparent macht
+- Stärke des Glaseffekts pro App oder für einzelne Fenster festlegen
+- Helle oder dunkle Schrift auf Glas, ergänzt durch einen weichen Schatten mit einstellbarer Stärke und Breite
+- Bestimmte Bereiche wie Videos von Glas und Dunkelmodus ausnehmen – sie wandern beim Scrollen automatisch mit
+- Fenster zuschneiden (oder auf ein Element klicken und den Zuschnitt beim Skalieren beibehalten) oder zu einer Live-Kachel verkleinern
 
 **Hintergründe**
-- Ein Bild, animiertes GIF oder Video hinter dem Text eines Fensters, durch Glas
-- Ein Hintergrund für alle Apps, dazu Apps mit eigenem oder ganz ohne
-- Mehrere Bilder und Videos im Wechsel, jedes mit eigener Anpassung, eigenem Ton, Tempo, eigener Helligkeit und eigenen Glas-Stufen
-- Bilder und Videos von einem Weblink
-- Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
-- Eine große Vorschau: Klick darauf, um eine Datei zu wählen, oder zieh eine Datei darauf
-- Der Ton eines Videos mit eigener Lautstärke, aus dem zuletzt benutzten Fenster, solange dieses Fenster vorn ist
-- Videos pausieren, solange ihr Fenster minimiert oder auf einem anderen Desktop ist, hinter einem Spiel oder einer Vollbild-App und während Windows Akku spart
+- Bilder, animierte GIFs oder Videos hinter dem Fenstertext dank Glaseffekt
+- Ein globaler Hintergrund für alle Apps – oder pro App individuell angepasst bzw. deaktiviert
+- Automatischer Wechsel zwischen mehreren Bildern und Videos, jeweils mit eigener Skalierung, Lautstärke, Geschwindigkeit, Helligkeit und eigenen Glas-Einstellungen
+- Bilder und Videos direkt über Weblinks einbinden
+- Anpassungsmodi: Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
+- Große Vorschau: anklicken zur Dateiauswahl oder Datei einfach per Drag-and-Drop hineinziehen
+- Eigene Lautstärke für den Videoton – spielt nur aus dem zuletzt genutzten Fenster, solange es im Vordergrund liegt
+- Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop, hinter Spielen/Vollbild-Apps sowie im Windows-Stromsparmodus
 
-**Im Alltag**
-- Eine Symbolleiste auf Titelleisten, ein Fenstermenü per Strg+Rechtsklick und ein vollständiges Infobereich-Menü
-- Tastenkürzel, die du ändern kannst, und eine durchsuchbare Liste aller Aktionen
-- Eine Befehlszeile für Skripte
-- Einstellungen und Menüs, die allein mit der Tastatur funktionieren
-- Einstellungen im Stil von Windows 11, hell oder dunkel
-- Programme, die in Ruhe gelassen werden, oder die einzigen, mit denen gearbeitet wird
-- Pausiert bei Spielen und Vollbild-Apps
-- Läuft als Administrator, wenn du willst, für Apps wie den Task-Manager
-- Alles zurücksetzen mit Strg+Alt+R; Fenster kommen zurück, selbst wenn WinScreen unerwartet beendet wird
-- Automatische Updates und Einstellungen, die du auf einen anderen PC mitnehmen kannst
-- English, 简体中文 und 繁體中文
+**Für den Alltag**
+- Symbolleiste auf Titelleisten, Fenstermenü per Strg+Rechtsklick und vollständiges Infobereich-Menü
+- Frei anpassbare Tastenkürzel und eine durchsuchbare Liste aller Befehle
+- Kommandozeile (CLI) für Skripte und Automatisierung
+- Einstellungen und Menüs komplett per Tastatur bedienbar
+- Einstellungen im vertrauten Windows-11-Design, hell oder dunkel
+- Ausnahme- und Positivliste: bestimmte Programme ignorieren oder WinScreen gezielt auf ausgewählte Apps beschränken
+- Pausiert automatisch bei Spielen und Vollbild-Apps
+- Bei Bedarf als Administrator starten, etwa für den Task-Manager
+- Alles auf einmal zurücksetzen mit Strg+Alt+R – selbst bei einem unerwarteten Absturz von WinScreen werden Fenster automatisch wiederhergestellt
+- Automatische Updates sowie Einstellungen, die sich leicht auf einen anderen PC mitnehmen lassen
+- Verfügbare Oberflächensprachen: English, 简体中文 und 繁體中文
 
 ## Installation
 
 Lade **WinScreen-…-x64-Setup.exe** unter [Releases](https://github.com/DarkLian/WinScreen/releases) herunter und führe
-es aus. Es läuft auf Windows 10 (Version 2004 oder neuer) und Windows 11, auf 64-Bit-PCs mit Intel oder AMD (x64).
-In [Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch) steht, wie es auf anderen Systemen aussieht und
-was jede Funktion kann und nicht kann.
+die Datei aus. WinScreen läuft auf 64-Bit-PCs mit Intel- oder AMD-Prozessor (x64) unter Windows 10 (Version 2004 oder
+neuer) und Windows 11. Details zu anderen Systemen und den Grenzen einzelner Funktionen findest du unter
+[Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
 
-Du musst nichts anderes installieren, und es läuft ohne Administratorrechte. WinScreen lebt im Infobereich der Taskleiste.
+Zusätzliche Komponenten oder Administratorrechte sind nicht nötig. WinScreen läuft unauffällig im Infobereich der Taskleiste.
 
-Das Installationsprogramm ist nicht signiert, daher sagt Windows vielleicht, dass es die App nicht erkennt. Wähle
-**Weitere Informationen** und dann **Trotzdem ausführen**. Zum Entfernen gehst du in Windows zu
-**Einstellungen → Apps → Installierte Apps**.
+Da der Installer derzeit nicht signiert ist, meldet Windows SmartScreen möglicherweise eine unbekannte App. Klicke auf
+**Weitere Informationen** und anschließend auf **Trotzdem ausführen**. Deinstallieren lässt sich das Programm jederzeit
+unter **Einstellungen → Apps → Installierte Apps**.
 
-Mit [Scoop](https://scoop.sh) ist es in zwei Zeilen installiert (die portable Version, von Scoop aktualisiert):
+Über [Scoop](https://scoop.sh) ist die portable Version in zwei Zeilen installiert (Updates übernimmt Scoop):
 
 ```
 scoop bucket add winscreen https://github.com/DarkLian/WinScreen
@@ -187,110 +189,111 @@ scoop install winscreen
 
 ## Schnellstart
 
-1. Klick auf das Fenster, das du ändern willst.
+1. Klicke das Fenster an, das du anpassen möchtest.
 2. Drück **Strg+Alt+T**, um es im Vordergrund zu fixieren, **Strg+Alt+P** für eine Live-Ansicht oder **Strg+Alt+A** für einen Anker.
-3. Klick auf das Symbol im Infobereich für die Einstellungen, oder mit der rechten Maustaste für alle Befehle.
-4. Drück **Strg+Alt+R**, um jedes Fenster wieder so herzustellen, wie es war.
+3. Ein Linksklick auf das Infobereich-Symbol öffnet die Einstellungen, ein Rechtsklick zeigt alle Befehle.
+4. Mit **Strg+Alt+R** setzt du jederzeit alle Fenster in ihren Ausgangszustand zurück.
 
-| Das tun | Tastenkürzel |
+| Aktion | Tastenkürzel |
 | --- | --- |
-| Im Vordergrund fixieren oder lösen | Strg+Alt+T |
-| Live-Ansicht öffnen oder schließen | Strg+Alt+P |
-| Anker hinzufügen oder entfernen | Strg+Alt+A |
-| Mehr oder weniger durchsichtig | Strg+Alt+Unten / Oben |
-| Standard-Durchsichtigkeit ein oder aus | Strg+Alt+O |
-| Klick-Durchlass ein oder aus | Strg+Alt+C |
-| Dunkelmodus ein oder aus | Strg+Alt+D |
-| Glas ein oder aus | Strg+Alt+G |
+| Im Vordergrund fixieren / lösen | Strg+Alt+T |
+| Live-Ansicht öffnen / schließen | Strg+Alt+P |
+| Anker hinzufügen / entfernen | Strg+Alt+A |
+| Transparenz erhöhen / verringern | Strg+Alt+Unten / Oben |
+| Standard-Transparenz umschalten | Strg+Alt+O |
+| Klick-Durchlass umschalten | Strg+Alt+C |
+| Dunkelmodus umschalten | Strg+Alt+D |
+| Glaseffekt umschalten | Strg+Alt+G |
 | Zu einer Live-Kachel verkleinern | Strg+Alt+W |
-| Zuschneiden oder Zuschnitt aufheben | Strg+Alt+X |
-| Einrichtung dieses Programms merken oder vergessen | Strg+Alt+Umschalt+S |
+| Fenster zuschneiden / Zuschnitt aufheben | Strg+Alt+X |
+| Einstellungen dieser App merken / vergessen | Strg+Alt+Umschalt+S |
 | Dieses Fenster zurücksetzen | Strg+Alt+U |
 | Alle Fenster zurücksetzen | Strg+Alt+R |
-| Deine Tastenkürzel ansehen | Strg+Alt gedrückt halten |
+| Tastenkürzel-Übersicht einblenden | Strg+Alt gedrückt halten |
 
-Die **[Anleitung](docs/USER_GUIDE.md)** (auf Englisch) erklärt jede Funktion.
+Alle Funktionen im Detail erklärt das **[Benutzerhandbuch](docs/USER_GUIDE.md)** (auf Englisch).
 
-## Fragen und Antworten
+## Fragen & Antworten
 
-### Zuverlässigkeit
+### Wie zuverlässig ist WinScreen?
 
-WinScreen ist aus Leidenschaft entstanden, um Probleme zu lösen, die ich selbst hatte, und es wird mit viel Hilfe von
-KI-Agenten gebaut. Das sage ich lieber gleich vorneweg.
+WinScreen ist aus echter Leidenschaft entstanden, um Alltagsprobleme zu lösen, die mich selbst gestört haben – und es
+entsteht mit reichlich Unterstützung durch KI-Agenten. Das sage ich lieber offen von Anfang an.
 
-Was ich tun kann, ist die Arbeit zu prüfen: Änderungen werden unter Windows 10 und Windows 11 getestet, Funktionen, die
-noch nicht zuverlässig sind, sind als *experimentell* markiert, und gemeldete Fehler werden behoben statt liegen
-gelassen. Was ich allein nicht schaffe, ist jede Windows-Version, jeden PC und jede App abzudecken. Genau da helfen deine
-Meldungen am meisten: Wenn etwas bei dir nicht funktioniert, [eröffne bitte ein Issue](https://github.com/DarkLian/WinScreen/issues).
+Wofür ich gerade stehe, ist die Qualitätssicherung: Änderungen werden unter Windows 10 und Windows 11 getestet, alles,
+was noch nicht bombenfest läuft, ist als *experimentell* gekennzeichnet, und gemeldete Bugs werden behoben statt
+ignoriert. Allein kann ich aber unmöglich jede Windows-Version, jede Hardware und jede Drittanbieter-App abdecken.
+Genau da ist deine Rückmeldung Gold wert: Wenn bei dir etwas hakt, [eröffne bitte ein Issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Warum nicht PowerToys?
+### Warum nicht einfach PowerToys nutzen?
 
-PowerToys ist eine hervorragende Sammlung allgemeiner Windows-Werkzeuge. WinScreen konzentriert sich auf andere Funktionen: interaktives Bild im Bild, animierte Hintergründe für Apps, schwebende Anker und erweiterte Fensteranpassung.
+PowerToys ist eine großartige Sammlung allgemeiner Windows-Werkzeuge. WinScreen setzt andere Schwerpunkte:
+interaktives Bild im Bild, animierte App-Hintergründe, schwebende Anker und tiefgreifende Fensteranpassung.
 
-WinScreen soll die Welt der Windows-Werkzeuge ergänzen, nicht PowerToys ersetzen. Für einen Pull Request an PowerToys sind diese Funktionen außerdem zu umfangreich.
+WinScreen versteht sich als Ergänzung im Windows-Ökosystem, nicht als Ersatz für PowerToys. Für einen Pull Request bei
+PowerToys wären diese Funktionen außerdem schlicht zu umfangreich und speziell.
 
 ### Was unterscheidet WinScreen von WindowTop?
 
-WindowTop war eine wichtige Inspiration für WinScreen. Es ist ein geschlossenes, kostenpflichtiges Produkt, WinScreen dagegen ist kostenlos und quelloffen unter der MIT-Lizenz.
+WindowTop war eine wichtige Inspiration für WinScreen. Der wesentliche Unterschied: WindowTop ist ein geschlossenes,
+kostenpflichtiges Produkt, während WinScreen unter der MIT-Lizenz komplett kostenlos und Open Source ist.
 
-WinScreen entwickelt außerdem eigene Funktionen und Verbesserungen, vor allem rund um interaktives Bild im Bild, App-Hintergründe und Arbeitsabläufe mit Fenstern.
+Zudem geht WinScreen eigene Wege – besonders bei interaktivem Bild im Bild, App-Hintergründen und flexiblen
+Fenster-Workflows.
 
-### Wird das Projekt dauerhaft gepflegt?
+### Wird das Projekt langfristig gepflegt?
 
-WinScreen ist ein leidenschaftsgetriebenes, nicht kommerzielles Projekt. Ich will es weiter verbessern, aber Tests aus der Community, Fehlermeldungen und Beiträge machen einen echten Unterschied.
+WinScreen ist ein nicht kommerzielles Herzensprojekt. Ich habe vor, es kontinuierlich weiterzuentwickeln – Tests aus
+der Community, Fehlerberichte und Beiträge machen dabei einen riesigen Unterschied.
 
-Dank der MIT-Lizenz kann außerdem jeder das Projekt forken und weiterentwickeln.
+Und dank MIT-Lizenz kann jeder das Projekt jederzeit forken und eigenständig weiterführen.
 
-### Ist es sicher?
+### Ist WinScreen sicher?
 
-WinScreen ist vollständig quelloffen. Jeder kann den Quellcode prüfen, ihn selbst bauen oder Änderungen nachvollziehen.
+WinScreen ist vollständig Open Source. Jeder kann den Quellcode prüfen, Änderungen nachvollziehen oder das Programm
+selbst kompilieren.
 
-WinScreen sammelt und sendet keine persönlichen Daten. Ins Netz geht es nur, um nach Updates zu sehen und um Hintergrundbilder oder -videos zu laden, wenn du selbst einen Weblink angibst. Diagnoseprotokolle bleiben auf deinem PC, solange du sie nicht selbst teilst.
+Persönliche Daten werden weder gesammelt noch übertragen. Eine Internetverbindung wird ausschließlich genutzt, um nach
+Updates zu suchen oder Hintergrundmedien von einem Weblink zu laden, den du selbst eingetragen hast. Diagnoseprotokolle
+bleiben lokal auf deinem PC, sofern du sie nicht bewusst weitergibst.
 
 ## Updates
 
-In den Einstellungen (Settings) wählst du, was WinScreen bei neuen Versionen tut: nichts (die Voreinstellung), dir
-Bescheid geben oder sie für dich installieren, wenn du es schließt. Eine portable Kopie kann sich nicht selbst
-aktualisieren, daher sagt sie dir Bescheid und öffnet die Seite der neuen Version. Zum Aktualisieren von Hand schließt
-du WinScreen und führst das neuere Installationsprogramm aus. Deine Einstellungen bleiben, wie sie sind.
+In den Einstellungen (Settings) legst du fest, wie WinScreen mit neuen Versionen umgeht: nichts tun (Standard), dich
+benachrichtigen oder Updates beim Beenden automatisch installieren. Portable Versionen können sich nicht selbst
+aktualisieren – sie informieren dich stattdessen und öffnen die Release-Seite. Für ein manuelles Update schließt du
+WinScreen und startest den neuen Installer; deine Einstellungen bleiben dabei erhalten.
 
-## Sag uns, was du denkst
+## Feedback & Unterstützung
 
-WinScreen wird von DarkLian mit Hilfe von KI-Agenten entwickelt. Am meisten hilfst du, wenn du erzählst, wie es bei dir
-läuft. [Eröffne ein Issue](https://github.com/DarkLian/WinScreen/issues), um eine Idee zu teilen, ein Problem zu
-melden oder etwas Kleines zu erwähnen, das dich stört. In **[Contributing](CONTRIBUTING.md)** (auf Englisch) steht,
-was am meisten hilft.
+WinScreen wird von DarkLian mit Hilfe von KI-Agenten entwickelt. Am meisten hilfst du, indem du kurz erzählst, wie die
+App bei dir läuft. [Eröffne ein Issue](https://github.com/DarkLian/WinScreen/issues) für Ideen, Fehlerberichte oder
+auch Kleinigkeiten, die dir im Alltag auffallen. Unter **[Contributing](CONTRIBUTING.md)** (auf Englisch) steht, welche
+Angaben am hilfreichsten sind.
 
-Wenn dir WinScreen nützt, kannst du es [auf Ko-fi unterstützen](https://ko-fi.com/darklian).
+Wenn dir WinScreen den Alltag erleichtert, kannst du das Projekt gern [auf Ko-fi unterstützen](https://ko-fi.com/darklian).
 
-## Selbst bauen
+## Selbst kompilieren
 
-Du brauchst das .NET 10 SDK, das in `global.json` steht (und die MSVC-C++-Buildtools oder Zig über `WINSCREEN_ZIG`,
-wenn du auch die optionale Enhanced-hover-Hilfsbibliothek bauen willst). Führe `.\build.ps1 -SkipInteractive` aus, und
-das Installationsprogramm erscheint in `dist\local`.
+Du benötigst das in `global.json` festgelegte .NET 10 SDK (sowie die MSVC-C++-Buildtools oder Zig über `WINSCREEN_ZIG`,
+falls du zusätzlich das optionale Enhanced-hover-Hilfsmodul bauen möchtest). Mit `.\build.ps1 -SkipInteractive` landet
+der fertige Installer in `dist\local`.
 
-Wie sich jede Funktion bei jeder Art von Fenster verhält und wo der Code das entscheidet, steht in
+Wie jede Funktion mit verschiedenen Fenstertypen umgeht und an welcher Stelle im Code das entschieden wird, steht in der
 [Funktionskompatibilität](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
 
 ## Richtlinie zur Code-Signierung
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen hat sich beworben, ist aber noch nicht zugelassen: SignPath Foundation möchte, dass das Projekt zuerst mehr
-Nutzer hat. Bis dahin sind die Versionen nicht signiert.
-Nach der Zusage werden der Installer
-und WinScreens eigene Programmdateien von GitHub Actions aus diesem Repository gebaut und erst signiert, nachdem die
-Anfrage in SignPath von Hand freigegeben wurde.
+WinScreen hat sich um eine kostenlose Signierung beworben, die Freigabe steht aber noch aus: Die SignPath Foundation
+erwartet zunächst eine größere Nutzerbasis. Bis dahin bleiben Releases unsigniert. Nach der Zulassung werden der
+Installer und WinScreens eigene Programmdateien über GitHub Actions direkt aus diesem Repository gebaut und erst nach
+manueller Freigabe in SignPath signiert.
 
-- **Committer und Prüfer:** [DarkLian](https://github.com/DarkLian) schreibt und prüft den Code von WinScreen, mit Hilfe von KI-Agenten. Änderungen
-  anderer prüft DarkLian, bevor sie übernommen werden. Niemand sonst kann den Code ändern oder eine Version
-  veröffentlichen.
-- **Freigebende:** [DarkLian](https://github.com/DarkLian) gibt jede Signieranfrage und jede Version frei.
-- **Datenschutz:** WinScreen sendet nichts über dich oder deinen PC irgendwohin. Es geht nur online, wenn du von neuen
-  Versionen hören oder sie installieren lassen willst oder **Check for updates** wählst, und fragt dann nur GitHub, welche
-  Version die neueste ist ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Ein Bild oder Video, das du Glas als Weblink gibst,
-  wird von dieser Adresse geladen, die Website sieht die Anfrage also wie bei einem Browser. Es führt ein kurzes
-  Protokoll auf deinem PC, um Probleme zu beheben, das deinen PC nie verlässt, außer du schickst es selbst.
+- **Committer und Prüfer:** [DarkLian](https://github.com/DarkLian) schreibt und prüft den Code von WinScreen mit Unterstützung von KI-Agenten. Beiträge von außen werden vor dem Merge von DarkLian geprüft. Niemand sonst hat Schreibzugriff oder darf Releases veröffentlichen.
+- **Freigebende:** [DarkLian](https://github.com/DarkLian) gibt jede Signaturanfrage und jedes Release manuell frei.
+- **Datenschutz:** WinScreen überträgt keinerlei Daten über dich oder deinen PC. Eine Verbindung ins Netz entsteht nur, wenn du Update-Hinweise oder automatische Updates aktivierst bzw. **Check for updates** wählst – dabei wird lediglich GitHub nach der neuesten Version gefragt ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Gibst du beim Glaseffekt einen Weblink für ein Bild oder Video an, wird die Datei direkt von dieser Adresse abgerufen, sodass der Server eine ganz normale Browser-ähnliche Anfrage sieht. Ein kurzes lokales Fehlerprotokoll bleibt stets auf deinem Rechner, es sei denn, du verschickst es selbst.
 
 ## Lizenz
 

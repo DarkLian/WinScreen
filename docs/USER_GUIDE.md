@@ -4,380 +4,248 @@
 
 ## Getting started
 
-After you install WinScreen, its icon sits in the system tray (look under the small arrow if you don't see it).
+After installing WinScreen, its icon appears in the system tray (click the small overflow arrow if you don't see it).
 
-- **Click** the icon to open Settings. You can also pin WinScreen to the taskbar or open it from Start: that opens
-  Settings too, and starts WinScreen first if it isn't running.
-- **Right-click** it for every command, including putting windows back and exiting. Menus stay open while you turn
-  things on and off, so you can change several at once.
-- **Hotkeys** work on the window you're using. The tray menu works on the window named under **Last window**.
-- **Rest the pointer** on the middle of a window's title bar (or on a browser's tab row) to show the toolbar. In
-  **Settings → Toolbar** you can have it open from the minimize button instead, or from either.
+- **Click** the tray icon to open **Settings**. You can also pin WinScreen to the taskbar or launch it from Start—doing so opens Settings as well, starting WinScreen first if it isn't running yet.
+- **Right-click** the tray icon to access all commands, including restoring windows and exiting. Menus stay open while you toggle options on or off so you can change several settings at once.
+- **Shortcuts** apply to the currently focused window, while commands in the tray menu apply to the window shown under **Last window**.
+- **Hover** over the middle of a window's title bar (or a browser's tab row) to reveal the floating toolbar. In **Settings → Toolbar**, you can set it to open from the minimize button instead, or from either location.
 
-Some features are marked *experimental*. Turn them on in **Settings → General → Experimental**.
+Some features are marked *experimental*. Enable them under **Settings → General → Experimental**.
 
 ## Shortcuts
 
-You can change or clear any of these in **Settings → Actions and shortcuts**. Click a shortcut and press the new keys, or press Delete to clear it. The mark after a changed shortcut puts the usual one back, and **Reset all shortcuts** does it for all of them. **Press keys** finds what some keys do, or tells you they are free. The list can show only the actions with a shortcut, the ones you changed, or the ones not working.
+You can customize or clear any shortcut in **Settings → Actions and shortcuts**. Click a shortcut and press your new key combination, or press Delete to clear it. Click the reset button beside a modified shortcut to restore its default, or click **Reset all shortcuts** to reset everything at once. Use **Press keys** to check what a key combination does or whether it's free to assign. You can also filter the list to show only actions with shortcuts, modified shortcuts, or shortcuts that aren't working.
 
-Hold **Ctrl+Alt** for a moment, anywhere, to see your shortcuts. Keep holding them and press a key, or let go to close the list. You can turn this off on the same page.
+Hold **Ctrl+Alt** briefly anywhere to view your shortcut overlay. Keep holding Ctrl+Alt and press a key to trigger an action, or release to dismiss it. You can disable this overlay on the same settings page.
 
-| Do this | Shortcut |
+| Action | Shortcut |
 | --- | --- |
-| Pin or unpin on top | Ctrl+Alt+T |
+| Pin / unpin on top | Ctrl+Alt+T |
 | More opaque / more see-through | Ctrl+Alt+Up / Down |
-| Switch default see-through on or off | Ctrl+Alt+O |
-| Click-through on or off | Ctrl+Alt+C |
-| Open or close a live view | Ctrl+Alt+P |
-| Add or remove an Anchor | Ctrl+Alt+A |
+| Toggle default transparency | Ctrl+Alt+O |
+| Toggle click-through | Ctrl+Alt+C |
+| Open / close a live view | Ctrl+Alt+P |
+| Add / remove an Anchor | Ctrl+Alt+A |
 | Dark mode | Ctrl+Alt+D |
 | Glass | Ctrl+Alt+G |
 | Shrink to a live tile | Ctrl+Alt+W |
-| Crop or uncrop | Ctrl+Alt+X |
-| Remember or forget this app's setup | Ctrl+Alt+Shift+S |
-| Put this window back | Ctrl+Alt+U |
-| Put every window back | Ctrl+Alt+R |
+| Crop / uncrop window | Ctrl+Alt+X |
+| Remember / forget this app's setup | Ctrl+Alt+Shift+S |
+| Reset this window | Ctrl+Alt+U |
+| Reset all windows | Ctrl+Alt+R |
 
-Other commands, like moving a window to a corner, have no shortcut until you give them one. So do the view's own: Keep hidden, Interactive or Watch only, Use or go to the original, Mute, Freeze, Rotate or mirror, Reset crop and zoom, Minimize or restore, Capture, Freeze a copy, Copy text, Record, Save the last seconds and Cover parts. They work on the view of the window in front, or else on the view under the pointer, or the one it was last on; a minimized view comes back with its key.
+Other actions—such as snapping a window to a corner—start unassigned until you bind a shortcut to them. The same applies to view-specific actions: **Keep hidden**, **Interactive** or **Watch only**, **Use it, then hide again** or **Go to original window**, **Mute the original**, **Freeze**, **Rotate or mirror**, **Reset crop and zoom**, **Minimize view** / **Restore view**, **Capture**, **Freeze a copy**, **Copy text**, **Record**, **Save the last ...**, and **Cover parts**. These target the view belonging to the active window, falling back to the view under the pointer or the last view you hovered over; pressing the shortcut for a minimized view restores it.
 
 <p align="center"><img src="assets/screenshots/settings-actions.png" width="880" alt="Settings, Actions and shortcuts page"></p>
 
 ## Pin and see-through
 
-- **Ctrl+Alt+T** keeps a window above the others.
-- **Ctrl+Alt+Up/Down** changes how solid it is, 10% at a time, down to 0%. At 0% you can't see the window, but it still catches clicks.
-- **Ctrl+Alt+O** switches between solid and your default see-through level, set in Settings → Appearance.
-- **Ctrl+Alt+C** lets clicks pass through the window to whatever is behind it. Press it again to turn it off.
+- **Ctrl+Alt+T** keeps a window pinned above all others.
+- **Ctrl+Alt+Up/Down** adjusts window opacity in 10% steps down to 0%. At 0% the window is completely invisible, though it still captures clicks.
+- **Ctrl+Alt+O** toggles between fully opaque and your default opacity level (configured in **Settings → Appearance**).
+- **Ctrl+Alt+C** enables click-through so mouse clicks pass straight through the window to whatever lies behind it. Press it again to turn click-through off.
 
-If you can't see or reach a window, press **Ctrl+Alt+R** to put every window back.
+If you ever lose sight of or can't click a window, press **Ctrl+Alt+R** to restore every window to normal.
 
-If another app takes "always on top" away from a pinned window, WinScreen pins it again. If an app changes its
-own transparency, WinScreen lets go of the opacity and click-through it set, and tells you.
+If another app overrides "always on top" on a pinned window, WinScreen automatically re-pins it. If an app modifies its own transparency, WinScreen releases its opacity and click-through overrides on that window and notifies you.
 
-In **Settings → Appearance** you can change the default opacity, give pinned windows a colored border, and turn on
-**Ctrl+Alt+wheel**, which changes the opacity of the window under the pointer.
+In **Settings → Appearance**, you can set the default opacity, highlight pinned windows with a colored border, and enable **Ctrl+Alt+wheel** to adjust the opacity of whichever window is under the pointer.
 
 ## Picture-in-Picture views
 
-Press **Ctrl+Alt+P** to open a small live view of the window you're using. Press it again to close it.
-The window itself is hidden while its view is open, so the view keeps going even when other windows cover it.
-To see the window again, turn off **Keep hidden** in the view's menu.
-To show a whole display or part of the screen, right-click the tray icon and choose **New view**. For part of the
-screen, choose **Region** and drag over the area.
-To keep one, choose **Presets → Save this source** in its view's menu. It keeps the area and the view exactly as it is:
-its size and place on the screen, crop and options. Open it again from **Saved sources** in the tray menu or in
-**New view**.
+Press **Ctrl+Alt+P** to open a compact live view of the active window, and press it again to close it. By default, the source window is hidden while its view is open so the live view keeps updating even when other windows overlap it. To bring the original window back while keeping the view open, uncheck **Keep hidden** in the view's menu.
+To capture an entire display or a custom screen area, right-click the tray icon and select **New view**. For a custom area, choose **Region** and drag across the screen.
+To save a view for later, choose **Presets → Save this source** in the view's menu. It remembers the source along with the view's current layout (size, screen position, crop, and options), so you can reopen it anytime from **Saved sources** in the tray menu or under **New view**.
 
-| On a view | What happens |
+| On a view | Action |
 | --- | --- |
 | Drag | Move the view |
 | Wheel | Resize the view |
 | Ctrl+wheel | Zoom in; Ctrl+double-click to zoom out |
-| Shift+drag or middle-button drag | Show another part of a cropped or zoomed-in view |
-| Ctrl+drag | Crop to the part you want; Ctrl+double-click to remove the crop |
-| Right-click | Open the view's menu, with **Go to it** under **Original window** |
+| Shift+drag or middle-button drag | Pan across a cropped or zoomed view |
+| Ctrl+drag | Crop to a selected region; Ctrl+double-click to remove crop |
+| Right-click | Open the view's menu (with **Go to it** under **Original window**) |
 
-Every view has a title bar above the picture, or below it near the top of the screen; a view that fills the screen has it inside its top edge. Hover to show it; drag it to move the view. Its buttons minimize and close the view. Drag an edge or corner to resize; close to the window's own size it stops there, and the view shows the window exactly as it is. **Keep aspect ratio** in **Options** is on by default. The bar fades away after you leave. To keep it showing,
-turn on **Always show title bar** in **Options**, or for every new view in **Settings → Picture-in-Picture**.
+Every view has a title bar above the picture (or below it when near the top of the screen, or inset at the top edge when filling the display). Hover over the view to reveal the title bar, drag it to move the view, or use its buttons to minimize or close it. Drag any edge or corner to resize—when you get close to the source window's native size, it snaps cleanly to 1:1 scale. **Keep aspect ratio** under **Options** is enabled by default. The title bar fades out automatically once you move the pointer away; to keep it visible at all times, enable **Always show title bar** under **Options**, or set it as the default for new views in **Settings → Picture-in-Picture**.
 
 **Useful options in the view's menu**
 
-- **Keep hidden:** on for every new view, unless you turn off **Hide the original window for new views** in Settings →
-  Picture-in-Picture. It hides the original and removes it from the taskbar and Alt+Tab where supported. Turn it off to
-  show the original; closing the view brings it back too.
-  Some apps, such as browsers, stop drawing when they're fully covered. With Keep hidden off, WinScreen keeps them
-  drawing: while nothing of the window shows, it's made invisible where it is, and it's back to normal as soon as
-  part of it would show or you switch to it.
-- **Mute the original:** silences the app's sound, and nothing else. For a browser it mutes the whole browser,
-  so the item says **Mute the browser**. The sound comes back when you turn it off, restore the window, close the
-  view or exit WinScreen. An app you had muted yourself stays muted.
-- **Size** and **Options:** the view's size, and its frame limit, scaling, opacity, position lock, click-through and
-  moving away from text and images, just for this view.
-  For scaling, **Best** suits almost everything; **Pixelated** is for pixel art and **Soft** for video.
-- **Hide from screen sharing and screenshots**, in **Options:** leaves the view out of calls, screen recordings and
-  screenshots, so a view of a private chat stays on your screen only. Views of a display or part of the screen start
-  hidden. You can show them, except while one sits over the area it shows, where it would show itself over and over.
-  A view that moves away from text and images is always hidden from them.
-- **Presets:** save how a view looks (crop, size, place and options) under a name, and use it on any view later.
-- **Freeze**, under **Picture:** the view keeps showing what it shows now while the window goes on changing. You can
-  still move, resize, crop and zoom it, but not use the app through it. Choose it again to go back to live.
-- **Rotate or mirror**, under **Picture:** turn the view a quarter at a time, or mirror it. You can still use the app
-  through it: clicks, drags and typing land where you see them. The app's own menus stay upright, and **Upright**
-  puts the view back. Saved with a preset.
-- **Colors and brightness**, under **Picture:** make a dark video brighter, add contrast, or turn on **Dark** to show a
-  bright page dark, in the view only. The window keeps its own colors, and copies and recordings look like the view.
-  **Original colors** puts it back. Saved with a preset.
-- **Tell me when it changes**, under **Picture:** the view tells you once when anything in it changes, or when it has
-  stopped changing for 5, 15 or 60 seconds: a reply in a chat, a finished download or build. A blinking cursor, the
-  pointer and covered parts don't count. Keep the view open; a minimized view doesn't watch.
-- **Show several areas**, under **Picture:** drag over up to four parts of the window and the view shows them side by
-  side, such as two numbers from opposite corners of a dashboard. While it shows several, the view is for watching
-  only and stays upright. **Reset crop and zoom** goes back to the whole window. Saved with a preset.
-- **Capture**, under **Capture and record:** copies what the view shows, cropped, zoomed and turned as it is, at the
-  window's own sharpness. Like Windows' Snipping Tool, it also saves a file to your Screenshots folder; in
-  **Settings → Picture-in-Picture** you can choose another folder, and under **Capture**, **Save only** or **Copy only**. It works the same whatever covers the
-  view, at any opacity, and on views of a display or part of the screen, which screenshots can't take.
-- **Freeze a copy:** keeps the picture in a small window of its own beside the view, while the view goes on. Move it,
-  resize it with the wheel, Ctrl+drag to crop, Ctrl+wheel to zoom, middle-drag to pan, and Ctrl+double-click to reset.
-  Right-click it for **Capture** (copy, save or both, as for the view), **Copy text**, **Opacity**, **Reset crop and zoom** or **Close**. Ctrl+C copies it, Ctrl+S saves it and Esc closes it.
-- **Copy text:** drag over the text you want, or click to take all of it, and the words are copied. It reads the text in
-  the picture, so it also works on video, games, remote desktops and pages that won't let you select. It uses Windows'
-  own text recognition for your languages.
-- **Record:** makes a video of what the view shows, at the view's frame rate unless Settings names another, cropped,
-  zoomed and turned as it is, with covered parts black in every frame. A red dot on the view shows it's recording.
-  Choose **Stop recording**, then click the note on the view to see the file. Minimizing or closing the view stops it
-  and saves the video too. Like the Snipping Tool, it saves to Screen Recordings in your Videos folder; in **Settings
-  → Picture-in-Picture** you can choose another folder and record the app's sound; while the view is muted, the
-  recording is silent too. It works whatever covers the view, and on views of a display or part of the screen (without
-  sound). On Windows 10, a view can't record while its original is hidden.
-- **Last 30 seconds**, under **Capture and record:** turn on **Keep the last 30 seconds** and the view keeps its last
-  half minute, with the app's sound if you record sound. **Save the last 30 seconds** saves it as one video in your
-  recordings folder, for the moment you just missed. Choose another length, from 10 seconds to 10 minutes, in
-  **Settings → Picture-in-Picture**. Nothing is kept once the view closes. It records all the time,
-  so it's off until you turn it on, and waits while you use **Record**.
-- **Cover parts:** drag over anything private, such as an email address or a chat, and it's blacked out in the view.
-  Copies, frozen copies, the text reader and sharing the view in a call never show it. Covers stay through zoom, crop,
-  turning, Freeze, Keep hidden, minimizing and everything else, and are saved with a preset. Click a cover in the
-  same editor to remove it, or choose **Remove covers**.
-- **Interactive** lets you point, click, select text, drag and scroll in the picture. Ready for Chrome, Edge, Brave,
-  Vivaldi, Firefox, Electron apps and File Explorer; *experimental* for other apps.
-  **Keep hidden** stays checked and locked while this is on. Turning it off restores your previous hiding choice.
-  Drag the view's title bar to move it, or hold Alt and drag the picture.
-  Menus open near the pointer. If the app asks you something, the original comes back so you can answer.
-  Keys return to your previous window when you leave.
-  When an app running as administrator is in front, the view can't follow the pointer until you click in it once.
-  On Windows 11, the input method's list of choices and the emoji panel open next to where you type in the view.
-  Store apps, such as Calculator, work too. They keep their taskbar button, and choosing it shows the app.
-  On some newer controls, in Store apps and parts of File Explorer, you can click, right-click and scroll,
-  but not hover, drag or select.
-  By default, browser pointer shapes work, but hover effects and tooltips may not stay active.
-  **Enhanced hover (experimental)** keeps hover effects showing while you use an app through a view. WinScreen turns it on for the apps it works well with: Chrome, Edge, Brave and Vivaldi; Firefox; and apps like VS Code and Discord. In **Settings → Picture-in-Picture → Interactive views**, turn off **Choose Enhanced hover for me** to pick the apps yourself, including File Explorer and any app you add, and each view's menu can change it for that view. It needs a 64-bit Intel or AMD PC. See the [compatibility table](FEATURE_COMPATIBILITY.md) for what has been tested. Native tooltips may still be unavailable.
-  With Enhanced hover on, a browser's own middle-click scrolling works in the view, and so does VS Code's or Discord's.
-  Where it doesn't, enable **Middle-click scrolling** in this view (or for new views in **Settings → Picture-in-Picture**), middle-click, then move away from that point. Middle-click again, left-click or press Escape to stop. Leave it off to keep the app's normal middle-click actions.
-  A few apps can't be hidden, such as PowerShell ISE, and WinScreen tells you.
-- **Use it, then hide again** is for an app that doesn't work well through a view, such as a game.
-  The original window comes back where it was, and hides again when you switch to another window.
-  To have a click on the view do this every time, add the app under
-  **Settings → Picture-in-Picture → Interactive views** and turn on **Show original** for it. Apps built with Java always work this way.
-  If a click on a view doesn't get through, the view says so. Click that note to use the original instead.
-  If it keeps happening with an app, the note offers to turn on **Show original** for it.
-- **Drag something onto a view**, such as a file, a picture or some text, and the original window comes up under the
-  pointer so you can drop it there. It hides again when you let go.
-- **Drag a file out of a File Explorer view** onto another window, the desktop or another view. The view steps
-  aside while you drag and comes back when you let go. A file can't be dropped back into the same view.
-- **Drag a link out of a browser view** (Chrome, Edge, Brave, Vivaldi) onto another window, the desktop or another
-  view, in the same way.
+- **Keep hidden:** enabled by default for new views unless you turn off **Hide the original window for new views** in **Settings → Picture-in-Picture**. It hides the original window and removes it from the taskbar and Alt+Tab where supported. Uncheck it to reveal the original window again; closing the view also restores it.
+  Some apps—such as web browsers—stop rendering when completely covered by other windows. When **Keep hidden** is off, WinScreen keeps them rendering by making the covered window invisible in place while fully obscured, then restoring it normally the moment any part becomes visible or you switch to it.
+- **Mute the original:** mutes only that app's audio without affecting anything else. For web browsers, this mutes the entire browser process, so the menu item reads **Mute the browser**. Audio returns automatically when you unmute, restore the window, close the view, or exit WinScreen. Apps you had already muted yourself stay muted.
+- **Size** and **Options:** configure the view's preset size, frame-rate limit, scaling mode, opacity, position lock, click-through, and auto-dodging behavior individually for that view.
+  For scaling, **Best** works great for almost everything; **Pixelated** preserves sharp square pixels for pixel art, and **Soft** blends pixels smoothly for video.
+- **Hide from screen sharing and screenshots** (under **Options**): excludes the view from video calls, screen recordings, and screenshots so private views stay visible only on your monitor. Views of a full display or screen region start hidden by default—you can unhide them, except while the view overlaps the screen region it is capturing (to prevent infinite mirror feedback). Views with **Move away from text and images** enabled are always hidden from captures.
+- **Presets:** save a view's appearance (crop, size, position, and options) under a custom name and apply it to any view later.
+- **Freeze** (under **Picture**): pauses the view on its current frame while the underlying window continues running. You can still move, resize, crop, and zoom a frozen view, though you can't interact with the app through it. Select **Freeze** again to resume live updates.
+- **Rotate or mirror** (under **Picture**): rotate the view in 90° increments or flip it horizontally/vertically. You can still interact with the app through a rotated or mirrored view—clicks, drags, and typing map accurately to what you see. Native app menus stay upright, and **Upright** resets orientation. Saved with presets.
+- **Colors and brightness** (under **Picture**): brighten a dark video, boost contrast, or turn on **Dark** to invert a bright page inside the view only. The original window keeps its normal colors, while captures and recordings reflect the view's adjustments. **Original colors** resets them. Saved with presets.
+- **Tell me when it changes** (under **Picture**): notifies you once when anything in the view updates—or when activity stops for 5, 15, or 60 seconds—such as a new chat reply, a finished download, or a completed build. Blinking cursors, the pointer, and covered areas are ignored. Keep the view open to monitor it; minimized views do not watch for changes.
+- **Show several areas** (under **Picture**): drag across up to four regions of a window to display them side by side in a single view (for example, watching two metrics from opposite corners of a dashboard). While showing multiple regions, the view is watch-only and stays upright. **Reset crop and zoom** returns to the full window. Saved with presets.
+- **Capture** (under **Capture and record**): copies the view's image—preserving its current crop, zoom, and rotation—at the source window's native sharpness. Like Windows' Snipping Tool, it also saves an image file to your Screenshots folder; in **Settings → Picture-in-Picture**, you can pick a different folder and choose **Save only** or **Copy only** under **Capture**. Works regardless of overlapping windows, view opacity, or whether the view captures a display or screen region.
+- **Freeze a copy:** pins a separate frozen snapshot window beside the live view while the view continues updating. You can move it, resize it with the mouse wheel, Ctrl+drag to crop, Ctrl+wheel to zoom, middle-drag to pan, and Ctrl+double-click to reset. Right-click it for **Capture** (copy, save, or both), **Copy text**, **Opacity**, **Reset crop and zoom**, or **Close**. Shortcuts: **Ctrl+C** copies, **Ctrl+S** saves, and **Esc** closes.
+- **Copy text:** drag across specific text—or simply click to capture all text in the view—to copy it to the clipboard. Because it uses OCR on the rendered image, it works even on videos, games, remote desktops, and unselectable web pages, powered by Windows' built-in text recognition for your installed languages.
+- **Record:** records a video of the view at its frame rate (or the rate configured in Settings), preserving crop, zoom, and rotation, with any masked areas blacked out in every frame. A red dot indicates active recording. Choose **Stop recording**, then click the notification on the view to locate the file. Minimizing or closing the view also stops and saves the recording. Like Snipping Tool, recordings save to **Videos\Screen Recordings** by default; in **Settings → Picture-in-Picture**, you can choose another folder and enable **Record the app's sound** (muted views record silence). Works even when the view is covered by other windows, as well as on display/region views (without audio). On Windows 10, a view cannot record while its original window is kept hidden.
+- **Last 30 seconds** (under **Capture and record**): turn on **Keep the last 30 seconds** to continuously buffer the view's last half-minute (including app audio if enabled). **Save the last 30 seconds** exports that buffer as a video clip in your recordings folder whenever you want to save something that just happened. You can change the buffer length from 10 seconds up to 10 minutes in **Settings → Picture-in-Picture**. Nothing is retained once the view closes, and buffering pauses while **Record** is active.
+- **Cover parts:** drag across any sensitive content (such as an email address or private message) to black it out in the view. Masked areas never appear in captures, frozen copies, OCR text extraction, or screen sharing, and they stay aligned through zooming, cropping, rotation, **Freeze**, **Keep hidden**, and minimizing (and are saved with presets). Click a mask in the editor to remove it, or choose **Remove covers**.
+- **Interactive** lets you point, click, select text, drag, and scroll directly inside the view. Supported out of the box for Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer; *experimental* for other apps.
+  **Keep hidden** stays checked and locked while **Interactive** is active, restoring your previous visibility setting when turned off.
+  Drag the view's title bar to move it, or hold **Alt** and drag anywhere on the picture. Menus open near the pointer, and if an app displays a modal prompt, the original window comes forward so you can respond. Keyboard focus returns to your previous window when you move away.
+  When an elevated (administrator) app is in the foreground, click once inside the view before it can track the pointer.
+  On Windows 11, IME candidate lists and the emoji panel open right next to your text cursor inside the view.
+  Microsoft Store apps (such as Calculator) work too—they retain their taskbar button, and clicking it brings up the app.
+  On some modern UI controls in Store apps and parts of File Explorer, clicking, right-clicking, and scrolling work, while hover, drag, and text selection may not.
+  By default, browser cursor icons update normally, though hover highlights and tooltips may not persist.
+  **Enhanced hover (experimental)** keeps hover effects alive while interacting through a view. WinScreen enables it automatically for well-supported apps: Chrome, Edge, Brave, Vivaldi, Firefox, and Electron apps like VS Code and Discord. In **Settings → Picture-in-Picture → Interactive views**, turn off **Choose Enhanced hover for me** to choose apps manually—including File Explorer or any custom app—and toggle it per view from the view's menu. Requires a 64-bit Intel or AMD PC. See the [compatibility table](FEATURE_COMPATIBILITY.md) for tested apps; native tooltips may still be unavailable.
+  With **Enhanced hover** active, native middle-click auto-scrolling works in browsers as well as VS Code and Discord. Where it doesn't, enable **Middle-click scrolling** in the view's menu (or by default in **Settings → Picture-in-Picture**), middle-click, and move the pointer away from the anchor point. Middle-click again, left-click, or press **Esc** to stop. Leave it off to preserve the app's standard middle-click action.
+  A few apps (such as PowerShell ISE) cannot be hidden by Windows; WinScreen will let you know if this happens.
+- **Use it, then hide again** is designed for apps that don't work well inside a view, such as games. Clicking the view brings the real window back to its previous position, and it automatically hides again once you switch away. To make clicking a view always do this for a specific app, add it under **Settings → Picture-in-Picture → Interactive views** and enable **Show original**. Java-based apps always use this behavior. If a click inside a view fails to reach the app, the view displays a notice—click it to use the original window instead, or enable **Show original** permanently if it keeps happening.
+- **Drag onto a view:** drag a file, image, or text snippet onto a view and the real window pops up beneath your pointer so you can drop it straight in, hiding again as soon as you release the mouse button.
+- **Drag out of a File Explorer view:** drag a file out of a File Explorer view onto another window, the desktop, or another view. The view steps aside while you drag and returns once you drop (files can't be dropped back into the same view).
+- **Drag links out of a browser view:** drag links out of Chrome, Edge, Brave, or Vivaldi views onto another window, the desktop, or another view in the exact same way.
 
-Views pause direct use while a WinScreen menu or the tray overflow panel is open.
+Views temporarily pause direct interaction while a WinScreen menu or the system tray overflow panel is open.
 
-When Windows can't hide the capture border, a hidden original uses standard mode. Showing it brings back your choice.
+When Windows cannot hide the yellow capture border, hidden originals automatically fall back to **Standard** mode and switch back to your preferred mode once shown.
 
-**In Settings → Picture-in-Picture** you can choose a hover preview (for small views only) or reading lens. Minimized views, and minimized windows that have a view, stay on the taskbar unless you turn that off there.
+In **Settings → Picture-in-Picture**, you can enable a **Hover preview** (for compact views) or a **Reading lens**. Minimized views—and minimized windows that have an open view—remain on the taskbar unless you turn that off there.
 
 ## Anchors
 
-An Anchor is a small floating button for a window. Press **Ctrl+Alt+A** to add or remove one.
+An Anchor is a compact floating button tied to a window. Press **Ctrl+Alt+A** to add or remove one.
 
-- **Click** brings the window back.
-- **Right-click** opens a menu to show, minimize or close it.
-- **Middle-click** asks the window to close.
-- **Drag a file over it** to bring the window forward and drop the file there.
-- **Rest the pointer** on it to see the window. Anchors of the same app show their window titles.
+- **Left-click** restores and focuses the window.
+- **Right-click** opens a menu to show, minimize, or close the window.
+- **Middle-click** closes the window.
+- **Drag a file over an Anchor** to bring its window to the front so you can drop the file inside.
+- **Hover** over an Anchor for a live preview of the window. Anchors belonging to the same app display their window titles.
 
-**Minimize to an Anchor** in the window menu gives a window an Anchor and minimizes it in one step.
+Choosing **Minimize to an Anchor** in the window menu creates an Anchor and minimizes the window in one step.
 
-In **Settings → Anchors**, WinScreen can add Anchors by itself for windows that are completely covered, and take them away
-again when you can see the window. You can also choose where Anchors appear, how many, their size and style (dark, light, or just the icon), and whether
-they move off text and pictures, and take windows with an Anchor you added off the taskbar. A small notch on an Anchor
-means its window has a view. **Hide all Anchors** in the tray menu puts them away until you show them again.
+In **Settings → Anchors**, you can let WinScreen automatically add Anchors for completely covered windows and remove them once those windows become visible again. You can also configure where new Anchors appear, the maximum count, their size and visual style (dark, light, or icon-only), whether they dodge text and images, and whether manually anchored windows are hidden from the taskbar. A small notch on an Anchor indicates that its window currently has an open view. Choose **Hide all Anchors** in the tray menu to temporarily hide them until you show them again.
 
-Anchors show on every virtual desktop, and clicking one takes you to its window's desktop. To show each Anchor only on
-its window's desktop, turn off **Show Anchors on every desktop** in **Settings → Anchors**.
+Anchors appear across all virtual desktops by default, and clicking one switches to its window's desktop. To show each Anchor only on its own desktop, turn off **Show Anchors on every desktop** in **Settings → Anchors**.
 
 ## Arrange windows
 
-The toolbar's **Arrange window** button has everything that moves a window:
+The toolbar's **Arrange window** button gathers all window-positioning tools in one place:
 
-- Nine places on the screen: corners, edges and center.
-- Move to the next display.
-- A common size, such as 1280 × 720.
-- Type an exact position and size.
-- Go back to the previous position.
-- Send to the back, behind every other window.
-- Roll up to the title bar.
+- Nine snap positions on the screen (corners, edges, and center).
+- **Move to next display**.
+- Common window dimensions, such as 1280 × 720.
+- **Exact position and size** input.
+- **Back to previous position**.
+- **Send to bottom** (behind all other windows).
+- **Roll up** to the title bar.
 
-On a maximized window, a place or an exact position brings it back to its usual size there.
+On a maximized window, picking a snap position or exact coordinates restores it to its normal window state at that location.
 
-The toolbar's **Opacity** button opens a slider, with **Use default opacity** under it. Its **Window menu** button has the
-rest of the window menu, whatever isn't already a button on your toolbar, such as **Copy** and **Open file location**. Choose which buttons it shows in **Settings → Toolbar**.
+The toolbar's **Opacity** button opens an opacity slider alongside **Use default opacity**. Its **Window menu** button gives access to the remaining window commands not already pinned to your toolbar, such as **Copy** and **Open file location**. Customize which buttons appear in **Settings → Toolbar**.
 
-Turn on **Settings → Mouse gestures → Move and resize** to hold Alt (or Win) and drag anywhere in a window: the left button
-moves it, the right button resizes it. It works on maximized windows too, and Esc puts the window back. Drag a window to the
-left or right edge of the screen to fill that half, to a corner for a quarter, or to the top to maximize it. Turn on **Window menu** there for a menu of commands on **Ctrl+right-click**.
+Enable **Settings → Mouse gestures → Move and resize** to hold **Alt** (or **Win**) and drag anywhere inside a window: left-drag moves the window, and right-drag resizes it from the nearest edge. This works on maximized windows too, and pressing **Esc** cancels and restores the window. Dragging a window to the left or right screen edge snaps it to half-screen, to a corner for a quarter-screen, or to the top edge to maximize it. You can also enable **Mouse window menu** on the same page to open the window menu with **Ctrl+right-click**.
 
-The tray and window menus also have an **Opacity** slider, and under **Look**: **Glass mode**, **Dark mode**, **Borderless** and **Fill display**, with the other effects and **Dark title bar** under **Effects**. Their **Arrange window** starts with a grid of nine places. **Window information**, **Copy** and **Open file location** are under **More**.
-Borderless and Fill display also work on apps that draw their own title bar, such as browsers. Dark title bar only
-changes a title bar that Windows draws.
+The tray and window menus also include an **Opacity** slider, plus **Glass mode**, **Dark mode**, **Borderless**, and **Fill display** under **Look**, with the remaining effects and **Dark title bar** under **Effects**. **Arrange window** starts with a nine-position grid, while **Window information**, **Copy**, and **Open file location** live under **More**. **Borderless** and **Fill display** work even on apps that draw custom title bars (such as web browsers), whereas **Dark title bar** applies only to standard Windows title bars.
 
 <p align="center"><img src="assets/screenshots/window-menu.png" width="360" alt="A window's menu, with the Effects menu open"></p>
 
 ## Effects
 
-- **Dark mode** swaps light and dark. Windows that are already dark are left alone.
-- **Glass** makes a window's background see-through.
-- **Crop** keeps just the part of a window you drag over. Clicks on the rest reach what's behind. Click a highlighted
-  part instead of dragging, and the crop follows that part when the window is resized.
-- **Shrink** turns a window into a small live tile. Click the tile to bring the window back. Dark mode or Glass is
-  off while it's a tile and comes back with the window.
+- **Dark mode** inverts light and dark tones while leaving already-dark windows untouched.
+- **Glass** makes a window's background transparent so your desktop or custom background shows through.
+- **Crop** keeps only the region you drag over, letting clicks on the cropped-out area pass through to windows behind it. Click a highlighted UI element instead of dragging to keep that element cropped even when the window is resized.
+- **Shrink** collapses a window into a compact live tile. Click the tile to restore the full window. Dark mode or Glass is paused while shrunk and resumes automatically when restored.
 
-A window has Dark mode or Glass, not both: turning one on turns the other off.
+A window can use either **Dark mode** or **Glass**, not both—turning one on switches the other off.
 
-Dark mode swaps light and dark and keeps each color's hue, so pictures and video turn too. Its **Keep colors** level
-brings colored parts, such as pictures, back toward their own colors while pages and text still turn; colored text can
-look less clean when it's high. To keep one part exactly as it is, see **Keep pictures and video solid** below. Glass fades the colors close to the page's own and keeps text readable. On a
-PC without a graphics card, neither can keep areas as they are, and Glass makes one color see-through, where clicks go
-through to what's behind. Both have their settings in **Settings → Effects**: a
-**Background**, a **Glass** and a **Dark mode** card for every app, and for each app you add. Dark mode's are page
-brightness, text brightness and Keep colors. On Windows 10, a yellow border shows around a window while these two are working. If a window under
-Dark mode or Glass ever stops taking clicks, WinScreen turns the effect off and tells you. For apps that let clicks
-pass through on purpose, such as desktop pets, turn this off under **For every app**.
+Dark mode inverts brightness while preserving each color's original hue, which also inverts photos and videos. Raising **Keep colors** pulls colorful elements like images closer to their original colors while pages and text remain inverted (very high values can make colored text look slightly rough). To leave a specific region completely untouched, see **Keep pictures and video solid** below. Glass fades colors close to the page background while keeping text sharp. On a PC without a GPU, neither effect can exclude specific regions, and plain Glass turns a single exact background color transparent (passing clicks through those pixels). Both effects are configured in **Settings → Effects**, with **Background**, **Glass**, and **Dark mode** cards for **Every app** as well as any individual app you add. On Windows 10, Windows draws a yellow border around a window while these GPU effects are active. If a window using Dark mode or Glass ever stops accepting clicks, WinScreen automatically turns the effect off and notifies you; for apps designed to be click-through (such as desktop pets), you can disable this safeguard under **For every app**.
 
 ### A picture or video behind Glass
 
-In **Settings → Effects**, choose pictures, GIFs or videos to show behind the text of windows with Glass, or
-**Add a link** to one on the web. **Every app** sets the background, Glass and Dark mode for all apps. Add an app to
-give it its own, or to show none in it. The preview shows how it will fit, and you can drop a file onto it. To see
-more of the picture, lower **Page color** under Glass.
+In **Settings → Effects**, pick images, animated GIFs, or videos to display behind the text of windows using Glass, or click **Add a link** to load media from a web URL. **Every app** defines the global background, Glass, and Dark mode defaults for all apps; add an individual app to give it a custom background or disable backgrounds for it (`None for this app`). The preview pane shows how the media fits, and you can drag and drop files directly onto it. To make the background show through more strongly, lower **Page color** under Glass.
 
-Add more than one and they take turns, **In order** or **Shuffle**. With **Switch** on **When a video ends**, each video
-plays once and each picture stays for the minutes you choose; on **On a timer**, each stays for those minutes. Each has its own **Fit**, **Sound**, **Speed** and **Brightness**, and can have its own Glass levels (**Own Glass levels for this picture or video**), say more of the page over a bright picture. **Apply to all** gives every one in the list the same as the one chosen. If a file was moved or
-deleted, Settings marks it **(not found)** and Glass shows the next one. It shows again by itself once it's back.
+Add multiple items to cycle through them **In order** or **Shuffle**. With **Switch** set to **When a video ends**, each video plays through once before advancing while images stay for the duration you choose; on **On a timer**, every item stays for that duration. Each item has its own **Fit**, **Sound**, **Speed**, and **Brightness**, and can even override **Own Glass levels for this picture or video** (for example, increasing page opacity behind a very bright photo). Click **Apply to all** to copy the selected item's settings across the entire list. If a file is moved or deleted, Settings flags it as **(not found)** and Glass skips to the next item, resuming it automatically once the file returns.
 
-Videos play without sound until you turn **Sound** up. Only the window you used last plays sound, and only
-while that window is in front. Videos pause while their window is minimized or on another desktop, behind a game or
-full-screen app, and while Windows saves battery. Under **For every app** you can let sound play when the window
-isn't in front, and keep videos playing behind games and full-screen apps, or while Windows saves battery.
+Videos start muted until you turn **Sound** up. Only the window you interacted with most recently plays audio, and only while that window is in the foreground. Videos pause automatically when their window is minimized or on another virtual desktop, behind a game or full-screen app, or while Windows Battery Saver is active. Under **For every app**, you can allow audio to continue playing in the background or keep videos playing behind full-screen apps and during Battery Saver.
 
 ### Keep pictures and video solid
 
-Glass fades every color close to the page's own, so dark scenes on a dark page, or bright skies on a light one, fade
-a little too. Two settings help:
+Because Glass fades colors close to the page background, dark scenes on a dark page—or bright skies on a light page—can turn slightly translucent too. Two settings help prevent that:
 
-- **Fade range** under Glass in **Settings → Effects**: lower it and only colors very near the page's fade,
-  so pictures and videos stay solid. Text edges look a little sharper. 50 is the usual range. Raise it and colors further
-  from the page fade too; at 100, all of them.
-- **Select areas to keep**, under **Effects** in a window's menu: drag over a video or picture, or click a
-  highlighted part, and Glass and Dark mode leave it as it is. Click a marked area to remove it, and press Enter or
-  right-click when you're done (Esc cancels). An app can have up to eight, and they're kept for all its windows and
-  follow them when you resize them; an area marked over a video or another control also moves with it as the page
-  scrolls and follows it onto the next page. The list is at the bottom of **Settings → Effects**, where you can remove
-  an app's areas. Plain Glass keeps them too, on a PC with a graphics card.
+- **Fade range** (under Glass in **Settings → Effects**): lowering this restricts transparency strictly to colors very close to the page background, keeping photos and videos solid and text edges crisper (50 is the standard balance; raising it toward 100 fades progressively more colors).
+- **Select areas to keep** (under **Effects** in a window's menu): drag over a video or photo—or click a highlighted element—to exclude it from both Glass and Dark mode. Click a marked region to remove it, then press **Enter** or right-click to save (**Esc** cancels). Each app supports up to eight kept regions, which apply across all of its windows and scale automatically when resized; regions attached to a video or web control also scroll with the page and follow it across navigation. You can review or clear an app's kept regions at the bottom of **Settings → Effects**. Plain Glass supports kept regions too on PCs with a GPU.
 
 ### Text over a busy background
 
-Glass keeps a soft shadow of the page's color around text, so it stays readable over what's behind. Three settings
-under Glass in **Settings → Effects** change that:
+Glass adds a subtle backdrop shadow around text so it stays legible over busy or moving backgrounds. Three settings under Glass in **Settings → Effects** let you tune this:
 
-- **Text color**: **Light** or **Dark** turns the page the other way round when it needs to, as Dark mode does. You
-  get light text with a dark shadow, or dark text with a light one. Pictures turn too, as in Dark mode, unless you
-  keep their areas as they are.
-- **Shadow behind text (%)**: lower it if the shadow covers too much of a light page; set it to 0 to turn the shadow off.
-- **Shadow width (px)**: how wide the shadow reaches around text (0 to 8 px, scaled with display scaling; at 0 it sits only right under the text).
+- **Text color**: choosing **Light** or **Dark** automatically inverts the page when needed (just like Dark mode) to pair light text with a dark shadow, or dark text with a light shadow. Images invert as well unless excluded via **Select areas to keep**.
+- **Shadow behind text (%)**: lower this if the shadow darkens a light page too much, or set it to `0` to turn the shadow off completely.
+- **Shadow width (px)**: controls how far the shadow spreads around text (`0` to `8` px, DPI-scaled; at `0`, it sits directly behind the characters).
 
 ### Glass for each app or window
 
-Under **Apps** in **Settings → Effects**, add an app to give it its own background, Glass levels and Dark mode levels.
-Each starts as every app has it, and each can be turned off for that app.
+Under **Apps** in **Settings → Effects**, add an app to customize its background, Glass levels, and Dark mode levels independently—or turn any of them off for that app.
 
-To try things out on a window itself, choose **Effect settings** under **Effects** in its menu. On a window with Dark
-mode, it shows Dark mode's levels. With Glass, its levels are on the left and its picture or video on the right (turn on **This picture or video only** to give the one chosen its own Glass levels): add or remove them, and set the fit, sound, speed, brightness, order and timing.
-The changes show on that window at once and last until it closes; **Save for this app** keeps them for all its windows.
+To experiment live on a single window, open its menu and choose **Effects → Effect settings**. On a window with Dark mode active, this opens Dark mode levels; with Glass active, Glass levels appear on the left and background media controls on the right (enable **This picture or video only** to give the selected item its own Glass levels). Changes take effect immediately until the window closes, or you can click **Save for this app** to persist them for all windows of that app.
 
-**Page color** is how much of the page's own color covers the picture, and **Brightness** is how bright the picture itself
-is. On a dark page both make the picture dimmer. On a light page, a higher Page color makes it paler instead.
+**Page color** controls how much of the window's own background color blends over the media, while **Brightness** adjusts the brightness of the media itself. On a dark page, both make the image dimmer; on a light page, raising **Page color** washes the image out instead.
 
 ## Remember an app's setup
 
-Set a window up the way you like it: pinned, see-through, dark, with a view open if you want one. Then press
-**Ctrl+Alt+Shift+S**. From then on, that app's windows start the same way, even after a restart.
-Press it again on a plain window to forget the setup, or remove it in **Settings → Saved setups**. Glass isn't part of a setup.
+Configure a window just the way you like it—pinned, see-through, dark, or with a live view—and press **Ctrl+Alt+Shift+S**. From then on, windows from that app launch with the same setup, even after restarting your PC. Press **Ctrl+Alt+Shift+S** again on an unmodified window to forget the setup, or manage saved rules in **Settings → Saved setups**. (Glass is not saved as part of a setup.)
 
-Choose **Change** there to keep a setup to windows whose title contains some text, to put the window in a place or on
-a display, to make it borderless, give it an Anchor or keep the toolbar off it. For an app that draws its own title
-bar, where the toolbar never shows, choose **Toolbar where the title bar usually is**. A setup can also apply every time the
-window comes forward, or be turned off for now.
+Click **Change** in **Settings → Saved setups** to restrict a rule to specific window titles, place the window in a set location or display, make it borderless, attach an Anchor, or hide the toolbar. For apps with custom title bars where the toolbar doesn't appear automatically, enable **Toolbar where the title bar usually is**. You can also set a setup to reapply every time the window comes to the foreground, or toggle it off temporarily.
 
 ## Commands from scripts
 
-`WinScreen.exe --run TogglePin --window title:Chat` asks WinScreen to do a command, as its hotkey would, on the window
-you name: `active` (the default), `pointer`, or the first window whose title contains some text. WinScreen must be
-running. `WinScreen.exe --list-commands` lists the commands. The exit code is 0 when it worked.
+Run `WinScreen.exe --run TogglePin --window title:Chat` to trigger any WinScreen command from a script or shortcut—just as if you had pressed its hotkey—targeting `active` (default), `pointer`, or the first window whose title contains the given text. WinScreen must already be running. Run `WinScreen.exe --list-commands` to see all available command names. Returns exit code `0` on success.
 
 ## Settings at a glance
 
-Changes take effect as soon as you make them. The mouse wheel only scrolls; click or drag to change a setting.
+Changes apply immediately. The mouse wheel scrolls settings pages; click or drag controls to adjust values.
 
 | Page | What you'll find |
 | --- | --- |
-| General | Language, light or dark theme, notifications, starting with Windows, running as administrator, updates, experimental features, and moving your settings to another PC |
-| Picture-in-Picture | How views look and behave, and where pictures and recordings are saved |
-| Effects | A picture or video behind Glass, how Glass and Dark mode look, and areas to keep, for every app or for each app |
-| Anchors | Automatic Anchors and how Anchors look |
-| Appearance | Opacity and pinned windows |
-| Mouse gestures | Move and resize with a key, and the mouse menu |
-| Toolbar | Where the toolbar appears, how quickly, and which buttons it shows |
-| Actions and shortcuts | Everything WinScreen can do, in groups, with its shortcut and where else it is. Click a shortcut to change it |
-| Apps | Apps WinScreen should leave alone, or the only ones it should work on |
-| Saved setups | App setups you've remembered |
+| General | Language, light/dark theme, notifications, startup with Windows, running as administrator, updates, experimental features, and exporting/importing settings |
+| Picture-in-Picture | View appearance and behavior, capture backends, and folders for saved pictures and recordings |
+| Effects | Backgrounds behind Glass, Glass and Dark mode appearance, and kept regions globally or per app |
+| Anchors | Automatic Anchors and Anchor appearance |
+| Appearance | Window opacity and pinned window borders |
+| Mouse gestures | Modifier-key move/resize and the mouse window menu |
+| Toolbar | Toolbar trigger, hover delay, placement, and visible buttons |
+| Actions and shortcuts | Every WinScreen action organized by group, with customizable shortcuts and where each action appears |
+| Apps | Blocklist and allowlist controlling which apps WinScreen ignores or modifies |
+| Saved setups | Per-app window setups you have saved |
 
 ## Putting things back
 
-- **Ctrl+Alt+U**, or **Restore this window** in its menu, puts the window you're using back to normal.
-- **Ctrl+Alt+R**, or **Restore all windows** in the tray menu, puts every window back.
-- **Turn off click-through everywhere** and **Unpin all windows** in the tray menu undo just that, for every window. Turn off click-through everywhere also makes click-through views take clicks again.
-- Closing WinScreen puts every window back too.
-- If WinScreen stops unexpectedly, hidden windows come back within a couple of seconds, and the rest when it starts again.
+- Press **Ctrl+Alt+U** (or choose **Restore this window** in the window menu) to restore the active window to normal.
+- Press **Ctrl+Alt+R** (or choose **Restore all windows** in the tray menu) to restore every modified window at once.
+- Choose **Turn off click-through everywhere** or **Unpin all windows** in the tray menu to clear just that state across all windows (turning off click-through everywhere also makes click-through views accept clicks again).
+- Exiting WinScreen automatically restores all modified windows.
+- If WinScreen ever stops unexpectedly, hidden windows reappear within a couple of seconds, and any remaining changes are restored the next time WinScreen starts.
 
-If something didn't work, the tray menu's **Last result** shows what happened.
+If an action couldn't be completed, check **Last result** in the tray menu to see why.
 
 ## Updates
 
-In **Settings → General → New versions**, choose **Off** (the default: WinScreen never goes online for this), **Tell me
-about them**, or **Install them for me**, which downloads a new version in the background and installs it when you
-close WinScreen. Either of the last two only asks GitHub which version is newest, and sends nothing else. A portable
-copy can't update itself: it tells you, and a click opens the new version's page. You can also choose **Check for
-updates** from the tray menu, or **Check now** in **Settings → General**, at any time: a small window shows each step,
-and when the new version is ready, **Restart now** installs it. To update by hand, close WinScreen and run the newer installer. Your
-settings stay as they are.
+In **Settings → General → New versions**, choose **Off** (default—WinScreen never connects to the internet for update checks), **Tell me about them**, or **Install them for me** (downloads updates in the background and installs them when you close WinScreen). When enabled, WinScreen only queries GitHub for the latest release version and sends no other data. Portable builds cannot self-update—WinScreen notifies you and lets you open the release page in one click. You can also check manually anytime via **Check for updates** in the tray menu or **Check now** in **Settings → General**, then click **Restart now** once ready. To update manually, exit WinScreen and run the newer installer; all settings are preserved.
 
-After an update, WinScreen offers once to show what's new. **What's new** is also in the tray menu and at the end of
-**Settings → General**.
+After an update, WinScreen offers once to show release highlights. You can also open **What's new** anytime from the tray menu or the bottom of **Settings → General**.
 
 ## Reporting a problem
 
-Choose **Save diagnostics** from the tray menu. WinScreen saves a small file and shows it in File Explorer; attach it to
-a [new issue](https://github.com/DarkLian/WinScreen/issues). It holds WinScreen's own short log and your settings.
-Apps appear only by file name, such as chrome.exe; window titles, file paths and anything you type are never in it.
-Nothing leaves your PC unless you send it yourself.
+Select **Save diagnostics** from the tray menu. WinScreen saves a compact archive and highlights it in File Explorer so you can attach it to a [new issue](https://github.com/DarkLian/WinScreen/issues). It contains WinScreen's recent diagnostic log and your configuration—apps are listed only by executable name (such as `chrome.exe`), never window titles, file paths, or typed text. Nothing leaves your PC unless you share it yourself.
 
 ## Good to know
 
-- WinScreen runs on Windows 10 (version 2004 or later) and Windows 11, on 64-bit Intel or AMD PCs (x64). ARM PCs and
-  32-bit Windows aren't supported.
-- To change apps running as administrator, such as Task Manager, turn on **Run as administrator** in
-  **Settings → General**. WinScreen keeps running as you and starts a small helper with those rights just for those apps
-  (Windows may ask first). The helper starts again whenever WinScreen does, and closes with it. With **Start WinScreen
-  when I sign in** on, it starts at sign-in without asking; after WinScreen updates, Windows asks once more.
-- Commands pause while a game or full-screen app is in front.
-- Minimizing a window that has a view hides it behind the view instead, so the view keeps updating. It stays on the
-  taskbar and in Alt+Tab, so you bring it back as usual. A window that can't be hidden stops drawing when minimized, and its view shows the last picture.
-- Views show on every virtual desktop and keep updating while you're on another one. To keep it updating, the view
-  hides its window while you're away, and its menu says **Hidden while you're on another desktop**. On Windows 10
-  and on Windows 11 24H2 and later, a window kept hidden by a view goes back to its own desktop when it's shown again.
-- On Windows 11, when **Transparency effects** is on in Windows' own Settings, WinScreen's menus get the same blurred
-  background as Windows' own. To keep them plain, turn off **Transparency effects in menus** in **Settings → General**.
-- In smooth mode Windows draws a yellow border around the window being shown. On Windows 11 WinScreen asks to leave it
-  off; you can change that in **Settings → Picture-in-Picture**. Windows 10 always shows it, so choose standard mode there if
-  it bothers you.
+- WinScreen runs on 64-bit Intel and AMD PCs (x64) with Windows 10 (version 2004 or later) and Windows 11. ARM devices and 32-bit Windows are not supported.
+- To modify elevated windows (such as Task Manager), enable **Run as administrator** in **Settings → General**. WinScreen continues running normally as your user account and launches a lightweight elevated helper specifically for administrator windows (Windows may show a UAC prompt first). The helper starts and exits automatically alongside WinScreen. When **Start WinScreen when I sign in** is enabled, it starts at sign-in without prompting (Windows prompts once again after WinScreen updates).
+- Shortcuts, mouse gestures, and the toolbar pause automatically while a game or full-screen app is in the foreground.
+- Minimizing a window that has an open view hides it behind the view instead so the view keeps updating, while keeping its button on the taskbar and in Alt+Tab so you can restore it normally. Windows that cannot be hidden stop rendering when minimized, and their view displays the last captured frame.
+- Views appear across all virtual desktops and keep updating even while you work on another desktop. To keep updating smoothly, the view hides its window while you're away (shown as **Hidden while you're on another desktop** in the view's menu). On Windows 10 and Windows 11 24H2 or later, a hidden window returns to its original virtual desktop when shown again.
+- On Windows 11, when **Transparency effects** is turned on in Windows Settings, WinScreen's menus adopt the same blurred backdrop. To use solid menus instead, turn off **Transparency effects in menus** in **Settings → General**.
+- In **Smooth** capture mode, Windows draws a yellow border around captured windows. On Windows 11, WinScreen requests to hide it automatically (configurable in **Settings → Picture-in-Picture**). Windows 10 always displays this border—switch to **Standard** mode there if you prefer not to see it.
 
-See [Limitations at a glance](FEATURE_COMPATIBILITY.md#limitations-at-a-glance) for what each feature can't do.
+See [Limitations at a glance](FEATURE_COMPATIBILITY.md#limitations-at-a-glance) for per-feature limitations.

@@ -5,12 +5,12 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Version stable.</strong> Les fonctions marquées <em>expérimentales</em> peuvent encore changer. En ce moment, ce sont vos retours qui aident le plus.
+  <strong>Version stable.</strong> Les fonctions marquées <em>expérimentales</em> peuvent encore évoluer. Ce sont vos retours qui aident le plus en ce moment.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="État : stable">
-  <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="Compilation"></a>
+  <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Dernière version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
@@ -21,167 +21,166 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
-Pour l'instant, l'application et le guide n'existent qu'en anglais et en chinois.
+Remarque : pour le moment, l'interface de l'application et le guide d'utilisation sont uniquement disponibles en anglais et en chinois.
 
 ## En action
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Voir la démo de 3 minutes sur YouTube"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Regarder la démo de 3 minutes sur YouTube"></a>
 </p>
 
-<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Voir la démo de 3 minutes sur YouTube</strong></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Regarder la démo de 3 minutes sur YouTube</strong></a></p>
 
-Deux vues à la fois : l'une rognée sur la vidéo, l'autre où vous faites défiler la page directement dans la vue. Elles vous suivent sur un autre bureau virtuel.
+Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Deux vues à la fois : l'une rognée sur la vidéo, l'autre où vous faites défiler la page directement dans la vue. Elles vous suivent sur un autre bureau virtuel.">
+  <img src="docs/assets/demos/views.gif" width="880" alt="Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.">
 </p>
 
-Figez une vue, gardez une copie figée à côté, enregistrez un extrait ou masquez les parties privées.
+Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Figez une vue, gardez une copie figée à côté, enregistrez un extrait ou masquez les parties privées.">
+  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.">
 </p>
 
-Une image ou une vidéo derrière n'importe quelle application, à tour de rôle. Une vidéo joue son propre son, et chacune a sa vitesse et sa luminosité.
+Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Une image ou une vidéo derrière n'importe quelle application, à tour de rôle. Une vidéo joue son propre son, et chacune a sa vitesse et sa luminosité.">
+  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.">
 </p>
 
-L'effet verre n'atténue que la page. Réglez son intensité, le texte et son ombre, et voyez le résultat aussitôt.
+L'effet verre n'estompe que l'arrière-plan de la page. Ajustez son intensité, la couleur du texte et son ombre avec un aperçu instantané.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="L'effet verre n'atténue que la page. Réglez son intensité, le texte et son ombre, et voyez le résultat aussitôt.">
+  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="L'effet verre n'estompe que l'arrière-plan de la page. Ajustez son intensité, la couleur du texte et son ombre avec un aperçu instantané.">
 </p>
 
-Une photo ou une vidéo reste telle quelle avec le mode sombre et l'effet verre.
+Préservez l'apparence d'origine des photos et vidéos même lorsque le mode sombre ou l'effet verre est activé.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Une photo ou une vidéo reste telle quelle avec le mode sombre et l'effet verre.">
+  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Préservez l'apparence d'origine des photos et vidéos même lorsque le mode sombre ou l'effet verre est activé.">
 </p>
 
-Les ancres ramènent une fenêtre d'un clic, depuis n'importe quel bureau. Posez le pointeur dessus pour voir la fenêtre, ou faites-y glisser un fichier pour le déposer dans sa fenêtre.
+Les ancres rappellent une fenêtre en un clic, depuis n'importe quel bureau virtuel. Survolez une ancre pour prévisualiser la fenêtre, ou glissez-y un fichier pour le déposer directement dedans.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Les ancres ramènent une fenêtre d'un clic, depuis n'importe quel bureau. Posez le pointeur dessus pour voir la fenêtre, ou faites-y glisser un fichier pour le déposer dans sa fenêtre.">
+  <img src="docs/assets/demos/anchors.gif" width="880" alt="Les ancres rappellent une fenêtre en un clic, depuis n'importe quel bureau virtuel. Survolez une ancre pour prévisualiser la fenêtre, ou glissez-y un fichier pour le déposer directement dedans.">
 </p>
 
-La barre d'outils sur la barre de titre : garder la fenêtre au premier plan, la placer dans un coin, la rendre translucide ou laisser passer les clics, et la déplacer avec Alt+glisser.
+La barre d'outils intégrée à la barre de titre : épingler au premier plan, ancrer dans un coin, activer la transparence ou les clics traversants, et déplacer la fenêtre avec Alt+glisser.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barre d'outils sur la barre de titre : garder la fenêtre au premier plan, la placer dans un coin, la rendre translucide ou laisser passer les clics, et la déplacer avec Alt+glisser.">
+  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barre d'outils intégrée à la barre de titre : épingler au premier plan, ancrer dans un coin, activer la transparence ou les clics traversants, et déplacer la fenêtre avec Alt+glisser.">
 </p>
 
-## Utilisez vos applications dans une petite vue
+## Pilotez vos applications depuis une mini-vue flottante
 
-Appuyez sur **Ctrl+Alt+P** sur une fenêtre pour en obtenir une petite vue en direct qui reste au premier plan. Activez
-**Interactive** dans le menu de la vue et vous pouvez utiliser l'application directement dans la vue : cliquer, taper,
-faire défiler, sélectionner du texte et ouvrir des menus. C'est prêt pour Chrome, Edge, Brave, Vivaldi, Firefox, les
-applications Electron et l'Explorateur de fichiers ; pour les autres applications, c'est *(expérimental)*. La vraie
-fenêtre reste cachée, à l'écart : une vidéo, une discussion ou un document reste ainsi à portée de main dans un coin
-pendant que vous travaillez.
+Appuyez sur **Ctrl+Alt+P** sur n'importe quelle fenêtre pour ouvrir une mini-vue en direct qui reste toujours au premier
+plan. Activez **Interactive** dans le menu de la vue pour utiliser l'application directement dedans : cliquer, saisir du
+texte, faire défiler, sélectionner et ouvrir des menus. Cela fonctionne nativement avec Chrome, Edge, Brave, Vivaldi,
+Firefox, les applications Electron et l'Explorateur de fichiers ; pour les autres logiciels, la prise en charge est
+*(expérimentale)*. La vraie fenêtre reste masquée en retrait, ce qui permet de garder une vidéo, une messagerie ou un
+document à portée de regard dans un coin pendant que vous travaillez.
 
-**Enhanced hover** *(expérimental)* fait fonctionner les effets de survol dans les navigateurs et dans des applications comme VS Code et
-Discord. Pour une application qui fonctionne mal dans une vue, comme un jeu, un clic sur sa vue peut plutôt ramener la
-vraie fenêtre, qui se cache à nouveau quand vous passez à autre chose.
-[Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais) donne les détails.
+**Enhanced hover** *(expérimental)* préserve les effets de survol dans les navigateurs ainsi que dans des applications
+comme VS Code ou Discord. Pour les programmes peu adaptés à une vue interactive (comme les jeux), un clic sur la vue
+peut à la place rappeler la vraie fenêtre, qui se masque de nouveau dès que vous changez de fenêtre. Retrouvez tous
+les détails dans [Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais).
 
 ## Une image ou une vidéo derrière n'importe quelle application
 
-Activez l'effet verre sur une fenêtre (**Ctrl+Alt+G**) et elle peut afficher une image, un GIF animé ou une vidéo
-derrière son texte. Dans **Settings → Effects**, choisissez-en un pour toutes les applications, ou donnez à une
-application le sien. Une vidéo peut jouer son son, et elle se met en pause quand sa fenêtre est réduite ou sur un
-autre bureau.
-Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
+Activez l'effet verre sur une fenêtre (**Ctrl+Alt+G**) pour afficher une image, un GIF animé ou une vidéo juste derrière
+son texte. Dans **Settings → Effects**, choisissez un arrière-plan global pour toutes vos applications ou attribuez-en
+un sur mesure à chacune. Les vidéos peuvent jouer leur son et se mettent automatiquement en pause lorsque la fenêtre est
+réduite ou placée sur un autre bureau virtuel. Vous pouvez faire défiler plusieurs arrière-plans en alternance et même
+charger des médias depuis un lien web.
 
-## Fonctions
+## Fonctionnalités
 
 **Fenêtres**
-- Toujours au premier plan, avec une bordure colorée en option
-- Transparence, avec un niveau par défaut, Ctrl+Alt+molette sous le pointeur, et de nouveau opaque tant que la souris est dessus
-- Laisser passer les clics
-- Sans bordure, remplir l'écran, barre de titre sombre
-- Mémoriser la configuration d'un programme pour ses fenêtres, reconnues par titre ou par classe, une fois ou à chaque fois
+- Maintien au premier plan, avec bordure colorée en option
+- Transparence avec niveau par défaut personnalisable, réglage rapide à la molette (Ctrl+Alt+molette sous le curseur) et retour automatique à l'opacité au survol
+- Mode clics traversants
+- Mode sans bordure, plein écran ajusté à l'affichage et barre de titre sombre
+- Mémorisation des réglages d'une application selon le titre ou la classe de fenêtre, pour une fois ou à chaque ouverture
 
-**Image dans l'image**
-- Vues en direct d'une fenêtre, d'un écran entier ou d'une partie de l'écran
-- Rogner, zoomer, redimensionner, tailles prédéfinies, préréglages et sources enregistrées
-- Faire pivoter une vue de 90° à la fois, ou l'inverser en miroir, et continuer à utiliser les applications à travers elle
-- Garder l'original caché et la vue à jour
-- Couper le son de l'original depuis la vue
-- Figer une vue, copier son image ou son texte, en garder une copie figée, l'enregistrer en vidéo ou masquer des parties privées
-- Luminosité, contraste et mode sombre pour une vue, sans changer la fenêtre
-- Être prévenu quand l'image d'une vue change ou cesse de changer
-- Plusieurs parties d'une fenêtre côte à côte dans une seule vue
-- Garder les 30 dernières secondes (ou jusqu'à 10 minutes) d'une vue et les enregistrer quand il se passe quelque chose
-- Masquer n'importe quelle vue pendant un partage d'écran et dans les captures, ou y laisser apparaître une vue de l'écran
-- Glisser des fichiers, des images ou du texte sur une vue pour les déposer dans son application, et en faire sortir des fichiers ou des liens
-- Utiliser des applications dans une vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron et Explorateur de fichiers, ainsi que les autres applications, Enhanced hover et le défilement par clic du milieu *(expérimental)*
-- Limite d'images par seconde, opacité, verrouillage de position et clics traversants pour chaque vue
-- Réduire les vues dans la barre des tâches, aperçu au survol et loupe de lecture
-- Des vues qui s'écartent du texte et des images
+**Image dans l'image (PiP)**
+- Vues en direct d'une fenêtre, d'un écran entier ou d'une zone précise de l'écran
+- Recadrage, zoom, redimensionnement, tailles prédéfinies, préréglages et sources enregistrées
+- Rotation par pas de 90° ou effet miroir tout en conservant l'interactivité
+- Mise à jour continue de la vue même lorsque la fenêtre d'origine est masquée
+- Coupure du son de l'application source directement depuis la vue
+- Gel de l'image, copie de l'image ou extraction de texte, épinglage d'une capture figée, enregistrement vidéo et masquage de zones sensibles
+- Luminosité, contraste et mode sombre indépendants par vue, sans toucher à la fenêtre d'origine
+- Alertes de changement : soyez averti dès que le contenu d'une vue change ou se fige
+- Vue multi-zones : rassemblez plusieurs parties d'une fenêtre côte à côte dans une même vue
+- Tampon de rediffusion : conservez les 30 dernières secondes (jusqu'à 10 minutes) et enregistrez un extrait dès qu'un événement survient
+- Masquage des vues lors d'un partage d'écran ou d'une capture, ou autorisation d'affichage pour les vues d'écran
+- Glisser-déposer bidirectionnel : déposez fichiers, images ou texte sur une vue pour les envoyer à son application, ou extrayez-en des fichiers et des liens
+- Interactivité dans la vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron et Explorateur de fichiers ; autres applications, Enhanced hover et défilement au clic central *(expérimental)*
+- Limite d'images par seconde, opacité, verrouillage de position et clics traversants réglables par vue
+- Réduction des vues dans la barre des tâches, aperçu au survol et loupe de lecture
+- Vues intelligentes qui s'écartent automatiquement pour ne pas recouvrir le texte ni les images
 
 **Ancres**
-- Des boutons flottants qui ramènent une fenêtre d'un clic
-- Déposez-y des fichiers, laissez le pointeur dessus pour un aperçu en direct
-- Ajoutées et retirées pour vous quand des fenêtres sont recouvertes
-- Réduire une fenêtre dans son ancre
-- Retirer leurs fenêtres de la barre des tâches, ou les cacher toutes pour le moment
-- Affichées sur tous les bureaux virtuels, ou seulement sur celui de leur fenêtre
+- Boutons flottants qui ramènent instantanément une fenêtre en un clic
+- Glisser-déposer de fichiers direct et aperçu en direct au survol
+- Apparition et disparition automatiques lorsque des fenêtres sont recouvertes
+- Réduction directe d'une fenêtre vers son ancre
+- Masquage des fenêtres ancrées dans la barre des tâches, ou masquage temporaire de toutes les ancres
+- Affichage sur tous les bureaux virtuels ou uniquement sur celui de la fenêtre concernée
 
 **Disposition**
-- Neuf emplacements à l'écran, l'écran suivant, une position et une taille exactes, la position précédente
-- Déplacer et redimensionner en maintenant Alt ou Win et en faisant glisser, avec aimantation aux bords
-- Enrouler jusqu'à la barre de titre, envoyer à l'arrière-plan
+- Placement rapide sur 9 zones de l'écran, envoi vers l'écran suivant, position/taille exacte et retour à la position précédente
+- Déplacement et redimensionnement en maintenant Alt ou Win lors du glisser, avec magnétisme sur les bords
+- Enroulement jusqu'à la barre de titre et envoi à l'arrière-plan
 
 **Effets**
-- Un mode sombre pour n'importe quelle application, qui garde la teinte de chaque couleur
-- La luminosité des pages et du texte en mode sombre, et la part de couleur qu'il garde, pour toutes les applications ou chacune
-- Un effet verre qui n'atténue que l'arrière-plan
-- L'intensité de l'effet verre, pour chaque application ou pour une seule fenêtre
-- Un texte clair ou foncé avec l'effet verre, avec une ombre douce dont vous réglez l'intensité et la largeur
-- Des zones des fenêtres d'une application, comme une vidéo, que l'effet verre et le mode sombre laissent telles quelles — et qui suivent la page au défilement
-- Rogner une fenêtre (ou cliquer sur une partie et garder ce rognage quand la fenêtre est redimensionnée), ou la réduire en vignette en direct
+- Mode sombre universel compatible avec toutes les applications, tout en préservant les teintes d'origine
+- Réglage fin de la luminosité du fond, du texte et de la saturation des couleurs en mode sombre (globalement ou par application)
+- Effet verre n'estompant que l'arrière-plan
+- Intensité de l'effet verre ajustable par application ou par fenêtre
+- Texte clair ou foncé sur l'effet verre, accompagné d'une ombre douce réglable en intensité et en largeur
+- Exclusion de zones précises (comme les vidéos) du mode sombre et de l'effet verre, avec suivi automatique lors du défilement
+- Recadrage d'une fenêtre (ou clic sur un élément pour conserver ce recadrage au redimensionnement), ou réduction en vignette dynamique
 
 **Arrière-plans**
-- Une image, un GIF animé ou une vidéo derrière le texte d'une fenêtre, grâce à l'effet verre
-- Un arrière-plan pour toutes les applications, et des applications avec le leur ou sans
-- Plusieurs images et vidéos qui se relaient, chacune avec son ajustement, son volume, sa vitesse, sa luminosité et ses propres réglages d'effet verre
-- Des images et des vidéos depuis un lien web
-- Remplir, ajuster, étirer, mosaïque ou centrer
-- Un grand aperçu : cliquez pour choisir un fichier, ou déposez-en un dessus
-- Le son d'une vidéo, avec son propre volume, depuis la dernière fenêtre utilisée, tant que cette fenêtre est au premier plan
-- Les vidéos se mettent en pause quand leur fenêtre est réduite ou sur un autre bureau, derrière un jeu ou une application en plein écran, et quand Windows économise la batterie
+- Affichage d'images, de GIF animés ou de vidéos derrière le texte des fenêtres grâce à l'effet verre
+- Arrière-plan global pour toutes les applications, personnalisable ou désactivable au cas par cas
+- Alternance automatique entre plusieurs images et vidéos, chacune avec son mode d'ajustement, son audio, sa vitesse, sa luminosité et ses niveaux d'effet verre
+- Chargement d'images et de vidéos depuis une URL web
+- Modes de mise à l'échelle : remplir, ajuster, étirer, mosaïque ou centrer
+- Grand aperçu interactif : cliquez pour parcourir vos fichiers ou glissez-en un directement dessus
+- Volume audio dédié pour la vidéo, lu depuis la dernière fenêtre utilisée tant qu'elle reste au premier plan
+- Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau, derrière un jeu ou une app en plein écran, ou lorsque l'économiseur de batterie Windows est actif
 
 **Au quotidien**
-- Une barre d'outils sur les barres de titre, un menu de fenêtre par Ctrl+clic droit et un menu complet dans la zone de notification
-- Des raccourcis modifiables, et une liste de toutes les actions où chercher
-- Une ligne de commande pour les scripts
-- Des paramètres et des menus utilisables au clavier seul
-- Des paramètres qui ressemblent à ceux de Windows 11, en clair ou en sombre
-- Des programmes à laisser tranquilles, ou les seuls sur lesquels agir
-- Se met en pause pendant les jeux et les applications en plein écran
-- S'exécute en tant qu'administrateur quand vous le voulez, pour des applications comme le Gestionnaire des tâches
-- Tout remettre en place avec Ctrl+Alt+R ; les fenêtres reviennent même si WinScreen s'arrête de façon inattendue
-- Mises à jour automatiques, et des paramètres que vous pouvez emporter sur un autre PC
-- English, 简体中文 et 繁體中文
+- Barre d'outils dans la barre de titre, menu contextuel de fenêtre via Ctrl+clic droit et menu complet dans la zone de notification
+- Raccourcis clavier entièrement personnalisables et liste consultable avec recherche pour toutes les actions
+- Interface en ligne de commande (CLI) pour vos scripts et automatisations
+- Paramètres et menus entièrement pilotables au clavier
+- Interface des paramètres inspirée de Windows 11, en thème clair ou sombre
+- Liste d'exclusion ou d'inclusion : ignorez certains programmes ou limitez WinScreen uniquement à ceux de votre choix
+- Mise en pause automatique pendant les jeux et applications en plein écran
+- Exécution en tant qu'administrateur à la demande pour les applications système comme le Gestionnaire des tâches
+- Réinitialisation complète en un instant avec Ctrl+Alt+R — vos fenêtres sont également restaurées automatiquement si WinScreen se ferme de manière inattendue
+- Mises à jour automatiques et paramètres faciles à transférer vers un autre PC
+- Langues d'interface : English, 简体中文 et 繁體中文
 
 ## Installation
 
-Téléchargez **WinScreen-…-x64-Setup.exe** depuis [Releases](https://github.com/DarkLian/WinScreen/releases) et
-lancez-le. Il fonctionne sous Windows 10 (version 2004 ou ultérieure) et Windows 11, sur les PC 64 bits Intel ou AMD
-(x64). Consultez [ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais) pour les autres systèmes et pour ce
-que chaque fonction peut et ne peut pas faire.
+Téléchargez **WinScreen-…-x64-Setup.exe** depuis la page [Releases](https://github.com/DarkLian/WinScreen/releases) puis
+lancez l'installeur. WinScreen fonctionne sur les PC 64 bits Intel et AMD (x64) sous Windows 10 (version 2004 ou
+ultérieure) et Windows 11. Consultez [Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais) pour les autres
+configurations et les limites de chaque fonction.
 
-Vous n'avez rien d'autre à installer, et il fonctionne sans droits d'administrateur. WinScreen vit dans la zone de
-notification.
+Aucune dépendance supplémentaire ni droits d'administrateur ne sont requis. WinScreen tourne discrètement dans la zone de notification.
 
-Le programme d'installation n'est pas signé, donc Windows peut dire qu'il ne le reconnaît pas. Choisissez
-**Informations complémentaires**, puis **Exécuter quand même**. Pour le désinstaller, allez dans
-**Paramètres → Applications → Applications installées** dans Windows.
+Le programme d'installation n'étant pas encore signé, Windows SmartScreen peut afficher un avertissement. Cliquez sur
+**Informations complémentaires**, puis sur **Exécuter quand même**. Pour le désinstaller, rendez-vous dans les paramètres
+de Windows : **Paramètres → Applications → Applications installées**.
 
-Avec [Scoop](https://scoop.sh), il s'installe en deux lignes (la version portable, mise à jour par Scoop) :
+Si vous utilisez [Scoop](https://scoop.sh), la version portable s'installe en deux commandes (et Scoop gère les mises à jour) :
 
 ```
 scoop bucket add winscreen https://github.com/DarkLian/WinScreen
@@ -190,112 +189,113 @@ scoop install winscreen
 
 ## Prise en main
 
-1. Cliquez sur la fenêtre que vous voulez modifier.
-2. Appuyez sur **Ctrl+Alt+T** pour la garder au premier plan, **Ctrl+Alt+P** pour une vue en direct, ou **Ctrl+Alt+A** pour une ancre.
-3. Cliquez sur l'icône de la zone de notification pour les paramètres, ou faites un clic droit pour toutes les commandes.
-4. Appuyez sur **Ctrl+Alt+R** pour remettre chaque fenêtre comme elle était.
+1. Cliquez sur la fenêtre que vous souhaitez modifier.
+2. Appuyez sur **Ctrl+Alt+T** pour l'épingler au premier plan, **Ctrl+Alt+P** pour ouvrir une vue en direct, ou **Ctrl+Alt+A** pour créer une ancre.
+3. Cliquez sur l'icône de la zone de notification pour ouvrir les paramètres, ou faites un clic droit pour accéder à toutes les commandes.
+4. Appuyez sur **Ctrl+Alt+R** à tout moment pour restaurer toutes vos fenêtres.
 
-| Pour faire ceci | Raccourci |
+| Action | Raccourci |
 | --- | --- |
-| Mettre ou retirer du premier plan | Ctrl+Alt+T |
-| Ouvrir ou fermer une vue en direct | Ctrl+Alt+P |
-| Ajouter ou retirer une ancre | Ctrl+Alt+A |
-| Plus ou moins transparent | Ctrl+Alt+Bas / Haut |
-| Activer ou désactiver la transparence par défaut | Ctrl+Alt+O |
-| Activer ou désactiver les clics traversants | Ctrl+Alt+C |
-| Activer ou désactiver le mode sombre | Ctrl+Alt+D |
-| Activer ou désactiver l'effet verre | Ctrl+Alt+G |
-| Réduire en vignette en direct | Ctrl+Alt+W |
-| Rogner ou annuler le rognage | Ctrl+Alt+X |
-| Retenir ou oublier la configuration de ce programme | Ctrl+Alt+Maj+S |
-| Remettre cette fenêtre en place | Ctrl+Alt+U |
-| Remettre toutes les fenêtres en place | Ctrl+Alt+R |
-| Voir vos raccourcis | Maintenir Ctrl+Alt |
+| Épingler / désépingler au premier plan | Ctrl+Alt+T |
+| Ouvrir / fermer une vue en direct | Ctrl+Alt+P |
+| Ajouter / supprimer une ancre | Ctrl+Alt+A |
+| Augmenter / diminuer la transparence | Ctrl+Alt+Bas / Haut |
+| Activer / désactiver la transparence par défaut | Ctrl+Alt+O |
+| Activer / désactiver les clics traversants | Ctrl+Alt+C |
+| Activer / désactiver le mode sombre | Ctrl+Alt+D |
+| Activer / désactiver l'effet verre | Ctrl+Alt+G |
+| Réduire en vignette dynamique | Ctrl+Alt+W |
+| Recadrer / annuler le recadrage | Ctrl+Alt+X |
+| Mémoriser / oublier la configuration de cette app | Ctrl+Alt+Maj+S |
+| Réinitialiser cette fenêtre | Ctrl+Alt+U |
+| Réinitialiser toutes les fenêtres | Ctrl+Alt+R |
+| Afficher l'aide-mémoire des raccourcis | Maintenir Ctrl+Alt |
 
-Le **[guide d'utilisation](docs/USER_GUIDE.md)** (en anglais) explique chaque fonction.
+Le **[guide d'utilisation](docs/USER_GUIDE.md)** (en anglais) détaille l'ensemble des fonctionnalités.
 
-## Questions et réponses
+## Foire aux questions
 
 ### Fiabilité
 
-WinScreen est né d'une passion, pour résoudre des problèmes que j'avais vraiment, et il est construit avec beaucoup
-d'aide d'agents d'IA. Je préfère le dire d'emblée.
+WinScreen est né par passion pour résoudre des problèmes que je rencontrais au quotidien, et son développement s'appuie
+largement sur des agents d'IA. Je préfère être transparent là-dessus dès le départ.
 
-Ce que je peux faire, c'est vérifier le travail : les changements sont testés sous Windows 10 et Windows 11, les fonctions
-pas encore fiables sont marquées *expérimentales*, et les bogues signalés sont corrigés au lieu d'être laissés de côté.
-Ce que je ne peux pas faire seul, c'est couvrir chaque version de Windows, chaque PC et chaque application. C'est là que
-vos signalements aident le plus : si quelque chose ne fonctionne pas chez vous, [ouvrez une issue](https://github.com/DarkLian/WinScreen/issues).
+Ce que je peux garantir, c'est le soin apporté à la vérification : chaque changement est testé sous Windows 10 et
+Windows 11, les fonctionnalités encore perfectibles sont clairement étiquetées *expérimentales*, et les bugs signalés
+sont corrigés plutôt qu'abandonnés. En revanche, je ne peux pas tester à moi seul toutes les versions de Windows, toutes
+les configurations matérielles et toutes les applications. C'est là que vos retours sont précieux : si quelque chose ne
+fonctionne pas chez vous, n'hésitez pas à [ouvrir une issue](https://github.com/DarkLian/WinScreen/issues).
 
 ### Pourquoi ne pas utiliser PowerToys ?
 
-PowerToys est une excellente suite d'utilitaires Windows généralistes. WinScreen se concentre sur d'autres fonctions : l'image dans l'image interactive, les fonds animés pour les applications, les ancres flottantes et la personnalisation avancée des fenêtres.
+PowerToys est une excellente boîte à outils généraliste pour Windows. WinScreen vise des usages bien distincts : l'image
+dans l'image interactive, les arrière-plans animés pour vos applications, les ancres flottantes et la personnalisation
+avancée des fenêtres.
 
-WinScreen est conçu pour compléter l'écosystème des utilitaires Windows, pas pour remplacer PowerToys. Ces fonctions sont d'ailleurs trop complexes pour être proposées à PowerToys sous forme de pull request.
+L'objectif est de compléter l'écosystème Windows, pas de remplacer PowerToys — d'autant que ces fonctionnalités sont
+trop spécialisées et complexes pour faire l'objet d'une simple pull request vers PowerToys.
 
-### En quoi WinScreen est-il différent de WindowTop ?
+### En quoi WinScreen diffère-t-il de WindowTop ?
 
-WindowTop a été une grande source d'inspiration pour WinScreen. C'est un produit payant et fermé, alors que WinScreen est gratuit et open source sous licence MIT.
+WindowTop a été une source d'inspiration majeure pour WinScreen. La différence essentielle est que WindowTop est un
+logiciel payant et propriétaire, tandis que WinScreen est entièrement gratuit et open source sous licence MIT.
 
-WinScreen développe aussi ses propres fonctions et améliorations, en particulier autour de l'image dans l'image interactive, des fonds d'application et de la gestion des fenêtres au quotidien.
+WinScreen trace également sa propre voie, en particulier autour de l'image dans l'image interactive, des arrière-plans
+d'applications et des flux de travail sur les fenêtres.
 
-### Le projet sera-t-il maintenu dans la durée ?
+### Le projet sera-t-il maintenu sur le long terme ?
 
-WinScreen est un projet passionné et non lucratif. Je compte continuer à l'améliorer, mais les tests de la communauté, les signalements de bugs et les contributions font une vraie différence.
+WinScreen est un projet passionnel à but non lucratif. J'ai bien l'intention de continuer à l'améliorer, et les tests de
+la communauté, les rapports de bugs et les contributions jouent un rôle clé pour entretenir cette dynamique.
 
-La licence MIT permet aussi à n'importe qui de forker le projet et de poursuivre son développement.
+De plus, grâce à la licence MIT, n'importe qui reste libre de forker le projet et d'en poursuivre le développement.
 
-### Est-ce sûr ?
+### Est-ce sans danger ?
 
-WinScreen est entièrement open source. N'importe qui peut lire le code source, le compiler soi-même ou examiner les modifications.
+WinScreen est intégralement open source : chacun peut auditer le code, consulter chaque modification ou le compiler
+lui-même.
 
-WinScreen ne collecte ni ne transmet aucune information personnelle. Il ne se connecte à Internet que pour chercher des mises à jour et pour récupérer une image ou une vidéo de fond quand vous donnez vous-même un lien web. Les journaux de diagnostic restent sur votre PC, sauf si vous choisissez de les partager.
+Aucune donnée personnelle n'est collectée ni transmise. L'accès au réseau se limite strictement à la recherche de mises
+à jour et au téléchargement d'images ou de vidéos de fond lorsque vous renseignez vous-même un lien web. Les journaux
+de diagnostic restent en local sur votre PC, sauf si vous décidez de les partager.
 
 ## Mises à jour
 
-Dans les paramètres (Settings), choisissez ce que fait WinScreen pour les nouvelles versions : rien (par défaut), vous
-prévenir, ou les installer pour vous quand vous le fermez. Une copie portable ne peut pas se mettre à jour seule, elle
-vous prévient donc et ouvre la page de la nouvelle version. Pour mettre à jour à la main, fermez WinScreen et lancez le
-programme d'installation plus récent. Vos paramètres restent tels quels.
+Dans les paramètres (Settings), choisissez comment WinScreen gère les nouvelles versions : ne rien faire (par défaut),
+vous prévenir, ou les installer automatiquement à la fermeture. La version portable ne peut pas se mettre à jour seule ;
+elle vous avertit donc et ouvre la page de téléchargement. Pour mettre à jour manuellement, fermez WinScreen et lancez
+le nouvel installeur : tous vos réglages seront conservés.
 
-## Dites-nous ce que vous en pensez
+## Vos retours comptent
 
-WinScreen est fait par DarkLian avec l'aide d'agents d'IA. La meilleure façon d'aider est de nous dire comment il
-fonctionne pour vous. [Ouvrez une issue](https://github.com/DarkLian/WinScreen/issues) pour partager une idée,
-signaler un problème ou mentionner un petit détail qui vous gêne. Voir **[Contributing](CONTRIBUTING.md)** (en anglais)
-pour ce qui aide le plus.
+WinScreen est développé par DarkLian avec l'aide d'agents d'IA. La meilleure façon de contribuer consiste simplement à
+partager votre expérience. [Ouvrez une issue](https://github.com/DarkLian/WinScreen/issues) pour proposer une idée,
+signaler un bug ou mentionner un petit détail perfectible. Consultez **[Contributing](CONTRIBUTING.md)** (en anglais)
+pour savoir quels éléments sont les plus utiles.
 
-Si WinScreen vous est utile, vous pouvez [le soutenir sur Ko-fi](https://ko-fi.com/darklian).
+Si WinScreen vous rend service au quotidien, vous pouvez [soutenir le projet sur Ko-fi](https://ko-fi.com/darklian).
 
-## Le compiler vous-même
+## Compiler depuis les sources
 
 Il vous faut le SDK .NET 10 indiqué dans `global.json` (ainsi que les outils de compilation C++ MSVC, ou Zig via
-`WINSCREEN_ZIG`, si vous voulez aussi compiler le module optionnel Enhanced hover). Lancez `.\build.ps1 -SkipInteractive`,
-et le programme d'installation apparaît dans `dist\local`.
+`WINSCREEN_ZIG`, si vous souhaitez également compiler le module optionnel Enhanced hover). Exécutez
+`.\build.ps1 -SkipInteractive` pour générer l'installeur dans `dist\local`.
 
-Le comportement de chaque fonction avec chaque type de fenêtre, et l'endroit du code qui en décide, sont décrits
-dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
+Le comportement détaillé de chaque fonction selon le type de fenêtre — ainsi que l'emplacement correspondant dans le code —
+est documenté dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
 
 ## Politique de signature du code
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen en a fait la demande, mais elle n'est pas encore acceptée : SignPath Foundation attend d'abord que le projet
-ait plus d'utilisateurs. D'ici là, les versions ne sont pas signées.
-Une fois la demande acceptée,
-l'installeur et les fichiers propres à WinScreen sont compilés depuis ce dépôt par GitHub Actions et ne sont signés
-qu'après approbation manuelle de la demande dans SignPath.
+WinScreen a déposé une demande de signature gratuite, actuellement en attente de validation : SignPath Foundation demande
+que le projet rassemble d'abord davantage d'utilisateurs. D'ici là, les versions publiées ne sont pas signées. Une fois
+la demande acceptée, l'installeur et les exécutables propres à WinScreen seront compilés depuis ce dépôt via GitHub
+Actions et signés uniquement après validation manuelle dans SignPath.
 
-- **Auteurs et relecteurs :** [DarkLian](https://github.com/DarkLian) écrit et relit le code de WinScreen, avec l'aide d'agents d'IA. Les modifications
-  proposées par d'autres sont relues par DarkLian avant d'être intégrées. Personne d'autre ne peut modifier le code ni
-  publier une version.
-- **Approbateurs :** [DarkLian](https://github.com/DarkLian) approuve chaque demande de signature et chaque version.
-- **Confidentialité :** WinScreen n'envoie rien sur vous ou votre PC nulle part. Il ne se connecte que lorsque vous
-  demandez à être prévenu des nouvelles versions ou à les faire installer, ou quand vous choisissez
-  **Check for updates**, et il demande alors seulement à GitHub quelle version est la plus récente
-  ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Une image ou une vidéo donnée à l'effet verre sous forme de lien
-  web est chargée depuis cette adresse, et ce site voit donc la requête comme celle d'un navigateur. Il garde un court
-  journal sur votre PC pour aider à résoudre les problèmes, qui ne quitte jamais votre PC à moins que vous ne
-  l'envoyiez vous-même.
+- **Développeurs et relecteurs :** [DarkLian](https://github.com/DarkLian) écrit et relit le code de WinScreen avec l'aide d'agents d'IA. Toute contribution externe est relue par DarkLian avant fusion. Personne d'autre ne dispose d'un accès en écriture ou de droits de publication.
+- **Approbateurs :** [DarkLian](https://github.com/DarkLian) approuve manuellement chaque demande de signature et chaque version.
+- **Confidentialité :** WinScreen ne transmet aucune information vous concernant ou concernant votre PC. Il ne se connecte à Internet que lorsque vous activez les notifications/mises à jour automatiques ou cliquez sur **Check for updates**, uniquement pour interroger GitHub sur la dernière version disponible ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si vous fournissez un lien web comme arrière-plan pour l'effet verre, le fichier est téléchargé directement depuis cette adresse, le site voyant une requête identique à celle d'un navigateur. Un court journal de diagnostic est conservé localement pour faciliter le dépannage et ne quitte jamais votre ordinateur sauf si vous l'envoyez vous-même.
 
 ## Licence
 

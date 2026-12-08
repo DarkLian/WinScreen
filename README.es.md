@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Estable.</strong> Las funciones marcadas como <em>experimentales</em> todavía pueden cambiar. Ahora mismo, lo que más ayuda son tus comentarios.
+  <strong>Versión estable.</strong> Las funciones marcadas como <em>experimentales</em> aún pueden cambiar. Ahora mismo, tus comentarios son lo que más ayuda.
 </p>
 
 <p align="center">
@@ -21,163 +21,164 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
-Por ahora, la aplicación y la guía solo están en inglés y chino.
+Nota: por ahora, la interfaz de la aplicación y la guía de usuario solo están disponibles en inglés y chino.
 
 ## En acción
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Ver la demostración de 3 minutos en YouTube"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Ver la demo de 3 minutos en YouTube"></a>
 </p>
 
-<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Ver la demostración de 3 minutos en YouTube</strong></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Ver la demo de 3 minutos en YouTube</strong></a></p>
 
-Dos vistas a la vez: una recortada al vídeo y otra en la que desplazas la página dentro de la propia vista. Te acompañan a otro escritorio virtual.
+Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Dos vistas a la vez: una recortada al vídeo y otra en la que desplazas la página dentro de la propia vista. Te acompañan a otro escritorio virtual.">
+  <img src="docs/assets/demos/views.gif" width="880" alt="Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.">
 </p>
 
-Congela una vista, guarda una copia congelada a su lado, graba un clip o tapa las partes privadas.
+Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Congela una vista, guarda una copia congelada a su lado, graba un clip o tapa las partes privadas.">
+  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.">
 </p>
 
-Una imagen o un vídeo detrás de cualquier aplicación, por turnos. Un vídeo reproduce su propio sonido y cada uno tiene su velocidad y su brillo.
+Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Una imagen o un vídeo detrás de cualquier aplicación, por turnos. Un vídeo reproduce su propio sonido y cada uno tiene su velocidad y su brillo.">
+  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.">
 </p>
 
-Cristal difumina solo la página. Cambia cuánto, el texto y su sombra, y lo ves al momento.
+El efecto Cristal atenúa solo el fondo de la página. Ajusta la intensidad, el color del texto y su sombra con vista previa al instante.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Cristal difumina solo la página. Cambia cuánto, el texto y su sombra, y lo ves al momento.">
+  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="El efecto Cristal atenúa solo el fondo de la página. Ajusta la intensidad, el color del texto y su sombra con vista previa al instante.">
 </p>
 
-Una foto o un vídeo se queda como está con el modo oscuro y Cristal.
+Mantén fotos y vídeos tal cual incluso con el modo oscuro y el efecto Cristal activados.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Una foto o un vídeo se queda como está con el modo oscuro y Cristal.">
+  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Mantén fotos y vídeos tal cual incluso con el modo oscuro y el efecto Cristal activados.">
 </p>
 
-Las anclas traen una ventana de vuelta con un clic, desde cualquier escritorio. Deja el puntero encima para ver la ventana, o arrastra un archivo sobre una para soltarlo en ella.
+Las anclas traen cualquier ventana de vuelta con un solo clic, estés en el escritorio virtual que estés. Pasa el cursor por encima para ver una vista previa o arrastra un archivo directamente sobre el ancla para soltarlo en su ventana.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Las anclas traen una ventana de vuelta con un clic, desde cualquier escritorio. Deja el puntero encima para ver la ventana, o arrastra un archivo sobre una para soltarlo en ella.">
+  <img src="docs/assets/demos/anchors.gif" width="880" alt="Las anclas traen cualquier ventana de vuelta con un solo clic, estés en el escritorio virtual que estés. Pasa el cursor por encima para ver una vista previa o arrastra un archivo directamente sobre el ancla para soltarlo en su ventana.">
 </p>
 
-La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, hazla translúcida o deja pasar los clics, y muévela con Alt+arrastrar.
+La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, activa la transparencia o el paso de clics y muévela libremente con Alt+arrastrar.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, hazla translúcida o deja pasar los clics, y muévela con Alt+arrastrar.">
+  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, activa la transparencia o el paso de clics y muévela libremente con Alt+arrastrar.">
 </p>
 
-## Usa aplicaciones desde una vista pequeña
+## Usa tus aplicaciones desde una minivista flotante
 
-Pulsa **Ctrl+Alt+P** sobre una ventana para tener una pequeña vista en vivo de ella que se queda encima. Activa
-**Interactive** en el menú de la vista y podrás usar la aplicación dentro de la propia vista: hacer clic, escribir,
-desplazarte, seleccionar texto y abrir menús. Está lista para Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones
-Electron y el Explorador de archivos; para otras aplicaciones es *(experimental)*. La ventana real se queda oculta y
-fuera del camino, así que un vídeo, un chat o un documento siguen a mano en una esquina mientras trabajas.
+Pulsa **Ctrl+Alt+P** sobre cualquier ventana para abrir una pequeña vista en directo que permanece siempre encima.
+Activa **Interactive** en el menú de la vista y podrás manejar la aplicación directamente desde ahí: hacer clic,
+escribir, desplazarte, seleccionar texto y abrir menús. Funciona de serie con Chrome, Edge, Brave, Vivaldi, Firefox,
+aplicaciones Electron y el Explorador de archivos; en otras aplicaciones está disponible como función *(experimental)*.
+La ventana original queda oculta sin estorbar, así que puedes tener un vídeo, un chat o un documento siempre a mano en
+una esquina mientras trabajas.
 
-**Enhanced hover** *(experimental)* hace que los efectos al pasar el ratón sigan funcionando en navegadores y en aplicaciones como
-VS Code y Discord. Para una aplicación que no funciona bien a través de una vista, como un juego, un clic en su vista
-puede traer de vuelta la ventana real, que se vuelve a ocultar cuando cambias a otra.
-[Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés) tiene los detalles.
+**Enhanced hover** *(experimental)* conserva los efectos al pasar el ratón en navegadores y aplicaciones como VS Code o
+Discord. Para programas que no se llevan bien con las vistas interactivas (como los juegos), hacer clic en la vista
+puede traer al frente la ventana real y ocultarla de nuevo automáticamente en cuanto cambies a otra. Encontrarás todos
+los detalles en [Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés).
 
 ## Una imagen o un vídeo detrás de cualquier aplicación
 
-Activa Cristal en una ventana (**Ctrl+Alt+G**) y podrá mostrar una imagen, un GIF animado o un vídeo detrás de su
-texto. En **Settings → Effects** elige uno para todas las aplicaciones o dale a una aplicación el suyo propio. Un
-vídeo puede sonar, y se pausa mientras su ventana está minimizada o en otro escritorio.
-Varios pueden turnarse, y también pueden venir de un enlace web.
+Activa el efecto Cristal en una ventana (**Ctrl+Alt+G**) para mostrar una imagen, un GIF animado o un vídeo detrás del
+texto. Desde **Settings → Effects** puedes definir un fondo global para todas las aplicaciones o asignar uno distinto a
+cada programa. Los vídeos pueden reproducir audio y se pausan automáticamente cuando su ventana está minimizada o en
+otro escritorio virtual. También puedes rotar varios fondos e incluso cargar medios directamente desde un enlace web.
 
-## Funciones
+## Funcionalidades
 
 **Ventanas**
-- Fijar encima, con un borde de color opcional
-- Transparencia, con un nivel predeterminado, Ctrl+Alt+rueda bajo el puntero, y opaca de nuevo mientras el ratón está encima
-- Dejar pasar los clics
-- Sin bordes, llenar la pantalla, barra de título oscura
-- Recordar la configuración de un programa para sus ventanas, reconocidas por título o clase, una vez o siempre
+- Siempre encima, con borde de color opcional
+- Transparencia con nivel predeterminado personalizable, ajuste rápido con Ctrl+Alt+rueda bajo el cursor y vuelta automática a opaco al pasar el ratón por encima
+- Modo de paso de clics (click-through)
+- Sin bordes, ajustar a toda la pantalla y barra de título oscura
+- Perfiles por aplicación según título o clase de ventana, aplicados una sola vez o siempre de forma automática
 
-**Pantalla en pantalla**
-- Vistas en vivo de una ventana, de una pantalla entera o de parte de la pantalla
-- Recortar, ampliar, cambiar el tamaño, tamaños fijos, ajustes guardados y fuentes guardadas
-- Girar una vista 90° cada vez, o reflejarla, y seguir usando las aplicaciones a través de ella
-- Mantener oculta la original y la vista actualizándose
-- Silenciar el sonido de la original desde la vista
-- Congelar una vista, copiar su imagen o su texto, guardar una copia congelada, grabarla o tapar partes privadas
-- Brillo, contraste y modo oscuro para una vista, sin cambiar la ventana
-- Aviso cuando la imagen de una vista cambia o deja de cambiar
-- Varias partes de una ventana, una al lado de otra, en una sola vista
-- Conservar los últimos 30 segundos (o hasta 10 minutos) de una vista y guardarlos cuando pasa algo
-- Ocultar cualquier vista al compartir pantalla y en las capturas, o dejar que una vista de la pantalla aparezca en ellas
-- Arrastrar archivos, imágenes o texto a una vista para soltarlos en su aplicación, y sacar de ella archivos o enlaces
-- Usar aplicaciones desde una vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron y el Explorador de archivos, y otras aplicaciones, Enhanced hover y desplazamiento con el botón central *(experimental)*
-- Límite de fotogramas, opacidad, bloqueo de posición y paso de clics para cada vista
-- Minimizar vistas a la barra de tareas, vista previa al pasar el ratón y lupa de lectura
-- Vistas que se apartan del texto y las imágenes
+**Imagen en imagen (PiP)**
+- Vistas en directo de una ventana, de un monitor completo o de cualquier región de la pantalla
+- Recorte, zoom, cambio de tamaño, tamaños predefinidos, ajustes guardados y fuentes guardadas
+- Rotación en pasos de 90° o volteo en espejo sin perder la interactividad
+- Ventana original oculta mientras la vista en directo sigue actualizándose
+- Silenciado del audio de la aplicación original directamente desde la vista
+- Congelar imagen, copiar la captura o extraer texto, fijar una copia congelada, grabar vídeo o tapar zonas sensibles
+- Brillo, contraste y modo oscuro independientes por vista, sin alterar la ventana original
+- Alertas de cambio: recibe un aviso cuando el contenido de una vista cambie o deje de actualizarse
+- Vista multizona: reúne varias partes de una ventana una al lado de otra en una sola vista
+- Búfer de repetición: conserva los últimos 30 segundos (hasta 10 minutos) y guarda el clip en cuanto pase algo importante
+- Oculta cualquier vista al compartir pantalla y en capturas, o permite que las vistas de pantalla aparezcan en ellas
+- Arrastrar y soltar bidireccional: suelta archivos, imágenes o texto en una vista para enviarlos a su aplicación, o arrastra archivos y enlaces hacia fuera
+- Aplicaciones interactivas desde la vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron y Explorador de archivos; otras aplicaciones, Enhanced hover y desplazamiento con botón central *(experimental)*
+- Límite de fotogramas, opacidad, bloqueo de posición y paso de clics configurables por vista
+- Minimizado de vistas a la barra de tareas, vista previa al pasar el ratón y lupa de lectura
+- Vistas inteligentes que se apartan automáticamente para no tapar texto ni imágenes
 
 **Anclas**
-- Botones flotantes que traen de vuelta una ventana con un clic
-- Suelta archivos en ellas, o deja el puntero encima para ver una vista previa en vivo
-- Se añaden y se quitan solas a medida que las ventanas quedan tapadas
-- Minimizar una ventana a su ancla
-- Quitar sus ventanas de la barra de tareas, u ocultarlas todas por ahora
-- Mostrarlas en todos los escritorios virtuales, o solo en el de su ventana
+- Botones flotantes que devuelven cualquier ventana al frente con un clic
+- Suelta archivos sobre ellas o pasa el cursor por encima para ver una vista previa en directo
+- Aparecen y desaparecen automáticamente a medida que las ventanas quedan tapadas
+- Minimiza una ventana directamente a su ancla
+- Quita las ventanas ancladas de la barra de tareas u oculta todas las anclas temporalmente
+- Muéstralas en todos los escritorios virtuales o únicamente en el de su ventana
 
-**Organizar**
-- Nueve posiciones en la pantalla, la siguiente pantalla, una posición y un tamaño exactos, la posición anterior
-- Mover y cambiar el tamaño manteniendo Alt o Win y arrastrando, con ajuste a los bordes
-- Enrollar hasta la barra de título, enviar al fondo
+**Organización**
+- Nueve posiciones de acoplamiento en pantalla, salto al siguiente monitor, posición/tamaño exactos y regreso a la posición anterior
+- Mueve y redimensiona ventanas arrastrando mientras mantienes Alt o Win, con ajuste magnético a los bordes
+- Enrollar hasta la barra de título y enviar al fondo
 
 **Efectos**
-- Modo oscuro para cualquier aplicación, que conserva el tono de cada color
-- Qué tan claras deja el modo oscuro las páginas y el texto, y cuánto color conserva, para todas las aplicaciones o cada una
-- Cristal que difumina solo el fondo
-- Cuánto difumina Cristal, para cada aplicación o para una sola ventana
-- Texto claro u oscuro sobre Cristal, con una sombra suave cuya intensidad y anchura puedes ajustar
-- Zonas de las ventanas de una aplicación, como un vídeo, que Cristal y el modo oscuro dejan como están — y que se mueven con la página al desplazarte
-- Recortar una ventana (o hacer clic en una parte y mantener el recorte al cambiar el tamaño de la ventana), o reducirla a un mosaico en vivo
+- Modo oscuro universal para cualquier aplicación, respetando el tono original de cada color
+- Ajuste fino del brillo de página, brillo del texto y saturación de color en modo oscuro, de forma global o por aplicación
+- Efecto Cristal que atenúa únicamente el fondo de la ventana
+- Intensidad de Cristal personalizable por aplicación o para una ventana concreta
+- Texto claro u oscuro sobre Cristal, con sombra suave regulable en intensidad y grosor
+- Exclusión de zonas específicas (como vídeos) frente al modo oscuro y Cristal, siguiendo el contenido al desplazarte
+- Recorte de ventana (o clic sobre un elemento para mantener el recorte al redimensionar) o reducción a un mosaico en directo
 
 **Fondos**
-- Una imagen, un GIF animado o un vídeo detrás del texto de una ventana, con Cristal
-- Un fondo para todas las aplicaciones, y aplicaciones con el suyo propio o sin ninguno
-- Varias imágenes y vídeos que se turnan, cada uno con su ajuste, sonido, velocidad, brillo y sus propios niveles de Cristal
-- Imágenes y vídeos desde un enlace web
-- Rellenar, ajustar, expandir, mosaico o centrar
-- Una vista previa grande: haz clic para elegir un archivo o suelta uno encima
-- El sonido de un vídeo, con su propio volumen, desde la última ventana que usaste, mientras esa ventana está delante
-- Los vídeos se pausan mientras su ventana está minimizada o en otro escritorio, detrás de un juego o una aplicación a pantalla completa, y mientras Windows ahorra batería
+- Imágenes, GIF animados o vídeos detrás del texto de la ventana mediante el efecto Cristal
+- Un fondo global para todas las aplicaciones, con opción de personalizarlo o desactivarlo en programas concretos
+- Rotación automática entre varias imágenes y vídeos, cada uno con su ajuste de escala, audio, velocidad, brillo y nivel de Cristal
+- Carga de imágenes y vídeos directamente desde enlaces web
+- Modos de ajuste: rellenar, ajustar, estirar, mosaico o centrar
+- Vista previa grande: haz clic para elegir un archivo o arrástralo directamente encima
+- Volumen independiente para el audio del vídeo, reproduciéndose desde la última ventana usada mientras siga en primer plano
+- Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio, detrás de un juego o app a pantalla completa, o con el ahorro de batería de Windows activo
 
 **Uso diario**
-- Una barra de herramientas en las barras de título, un menú de ventana con Ctrl+clic derecho y un menú completo en la bandeja
-- Atajos que puedes cambiar, y una lista de todas las acciones en la que puedes buscar
-- Una línea de comandos para scripts
-- Configuración y menús que funcionan solo con el teclado
-- Una configuración con el aspecto de la de Windows 11, en claro u oscuro
-- Programas que dejar en paz, o los únicos con los que trabajar
-- Se pausa durante juegos y aplicaciones a pantalla completa
-- Se ejecuta como administrador cuando quieras, para aplicaciones como el Administrador de tareas
-- Devuelve todo a su estado con Ctrl+Alt+R; las ventanas vuelven aunque WinScreen se cierre de forma inesperada
-- Actualizaciones automáticas, y una configuración que puedes llevar a otro PC
-- English, 简体中文 y 繁體中文
+- Barra de herramientas en las barras de título, menú de ventana con Ctrl+clic derecho y menú completo en la bandeja del sistema
+- Atajos personalizables y lista con buscador para todas las acciones
+- Interfaz de línea de comandos (CLI) para scripts y automatización
+- Configuración y menús manejables por completo solo con el teclado
+- Interfaz de configuración al estilo nativo de Windows 11, en tema claro u oscuro
+- Lista de exclusión o inclusión: ignora ciertos programas o limita WinScreen únicamente a los que tú elijas
+- Pausa automática durante juegos y aplicaciones a pantalla completa
+- Ejecución opcional como administrador para programas del sistema como el Administrador de tareas
+- Restaura todo al instante con Ctrl+Alt+R; además, tus ventanas vuelven a la normalidad aunque WinScreen se cierre inesperadamente
+- Actualizaciones automáticas y configuración portátil lista para llevar a otro PC
+- Idiomas de la interfaz: English, 简体中文 y 繁體中文
 
 ## Instalación
 
 Descarga **WinScreen-…-x64-Setup.exe** desde [Releases](https://github.com/DarkLian/WinScreen/releases) y ejecútalo.
-Funciona en Windows 10 (versión 2004 o posterior) y Windows 11, en PC de 64 bits con Intel o AMD (x64). Consulta
-[qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés) para otros sistemas y para lo que cada función puede y
-no puede hacer.
+Funciona en PCs de 64 bits con procesador Intel o AMD (x64) bajo Windows 10 (versión 2004 o posterior) y Windows 11.
+Consulta [Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés) para otros sistemas y limitaciones de cada función.
 
-No necesitas instalar nada más, y funciona sin permisos de administrador. WinScreen vive en la bandeja del sistema.
+No hace falta instalar nada adicional ni contar con permisos de administrador. WinScreen se ejecuta de forma discreta en la bandeja del sistema.
 
-El instalador no está firmado, así que Windows puede decir que no lo reconoce. Elige **Más información** y luego
-**Ejecutar de todas formas**. Para quitarlo, ve a **Configuración → Aplicaciones → Aplicaciones instaladas** en Windows.
+Como el instalador aún no está firmado digitalmente, Windows SmartScreen podría mostrar una advertencia. Haz clic en
+**Más información** y luego en **Ejecutar de todas formas**. Para desinstalarlo, abre
+**Configuración → Aplicaciones → Aplicaciones instaladas** en Windows.
 
-Con [Scoop](https://scoop.sh) se instala en dos líneas (la versión portable, que Scoop mantiene actualizada):
+Si usas [Scoop](https://scoop.sh), puedes instalar la versión portable en dos líneas (y dejar que Scoop la mantenga actualizada):
 
 ```
 scoop bucket add winscreen https://github.com/DarkLian/WinScreen
@@ -186,109 +187,112 @@ scoop install winscreen
 
 ## Primeros pasos
 
-1. Haz clic en la ventana que quieres cambiar.
-2. Pulsa **Ctrl+Alt+T** para fijarla encima, **Ctrl+Alt+P** para una vista en vivo o **Ctrl+Alt+A** para un ancla.
-3. Haz clic en el icono de la bandeja para abrir la configuración, o con el botón derecho para ver todos los comandos.
-4. Pulsa **Ctrl+Alt+R** para dejar todas las ventanas como estaban.
+1. Haz clic en la ventana que quieres modificar.
+2. Pulsa **Ctrl+Alt+T** para fijarla encima, **Ctrl+Alt+P** para abrir una vista en directo o **Ctrl+Alt+A** para crear un ancla.
+3. Haz clic en el icono de la bandeja para abrir la configuración, o clic derecho para acceder a todos los comandos.
+4. Pulsa **Ctrl+Alt+R** en cualquier momento para restaurar todas las ventanas.
 
-| Para hacer esto | Atajo |
+| Acción | Atajo |
 | --- | --- |
-| Fijar o soltar encima | Ctrl+Alt+T |
-| Abrir o cerrar una vista en vivo | Ctrl+Alt+P |
-| Añadir o quitar un ancla | Ctrl+Alt+A |
-| Más o menos transparente | Ctrl+Alt+Abajo / Arriba |
-| Activar o desactivar la transparencia predeterminada | Ctrl+Alt+O |
-| Activar o desactivar el paso de clics | Ctrl+Alt+C |
-| Activar o desactivar el modo oscuro | Ctrl+Alt+D |
-| Activar o desactivar Cristal | Ctrl+Alt+G |
-| Reducir a un mosaico en vivo | Ctrl+Alt+W |
-| Recortar o quitar el recorte | Ctrl+Alt+X |
-| Recordar u olvidar la configuración de este programa | Ctrl+Alt+Mayús+S |
-| Devolver esta ventana a su estado | Ctrl+Alt+U |
-| Devolver todas las ventanas a su estado | Ctrl+Alt+R |
-| Ver tus atajos | Mantener Ctrl+Alt |
+| Fijar / desfijar encima | Ctrl+Alt+T |
+| Abrir / cerrar una vista en directo | Ctrl+Alt+P |
+| Añadir / quitar un ancla | Ctrl+Alt+A |
+| Subir / bajar transparencia | Ctrl+Alt+Abajo / Arriba |
+| Activar / desactivar transparencia predeterminada | Ctrl+Alt+O |
+| Activar / desactivar paso de clics | Ctrl+Alt+C |
+| Activar / desactivar modo oscuro | Ctrl+Alt+D |
+| Activar / desactivar Cristal | Ctrl+Alt+G |
+| Reducir a mosaico en directo | Ctrl+Alt+W |
+| Recortar / quitar recorte de ventana | Ctrl+Alt+X |
+| Recordar / olvidar perfil de esta app | Ctrl+Alt+Mayús+S |
+| Restaurar esta ventana | Ctrl+Alt+U |
+| Restaurar todas las ventanas | Ctrl+Alt+R |
+| Mostrar guía de atajos | Mantener Ctrl+Alt |
 
-La **[guía del usuario](docs/USER_GUIDE.md)** (en inglés) explica todas las funciones.
+La **[guía de usuario](docs/USER_GUIDE.md)** (en inglés) explica cada función en detalle.
 
-## Preguntas y respuestas
+## Preguntas frecuentes
 
-### Fiabilidad
+### ¿Qué tan fiable es?
 
-WinScreen nació de la pasión, para resolver problemas que yo tenía de verdad, y se construye con mucha ayuda de agentes
-de IA. Prefiero decirlo desde el principio.
+WinScreen nació por pura pasión para resolver problemas reales que yo mismo tenía, y se desarrolla con mucha ayuda de
+agentes de IA. Prefiero ser transparente con esto desde el principio.
 
-Lo que sí puedo hacer es comprobar el trabajo: los cambios se prueban en Windows 10 y Windows 11, las funciones que aún
-no son fiables están marcadas como *experimentales*, y los errores que se reportan se corrigen en lugar de quedarse
-abiertos. Lo que no puedo hacer solo es cubrir cada versión de Windows, cada PC y cada aplicación. Ahí es donde más
-ayudan tus reportes: si algo no te funciona, [abre un issue](https://github.com/DarkLian/WinScreen/issues).
+Lo que sí puedo garantizar es que reviso el trabajo: los cambios se prueban tanto en Windows 10 como en Windows 11, las
+funciones que aún no son completamente estables van etiquetadas como *experimentales* y los errores reportados se
+corrigen en lugar de quedarse olvidados. Lo que no puedo cubrir yo solo es cada versión de Windows, cada equipo y cada
+aplicación. Ahí es donde tus comentarios marcan la diferencia: si algo falla en tu PC, por favor
+[abre un issue](https://github.com/DarkLian/WinScreen/issues).
 
 ### ¿Por qué no usar PowerToys?
 
-PowerToys es un excelente conjunto de utilidades de uso general para Windows. WinScreen se centra en otras funciones: pantalla en pantalla interactiva, fondos animados para aplicaciones, anclas flotantes y personalización avanzada de ventanas.
+PowerToys es una suite excelente de utilidades generales para Windows. WinScreen se centra en otro terreno: imagen en
+imagen interactiva, fondos animados para aplicaciones, anclas flotantes y personalización avanzada por ventana.
 
-WinScreen está pensado para complementar el ecosistema de utilidades de Windows, no para reemplazar PowerToys. Además, estas funciones son demasiado complejas para proponerlas a PowerToys como pull request.
+Está pensado para complementar el ecosistema de utilidades de Windows, no para sustituir a PowerToys; además, estas
+funciones son demasiado especializadas y complejas para integrarlas en PowerToys mediante un pull request.
 
 ### ¿En qué se diferencia WinScreen de WindowTop?
 
-WindowTop fue una gran inspiración para WinScreen. Es un producto de pago y de código cerrado, mientras que WinScreen es gratuito y de código abierto con licencia MIT.
+WindowTop fue una gran inspiración para WinScreen. La principal diferencia es que WindowTop es un software de pago y de
+código cerrado, mientras que WinScreen es gratuito y de código abierto bajo licencia MIT.
 
-WinScreen también desarrolla sus propias funciones y mejoras, sobre todo en la pantalla en pantalla interactiva, los fondos de aplicaciones y la forma de trabajar con ventanas.
+Además, WinScreen sigue su propio camino con funciones y mejoras originales, sobre todo en imagen en imagen interactiva,
+fondos de aplicaciones y flujos de trabajo con ventanas.
 
-### ¿Se mantendrá el proyecto de forma continua?
+### ¿Seguirá manteniéndose el proyecto?
 
-WinScreen es un proyecto sin ánimo de lucro, movido por la pasión. Quiero seguir mejorándolo, pero las pruebas de la comunidad, los informes de errores y las contribuciones marcan una diferencia real.
+WinScreen es un proyecto sin ánimo de lucro impulsado por la pasión. Mi intención es seguir mejorándolo, y las pruebas de
+la comunidad, los reportes de errores y las contribuciones ayudan muchísimo a mantener el ritmo.
 
-La licencia MIT también permite que cualquiera haga un fork del proyecto y siga desarrollándolo.
+Y gracias a la licencia MIT, cualquiera puede hacer un fork del proyecto y continuar su desarrollo en cualquier momento.
 
 ### ¿Es seguro?
 
-WinScreen es totalmente de código abierto. Cualquiera puede revisar el código fuente, compilarlo por su cuenta o revisar los cambios.
+WinScreen es 100 % de código abierto: cualquiera puede revisar el código fuente, auditar cada cambio o compilarlo por
+su cuenta.
 
-WinScreen no recopila ni envía información personal. Solo se conecta a internet para buscar actualizaciones y para descargar imágenes o vídeos de fondo cuando tú das un enlace web. Los registros de diagnóstico se quedan en tu PC, salvo que decidas compartirlos.
+No recopila ni transmite datos personales. Su acceso a internet se limita estrictamente a buscar actualizaciones y a
+descargar imágenes o vídeos de fondo cuando tú introduces una URL web. Los registros de diagnóstico se quedan en tu PC
+salvo que decidas compartirlos.
 
 ## Actualizaciones
 
-En la configuración (Settings), elige qué hace WinScreen con las nuevas versiones: nada (lo predeterminado), avisarte o
-instalarlas por ti cuando lo cierres. Una copia portable no puede actualizarse sola, así que te avisa y abre la página
-de la nueva versión. Para actualizar a mano, cierra WinScreen y ejecuta el instalador más nuevo. Tu configuración se
-queda como está.
+En la configuración (Settings) puedes decidir qué hace WinScreen cuando sale una nueva versión: nada (predeterminado),
+avisarte o instalarla automáticamente al cerrar la aplicación. La versión portable no puede actualizarse sola, así que
+te avisa y abre la página de descargas. Para actualizar manualmente, cierra WinScreen y ejecuta el instalador más
+reciente; toda tu configuración se mantendrá intacta.
 
-## Cuéntanos qué te parece
+## Comentarios y apoyo
 
-WinScreen lo hace DarkLian con la ayuda de agentes de IA. La mejor forma de ayudar es contarnos cómo te funciona.
-[Abre un issue](https://github.com/DarkLian/WinScreen/issues) para compartir una idea, informar de un problema o
-mencionar algo pequeño que te moleste. Consulta **[Contributing](CONTRIBUTING.md)** (en inglés) para ver qué ayuda más.
+WinScreen está creado por DarkLian con la ayuda de agentes de IA. La mejor forma de ayudar es contarnos cómo te va con
+él. [Abre un issue](https://github.com/DarkLian/WinScreen/issues) para proponer una idea, informar de un fallo o señalar
+incluso un pequeño detalle que te incomode. Consulta **[Contributing](CONTRIBUTING.md)** (en inglés) para ver qué tipo
+de información resulta más útil.
 
-Si WinScreen te resulta útil, puedes [apoyarlo en Ko-fi](https://ko-fi.com/darklian).
+Si WinScreen te hace el día más fácil, puedes [apoyar el proyecto en Ko-fi](https://ko-fi.com/darklian).
 
-## Compílalo tú mismo
+## Compilar desde el código fuente
 
-Necesitas el SDK de .NET 10 indicado en `global.json` (y las herramientas de compilación C++ de MSVC, o Zig mediante
-`WINSCREEN_ZIG`, si también quieres compilar el módulo opcional Enhanced hover). Ejecuta `.\build.ps1 -SkipInteractive`
-y el instalador aparecerá en `dist\local`.
+Necesitarás el SDK de .NET 10 especificado en `global.json` (y las herramientas de compilación C++ de MSVC, o Zig
+mediante `WINSCREEN_ZIG`, si también quieres compilar el módulo opcional Enhanced hover). Ejecuta
+`.\build.ps1 -SkipInteractive` y el instalador se generará en `dist\local`.
 
-Cómo se comporta cada función con cada tipo de ventana, y en qué parte del código se decide, está en
+Para ver cómo se comporta cada función con cada tipo de ventana y en qué parte del código se decide, consulta
 [Compatibilidad de funciones](docs/FEATURE_COMPATIBILITY.md) (en inglés).
 
 ## Política de firma de código
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen la ha solicitado, pero aún no está aprobado: SignPath Foundation pide que el proyecto tenga antes más
-usuarios. Hasta entonces, las versiones no están firmadas.
-Cuando se apruebe, el instalador
-y los archivos propios de WinScreen se compilarán desde este repositorio con GitHub Actions y solo se firmarán después
-de que la solicitud se apruebe a mano en SignPath.
+WinScreen ha solicitado la firma gratuita de código, aunque todavía está pendiente de aprobación: SignPath Foundation
+exige que el proyecto cuente antes con una base de usuarios más amplia. Hasta entonces, las versiones se publican sin
+firmar. Una vez aprobado, el instalador y los binarios propios de WinScreen se compilarán desde este repositorio con
+GitHub Actions y solo se firmarán tras aprobar manualmente la solicitud en SignPath.
 
-- **Autores y revisores:** [DarkLian](https://github.com/DarkLian) escribe y revisa el código de WinScreen, con ayuda de agentes de IA. DarkLian revisa
-  los cambios de otras personas antes de incorporarlos. Nadie más puede cambiar el código ni publicar una versión.
-- **Aprobadores:** [DarkLian](https://github.com/DarkLian) aprueba cada solicitud de firma y cada versión.
-- **Privacidad:** WinScreen no envía nada sobre ti ni sobre tu PC a ningún sitio. Solo se conecta a internet cuando
-  pides que te avise de nuevas versiones o que las instale, o cuando eliges **Check for updates**, y entonces solo
-  pregunta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Una imagen o un
-  vídeo que le des a Cristal como enlace web se descarga de esa dirección, así que ese sitio ve la petición como la de
-  un navegador. Guarda un registro breve en tu PC para ayudar a resolver problemas, que nunca sale de tu PC a menos que
-  lo envíes tú.
+- **Autores y revisores:** [DarkLian](https://github.com/DarkLian) escribe y revisa el código de WinScreen con ayuda de agentes de IA. Las aportaciones de terceros son revisadas por DarkLian antes de fusionarse. Nadie más tiene permisos para modificar el código ni publicar versiones.
+- **Aprobadores:** [DarkLian](https://github.com/DarkLian) aprueba manualmente cada solicitud de firma y cada lanzamiento.
+- **Privacidad:** WinScreen no envía ningún dato sobre ti ni sobre tu equipo a ningún sitio. Solo se conecta a internet cuando activas los avisos o instalaciones automáticas de actualizaciones, o al pulsar **Check for updates**, y únicamente consulta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si usas una URL web como fondo para Cristal, el archivo se descarga directamente desde esa dirección, por lo que el servidor recibe una petición normal como la de un navegador. También guarda un breve registro local para ayudar a resolver problemas que nunca sale de tu PC salvo que tú lo envíes.
 
 ## Licencia
 

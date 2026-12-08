@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Stable.</strong> Features marked <em>experimental</em> may still change. Your feedback helps most right now.
+  <strong>Stable release.</strong> Features marked <em>experimental</em> may still change. Your feedback is what helps most right now.
 </p>
 
 <p align="center">
@@ -29,150 +29,150 @@
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Watch the 3-minute demo on YouTube</strong></a></p>
 
-Two views at once: a video cropped to just the picture, and a page you scroll right inside its view. They follow you to another virtual desktop.
+Two live views side by side: a video cropped down to just the player, and a web page you can scroll right inside the view. Both follow you across virtual desktops.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Two views at once: a video cropped to just the picture, and a page you scroll right inside its view. They follow you to another virtual desktop.">
+  <img src="docs/assets/demos/views.gif" width="880" alt="Two live views side by side: a video cropped down to just the player, and a web page you can scroll right inside the view. Both follow you across virtual desktops.">
 </p>
 
-Freeze a view, keep a frozen copy beside it, record a clip, or cover private parts.
+Freeze a view, pin a frozen snapshot beside it, record a clip, or mask sensitive areas.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Freeze a view, keep a frozen copy beside it, record a clip, or cover private parts.">
+  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Freeze a view, pin a frozen snapshot beside it, record a clip, or mask sensitive areas.">
 </p>
 
-A picture or video behind any app, taking turns. A video plays its own sound, and each has its own speed and brightness.
+Set images or videos behind any app, cycling automatically. Videos can play with audio, and each item has its own speed and brightness.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="A picture or video behind any app, taking turns. A video plays its own sound, and each has its own speed and brightness.">
+  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Set images or videos behind any app, cycling automatically. Videos can play with audio, and each item has its own speed and brightness.">
 </p>
 
-Glass fades only the page. Change how much, the text and its shadow, and see it as you go.
+Glass fades only the page background. Adjust opacity, text color, and text shadow with instant live preview.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Glass fades only the page. Change how much, the text and its shadow, and see it as you go.">
+  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Glass fades only the page background. Adjust opacity, text color, and text shadow with instant live preview.">
 </p>
 
-Keep a photo or video as it is under Dark mode and Glass.
+Keep photos and videos untouched when Dark mode or Glass is turned on.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Keep a photo or video as it is under Dark mode and Glass.">
+  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Keep photos and videos untouched when Dark mode or Glass is turned on.">
 </p>
 
-Anchors bring windows back with a click, from any desktop. Rest the pointer on one to see its window, or drag a file onto it to drop it there.
+Anchors bring windows back in a single click from any virtual desktop. Hover over one to preview its window, or drag and drop a file straight onto it.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Anchors bring windows back with a click, from any desktop. Rest the pointer on one to see its window, or drag a file onto it to drop it there.">
+  <img src="docs/assets/demos/anchors.gif" width="880" alt="Anchors bring windows back in a single click from any virtual desktop. Hover over one to preview its window, or drag and drop a file straight onto it.">
 </p>
 
-The toolbar on a window's title bar: pin it, put it in a corner, make it see-through or click-through, and move it with Alt+drag.
+The title-bar toolbar: pin a window on top, snap it to a corner, toggle transparency or click-through, and move it anywhere with Alt+drag.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="The toolbar on a window's title bar: pin it, put it in a corner, make it see-through or click-through, and move it with Alt+drag.">
+  <img src="docs/assets/demos/toolbar.gif" width="880" alt="The title-bar toolbar: pin a window on top, snap it to a corner, toggle transparency or click-through, and move it anywhere with Alt+drag.">
 </p>
 
-## Use apps through a small view
+## Use apps through a floating mini-view
 
-Press **Ctrl+Alt+P** on a window for a small live view of it that stays on top. Turn on **Interactive** in the view's
-menu and you can use the app right inside the view: click, type, scroll, select text and open menus. It's ready for
-Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps and File Explorer; for other apps it's *(experimental)*.
-The real window stays hidden out of the way, so a video, chat or document stays at hand in a corner while you work.
+Press **Ctrl+Alt+P** on any window to open a compact, always-on-top live view. Enable **Interactive** in the view's
+menu to use the app directly inside that view—click, type, scroll, select text, and open menus. It works out of the box
+with Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer; support for other apps is *(experimental)*.
+The original window stays hidden out of the way, keeping a video, chat, or reference doc tucked neatly in a corner while you work.
 
-**Enhanced hover** *(experimental)* keeps hover effects working in browsers and apps like VS Code and Discord. For an app that doesn't
-work well through a view, such as a game, a click on its view can bring the real window back instead, and it hides
-again when you switch away. [What works where](docs/FEATURE_COMPATIBILITY.md) lists the details.
+**Enhanced hover** *(experimental)* preserves hover effects in browsers and apps like VS Code and Discord. For apps
+that don't play nicely inside a live view (such as games), clicking the view can bring the real window to the front
+instead and automatically hide it again once you switch away. See [What works where](docs/FEATURE_COMPATIBILITY.md) for full details.
 
-## A picture or video behind any app
+## Put an image or video behind any app
 
-Turn on Glass for a window (**Ctrl+Alt+G**) and it can show a picture, animated GIF or video behind its text. Choose
-one in **Settings → Effects** for every app, or give an app its own. A video can play its sound, and it pauses
-while its window is minimized or on another desktop.
-Several can take turns, and they can come from a web link too.
+Turn on Glass for a window (**Ctrl+Alt+G**) to display an image, animated GIF, or video right behind its text. Head to
+**Settings → Effects** to pick a global background or assign a custom one per app. Videos can play with sound and
+automatically pause when their window is minimized or on another virtual desktop. You can cycle through multiple
+backgrounds and even load media directly from a web link.
 
 ## Features
 
 **Windows**
-- Pin on top, with an optional colored border
-- See-through, with a default level, Ctrl+Alt+wheel under the pointer, and solid again while the mouse is over it
-- Click-through
-- Borderless, fill the display, dark title bar
-- Remember an app's setup for its windows, matched by title or class, once or every time
+- Always on top, with an optional colored border
+- Transparency with a customizable default level, quick adjustment via Ctrl+Alt+scroll under the cursor, and auto-opaque on hover
+- Click-through mode
+- Borderless mode, fill display, and dark title bars
+- Per-app presets matched by window title or class, applied once or automatically every time
 
 **Picture-in-Picture**
-- Live views of a window, a whole display or part of the screen
-- Crop, zoom, resize, preset sizes, presets and saved sources
-- Rotate a view a quarter turn at a time, or mirror it, and still use apps through it
-- Keep the original hidden and the view updating
-- Mute the original's sound from the view
-- Freeze a view, copy its picture or text, keep a frozen copy, record it, or cover private parts
-- Brightness, contrast and Dark for a view, without changing the window
-- Be told when a view's picture changes or stops changing
-- Several parts of a window side by side in one view
-- Keep a view's last 30 seconds, or up to 10 minutes, and save them when something happens
-- Hide any view from screen sharing and screenshots, or let a view of the screen show in them
-- Drag files, pictures or text onto a view to drop them into its app, and drag files or links out of one
-- Use apps through a view: Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps and File Explorer, and other apps, Enhanced hover and middle-click scrolling *(experimental)*
-- Per-view frame limit, opacity, position lock and click-through
-- Minimize views to the taskbar, hover preview and reading lens
-- Views that move away from text and pictures
+- Live views of a single window, an entire display, or any screen region
+- Crop, zoom, resize, preset dimensions, saved layouts, and saved sources
+- Rotate a view in 90° increments or mirror it while keeping it interactive
+- Keep the source window hidden while the live view continues updating
+- Mute the source app directly from its view
+- Freeze a view, copy its image or extract text (OCR), pin a frozen copy, record video, or mask sensitive areas
+- Independent brightness, contrast, and Dark mode per view without altering the original window
+- Change alerts: get notified when a view's content updates or stops changing
+- Multi-region view: combine several parts of a window side by side in one view
+- Replay buffer: keep the last 30 seconds (up to 10 minutes) and save a clip whenever something happens
+- Hide views from screen sharing and screenshots, or let screen-capture views appear in them
+- Full drag-and-drop: drop files, images, or text onto a view to pass them to its app, or drag files and links out
+- Interactive views for Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer—plus other apps, Enhanced hover, and middle-click scrolling *(experimental)*
+- Per-view frame-rate cap, opacity, position lock, and click-through
+- Minimize views to the taskbar, hover previews, and a reading lens
+- Auto-dodge views that move out of the way of text and images
 
 **Anchors**
-- Floating buttons that bring a window back with a click
-- Drop files on them, rest the pointer for a live preview
-- Added and removed for you as windows get covered
-- Minimize a window to its Anchor
-- Take their windows off the taskbar, or hide them all for now
-- Show on every virtual desktop, or only on their window's
+- Floating buttons that restore any window with one click
+- Drag files onto an Anchor, or hover for a live preview
+- Automatically appear and disappear as windows get covered
+- Minimize a window straight into its Anchor
+- Hide anchored windows from the taskbar, or temporarily hide all Anchors at once
+- Pin Anchors across all virtual desktops or keep them on their window's desktop
 
 **Arrange**
-- Nine places on the screen, the next display, an exact position and size, the previous position
-- Move and resize by holding Alt or Win and dragging, with edge snapping
-- Roll up to the title bar, send to the back
+- Snap to nine screen positions, move to the next display, set an exact position/size, or jump back to the previous position
+- Move and resize windows by holding Alt or Win while dragging, with edge snapping
+- Roll a window up to its title bar or send it to the back
 
 **Effects**
-- Dark mode for any app, keeping each color's hue
-- How bright Dark mode makes pages and text, and how much color it keeps, for every app or each app
-- Glass that fades only the background
-- How much Glass fades, for each app or for a single window
-- Light or dark text over Glass, with a soft shadow whose strength and width you can adjust
-- Areas of an app's windows, such as a video, that Glass and Dark mode leave as they are, even as the page scrolls
-- Crop a window (or click a part of it and keep that crop when the window is resized), or shrink it to a live tile
+- Universal Dark mode for any app, preserving original color hues
+- Fine-tune Dark mode page brightness, text brightness, and color saturation globally or per app
+- Glass effect that fades only the window background
+- Adjust Glass intensity per app or per individual window
+- Light or dark text over Glass with a soft drop shadow (adjustable strength and spread)
+- Exclude specific regions (like embedded videos) from Glass and Dark mode—and track them as you scroll
+- Crop a window (or click an element to crop around it, preserving the crop on resize) or shrink it into a live tile
 
 **Backgrounds**
-- A picture, animated GIF or video behind a window's text, through Glass
-- One background for every app, and apps with their own or with none
-- Several pictures and videos that take turns, each with its own fit, sound, speed, brightness and Glass levels
-- Pictures and videos from a web link
-- Fill, fit, stretch, tile or center
-- A large preview: click it to choose a file, or drop one onto it
-- A video's sound, with its own volume, from the window you used last, while that window is in front
-- Videos pause while their window is minimized or on another desktop, behind a game or full-screen app, and while Windows saves battery
+- Display images, animated GIFs, or videos behind window text through Glass
+- Set one global background for all apps, override per app, or disable for specific apps
+- Rotate through multiple images and videos, each with its own fit mode, audio, speed, brightness, and Glass settings
+- Load images and videos directly from web URLs
+- Fill, fit, stretch, tile, or center scaling modes
+- Large preview pane: click to browse or drag and drop a file straight onto it
+- Dedicated video audio volume, playing from the most recently active window while it's in focus
+- Smart auto-pause when the window is minimized, on another desktop, behind a game or fullscreen app, or when Windows Battery Saver is active
 
 **Everyday use**
-- A toolbar on title bars, a window menu on Ctrl+right-click, and a full tray menu
-- Shortcuts you can change, and a searchable list of every action
-- A command line for scripts
-- Settings and menus that work with the keyboard alone
-- Settings that look like Windows 11's, in light or dark
-- Apps to leave alone, or the only ones to work on
-- Pauses during games and full-screen apps
-- Runs as administrator when you want it to, for apps such as Task Manager
-- Put everything back with Ctrl+Alt+R; windows come back even if WinScreen stops unexpectedly
-- Automatic updates, and settings you can move to another PC
-- English, 简体中文 and 繁體中文
+- Title-bar toolbar, Ctrl+right-click window menu, and a complete system-tray menu
+- Customizable shortcuts and a searchable command palette for every action
+- Command-line interface (CLI) for scripting and automation
+- Full keyboard navigation across settings and menus
+- Native Windows 11-style Settings UI in light or dark theme
+- Blocklist and allowlist: exclude specific apps or limit WinScreen to only the ones you choose
+- Automatically pauses during games and fullscreen apps
+- Optional elevation (run as administrator) for privileged apps like Task Manager
+- Reset everything instantly with Ctrl+Alt+R—windows also restore automatically if WinScreen closes unexpectedly
+- Automatic updates and portable settings you can bring to another PC
+- Available in English, 简体中文, and 繁體中文
 
 ## Install
 
-Download **WinScreen-…-x64-Setup.exe** from [Releases](https://github.com/DarkLian/WinScreen/releases) and run it. It works on
-Windows 10 (version 2004 or later) and Windows 11, on 64-bit Intel or AMD PCs (x64). See
-[what works where](docs/FEATURE_COMPATIBILITY.md) for other systems and for what each feature can and can't do.
+Download **WinScreen-…-x64-Setup.exe** from [Releases](https://github.com/DarkLian/WinScreen/releases) and run it.
+WinScreen supports 64-bit Intel and AMD PCs (x64) running Windows 10 (version 2004 or later) and Windows 11. Check
+[What works where](docs/FEATURE_COMPATIBILITY.md) for other setups and per-feature limitations.
 
-You don't need anything else installed, and it runs without administrator rights. WinScreen lives in the system tray.
+No extra runtimes or administrator privileges are required. WinScreen runs quietly in the system tray.
 
-The installer isn't signed, so Windows may say it doesn't recognize it. Choose **More info**, then **Run anyway**.
-To remove it, go to **Settings → Apps → Installed apps** in Windows.
+Because the installer is currently unsigned, Windows SmartScreen may show a warning. Click **More info**, then
+**Run anyway**. To uninstall, open Windows **Settings → Apps → Installed apps**.
 
-With [Scoop](https://scoop.sh), it installs in two lines (the portable version, updated by Scoop):
+If you use [Scoop](https://scoop.sh), you can install the portable version in two commands (and let Scoop handle updates):
 
 ```
 scoop bucket add winscreen https://github.com/DarkLian/WinScreen
@@ -181,106 +181,107 @@ scoop install winscreen
 
 ## Quick start
 
-1. Click the window you want to change.
-2. Press **Ctrl+Alt+T** to pin it on top, **Ctrl+Alt+P** for a live view, or **Ctrl+Alt+A** for an Anchor.
-3. Click the tray icon for Settings, or right-click it for every command.
-4. Press **Ctrl+Alt+R** to put every window back the way it was.
+1. Click the window you want to modify.
+2. Press **Ctrl+Alt+T** to pin it on top, **Ctrl+Alt+P** to open a live view, or **Ctrl+Alt+A** to create an Anchor.
+3. Click the tray icon to open Settings, or right-click it for all commands.
+4. Press **Ctrl+Alt+R** at any time to restore every window to normal.
 
-| Do this | Shortcut |
+| Action | Shortcut |
 | --- | --- |
-| Pin or unpin on top | Ctrl+Alt+T |
-| Open or close a live view | Ctrl+Alt+P |
-| Add or remove an Anchor | Ctrl+Alt+A |
-| More or less see-through | Ctrl+Alt+Down / Up |
-| Switch default see-through on or off | Ctrl+Alt+O |
-| Click-through on or off | Ctrl+Alt+C |
-| Dark mode on or off | Ctrl+Alt+D |
-| Glass on or off | Ctrl+Alt+G |
+| Pin / unpin on top | Ctrl+Alt+T |
+| Open / close a live view | Ctrl+Alt+P |
+| Add / remove an Anchor | Ctrl+Alt+A |
+| Adjust transparency | Ctrl+Alt+Down / Up |
+| Toggle default transparency | Ctrl+Alt+O |
+| Toggle click-through | Ctrl+Alt+C |
+| Toggle Dark mode | Ctrl+Alt+D |
+| Toggle Glass | Ctrl+Alt+G |
 | Shrink to a live tile | Ctrl+Alt+W |
-| Crop or uncrop | Ctrl+Alt+X |
-| Remember or forget this app's setup | Ctrl+Alt+Shift+S |
-| Put this window back | Ctrl+Alt+U |
-| Put every window back | Ctrl+Alt+R |
-| See your shortcuts | Hold Ctrl+Alt |
+| Crop / uncrop window | Ctrl+Alt+X |
+| Remember / forget this app's setup | Ctrl+Alt+Shift+S |
+| Reset this window | Ctrl+Alt+U |
+| Reset all windows | Ctrl+Alt+R |
+| Show shortcut overlay | Hold Ctrl+Alt |
 
-The **[User Guide](docs/USER_GUIDE.md)** explains every feature.
+See the **[User Guide](docs/USER_GUIDE.md)** for a full walkthrough of every feature.
 
 ## Q&A
 
 ### Reliability
 
-WinScreen started out of passion, to solve problems I actually had, and it's built with a lot of help from AI agents.
-I'd rather say that up front.
+WinScreen started as a passion project to solve everyday annoyances I ran into myself, and it's built with heavy help
+from AI coding agents. I'd rather be upfront about that.
 
-What I can do is check the work: changes are tested on Windows 10 and Windows 11, features that aren't reliable
-yet are marked *experimental*, and reported bugs get fixed rather than left open. What I can't do alone is cover every
-Windows version, PC and app. That's where your reports help most: if something doesn't work for you, please
-[open an issue](https://github.com/DarkLian/WinScreen/issues).
+What I can guarantee is that I verify the work: changes are tested on both Windows 10 and Windows 11, anything that
+isn't rock-solid yet is clearly labeled *experimental*, and reported bugs get fixed instead of sitting ignored. What I
+can't test alone is every Windows build, hardware setup, and third-party app out there. That's where your feedback
+matters most—if something breaks on your machine, please [open an issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Why not use PowerToys?
+### Why not just use PowerToys?
 
-PowerToys is an excellent general-purpose Windows utility suite. WinScreen focuses on a different set of features: interactive PiP, animated application backgrounds, floating Anchors, and advanced window customization.
+PowerToys is a fantastic general-purpose utility suite for Windows. WinScreen focuses on a different niche: interactive
+Picture-in-Picture, animated app backgrounds, floating Anchors, and deep per-window customization.
 
-WinScreen is designed to complement the Windows utility ecosystem, not replace PowerToys. These features also don't suit as a PR due to the complexity.
+It's meant to complement tools like PowerToys, not replace them—and these features are far too specialized and complex
+to fold into PowerToys as a pull request.
 
 ### How is WinScreen different from WindowTop?
 
-WindowTop was a major inspiration for WinScreen. It is a closed-source, paid product, while WinScreen is free and open source under the MIT license.
+WindowTop was a major inspiration for WinScreen. The biggest difference is that WindowTop is a closed-source, paid
+product, whereas WinScreen is completely free and open source under the MIT license.
 
-WinScreen also develops its own features and improvements, with a particular focus on interactive PiP, application backgrounds, and window-management workflows.
+WinScreen also pushes in its own direction, especially around interactive Picture-in-Picture, animated app backgrounds,
+and customizable window workflows.
 
-### Will the project be continuously maintained?
+### Will this project stay maintained?
 
-WinScreen is a passion-driven, non-profit project. I intend to keep improving it, but community testing, bug reports, and contributions make a meaningful difference.
+WinScreen is a non-profit passion project. I plan to keep improving it, and community testing, bug reports, and
+contributions go a long way toward keeping momentum going.
 
-The MIT license also allows anyone to fork the project and continue its development.
+And because it's MIT-licensed, anyone is free to fork the project and carry it forward at any time.
 
 ### Is it safe?
 
-WinScreen is fully open source. Anyone can inspect the source code, build it independently, or review changes.
+WinScreen is 100% open source—anyone can inspect the code, review every change, or build it from source.
 
-WinScreen does not collect or transmit personal information. Its network access is limited to update checks and fetching background media when you explicitly provide a web link. Local diagnostic logs stay on your PC unless you choose to share them.
+It collects and transmits zero personal data. Network access is strictly limited to checking for updates and fetching
+background images or videos when you explicitly enter a web URL. Diagnostic logs stay locally on your PC unless you
+choose to share them.
 
 ## Updates
 
-In Settings, choose what WinScreen does about new versions: nothing (the default), tell you about them, or install
-them for you when you close it. A portable copy can't update itself, so it tells you and opens the new version's page.
-To update by hand, close WinScreen and run the newer installer. Your settings stay as they are.
+In Settings, choose how WinScreen handles new releases: do nothing (default), notify you, or install updates
+automatically when you exit the app. Portable copies can't self-update, so they notify you and open the release page
+instead. To update manually, close WinScreen and run the latest installer—all your settings are preserved.
 
-## Tell us what you think
+## Feedback & support
 
-WinScreen is made by DarkLian with the help of AI agents. The best way to help is to tell us how it works for you.
-[Open an issue](https://github.com/DarkLian/WinScreen/issues) to share an idea, report a problem, or mention something
-small that bugs you. See **[Contributing](CONTRIBUTING.md)** for what helps most.
+WinScreen is built by DarkLian with the help of AI agents. The best way to help is simply telling us how it works for
+you. [Open an issue](https://github.com/DarkLian/WinScreen/issues) to share an idea, report a bug, or point out even a
+small paper cut. Check **[Contributing](CONTRIBUTING.md)** to see what kind of feedback helps most.
 
-If WinScreen is useful to you, you can [support it on Ko-fi](https://ko-fi.com/darklian).
+If WinScreen makes your day easier, you can [support the project on Ko-fi](https://ko-fi.com/darklian).
 
-## Build it yourself
+## Build from source
 
-You need the .NET 10 SDK named in `global.json` (and MSVC C++ build tools, or Zig via `WINSCREEN_ZIG`, if you also want
-to build the optional Enhanced hover helper). Run `.\build.ps1 -SkipInteractive`, and the installer appears in `dist\local`.
+You'll need the .NET 10 SDK specified in `global.json` (plus the MSVC C++ build tools, or Zig via `WINSCREEN_ZIG`, if
+you also want to build the optional Enhanced hover helper). Run `.\build.ps1 -SkipInteractive`, and the installer will
+be generated in `dist\local`.
 
-How each feature behaves with every kind of window, and where the code decides it, is in
+For details on how each feature behaves across different window types—and where those decisions live in the codebase—see
 [Feature compatibility](docs/FEATURE_COMPATIBILITY.md).
 
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-WinScreen has applied, but isn't approved yet: SignPath Foundation wants the project to have more users first.
-Until then, releases are unsigned.
-Once it's approved, the installer and
-WinScreen's own program files are built from this repository by GitHub Actions and signed only after the request is
-approved by hand in SignPath.
+WinScreen has applied for free signing, though approval is still pending: SignPath Foundation requires a larger user
+base before granting a certificate. Until then, releases remain unsigned. Once approved, the installer and WinScreen's
+own binaries will be built from this repository via GitHub Actions and signed only after manual approval in SignPath.
 
-- **Committers and reviewers:** [DarkLian](https://github.com/DarkLian) writes and reviews WinScreen's code, with help from AI agents. Changes from
-  anyone else are reviewed by DarkLian before they're merged. Nobody else can change the code or publish a release.
-- **Approvers:** [DarkLian](https://github.com/DarkLian) approves every signing request and every release.
-- **Privacy:** WinScreen doesn't send anything about you or your PC anywhere. It only goes online when you ask to hear
-  about new versions or have them installed, or choose **Check for updates**, and then it just asks GitHub which version
-  is newest ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). A picture or video you give Glass as a web link is fetched from that
-  address, so that site sees the request as it would from a browser. It keeps a short log on your PC to help fix
-  problems, which never leaves your PC unless you send it yourself.
+- **Committers and reviewers:** [DarkLian](https://github.com/DarkLian) writes and reviews WinScreen's code with help from AI agents. External contributions are reviewed by DarkLian before merging. Nobody else has write access or release permissions.
+- **Approvers:** [DarkLian](https://github.com/DarkLian) manually approves every signing request and every release.
+- **Privacy:** WinScreen sends nothing about you or your PC anywhere. It only connects to the internet when you enable update notifications/auto-updates or click **Check for updates**, in which case it simply queries GitHub for the latest release ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you supply a web URL for a Glass background, the media is fetched directly from that address, so the host sees a normal browser-like request. A brief local diagnostic log is kept on your PC for troubleshooting and never leaves your machine unless you send it yourself.
 
 ## License
 
