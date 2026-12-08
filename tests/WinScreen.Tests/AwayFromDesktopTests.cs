@@ -27,6 +27,19 @@ public sealed class AwayFromDesktopTests
         Assert.Equal(["Windows 11 24H2 and later (measured on 26300)", "Windows 10 (measured on 19045)"],
             VirtualDesktopsInternal.Known.Where(row => row.Measured).Select(row => row.Windows));
 
+    /// <summary>
+    /// The shell interfaces were made once and kept: after Explorer restarted every move failed until WinScreen restarted.
+    /// A call that finds the old Explorer gone makes them again; a refusal from a live Explorer does not.
+    /// </summary>
+    [Fact]
+    public void A_desktop_interface_whose_explorer_ended_is_made_again_but_a_refusal_is_not()
+    {
+        foreach (uint gone in new uint[] { 0x80010108, 0x800706BA, 0x800706BE, 0x80010007, 0x80010012, 0x800401FD })
+            Assert.True(VirtualDesktopsInternal.ShellGone(unchecked((int)gone)), $"0x{gone:X8}");
+        foreach (uint refused in new uint[] { 0, 0x80004005, 0x80070005, 0x80070057, 0x8002802B })
+            Assert.False(VirtualDesktopsInternal.ShellGone(unchecked((int)refused)), $"0x{refused:X8}");
+    }
+
     [Fact]
     public void An_original_on_another_desktop_is_hidden_for_now() =>
         Assert.Equal(Step.Hide, AwayFromDesktop.Decide(Guid.Empty, mayHide: true, originalHere: false, Home, Other, null));

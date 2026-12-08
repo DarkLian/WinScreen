@@ -83,22 +83,43 @@ internal static unsafe partial class VirtualDesktopsInternal
         if (window == 0 || desktop == Guid.Empty) return false;
         if (VirtualDesktops.DesktopOf(window) == desktop) return true;
         if (!Prepare()) return false;
+        int result = TryMove(window, desktop, out bool there);
+        // Explorer restarted since the interfaces were made: they point at the old one, so they are made again once.
+        if (!ShellGone(result)) return there;
+        Forget();
+        if (!Prepare()) return false;
+        TryMove(window, desktop, out there);
+        return there;
+    }
+
+    // The failing call's result, 0 when every call answered.
+    private static int TryMove(nint window, Guid desktop, out bool there)
+    {
+        there = false;
         nint found = 0, view = 0;
         try
         {
             Guid wanted = desktop;
             var find = (delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)(*(nint**)_manager)[_findSlot];
-            if (find(_manager, &wanted, &found) != 0 || found == 0) return false;
+            int finding = find(_manager, &wanted, &found);
+            if (finding != 0 || found == 0) return finding;
             Guid reported;
             var id = (delegate* unmanaged[Stdcall]<nint, Guid*, int>)(*(nint**)found)[GetId];
-            if (id(found, &reported) != 0 || reported != desktop) return Mismatch();
+            int asked = id(found, &reported);
+            if (asked != 0) return asked;
+            if (reported != desktop)
+            {
+                Mismatch();
+                return 0;
+            }
             var forWindow = (delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)(*(nint**)_views)[GetViewForHwnd];
-            if (forWindow(_views, window, &view) != 0 || view == 0) return false;
+            int viewing = forWindow(_views, window, &view);
+            if (viewing != 0 || view == 0) return viewing;
             var move = (delegate* unmanaged[Stdcall]<nint, nint, nint, int>)(*(nint**)_manager)[MoveViewToDesktop];
             int result = move(_manager, view, found);
-            bool there = result == 0 && VirtualDesktops.DesktopOf(window) == desktop;
+            there = result == 0 && VirtualDesktops.DesktopOf(window) == desktop;
             Diagnostics.Log.Event("desktops.moved", ("ok", there));
-            return there;
+            return result;
         }
         finally
         {
@@ -108,13 +129,36 @@ internal static unsafe partial class VirtualDesktopsInternal
     }
 
     // The interface answered with another desktop's id: its layout isn't the expected one, so it isn't used again.
-    private static bool Mismatch()
+    private static void Mismatch()
     {
         Diagnostics.Log.Event("desktops.unsupported", ("build", Environment.OSVersion.Version.Build), ("noShell", false));
+        Release();
+    }
+
+    // Asked for again at the next move.
+    private static void Forget()
+    {
+        Diagnostics.Log.Event("desktops.shellGone");
+        Release();
+        _tried = false;
+    }
+
+    private static void Release()
+    {
+        if (_views != 0) Marshal.Release(_views);
+        if (_manager != 0) Marshal.Release(_manager);
         _manager = 0;
         _views = 0;
-        return false;
     }
+
+    // What a call through a proxy to an Explorer that has ended answers.
+    internal static bool ShellGone(int result) => unchecked((uint)result) is
+        0x80010108 or // RPC_E_DISCONNECTED
+        0x800706BA or // RPC_S_SERVER_UNAVAILABLE
+        0x800706BE or // RPC_S_CALL_FAILED
+        0x80010007 or // RPC_E_SERVER_DIED
+        0x80010012 or // RPC_E_SERVER_DIED_DNE
+        0x800401FD; // CO_E_OBJNOTCONNECTED
 
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(Guid* type, nint outer, uint context, Guid* wanted, nint* instance);
