@@ -97,6 +97,7 @@ turn on **Always show title bar** in **Options**, or for every new view in **Set
 - **Hide from screen sharing and screenshots**, in **Options:** leaves the view out of calls, screen recordings and
   screenshots, so a view of a private chat stays on your screen only. Views of a display or part of the screen start
   hidden. You can show them, except while one sits over the area it shows, where it would show itself over and over.
+  A view that moves away from text and images is always hidden from them.
 - **Presets:** save how a view looks (crop, size, place and options) under a name, and use it on any view later.
 - **Freeze**, under **Picture:** the view keeps showing what it shows now while the window goes on changing. You can
   still move, resize, crop and zoom it, but not use the app through it. Choose it again to go back to live.
