@@ -52,12 +52,12 @@ internal sealed class SchtasksScheduler : ITaskScheduler
             try
             {
                 using Process? process = Process.Start(folder is null
-                    ? new ProcessStartInfo("schtasks.exe")
+                    ? new ProcessStartInfo(SystemProgram("schtasks.exe"))
                     {
                         UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                         Arguments = $"/Delete /TN \"{name}\" /F",
                     }
-                    : new ProcessStartInfo("cmd.exe")
+                    : new ProcessStartInfo(SystemProgram("cmd.exe"))
                     {
                         UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                         Arguments = RemoveCommand(name, folder),
@@ -73,9 +73,13 @@ internal sealed class SchtasksScheduler : ITaskScheduler
         return deleting.Wait(TimeSpan.FromSeconds(20)) && deleting.Result;
     }
 
-    // /s keeps cmd from taking the inner quotes apart; the folder may be gone already.
+    // /s keeps cmd from taking the inner quotes apart; the folder may be gone already, and the one above it goes once
+    // it is empty.
     internal static string RemoveCommand(string name, string folder) =>
-        $"/d /s /c \"schtasks /Delete /TN \"{name}\" /F & if exist \"{folder}\" rmdir /s /q \"{folder}\"\"";
+        $"/d /s /c \"\"{SystemProgram("schtasks.exe")}\" /Delete /TN \"{name}\" /F & if exist \"{folder}\" rmdir /s /q \"{folder}\"" +
+        $" & rmdir \"{Path.GetDirectoryName(folder)}\" 2>nul\"";
+
+    internal static string SystemProgram(string name) => Path.Combine(Environment.SystemDirectory, name);
 
     public string? CommandOf(string name)
     {
@@ -223,8 +227,9 @@ internal static class Elevation
         // program the person's programs can change is never run without asking. A copy with its data elsewhere (tests)
         // tells its helper where, which a task can't.
         string? dataFolder = Environment.GetEnvironmentVariable(AppRoles.DataFolderVariable);
-        if (dataFolder is null && copy?.Read(tasks.CommandOf(StartWithWindows.TaskName)) is { } copied &&
-            copied.Version == Updates.AppInfo.Version &&
+        string? command = tasks.CommandOf(StartWithWindows.TaskName);
+        if (dataFolder is null && string.Equals(Path.GetFileName(command), ProtectedCopy.StarterName, StringComparison.OrdinalIgnoreCase) &&
+            copy?.Read(command) is { } copied && copied.Version == Updates.AppInfo.Version &&
             string.Equals(copied.Source, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) && tasks.Run(StartWithWindows.TaskName))
             return true;
         try
@@ -246,6 +251,20 @@ internal static class Elevation
     internal static string DataFolderArguments(string? folder) =>
         folder is { Length: > 0 }
             ? $"{AppRoles.DataFolderArgument} \"{folder}{new string('\\', folder.Length - folder.TrimEnd('\\').Length)}\"" : "";
+
+    // From a protected copy that can't run: the person's own copy is started as them, looking every two seconds for
+    // about half a minute (at sign-in the shell may still be starting), as the helper does (StartOrdinaryCopy).
+    public static void HandOverToOrdinaryCopy()
+    {
+        string ordinary = ProtectedCopy.Default.OrdinaryProgram(Environment.ProcessPath!);
+        for (int look = 1; look <= 13; look++)
+        {
+            if (HelperLink.FindCopy(Hotkeys.HotkeyHost.WindowTitle, elevated: false) != 0) return;
+            if (look % 3 == 1 && !File.Exists(ordinary)) return;
+            if (look % 3 == 1) Native.UnelevatedStart.Run(ordinary, DataFolderArguments());
+            Thread.Sleep(2000);
+        }
+    }
 
     public static bool StartSingleCopy()
     {

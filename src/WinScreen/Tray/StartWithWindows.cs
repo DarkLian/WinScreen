@@ -22,7 +22,11 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
 
     public bool AsAdministrator { get; set; }
 
-    internal string Command { get; init; } = Environment.ProcessPath ?? "WinScreen.exe";
+    // The installed program, also when this copy runs from the protected copy (the helper started at sign-in).
+    internal string Command { get; init; } = ProtectedCopy.Default.OrdinaryProgram(Environment.ProcessPath ?? "WinScreen.exe");
+
+    // The program running now: only it is ever copied, and its own copy is never removed from under it.
+    internal string Running { get; init; } = Environment.ProcessPath ?? "WinScreen.exe";
 
     public string TaskArguments { get; set; } = "";
 
@@ -63,15 +67,21 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
             else
             {
                 if (_tasks.Exists(TaskName)) _tasks.Delete(TaskName);
-                _copy?.Remove();
+                _copy?.Remove(Running);
             }
         }
     }
 
-    // The helper's task starts the protected copy. The one elevated copy (no helper) updates itself where it is
-    // installed, which a copy under Program Files couldn't, so its task starts the program itself, as before.
-    private string TaskCommand() =>
-        _copy is not null && TaskArguments == AppRoles.HelperArgument ? _copy.Prepare(Command, Updates.AppInfo.Version) : Command;
+    // The helper's task starts the starter in the protected copy. The one elevated copy (no helper) updates itself where
+    // it is installed, which a copy under Program Files couldn't, so its task starts the program itself, as before
+    // (owner, 8 Dec 2026). A build without the starter makes no helper task rather than a weaker one.
+    private string TaskCommand()
+    {
+        if (_copy is null || TaskArguments != AppRoles.HelperArgument) return Command;
+        string program = _copy.Prepare(Command, Updates.AppInfo.Version, Running);
+        string starter = Path.Combine(Path.GetDirectoryName(program)!, ProtectedCopy.StarterName);
+        return File.Exists(starter) ? starter : throw new IOException(Localization.UiText.T("errors.admin.task"));
+    }
 
     // A task that starts this program, or a protected copy made from it.
     internal bool IsOurs(string? command) =>
@@ -88,7 +98,7 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
         if (_elevated())
         {
             _tasks.Delete(TaskName);
-            _copy?.Remove();
+            _copy?.Remove(Running);
         }
         else _tasks.DeleteAsAdministrator(TaskName, _copy?.Root);
     }

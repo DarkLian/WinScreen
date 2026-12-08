@@ -19,7 +19,7 @@ internal static class RunningInstance
             return;
         }
         string targetPath = Windows.WindowInfo.ExecutablePath(window);
-        if (!string.Equals(targetPath, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
+        if (!Tray.ProtectedCopy.Default.SameProgram(targetPath, Environment.ProcessPath!, Updates.AppInfo.Version, anyVersion: true))
             throw new InvalidOperationException(
                 UiText.T(
                     "errors.app.otherFolder"));
@@ -52,7 +52,7 @@ internal static class RunningInstance
         try
         {
             using var process = System.Diagnostics.Process.GetProcessById((int)id);
-            if (!string.Equals(Native.ProcessInfo.PathOf(id), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) return;
+            if (!Tray.ProtectedCopy.Default.SameProgram(Native.ProcessInfo.PathOf(id), Environment.ProcessPath!, Updates.AppInfo.Version, anyVersion: true)) return;
             if (!process.WaitForExit(CloseTimeoutMilliseconds))
                 throw new TimeoutException(UiText.T("errors.app.shutdownUnconfirmed"));
         }

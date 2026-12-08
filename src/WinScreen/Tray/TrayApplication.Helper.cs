@@ -280,10 +280,12 @@ public sealed partial class TrayApplication
                 Diagnostics.Log.Event("helper.startedOrdinaryCopy", ("attempt", look / 3 + 1));
             return;
         }
-        // No way to start WinScreen as the person: the one elevated copy of before takes over, and this helper goes.
+        // No way to start WinScreen as the person: the one elevated copy of before takes over, and this helper goes. Not
+        // from the protected copy: that one runs only as the helper, and never updates.
         _helperCheck?.Dispose();
         _helperCheck = null;
-        Diagnostics.Log.Event("helper.fallingBack", ("started", Elevation.StartSingleCopy()));
+        bool fromCopy = ProtectedCopy.Default.Read(Environment.ProcessPath) is not null;
+        Diagnostics.Log.Event("helper.fallingBack", ("started", !fromCopy && Elevation.StartSingleCopy()));
         LeaveAsHelper();
     }
 

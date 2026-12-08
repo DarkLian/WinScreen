@@ -72,10 +72,6 @@ public sealed class AdministratorStartTests : IDisposable
                 : null;
     }
 
-    /// <summary>
-    /// Uninstalling runs without administrator rights, which can't remove the sign-in task a copy running as
-    /// administrator made, so it was left behind, starting a program that was gone (5 Dec 2026).
-    /// </summary>
     // The helper's sign-in task starts without asking, so it must not start a program the person's own programs can
     // replace (the installed one, under %LOCALAPPDATA%). It starts a copy of the program's folder under a folder only
     // administrators can change (Program Files; here a temporary one, not locked down). Owner, 8 Dec 2026.
@@ -90,14 +86,17 @@ public sealed class AdministratorStartTests : IDisposable
             string program = Path.Combine(install, "WinScreen.exe");
             File.WriteAllText(program, "program");
             File.WriteAllText(Path.Combine(install, "WinScreen.Hover.dll"), "helper");
+            File.WriteAllText(Path.Combine(install, ProtectedCopy.StarterName), "starter");
             File.WriteAllText(Path.Combine(install, "runtimes", "native.dll"), "native");
             var copy = new ProtectedCopy(Path.Combine(work, "Administrator"), secure: false);
             _elevated = true;
             var admin = new StartWithWindows(_key, _tasks, () => _elevated, copy)
-                { AsAdministrator = true, Command = program, TaskArguments = AppRoles.HelperArgument };
+                { AsAdministrator = true, Command = program, Running = program, TaskArguments = AppRoles.HelperArgument };
             admin.IsOn = true;
 
+            // The task starts the starter (a clean environment), which starts the copied program beside it.
             string? started = _tasks.CommandOf(StartWithWindows.TaskName);
+            Assert.Equal(ProtectedCopy.StarterName, Path.GetFileName(started));
             ProtectedCopy.Manifest manifest = Assert.IsType<ProtectedCopy.Manifest>(copy.Read(started));
             Assert.Equal((WinScreen.Updates.AppInfo.Version, program), (manifest.Version, manifest.Source));
             string folder = Path.GetDirectoryName(started)!;
@@ -106,11 +105,30 @@ public sealed class AdministratorStartTests : IDisposable
             Assert.True(File.Exists(Path.Combine(folder, "runtimes", "native.dll")));
             Assert.True(admin.IsOurs(started));
             Assert.Equal(program, copy.OrdinaryProgram(started!));
+            string copied = Path.Combine(folder, "WinScreen.exe");
+
+            // The helper started at sign-in runs from the copy. It writes the same task, copies nothing, and
+            // turning it off leaves its own folder: it runs from there.
+            var fromCopy = new StartWithWindows(_key, _tasks, () => _elevated, copy)
+                { AsAdministrator = true, Command = program, Running = copied, TaskArguments = AppRoles.HelperArgument };
+            fromCopy.IsOn = true;
+            Assert.Equal(started, _tasks.CommandOf(StartWithWindows.TaskName));
+            fromCopy.IsOn = false;
+            Assert.True(File.Exists(copied));
+            Assert.Throws<IOException>(() => copy.Prepare(program, "0.0.1", copied)); // A copy never makes another.
+            Assert.Throws<IOException>(() => copy.Prepare(Path.Combine(work, "other", "WinScreen.exe"), "1.0.0", program));
 
             // Again for the same version: the same copy, nothing made twice.
             admin.IsOn = true;
             Assert.Equal(started, _tasks.CommandOf(StartWithWindows.TaskName));
             Assert.Single(Directory.GetDirectories(copy.Root));
+            // A build without the starter makes no helper task rather than one that starts the program directly.
+            File.Delete(Path.Combine(install, ProtectedCopy.StarterName));
+            new ProtectedCopy(copy.Root, secure: false).Remove(program);
+            Assert.Throws<IOException>(() => { admin.IsOn = true; });
+            File.WriteAllText(Path.Combine(install, ProtectedCopy.StarterName), "starter");
+            new ProtectedCopy(copy.Root, secure: false).Remove(program);
+            admin.IsOn = true;
 
             // The one elevated copy (no helper) updates itself where it is installed: its task starts the program.
             admin.TaskArguments = "";
@@ -127,6 +145,43 @@ public sealed class AdministratorStartTests : IDisposable
         finally { Directory.Delete(work, recursive: true); }
     }
 
+    // The task runs as administrator without asking, and any of the person's programs can set their environment and
+    // run it: a profiler or startup hook named there would load into the helper before WinScreen's code runs. The
+    // starter gives WinScreen.exe beside it an environment of its own. Here a copy of cmd.exe stands in for WinScreen
+    // and writes the environment it got.
+    [Fact]
+    public void The_starter_hands_on_none_of_the_persons_runtime_settings()
+    {
+        string starter = Path.Combine(AppContext.BaseDirectory, ProtectedCopy.StarterName);
+        if (!File.Exists(starter)) { Skipped.Because("The administrator starter wasn't built here (no C compiler)."); return; }
+        string work = Directory.CreateTempSubdirectory("winscreen-starter-").FullName;
+        try
+        {
+            File.Copy(starter, Path.Combine(work, ProtectedCopy.StarterName));
+            File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), Path.Combine(work, "WinScreen.exe"));
+            string written = Path.Combine(work, "environment.txt");
+            var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(work, ProtectedCopy.StarterName))
+                { UseShellExecute = false, Arguments = $"/c set > \"{written}\"" };
+            start.Environment["CORECLR_ENABLE_PROFILING"] = "1";
+            start.Environment["CORECLR_PROFILER_PATH"] = @"C:\planted.dll";
+            start.Environment["DOTNET_STARTUP_HOOKS"] = @"C:\planted.dll";
+            start.Environment["WINSCREEN_DATA"] = @"C:\elsewhere";
+            start.Environment["__COMPAT_LAYER"] = "RunAsInvoker";
+            using (var process = System.Diagnostics.Process.Start(start)!)
+                Assert.True(process.WaitForExit(10000) && process.ExitCode == 0);
+            Assert.True(Desktop.WaitFor(() => File.Exists(written) && new FileInfo(written).Length > 0, 5000));
+            Thread.Sleep(200);
+            string[] names = [.. File.ReadAllLines(written).Select(line => line.Split('=')[0].ToUpperInvariant())];
+            foreach (string planted in new[] { "CORECLR_ENABLE_PROFILING", "CORECLR_PROFILER_PATH", "DOTNET_STARTUP_HOOKS", "WINSCREEN_DATA", "__COMPAT_LAYER" })
+                Assert.DoesNotContain(planted, names);
+            Assert.Contains("SYSTEMROOT", names);
+            Assert.Contains("LOCALAPPDATA", names);
+            Assert.Contains($"PATH={Environment.SystemDirectory};{Path.GetDirectoryName(Environment.SystemDirectory)};{Environment.SystemDirectory}\\Wbem",
+                File.ReadAllLines(written), StringComparer.OrdinalIgnoreCase);
+        }
+        finally { try { Directory.Delete(work, recursive: true); } catch (IOException) { } }
+    }
+
     [Fact]
     public void Uninstalling_removes_the_protected_copy_with_the_task_in_one_ask()
     {
@@ -136,16 +191,18 @@ public sealed class AdministratorStartTests : IDisposable
             string program = Path.Combine(work, "install", "WinScreen.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(program)!);
             File.WriteAllText(program, "program");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(program)!, ProtectedCopy.StarterName), "starter");
             var copy = new ProtectedCopy(Path.Combine(work, "Administrator"), secure: false);
             _elevated = true;
             new StartWithWindows(_key, _tasks, () => _elevated, copy)
-                { AsAdministrator = true, Command = program, TaskArguments = AppRoles.HelperArgument }.IsOn = true;
+                { AsAdministrator = true, Command = program, Running = program, TaskArguments = AppRoles.HelperArgument }.IsOn = true;
             _elevated = false;
             new StartWithWindows(_key, _tasks, () => _elevated, copy) { Command = program }.TurnOffForUninstall();
             Assert.Equal([StartWithWindows.TaskName], _tasks.AskedAsAdministrator);
             Assert.Equal([copy.Root], _tasks.FoldersAsAdministrator);
-            Assert.Equal("/d /s /c \"schtasks /Delete /TN \"WinScreen as administrator\" /F & if exist \"C:\\P\\A\" rmdir /s /q \"C:\\P\\A\"\"",
-                SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\A"));
+            string schtasks = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
+            Assert.Equal($"/d /s /c \"\"{schtasks}\" /Delete /TN \"WinScreen as administrator\" /F & if exist \"C:\\P\\W\\A\" rmdir /s /q \"C:\\P\\W\\A\" & rmdir \"C:\\P\\W\" 2>nul\"",
+                SchtasksScheduler.RemoveCommand(StartWithWindows.TaskName, @"C:\P\W\A"));
         }
         finally { Directory.Delete(work, recursive: true); }
     }
@@ -177,6 +234,8 @@ public sealed class AdministratorStartTests : IDisposable
             Assert.Null(copy.Read(elsewhere));
             Assert.False(copy.IsStale(current));
             Assert.True(copy.IsStale(old)); // Updated since: the helper starts the ordinary copy and goes.
+            string gone = Copied(copy, version, Path.Combine(work, "uninstalled", "WinScreen.exe"));
+            Assert.True(copy.IsStale(gone)); // Its program was uninstalled: nothing to stand in for.
         }
         finally { Directory.Delete(work, recursive: true); }
 
@@ -190,6 +249,10 @@ public sealed class AdministratorStartTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Uninstalling runs without administrator rights, which can't remove the sign-in task a copy running as
+    /// administrator made, so it was left behind, starting a program that was gone (5 Dec 2026).
+    /// </summary>
     [Fact]
     public void Uninstalling_asks_for_administrator_rights_to_remove_the_task()
     {

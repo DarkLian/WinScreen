@@ -39,7 +39,7 @@ internal static class Launch
         if (window == 0 || OpenSettings == 0) return false;
         User32.GetWindowThreadProcessId(window, out uint running);
         // Its path is all a copy without administrator rights may read of one running with them.
-        if (!string.Equals(ProcessInfo.PathOf(running), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!ProtectedCopy.Default.SameProgram(ProcessInfo.PathOf(running), Environment.ProcessPath!, Updates.AppInfo.Version, anyVersion: true)) return false;
         User32.AllowSetForegroundWindow(running);
         return User32.PostMessage(window, OpenSettings, 0, 0);
     }

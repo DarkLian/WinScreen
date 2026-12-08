@@ -21,6 +21,17 @@
       <None Include="$(IntermediateOutputPath)hover/WinScreen.Hover.dll" Link="WinScreen.Hover.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(IntermediateOutputPath)hover/WinScreen.Hover.dll')" />
     </ItemGroup>
   </Target>
+  <PropertyGroup>
+    <!-- DOTNET_STARTUP_HOOKS would load a DLL named in the person's environment, also into the administrator helper. -->
+    <StartupHookSupport>false</StartupHookSupport>
+  </PropertyGroup>
+  <Target Name="BuildAdministratorStarter" BeforeTargets="PrepareForBuild" Condition="'$(WinScreenArchitecture)' == 'x64'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/../WinScreen.Starter/build.ps1&quot; -Output &quot;$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'starter', 'WinScreen.Starter.exe'))&quot;" />
+    <Delete Files="$(TargetDir)WinScreen.Starter.exe" Condition="!Exists('$(IntermediateOutputPath)starter/WinScreen.Starter.exe')" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)starter/WinScreen.Starter.exe" Link="WinScreen.Starter.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(IntermediateOutputPath)starter/WinScreen.Starter.exe')" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
     <AssemblyMetadata Include="ReleaseType" Value="$(WinScreenReleaseType)" />
