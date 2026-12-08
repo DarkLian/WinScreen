@@ -256,14 +256,15 @@ internal sealed unsafe class ContentOverlay : Form
     {
         if (_stopping || IsDisposed)
             return;
-        if (!User32.IsWindow(_source) || User32.IsIconic(_source) || !User32.IsWindowVisible(_source))
+        // On another virtual desktop the window is still visible to Windows, only cloaked. The overlay, a tool window, shows
+        // on every desktop, so it goes too, or the window's last picture stayed on the desktop in front.
+        if (!User32.IsWindow(_source) || User32.IsIconic(_source) || !User32.IsWindowVisible(_source) || IsCloaked(_source))
         {
             Hide();
             Hidden(true);
             return;
         }
-        // On another virtual desktop the window is still visible to Windows, only cloaked; its video and sound stop.
-        Hidden(Dwmapi.DwmGetWindowAttribute(_source, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0);
+        Hidden(false);
 
         if (WindowInfo.TryGetFrameBounds(_source, out Rectangle frame, out _) && frame.Location != Location)
             Location = frame.Location;
@@ -334,6 +335,9 @@ internal sealed unsafe class ContentOverlay : Form
         _retryWait = Math.Min(_retryWait * 2, LongestRetryMilliseconds);
         RetryLater();
     }
+
+    private static bool IsCloaked(nint window) =>
+        Dwmapi.DwmGetWindowAttribute(window, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
 
     private static bool IsTopmost(nint window) => (User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE) & User32.WS_EX_TOPMOST) != 0;
 

@@ -127,6 +127,42 @@ public sealed class VirtualDesktopViewTests
         });
     }
 
+    // The effect's overlay is a tool window, which Windows shows on every desktop: it stayed in front on the other
+    // desktop with the window's last picture, while its window was cloaked on the first.
+    [Fact]
+    public void A_glass_window_left_on_another_desktop_takes_its_effect_with_it()
+    {
+        if (Skip()) return;
+        if (!WinScreen.Glass.ContentOverlay.GraphicsCardPresent) { Skipped.Because("Glass drawn by the effect needs a graphics card."); return; }
+        using var target = new TargetProcess(new Rectangle(300, 220, 460, 320), "E8E8E8");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            var windows = new WindowController([]);
+            using var effects = new WinScreen.Glass.ContentEffects(windows);
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, WinScreen.Glass.ContentLook.Glass));
+                nint overlay = effects.OverlayOf(target.Handle);
+                TestDesktop.Pump(500);
+                Assert.True(User32.IsWindowVisible(overlay));
+                using (var desktop = new TestDesktop())
+                {
+                    Assert.False(User32.IsWindowVisible(overlay), "The effect stayed on the desktop in front.");
+                    desktop.GoHome();
+                    TestDesktop.Pump(500);
+                    Assert.True(User32.IsWindowVisible(overlay), "The effect didn't come back with its desktop.");
+                }
+                Assert.True(effects.Has(target.Handle, WinScreen.Glass.ContentLook.Glass));
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
     [Fact]
     public void A_window_left_on_another_desktop_is_not_judged_by_the_look_watchdog()
     {
