@@ -15,7 +15,10 @@ internal sealed partial class PipWorkerSignal : IDisposable
         nint timer = Native.Kernel32.CreateWaitableTimerEx(0, 0, 2, 0x1F0003);
         if (timer == 0) timer = Native.Kernel32.CreateWaitableTimerEx(0, 0, 0, 0x1F0003);
         if (timer == 0) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        // Replacing the handle doesn't close the event it had.
+        SafeWaitHandle made = _deadline.SafeWaitHandle;
         _deadline.SafeWaitHandle = new SafeWaitHandle(timer, true);
+        made.Dispose();
         _handles = [_changed, _deadline];
     }
     internal void Set() => _changed.Set();

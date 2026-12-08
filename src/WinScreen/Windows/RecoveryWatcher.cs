@@ -149,8 +149,10 @@ internal sealed class RecoveryWatcher : IDisposable
         try
         {
             process = Process.GetProcessById(parent);
-            using var exited = new ManualResetEvent(false)
-                { SafeWaitHandle = new Microsoft.Win32.SafeHandles.SafeWaitHandle(process.Handle, false) };
+            using var exited = new ManualResetEvent(false);
+            // Replacing the handle doesn't close the event it had.
+            using (exited.SafeWaitHandle)
+                exited.SafeWaitHandle = new Microsoft.Win32.SafeHandles.SafeWaitHandle(process.Handle, false);
             return WaitHandle.WaitAny([exited, stop]) == 0;
         }
         catch (Exception gone) when (gone is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
