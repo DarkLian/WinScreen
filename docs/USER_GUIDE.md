@@ -366,7 +366,8 @@ Nothing leaves your PC unless you send it yourself.
   32-bit Windows aren't supported.
 - To change apps running as administrator, such as Task Manager, turn on **Run as administrator** in
   **Settings → General**. WinScreen keeps running as you and starts a small helper with those rights just for those apps
-  (Windows may ask first). The helper starts again whenever WinScreen does, and closes with it.
+  (Windows may ask first). The helper starts again whenever WinScreen does, and closes with it. With **Start WinScreen
+  when I sign in** on, it starts at sign-in without asking; after WinScreen updates, Windows asks once more.
 - Commands pause while a game or full-screen app is in front.
 - Minimizing a window that has a view hides it behind the view instead, so the view keeps updating. It stays on the
   taskbar and in Alt+Tab, so you bring it back as usual. A window that can't be hidden stops drawing when minimized, and its view shows the last picture.
