@@ -39,7 +39,14 @@ public sealed class PinBorders : IDisposable
         {
             if (!_borders.ContainsKey(window))
             {
-                var border = new PinBorder(window, target => OverlayOf(target));
+                PinBorder border;
+                // The window can close between the caller's check and this.
+                try { border = new PinBorder(window, target => OverlayOf(target)); }
+                catch (WindowOperationException gone)
+                {
+                    Diagnostics.Log.Swallowed(gone);
+                    continue;
+                }
                 border.Configure(_preferences);
                 _borders[window] = border;
             }
