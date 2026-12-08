@@ -111,6 +111,11 @@ Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
 - Garder l'original caché et la vue à jour
 - Couper le son de l'original depuis la vue
 - Figer une vue, copier son image ou son texte, en garder une copie figée, l'enregistrer en vidéo ou masquer des parties privées
+- Luminosité, contraste et mode sombre pour une vue, sans changer la fenêtre
+- Être prévenu quand l'image d'une vue change ou cesse de changer
+- Plusieurs parties d'une fenêtre côte à côte dans une seule vue
+- Garder les 30 dernières secondes d'une vue et les enregistrer quand il se passe quelque chose
+- Masquer n'importe quelle vue pendant un partage d'écran et dans les captures, ou y laisser apparaître une vue de l'écran
 - Glisser des fichiers, des images ou du texte sur une vue pour les déposer dans son application, et en faire sortir des fichiers ou des liens
 - Utiliser des applications dans une vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron et Explorateur de fichiers, ainsi que les autres applications, Enhanced hover et le défilement par clic du milieu *(expérimental)*
 - Limite d'images par seconde, opacité, verrouillage de position et clics traversants pour chaque vue
@@ -146,7 +151,7 @@ Plusieurs peuvent se relayer, et elles peuvent aussi venir d'un lien web.
 - Des images et des vidéos depuis un lien web
 - Remplir, ajuster, étirer, mosaïque ou centrer
 - Un grand aperçu : cliquez pour choisir un fichier, ou déposez-en un dessus
-- Le son d'une vidéo, avec son propre volume, depuis la dernière fenêtre utilisée, tant que son application est au premier plan
+- Le son d'une vidéo, avec son propre volume, depuis la dernière fenêtre utilisée, tant que cette fenêtre est au premier plan
 - Les vidéos se mettent en pause quand leur fenêtre est réduite ou sur un autre bureau, derrière un jeu ou une application en plein écran, et quand Windows économise la batterie
 
 **Au quotidien**

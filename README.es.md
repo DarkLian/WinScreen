@@ -109,6 +109,11 @@ Varios pueden turnarse, y también pueden venir de un enlace web.
 - Mantener oculta la original y la vista actualizándose
 - Silenciar el sonido de la original desde la vista
 - Congelar una vista, copiar su imagen o su texto, guardar una copia congelada, grabarla o tapar partes privadas
+- Brillo, contraste y modo oscuro para una vista, sin cambiar la ventana
+- Aviso cuando la imagen de una vista cambia o deja de cambiar
+- Varias partes de una ventana, una al lado de otra, en una sola vista
+- Conservar los últimos 30 segundos de una vista y guardarlos cuando pasa algo
+- Ocultar cualquier vista al compartir pantalla y en las capturas, o dejar que una vista de la pantalla aparezca en ellas
 - Arrastrar archivos, imágenes o texto a una vista para soltarlos en su aplicación, y sacar de ella archivos o enlaces
 - Usar aplicaciones desde una vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron y el Explorador de archivos, y otras aplicaciones, Enhanced hover y desplazamiento con el botón central *(experimental)*
 - Límite de fotogramas, opacidad, bloqueo de posición y paso de clics para cada vista
@@ -144,7 +149,7 @@ Varios pueden turnarse, y también pueden venir de un enlace web.
 - Imágenes y vídeos desde un enlace web
 - Rellenar, ajustar, expandir, mosaico o centrar
 - Una vista previa grande: haz clic para elegir un archivo o suelta uno encima
-- El sonido de un vídeo, con su propio volumen, desde la última ventana que usaste, mientras su aplicación está delante
+- El sonido de un vídeo, con su propio volumen, desde la última ventana que usaste, mientras esa ventana está delante
 - Los vídeos se pausan mientras su ventana está minimizada o en otro escritorio, detrás de un juego o una aplicación a pantalla completa, y mientras Windows ahorra batería
 
 **Uso diario**

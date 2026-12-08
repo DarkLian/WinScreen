@@ -109,6 +109,11 @@ Vários podem se revezar, e também podem vir de um link da web.
 - Manter o original escondido e a visualização atualizada
 - Silenciar o som do original pela visualização
 - Congelar uma visualização, copiar sua imagem ou seu texto, guardar uma cópia congelada, gravá-la ou cobrir partes privadas
+- Brilho, contraste e modo escuro para uma visualização, sem mudar a janela
+- Aviso quando a imagem de uma visualização muda ou para de mudar
+- Várias partes de uma janela lado a lado em uma só visualização
+- Guardar os últimos 30 segundos de uma visualização e salvá-los quando algo acontecer
+- Ocultar qualquer visualização no compartilhamento de tela e em capturas, ou deixar uma visualização da tela aparecer neles
 - Arrastar arquivos, imagens ou texto para uma visualização para soltá-los no app dela, e tirar dela arquivos ou links
 - Usar aplicativos por uma visualização: Chrome, Edge, Brave, Vivaldi, Firefox, aplicativos Electron e Explorador de Arquivos, além de outros aplicativos, Enhanced hover e rolagem com o botão do meio *(experimental)*
 - Limite de quadros, opacidade, trava de posição e cliques passantes para cada visualização
@@ -144,7 +149,7 @@ Vários podem se revezar, e também podem vir de um link da web.
 - Imagens e vídeos de um link da web
 - Preencher, ajustar, ampliar, lado a lado ou centralizar
 - Uma prévia grande: clique para escolher um arquivo ou solte um nela
-- O som de um vídeo, com volume próprio, da última janela que você usou, enquanto o app dela está na frente
+- O som de um vídeo, com volume próprio, da última janela que você usou, enquanto essa janela está na frente
 - Os vídeos pausam enquanto a janela está minimizada ou em outra área de trabalho, atrás de um jogo ou app em tela cheia, e enquanto o Windows economiza bateria
 
 **No dia a dia**

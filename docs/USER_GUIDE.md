@@ -38,7 +38,7 @@ Hold **Ctrl+Alt** for a moment, anywhere, to see your shortcuts. Keep holding th
 | Put this window back | Ctrl+Alt+U |
 | Put every window back | Ctrl+Alt+R |
 
-Other commands, like moving a window to a corner, have no shortcut until you give them one. So do the view's own: Keep hidden, Interactive or Watch only, Use or go to the original, Mute, Freeze, Rotate or mirror, Reset crop and zoom, Minimize or restore, Capture, Freeze a copy, Copy text, Record and Cover parts. They work on the view of the window in front, or else on the view under the pointer, or the one it was last on; a minimized view comes back with its key.
+Other commands, like moving a window to a corner, have no shortcut until you give them one. So do the view's own: Keep hidden, Interactive or Watch only, Use or go to the original, Mute, Freeze, Rotate or mirror, Reset crop and zoom, Minimize or restore, Capture, Freeze a copy, Copy text, Record, Save the last 30 seconds and Cover parts. They work on the view of the window in front, or else on the view under the pointer, or the one it was last on; a minimized view comes back with its key.
 
 <p align="center"><img src="assets/screenshots/settings-actions.png" width="880" alt="Settings, Actions and shortcuts page"></p>
 
@@ -94,12 +94,24 @@ turn on **Always show title bar** in **Options**, or for every new view in **Set
 - **Size** and **Options:** the view's size, and its frame limit, scaling, opacity, position lock, click-through and
   moving away from text and images, just for this view.
   For scaling, **Best** suits almost everything; **Pixelated** is for pixel art and **Soft** for video.
+- **Hide from screen sharing and screenshots**, in **Options:** leaves the view out of calls, screen recordings and
+  screenshots, so a view of a private chat stays on your screen only. Views of a display or part of the screen start
+  hidden. You can show them, except while one sits over the area it shows, where it would show itself over and over.
 - **Presets:** save how a view looks (crop, size, place and options) under a name, and use it on any view later.
 - **Freeze**, under **Picture:** the view keeps showing what it shows now while the window goes on changing. You can
   still move, resize, crop and zoom it, but not use the app through it. Choose it again to go back to live.
 - **Rotate or mirror**, under **Picture:** turn the view a quarter at a time, or mirror it. You can still use the app
   through it: clicks, drags and typing land where you see them. The app's own menus stay upright, and **Upright**
   puts the view back. Saved with a preset.
+- **Colors and brightness**, under **Picture:** make a dark video brighter, add contrast, or turn on **Dark** to show a
+  bright page dark, in the view only. The window keeps its own colors, and copies and recordings look like the view.
+  **Original colors** puts it back. Saved with a preset.
+- **Tell me when it changes**, under **Picture:** the view tells you once when anything in it changes, or when it has
+  stopped changing for 5, 15 or 60 seconds: a reply in a chat, a finished download or build. A blinking cursor, the
+  pointer and covered parts don't count. Keep the view open; a minimized view doesn't watch.
+- **Show several areas**, under **Picture:** drag over up to four parts of the window and the view shows them side by
+  side, such as two numbers from opposite corners of a dashboard. While it shows several, the view is for watching
+  only and stays upright. **Reset crop and zoom** goes back to the whole window. Saved with a preset.
 - **Capture**, under **Capture and record:** copies what the view shows, cropped, zoomed and turned as it is, at the
   window's own sharpness. Like Windows' Snipping Tool, it also saves a file to your Screenshots folder; in
   **Settings → Picture-in-Picture** you can choose another folder, and under **Capture**, **Save only** or **Copy only**. It works the same whatever covers the
@@ -117,6 +129,10 @@ turn on **Always show title bar** in **Options**, or for every new view in **Set
   → Picture-in-Picture** you can choose another folder and record the app's sound; while the view is muted, the
   recording is silent too. It works whatever covers the view, and on views of a display or part of the screen (without
   sound). On Windows 10, a view can't record while its original is hidden.
+- **Last 30 seconds**, under **Capture and record:** turn on **Keep the last 30 seconds** and the view keeps its last
+  half minute, with the app's sound if you record sound. **Save the last 30 seconds** saves it as one video in your
+  recordings folder, for the moment you just missed. Nothing is kept once the view closes. It records all the time,
+  so it's off until you turn it on, and waits while you use **Record**.
 - **Cover parts:** drag over anything private, such as an email address or a chat, and it's blacked out in the view.
   Copies, frozen copies, the text reader and sharing the view in a call never show it. Covers stay through zoom, crop,
   turning, Freeze, Keep hidden, minimizing and everything else, and are saved with a preset. Click a cover in the

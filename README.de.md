@@ -109,6 +109,11 @@ Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
 - Das Original versteckt halten und die Ansicht trotzdem aktualisieren
 - Den Ton des Originals aus der Ansicht stummschalten
 - Eine Ansicht einfrieren, ihr Bild oder ihren Text kopieren, eine eingefrorene Kopie behalten, sie aufnehmen oder private Stellen abdecken
+- Helligkeit, Kontrast und Dunkel für eine Ansicht, ohne das Fenster zu ändern
+- Benachrichtigung, wenn sich das Bild einer Ansicht ändert oder nicht mehr ändert
+- Mehrere Teile eines Fensters nebeneinander in einer Ansicht
+- Die letzten 30 Sekunden einer Ansicht behalten und speichern, wenn etwas passiert
+- Jede Ansicht vor Bildschirmfreigabe und Screenshots verbergen oder eine Bildschirmansicht darin zeigen
 - Dateien, Bilder oder Text auf eine Ansicht ziehen, um sie in ihrer App abzulegen, und Dateien oder Links aus einer Ansicht herausziehen
 - Apps über eine Ansicht benutzen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und Datei-Explorer, dazu andere Apps, Enhanced hover und Scrollen mit der mittleren Maustaste *(experimentell)*
 - Bildraten-Grenze, Deckkraft, Positionssperre und Klick-Durchlass pro Ansicht
@@ -144,7 +149,7 @@ Mehrere können sich abwechseln, und sie können auch von einem Weblink kommen.
 - Bilder und Videos von einem Weblink
 - Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
 - Eine große Vorschau: Klick darauf, um eine Datei zu wählen, oder zieh eine Datei darauf
-- Der Ton eines Videos mit eigener Lautstärke, aus dem zuletzt benutzten Fenster, solange seine App vorn ist
+- Der Ton eines Videos mit eigener Lautstärke, aus dem zuletzt benutzten Fenster, solange dieses Fenster vorn ist
 - Videos pausieren, solange ihr Fenster minimiert oder auf einem anderen Desktop ist, hinter einem Spiel oder einer Vollbild-App und während Windows Akku spart
 
 **Im Alltag**
