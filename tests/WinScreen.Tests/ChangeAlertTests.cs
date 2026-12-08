@@ -64,6 +64,37 @@ public sealed class ChangeAlertTests
         Assert.False(alert.Feed(Picture(changedCells: 40), other, 1000, false));
     }
 
+    // The alert is about the window, not the view (owner, 8 Dec): the person's own pan, zoom, crop, areas or covers
+    // change what the samples show, and the next sample is the new baseline instead of a change.
+    [Fact]
+    public void The_persons_own_pan_zoom_or_cover_is_not_a_change()
+    {
+        int whole = ChangeAlert.ShapeOf(new Rectangle(0, 0, 400, 300), [], []);
+        int zoomed = ChangeAlert.ShapeOf(new Rectangle(100, 75, 200, 150), [], []);
+        int covered = ChangeAlert.ShapeOf(new Rectangle(100, 75, 200, 150), [], [new Rectangle(10, 10, 50, 50)]);
+        Assert.NotEqual(whole, zoomed);
+        Assert.NotEqual(zoomed, covered);
+
+        var changes = new ChangeAlert(ChangeAlert.Kind.Changes);
+        Assert.False(changes.Feed(Picture(), Size, 0, false, whole));
+        Assert.False(changes.Feed(Picture(changedCells: 40), Size, 500, false, zoomed));
+        Assert.False(changes.Feed(Picture(changedCells: 40), Size, 1000, false, zoomed));
+        Assert.False(changes.Feed(Picture(changedCells: 80), Size, 1500, false, covered));
+        Assert.False(changes.Feed(Picture(changedCells: 80), Size, 2000, false, covered));
+        // The window itself changing still counts.
+        Assert.False(changes.Feed(Picture(changedCells: 120), Size, 2500, false, covered));
+        Assert.True(changes.Feed(Picture(changedCells: 120), Size, 3000, false, covered));
+
+        // Stopping: a pan neither ends the quiet time nor counts as the change it follows.
+        var stops = new ChangeAlert(ChangeAlert.Kind.StopsChanging, 5);
+        Assert.False(stops.Feed(Picture(), Size, 0, false, whole));
+        Assert.False(stops.Feed(Picture(changedCells: 40), Size, 500, false, zoomed));
+        Assert.False(stops.Feed(Picture(changedCells: 40), Size, 8000, false, zoomed)); // Only the view moved: nothing stopped.
+        Assert.False(stops.Feed(Picture(changedCells: 80), Size, 8500, false, zoomed));
+        Assert.False(stops.Feed(Picture(changedCells: 80), Size, 11000, false, covered));
+        Assert.True(stops.Feed(Picture(changedCells: 80), Size, 13500, false, covered));
+    }
+
     [Fact]
     public void Samples_are_the_shown_part_small_with_its_shape()
     {

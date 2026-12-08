@@ -237,6 +237,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
             long lastRecorded = 0;
             ChangeAlert? sampledFor = null;
             long lastSampled = 0;
+            int sampledShape = 0;
             session.StartCapture();
             while (!_stopping && Volatile.Read(ref closed) == 0 && _state != PipSessionState.Failed)
             {
@@ -403,12 +404,14 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 if (alert is not null && renderer.HasFrame)
                 {
                     // A window that can't change now (minimized) or a frozen picture is never taken as still.
-                    if (renderer.CollectSample() is { } levels) alert.Sampled(levels, renderer.SampleSize, sourcePaused || _frozen);
+                    if (renderer.CollectSample() is { } levels)
+                        alert.Sampled(levels, renderer.SampleSize, sourcePaused || _frozen, sampledShape);
                     if (ready && Stopwatch.GetElapsedTime(lastSampled).TotalMilliseconds >= ChangeAlert.Period &&
                         renderer.DrawSample(ChangeAlert.SampleSize(view.Areas.Length > 1 ? renderer.Shown(view.Crop)
                             : PipRenderGeometry.Crop(view.Crop, renderer.SourceSize).Size), view.Crop))
                     {
                         lastSampled = Stopwatch.GetTimestamp();
+                        sampledShape = ChangeAlert.ShapeOf(view.Crop, view.Areas, view.Covers);
                         submitted = true;
                     }
                 }

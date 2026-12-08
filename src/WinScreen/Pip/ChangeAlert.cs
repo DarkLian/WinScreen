@@ -14,6 +14,7 @@ internal sealed class ChangeAlert
 
     private byte[]? _baseline;
     private Size _size;
+    private int _shape;
     private long _changedAt;
     private bool _sawChange, _fired;
     private int _changedRuns;
@@ -39,13 +40,27 @@ internal sealed class ChangeAlert
             : new Size(Math.Max(1, (int)Math.Round(SampleSide * shown.Width / (double)shown.Height)), SampleSide);
     }
 
-    internal void Sampled(byte[] levels, Size size, bool paused)
+    internal void Sampled(byte[] levels, Size size, bool paused, int shape = 0)
     {
-        if (Feed(levels, size, Environment.TickCount64, paused)) Fired?.Invoke(this);
+        if (Feed(levels, size, Environment.TickCount64, paused, shape)) Fired?.Invoke(this);
     }
 
-    // True the one time it fires. now is in milliseconds.
-    internal bool Feed(byte[] levels, Size size, long now, bool paused)
+    // What part of the window a sample shows, and what covers it: the view's own pan, zoom, crop, areas and covers.
+    internal static int ShapeOf(Rectangle crop, Rectangle[] areas, Rectangle[] covers)
+    {
+        var shape = new HashCode();
+        shape.Add(crop);
+        foreach (Rectangle area in areas) shape.Add(area);
+        shape.Add(areas.Length);
+        foreach (Rectangle cover in covers) shape.Add(cover);
+        shape.Add(covers.Length);
+        return shape.ToHashCode();
+    }
+
+    // True the one time it fires. now is in milliseconds. shape: ShapeOf the sample. A new shape is the person changing
+    // the view, not the window changing: the alert is about the window. That sample is the baseline, and the quiet time
+    // goes on.
+    internal bool Feed(byte[] levels, Size size, long now, bool paused, int shape = 0)
     {
         if (_fired) return false;
         if (paused)
@@ -54,10 +69,19 @@ internal sealed class ChangeAlert
             _changedRuns = 0;
             return false;
         }
+        if (_baseline is not null && shape != _shape)
+        {
+            _baseline = levels;
+            _size = size;
+            _shape = shape;
+            _changedRuns = 0;
+            return false;
+        }
         if (_baseline is null || size != _size || levels.Length != _baseline.Length)
         {
             _baseline = levels;
             _size = size;
+            _shape = shape;
             _changedAt = now;
             _changedRuns = 0;
             return false;
