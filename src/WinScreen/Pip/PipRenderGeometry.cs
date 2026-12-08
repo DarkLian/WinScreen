@@ -14,6 +14,16 @@ internal static class PipRenderGeometry
         return right > left && bottom > top ? Rectangle.FromLTRB(left, top, (int)right, (int)bottom) : whole;
     }
 
+    // A view's picture always reaches two opposite sides of it. One that reaches neither, or goes past them, was placed
+    // for the view's size before a resize the place hasn't caught up with yet: fitted to the size now, it leaves no band.
+    internal static Rectangle Fitted(Size client, Rectangle destination)
+    {
+        var all = new Rectangle(Point.Empty, client);
+        bool current = all.Contains(destination) && (destination.Width == client.Width || destination.Height == client.Height);
+        return current || destination.Width <= 0 || destination.Height <= 0 || client.Width <= 0 || client.Height <= 0
+            ? destination : PipGeometry.FitPicture(all, destination);
+    }
+
     internal static Size Target(Size pixels, Size source, int limit, int pixelBudget)
     {
         if (pixels.Width <= 0 || pixels.Height <= 0 || source.Width <= 0 || source.Height <= 0 ||

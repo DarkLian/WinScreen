@@ -84,6 +84,24 @@ public sealed class PipEngineTests
         Assert.Equal(new Rectangle(0, 0, 100, 100), PipRenderGeometry.Crop(new(int.MaxValue, 0, int.MaxValue, 10), new(100, 100)));
     }
 
+    // While a view was resized its picture was drawn for a moment at its old place, top left, with a band beside it (the
+    // owner, 8 Dec 2026): a place that doesn't fit the size drawn is fitted to it.
+    [Fact]
+    public void A_picture_placed_for_an_earlier_size_still_fills_the_view()
+    {
+        // As placed: reaching two opposite sides, letterboxed or not.
+        Assert.Equal(new Rectangle(0, 0, 425, 229), PipRenderGeometry.Fitted(new(425, 229), new(0, 0, 425, 229)));
+        Assert.Equal(new Rectangle(0, 20, 425, 189), PipRenderGeometry.Fitted(new(425, 229), new(0, 20, 425, 189)));
+        // Placed for a smaller view, and for a bigger one.
+        Assert.Equal(new Rectangle(0, 0, 425, 229), PipRenderGeometry.Fitted(new(425, 229), new(0, 0, 388, 209)));
+        Assert.Equal(new Rectangle(0, 0, 388, 209), PipRenderGeometry.Fitted(new(388, 209), new(0, 0, 425, 229)));
+        foreach ((Size client, Rectangle shown) in new[] { (new Size(300, 300), new Rectangle(0, 0, 160, 90)), (new Size(333, 101), new Rectangle(0, 0, 4, 3)) })
+        {
+            Rectangle placed = PipGeometry.FitPicture(new Rectangle(Point.Empty, client), shown);
+            Assert.Equal(placed, PipRenderGeometry.Fitted(client, placed));
+        }
+    }
+
     [Fact]
     public void Allocations_have_dimension_and_pixel_bounds()
     {

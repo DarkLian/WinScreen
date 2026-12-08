@@ -321,7 +321,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 if (ready && renderer.HasFrame && view.Visible && needsPresent && view.Destination.Width > 0 &&
                     view.Destination.Height > 0 && (dirty || pacer.Accept(Stopwatch.GetTimestamp())))
                 {
-                    bool presented = renderer.Render(view.Client, view.Destination, view.Crop, view.Opacity,
+                    bool presented = renderer.Render(view.Client, PipRenderGeometry.Fitted(view.Client, view.Destination), view.Crop, view.Opacity,
                         view.Selection, cachedTimestamp, newCachedFrame, true, cachedArrival);
                     submitted = true;
                     if (presented)
