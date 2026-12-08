@@ -1516,18 +1516,20 @@ public sealed partial class PipWindow : Form
         live.MiddleClickScroll = MiddleScrollOn;
         live.AppScrollsWithHover = AppScrollsWithHover;
         live.EnhancedHover = HoverOn;
-        live.Left += () => BeginInvokeIfAlive(() => { _endReason = "the pointer left"; EndLive(); });
+        // Posted, so they can arrive once a restart (Enhanced hover, the switch) has begun the next visit: not for that one.
+        void ForThisVisit(Action action) => BeginInvokeIfAlive(() => { if (_live is null || _live == live) action(); });
+        live.Left += () => ForThisVisit(() => { _endReason = "the pointer left"; EndLive(); });
         live.Pressed += outcome =>
         {
             _pressOutcomes.Enqueue(outcome);
             BeginInvokeIfAlive(PressedDuringVisit);
         };
         live.Answered += outcome => BeginInvokeIfAlive(() => OnAnswered(outcome));
-        live.ViewDragged += moved => BeginInvokeIfAlive(() => DragLiveView(moved));
-        live.CaptionPressed += action => BeginInvokeIfAlive(() => OnCaption(action));
+        live.ViewDragged += moved => ForThisVisit(() => DragLiveView(moved));
+        live.CaptionPressed += action => ForThisVisit(() => OnCaption(action));
         live.QuestionShown += () => BeginInvokeIfAlive(OnQuestion);
         live.HandsOverDrags = HandsOverDrags;
-        live.DragPickedUp += pressed => BeginInvokeIfAlive(() => PickUpDrag(pressed));
+        live.DragPickedUp += pressed => ForThisVisit(() => PickUpDrag(pressed));
         _liveStartedZoomed = User32.IsZoomed(_source) || CoversAMonitor(_source);
         try
         {

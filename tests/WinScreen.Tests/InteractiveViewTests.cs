@@ -130,6 +130,36 @@ public sealed class InteractiveViewTests
     }
 
     /// <summary>
+    /// Turning Enhanced hover on or off during a visit ends it and begins the next. The first visit's callbacks are
+    /// posted, so one that comes late (its pointer-left, while its worker stops) must not end the visit that followed.
+    /// </summary>
+    [Fact]
+    public void A_restarted_visit_is_not_ended_by_the_one_before()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        Drive(source, (view, ui) =>
+        {
+            Rectangle frame = view.Invoke(() => view.Bounds);
+            Hover(new Point(frame.Left + frame.Width / 2, frame.Top + frame.Height / 2), view);
+            PipInteraction first = view.LiveInteraction!;
+            PipInteraction? second = null;
+            ui(() =>
+            {
+                view.SetEnhancedHover(true);
+                second = view.LiveInteraction;
+                var left = (Action?)typeof(PipInteraction)
+                    .GetField(nameof(PipInteraction.Left), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .GetValue(first);
+                left!.Invoke();
+            });
+            Assert.True(second is not null && second != first, "Enhanced hover didn't begin a new visit: " + view.LastVisitEnd);
+            Thread.Sleep(200);
+            Assert.True(ReferenceEquals(second, view.Invoke(() => view.LiveInteraction)),
+                "The first visit's late pointer-left ended the next one: " + view.LastVisitEnd);
+        });
+    }
+
+    /// <summary>
     /// Every pointer move on the desktop waits for the hook, and Windows drops a hook that answers slowly. An app
     /// that is busy for a moment (not yet "not responding") must not slow the hook down.
     /// </summary>
