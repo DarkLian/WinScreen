@@ -633,13 +633,23 @@ public sealed partial class TrayApplication : ApplicationContext
         return [];
     }
 
+    // As RestartForLanguage: the elevated copy can't be called back once started, so the windows go back first.
     private void RestartAsAdministrator()
     {
-        if (Elevation.StartElevatedCopy())
+        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+        if (!TakeEverythingAwayForExit())
+        {
+            Alert(T("recovery.attention"), T("errors.app.exitRestoreFailed") + Environment.NewLine +
+                string.Join(Environment.NewLine, _windows.RestoreFailures));
+            return;
+        }
+        _restarting = true;
+        if (StartElevated())
         {
             ExitThread();
             return;
         }
+        _restarting = false;
         _settings.RunAsAdministrator = false;
         _startup.AsAdministrator = false;
         try { _settings.Save(_settingsPath); }
@@ -651,6 +661,8 @@ public sealed partial class TrayApplication : ApplicationContext
     internal Func<int, int, bool> AskToRestart { get; init; }
 
     internal Func<int, bool> StartCopy { get; init; } = Elevation.StartFreshCopy;
+
+    internal Func<bool> StartElevated { get; init; } = () => Elevation.StartElevatedCopy();
 
     private bool AskInSettings(int views, int changed) =>
         ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null,
