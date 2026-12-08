@@ -156,4 +156,48 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
             PumpFor(300);
         });
     }
+
+    // Exit and sign-out wait for a save still joining before the parts go, and the recordings folder only ever gets the
+    // whole video.
+    [WgcFact]
+    public void Clearing_the_replays_at_exit_waits_for_a_save_and_leaves_one_whole_video()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-replay-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E");
+        target.Animate(30);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var view = new PipWindow(target.Handle, new WindowController([]))
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder, ReplaySeconds = () => 30 } };
+                view.ShowOnTop();
+                view.Location = new Point(900, 200);
+                ((System.Windows.Forms.Timer)typeof(PipWindow).GetField("_replayTurn", Private)!.GetValue(view)!).Interval = 1500;
+                view.SetReplay(true);
+                Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                PumpFor(6000);
+                Task<string?> saving = view.SaveReplayAsync();
+                DateTime end = DateTime.UtcNow.AddSeconds(15);
+                while (!saving.IsCompleted && PipWindow.JoinsInFlight == 0 && DateTime.UtcNow < end) Application.DoEvents();
+                bool caught = PipWindow.JoinsInFlight > 0;
+                PipWindow.ClearOldReplays(ownToo: true);
+                if (caught) Assert.True(((Task)typeof(PipWindow).GetField("_replayJoin", Private)!.GetValue(view)!).IsCompleted);
+                Assert.True(Desktop.WaitFor(() => saving.IsCompleted, 20000, Application.DoEvents));
+                output.WriteLine($"Cleared while the save was joining: {caught}");
+                string? saved = saving.Result;
+                Assert.NotNull(saved);
+                Assert.Equal(saved, Assert.Single(Directory.GetFiles(folder)));
+                using (VideoFile video = VideoFile.Read(saved!, index => index == 2)) Assert.True(video.Frames > 0);
+                view.SetReplay(false);
+                view.Close();
+                PumpFor(300);
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(folder, true); } catch (IOException) { }
+        }
+    }
 }

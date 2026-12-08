@@ -27,6 +27,17 @@ public sealed partial class PipWindow
     private bool _savingReplay;
     // Let go of while a save was joining them; deleted once it is done.
     private readonly List<string> _replayLater = [];
+    private Task? _replayJoin;
+    // Saves of every view still joining, waited for at exit and sign-out before the parts go.
+    private static readonly List<Task> Joining = [];
+
+    internal static int JoinsInFlight { get { lock (Joining) return Joining.Count; } }
+
+    private static void TrackJoin(Task join)
+    {
+        lock (Joining) Joining.Add(join);
+        join.ContinueWith(done => { lock (Joining) Joining.Remove(done); }, TaskScheduler.Default);
+    }
 
     internal bool KeepsReplay => _replayOn;
 
@@ -169,6 +180,13 @@ public sealed partial class PipWindow
     // Folders left by a WinScreen that didn't close properly; at exit and sign-out, this one's own too.
     internal static void ClearOldReplays(bool ownToo = false)
     {
+        if (ownToo)
+        {
+            Task[] joining;
+            lock (Joining) joining = [.. Joining];
+            if (joining.Length > 0 && !Task.WhenAll(joining).ContinueWith(static _ => { }, TaskScheduler.Default).Wait(TimeSpan.FromSeconds(5)))
+                Diagnostics.Log.Event("view.replaySaveUnfinishedAtExit", ("saves", joining.Length));
+        }
         IEnumerable<string> folders;
         try { folders = [.. Directory.EnumerateDirectories(Path.GetTempPath(), "WinScreen replay *")]; }
         catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); return; }
@@ -206,8 +224,9 @@ public sealed partial class PipWindow
         foreach ((_, string file, _) in _replayParts) LetGo(file);
         _replayParts.Clear();
         _replayOpen.Clear();
+        // Once a save still reading the parts is done.
         if (_replayFolder is { } folder)
-            _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ =>
+            _ = Task.WhenAll(Task.Delay(TimeSpan.FromSeconds(10)), _replayJoin ?? Task.CompletedTask).ContinueWith(_ =>
             {
                 try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
                 catch (Exception held) when (held is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(held); }
@@ -246,32 +265,45 @@ public sealed partial class PipWindow
             for (int i = _replayParts.Count - 1; i >= 0 && chosen.Sum(part => part.Seconds) < length; i--)
                 chosen.Insert(0, _replayParts[i]);
             if (chosen.Count == 0) { Say(T("pip.state.nothingRecorded")); return null; }
-            string path;
-            try { path = Pictures.NewRecordingPath(); }
-            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            {
-                Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), failure.Message));
-                return null;
-            }
+            // Settings are read here; the file is named and placed off the UI thread, once it is whole.
+            string recordings = Pictures.RecordingFolderInUse;
+            DateTime at = Pictures.Now();
+            var shelf = new PictureShelf { RecordingFolder = () => recordings, Now = () => at };
+            string temp = Path.Combine(_replayFolder!, $"save {++_replayOrder:D6}.mp4");
             string[] files = [.. chosen.Select(part => part.File)];
             int joined = 0;
-            Exception? failed = await Task.Run(() =>
+            string? path = null;
+            bool placing = false;
+            Task<Exception?> join = Task.Run(() =>
             {
                 try
                 {
                     // Only the newest parts that match: a crop, a turn or another display in between changes the picture's shape.
                     IReadOnlyList<string> matching = VideoJoin.Joinable(files);
                     joined = matching.Count;
-                    if (joined > 0) VideoJoin.Join(matching, path);
+                    if (joined == 0) return null;
+                    VideoJoin.Join(matching, temp);
+                    // Joined beside the parts and moved once whole: WinScreen closing meanwhile leaves nothing broken in
+                    // the recordings folder.
+                    placing = true;
+                    path = shelf.NewRecordingPath();
+                    File.Move(temp, path, overwrite: true);
                     return null;
                 }
                 catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or System.Runtime.InteropServices.COMException or
-                    InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException) { return failure; }
+                    InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+                {
+                    Forget(temp);
+                    if (path is not null) Forget(path);
+                    return failure;
+                }
             });
+            TrackJoin(join);
+            _replayJoin = join;
+            Exception? failed = await join;
             await UiThread.Back(this);
             if (failed is null && joined == 0)
             {
-                Forget(path);
                 if (!_cleaned && !IsDisposed) Say(T("pip.state.nothingRecorded"));
                 return null;
             }
@@ -279,12 +311,12 @@ public sealed partial class PipWindow
             if (failed is not null)
             {
                 Diagnostics.Log.Error("view.replayFailed", failed);
-                Forget(path);
-                if (!_cleaned && !IsDisposed) Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), $"0x{failed.HResult:X8}"));
+                if (!_cleaned && !IsDisposed)
+                    Problem?.Invoke(string.Format(T("errors.pip.recordFailed"), placing ? failed.Message : $"0x{failed.HResult:X8}"));
                 return null;
             }
             Diagnostics.Log.Event("view.replaySaved", ("parts", joined), ("left", files.Length - joined), ("seconds", (int)Math.Round(seconds)));
-            if (!_cleaned && !IsDisposed) Say(T("pip.state.recordingSaved"), path);
+            if (!_cleaned && !IsDisposed) Say(T("pip.state.recordingSaved"), path!);
             return path;
         }
         finally
