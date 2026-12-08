@@ -89,6 +89,46 @@ public sealed class PipOpenTests
         });
     }
 
+    [Fact]
+    public void Options_and_presets_let_go_of_their_old_rows_each_time_they_open()
+    {
+        // Each opening makes the rows again. Clear alone kept the old ones, and the windows of their drop-downs, until the
+        // view closed.
+        using var source = new TargetProcess(new(200, 160, 400, 300));
+        OnUiThread(pump =>
+        {
+            using var pip = new PipWindow(source.Handle, new WindowController([])) { Presets = () => [new PipPreset { Name = "Small" }] };
+            try
+            {
+                pip.ShowOnTop();
+                var menu = pip.ContextMenuStrip!;
+                foreach (string key in new[] { "menu.picture.options", "pip.presets" })
+                {
+                    ToolStripMenuItem parent = menu.Items.OfType<ToolStripMenuItem>()
+                        .Single(item => item.Text == WinScreen.Localization.UiText.T(key));
+                    ToolStripItem[] Open()
+                    {
+                        menu.Show(pip, new Point(20, 20));
+                        pump(30);
+                        parent.ShowDropDown();
+                        pump(30);
+                        ToolStripItem[] rows = [.. parent.DropDownItems.Cast<ToolStripItem>()];
+                        menu.Close();
+                        pump(30);
+                        return rows;
+                    }
+                    ToolStripItem[] first = Open();
+                    ToolStripItem[] second = Open();
+                    Assert.Contains(first, row => row is ToolStripMenuItem { HasDropDownItems: true });
+                    foreach (ToolStripItem row in first.Except(second))
+                        Assert.True(row.IsDisposed, $"{key}: \"{row.Text}\" was kept after the menu was filled again.");
+                    Assert.All(second, row => Assert.False(row.IsDisposed));
+                }
+            }
+            finally { pip.Close(); }
+        });
+    }
+
     private static void OnUiThread(Action<Action<int>> test)
     {
         Exception? failure = null;

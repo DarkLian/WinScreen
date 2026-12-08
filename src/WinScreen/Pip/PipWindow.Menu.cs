@@ -296,7 +296,9 @@ public sealed partial class PipWindow
 
     private void FillOptions(ToolStripMenuItem options)
     {
-        // Clear removes without disposing, so the one Move away item goes back in each time.
+        // Clear doesn't dispose: the old rows go, all but the one Move away item, which goes back in each time.
+        foreach (ToolStripItem old in options.DropDownItems.Cast<ToolStripItem>().ToArray())
+            if (old != _autoMoveItem) old.Dispose();
         options.DropDownItems.Clear();
         options.DropDownItems.Add(_autoMoveItem);
         options.DropDownItems.Add(Toggle(T("pip.lockPosition"), () => _overrides.PositionLocked,
@@ -350,6 +352,7 @@ public sealed partial class PipWindow
 
     private void FillPresets(ToolStripMenuItem presets)
     {
+        foreach (ToolStripItem old in presets.DropDownItems.Cast<ToolStripItem>().ToArray()) old.Dispose();
         presets.DropDownItems.Clear();
         IReadOnlyList<PipPreset> saved = Presets?.Invoke() ?? [];
         foreach (PipPreset preset in saved)
