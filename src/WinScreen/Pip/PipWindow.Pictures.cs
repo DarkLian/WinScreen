@@ -25,7 +25,11 @@ public sealed partial class PipWindow
     // In the source's surface pixels, where the crop and the backends work.
     private Rectangle[] SurfaceCovers() => ViewCovers.Moved(_covers, _whole.Location);
 
-    private void PushCovers() => _thumbnail?.SetCovers(SurfaceCovers());
+    private void PushCovers()
+    {
+        _thumbnail?.SetCovers(SurfaceCovers());
+        _thumbnail?.SetAreas(SurfaceAreas());
+    }
 
     internal void SetCovers(IEnumerable<Rectangle> covers)
     {
@@ -57,23 +61,27 @@ public sealed partial class PipWindow
             Rectangle[] covers = SurfaceCovers();
             ViewTurn turn = _appliedTurn;
             ViewLook look = _look;
+            Rectangle[] areas = SurfaceAreas();
+            Bitmap? Compose(Bitmap whole, Point at) =>
+                areas.Length > 1 ? ComposeAreas(whole, at, areas, covers) : ViewPicture.Compose(whole, at, shown, covers, turn);
             if (view.TakePicture() is { } capture)
             {
                 using Bitmap? whole = await Within(capture.Picture, TimeSpan.FromSeconds(3));
                 await UiThread.Back(this);
-                return whole is null ? null : Looked(ViewPicture.Compose(whole, capture.Origin, shown, covers, turn), look);
+                if (whole is null) return null;
+                return Looked(Compose(whole, capture.Origin), look);
             }
             if (_origin.IsWindow)
             {
                 nint window = _source;
                 PipSource origin = _origin;
                 using (Bitmap? printed = await Task.Run(() => ViewPicture.Print(window, size)))
-                    if (printed is not null) return ViewPicture.Compose(printed, Point.Empty, shown, covers, turn);
+                    if (printed is not null) return Compose(printed, Point.Empty);
                 (Bitmap Picture, Point Origin)? once = await Task.Run(() => ViewPicture.CaptureOnce(origin, size));
                 await UiThread.Back(this);
                 if (once is { } captured)
                     using (captured.Picture)
-                        return ViewPicture.Compose(captured.Picture, captured.Origin, shown, covers, turn);
+                        return Compose(captured.Picture, captured.Origin);
                 return null;
             }
             // A display or region is drawn by capture alone, which is still starting.
@@ -166,7 +174,7 @@ public sealed partial class PipWindow
     // pointer to it: no visit, title bar or preview.
     private volatile nint[] _pickerWindows = [];
     internal IReadOnlyList<nint> PickerWindows => _pickerWindows;
-    private bool Picking => AreaPicker is not null || CoverEditor is not null;
+    private bool Picking => AreaPicker is not null || CoverEditor is not null || AreaEditor is not null;
 
     private void Picked(Form overlay)
     {

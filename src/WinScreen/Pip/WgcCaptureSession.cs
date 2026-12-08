@@ -26,6 +26,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
     {
         // In the capture's pixels. A new array each time they change, so the record tells a change by reference.
         public Rectangle[] Covers { get; init; } = [];
+        // In the capture's pixels too: several parts side by side, or none.
+        public Rectangle[] Areas { get; init; } = [];
     }
     private readonly object _captureGate = new(), _viewGate = new();
     private readonly LatestFrame<Frame> _frames = new();
@@ -97,6 +99,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
     public void SetTurn(ViewTurn turn) => Change(v => v with { Turn = turn });
     public void SetLook(ViewLook look) => Change(v => v with { Look = look });
     public void SetCovers(Rectangle[] covers) => Change(v => v with { Covers = covers });
+    public void SetAreas(Rectangle[] areas) => Change(v => v with { Areas = areas });
 
     // The frame the view shows (frozen or not), covers included; null once the capture has ended.
     public Task<Bitmap?> TakePicture()
@@ -246,6 +249,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 renderer.ViewScaling = view.Scaling;
                 renderer.Turn = view.Turn;
                 renderer.Look = view.Look;
+                renderer.Areas = view.Areas;
                 if (_software) viewRate = Math.Min(viewRate, 30);
                 // A recording asked to be faster than the view makes the capture as fast while it records: capture only
                 // makes new frames at its own pace, and the recording would repeat them.
@@ -378,9 +382,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                     // A little early is fine: the recording takes the newest frame at each of its own ticks.
                     if (ready && recordPending && Stopwatch.GetTimestamp() - lastRecorded >= recording.Period * 3 / 4)
                     {
-                        Rectangle shown = PipRenderGeometry.Crop(view.Crop, renderer.SourceSize);
                         int recordRate = recording.RequestedRate > 0 ? recording.RequestedRate : viewRate;
-                        if (renderer.DrawRecording(recording.FrameSize(view.Turn.Oriented(shown.Size), recordRate), view.Crop))
+                        if (renderer.DrawRecording(recording.FrameSize(renderer.Shown(view.Crop), recordRate), view.Crop))
                         {
                             recordPending = false;
                             lastRecorded = Stopwatch.GetTimestamp();
@@ -399,7 +402,8 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                     // A window that can't change now (minimized) or a frozen picture is never taken as still.
                     if (renderer.CollectSample() is { } levels) alert.Sampled(levels, renderer.SampleSize, sourcePaused || _frozen);
                     if (ready && Stopwatch.GetElapsedTime(lastSampled).TotalMilliseconds >= ChangeAlert.Period &&
-                        renderer.DrawSample(ChangeAlert.SampleSize(PipRenderGeometry.Crop(view.Crop, renderer.SourceSize).Size), view.Crop))
+                        renderer.DrawSample(ChangeAlert.SampleSize(view.Areas.Length > 1 ? renderer.Shown(view.Crop)
+                            : PipRenderGeometry.Crop(view.Crop, renderer.SourceSize).Size), view.Crop))
                     {
                         lastSampled = Stopwatch.GetTimestamp();
                         submitted = true;

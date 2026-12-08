@@ -22,7 +22,7 @@ public sealed partial class PipWindow
     }
 
     private bool MayTakeDrop => _dropSince == 0 && !_pickingUp && _hideItem.Checked && !_usingOriginal && !_suspended && _thumbnail is not null &&
-        _origin.IsWindow && _windows.IsParked(_source) && !_lastShown.IsEmpty;
+        _origin.IsWindow && _windows.IsParked(_source) && !_lastShown.IsEmpty && !HasAreas;
 
     private void AskForDrop()
     {

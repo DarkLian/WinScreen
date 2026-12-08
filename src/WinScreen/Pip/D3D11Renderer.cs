@@ -45,6 +45,45 @@ internal sealed class D3D11Renderer : IDisposable
     internal PipScaling ViewScaling { get; set; }
     internal ViewTurn Turn { get; set; }
     internal ViewLook Look { get; set; }
+    // Several parts of the frame, drawn side by side upright (ViewAreas); fewer than two: the crop alone.
+    internal Rectangle[] Areas { get; set; } = [];
+    private bool HasAreas => Areas.Length > 1;
+
+    // What the drawing shows, upright and turned: the crop, or the parts side by side.
+    internal Size Shown(Rectangle requestedCrop) => HasAreas
+        ? ViewAreas.Layout([.. Areas.Select(area => PipRenderGeometry.Crop(area, SourceSize).Size)]).Whole
+        : Turn.Oriented(PipRenderGeometry.Crop(requestedCrop, SourceSize).Size);
+
+    // Each part at its place in the destination, through the pixel shader; the target is already black.
+    private void DrawAreas(Size surface, Rectangle destination, float alpha, Vector4 look)
+    {
+        Rectangle[] crops = [.. Areas.Select(area => PipRenderGeometry.Crop(area, SourceSize))];
+        Rectangle[] places = ViewAreas.Places([.. crops.Select(crop => crop.Size)], destination);
+        _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+        _context.VSSetShader(_vertex);
+        _context.PSSetShader(_pixel);
+        _context.PSSetConstantBuffer(0, _constants);
+        _context.PSSetShaderResource(0, _sourceView!);
+        _context.PSSetSampler(0, _sampler);
+        for (int i = 0; i < places.Length; i++)
+        {
+            Rectangle crop = crops[i], place = places[i];
+            var constants = new Constants
+            {
+                Crop = new(crop.X, crop.Y, crop.Width, crop.Height),
+                Viewport = new(place.X, place.Y, place.Width, place.Height),
+                Surface = new(SourceSize.Width, SourceSize.Height, surface.Width, surface.Height),
+                Selection = Vector4.Zero,
+                Options = new(alpha, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, 0),
+                Orient = new(0, 0, place.Width, place.Height),
+                Look = look,
+            };
+            _context.UpdateSubresource(in constants, _constants!);
+            _context.RSSetViewport(new Viewport(place.X, place.Y, place.Width, place.Height));
+            _context.Draw(3, 0);
+        }
+        _context.PSSetShaderResource(0, null!);
+    }
     private readonly PipPreferences _preferences;
     private readonly PipDiagnostics _diagnostics;
     private bool _disposed;
@@ -320,6 +359,14 @@ internal sealed class D3D11Renderer : IDisposable
         }
         int slot = Array.IndexOf(_recordIssued, 0L);
         if (slot < 0) return false;
+        if (HasAreas)
+        {
+            _context.ClearRenderTargetView(_recordView!, new Color4(0, 0, 0, 1));
+            _context.OMSetRenderTargets(_recordView!);
+            DrawAreas(frame, RecordingGeometry.Letterbox(Shown(requestedCrop), frame), 1, Look.ForShader);
+            _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
+            return Staged(slot, frame);
+        }
         Rectangle crop = PipRenderGeometry.Crop(requestedCrop, SourceSize);
         Rectangle destination = RecordingGeometry.Letterbox(Turn.Oriented(crop.Size), frame);
         Size upright = Turn.Oriented(destination.Size);
@@ -347,6 +394,11 @@ internal sealed class D3D11Renderer : IDisposable
         _context.Draw(3, 0);
         _context.PSSetShaderResource(0, null!);
         _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
+        return Staged(slot, frame);
+    }
+
+    private bool Staged(int slot, Size frame)
+    {
         _recordStaging[slot] ??= Device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)frame.Width,
             (uint)frame.Height, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
         _context.CopyResource(_recordStaging[slot]!, _recordTarget!);
@@ -414,6 +466,16 @@ internal sealed class D3D11Renderer : IDisposable
             _sampleStaging = Device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width,
                 (uint)size.Height, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
             _sampleSize = size;
+        }
+        if (HasAreas)
+        {
+            _context.ClearRenderTargetView(_sampleView!, new Color4(0, 0, 0, 1));
+            _context.OMSetRenderTargets(_sampleView!);
+            DrawAreas(size, new Rectangle(Point.Empty, size), 1, Vector4.Zero);
+            _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
+            _context.CopyResource(_sampleStaging!, _sampleTarget!);
+            _samplePending = true;
+            return true;
         }
         Rectangle crop = PipRenderGeometry.Crop(requestedCrop, SourceSize);
         var constants = new Constants
@@ -515,6 +577,14 @@ internal sealed class D3D11Renderer : IDisposable
             _lastResize = Stopwatch.GetTimestamp();
             _diagnostics.Resizes++;
         }
+        if (HasAreas)
+        {
+            _context.ClearRenderTargetView(_renderTarget!, new Color4(0, 0, 0, 1));
+            _context.OMSetRenderTargets(_renderTarget!);
+            DrawAreas(client, destination, opacity / 255f, Look.ForShader);
+            _diagnostics.FilterMode = $"{Areas.Length} areas (raster PS4)";
+            return Present(destination, timestamp, newFrame, present, arrivalTimestamp);
+        }
         Rectangle crop = PipRenderGeometry.Crop(requestedCrop, SourceSize);
         // Scaling is worked out on the upright picture; the shader turns it as it draws.
         Size upright = Turn.Oriented(destination.Size);
@@ -570,6 +640,11 @@ internal sealed class D3D11Renderer : IDisposable
         _context.PSSetSampler(0, _sampler);
         _context.Draw(3, 0);
         _context.PSSetShaderResource(0, null!);
+        return Present(destination, timestamp, newFrame, present, arrivalTimestamp);
+    }
+
+    private bool Present(Rectangle destination, long timestamp, bool newFrame, bool present, long arrivalTimestamp)
+    {
         // A diagnostic oracle can inspect the completed GPU target before flip-model Present retires it.
         if (!present) return true;
         long before = Stopwatch.GetTimestamp();

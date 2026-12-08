@@ -82,6 +82,10 @@ public sealed partial class PipWindow
         _menu.Items.Add(_turnItem);
         _menu.Items.Add(BuildLookItem());
         _menu.Items.Add(BuildAlertItem());
+        _areasItem = new ToolStripMenuItem(T("pip.areas"), MenuParts.Icon(MenuParts.Tiles), (_, _) => ChooseAreas());
+        _menu.Items.Add(_areasItem);
+        _areasNote = new NoteRow(T("pip.areas.watchOnly"));
+        _menu.Items.Add(_areasNote);
         _menu.Items.Add(_removeCropItem);
 
         _menu.Items.Add(MenuParts.Header(T("menu.group.capture")));
@@ -186,7 +190,11 @@ public sealed partial class PipWindow
         _recordNote.Text = refused ?? "";
         _recordNote.Available = refused is not null;
         // Only a captured picture can be turned.
-        _turnItem.Enabled = CanTurn || !_turn.IsUpright;
+        _turnItem.Enabled = CanTurnNow || !_turn.IsUpright;
+        // Capture draws the parts side by side, as it turns the picture.
+        _areasItem.Enabled = CanTurn && !Picking;
+        _areasNote.Available = HasAreas;
+        _coverItem.Enabled &= !HasAreas;
         _lookItem.Enabled = CanTurn || !_look.IsPlain;
         RefreshTurnItems();
         foreach ((AppCommand command, ToolStripMenuItem item) in _keyed) MenuParts.ShowKeys(item, Hotkey?.Invoke(command));
@@ -195,7 +203,8 @@ public sealed partial class PipWindow
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
         _recordItem = null!;
-    private NoteRow _recordNote = null!;
+    private NoteRow _recordNote = null!, _areasNote = null!;
+    private ToolStripMenuItem _areasItem = null!;
 
     // The keys set for the view commands, shown beside the items they do.
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -222,7 +231,7 @@ public sealed partial class PipWindow
             case AppCommand.ViewCopyPicture when _thumbnail is not null: CopyPicture(); break;
             case AppCommand.ViewFreezeCopy when _thumbnail is not null: FreezeCopy(); break;
             case AppCommand.ViewCopyText when _thumbnail is not null: CopyText(); break;
-            case AppCommand.ViewCover when _thumbnail is not null: EditCovers(); break;
+            case AppCommand.ViewCover when _thumbnail is not null && !HasAreas: EditCovers(); break;
             case AppCommand.ViewRecord when _thumbnail is not null: ToggleRecording(); break;
             case AppCommand.ViewKeepHidden when there && !_interactiveItem.Checked: SetOriginalHidden(!_hideItem.Checked); break;
             case AppCommand.ViewInteractive when there && CanInteract: SetInteractive(!_interactiveItem.Checked); break;
@@ -230,10 +239,10 @@ public sealed partial class PipWindow
             case AppCommand.ViewGoToOriginal when there: GoToSource(); break;
             case AppCommand.ViewMute when _origin.IsWindow && SoundState?.Invoke() is bool muted: ChooseMute(!muted); break;
             case AppCommand.ViewFreeze when Frozen || _thumbnail?.CanFreeze == true: SetFrozen(!Frozen); break;
-            case AppCommand.ViewRotateRight when CanTurn: SetTurn(_turn.RotatedRight); break;
-            case AppCommand.ViewRotateLeft when CanTurn: SetTurn(_turn.RotatedLeft); break;
-            case AppCommand.ViewMirrorAcross when CanTurn: SetTurn(_turn.FlippedAcross); break;
-            case AppCommand.ViewMirrorDown when CanTurn: SetTurn(_turn.FlippedDown); break;
+            case AppCommand.ViewRotateRight when CanTurnNow: SetTurn(_turn.RotatedRight); break;
+            case AppCommand.ViewRotateLeft when CanTurnNow: SetTurn(_turn.RotatedLeft); break;
+            case AppCommand.ViewMirrorAcross when CanTurnNow: SetTurn(_turn.FlippedAcross); break;
+            case AppCommand.ViewMirrorDown when CanTurnNow: SetTurn(_turn.FlippedDown); break;
             case AppCommand.ViewUpright when !_turn.IsUpright: SetTurn(ViewTurn.Upright); break;
             case AppCommand.ViewResetZoom when !_crop.IsEmpty || _zoom != PipGeometry.WholeView: ResetZoom(); SetCrop(Rectangle.Empty); break;
             case AppCommand.ViewMinimize when _suspended: ResumeView(); break;
@@ -256,7 +265,7 @@ public sealed partial class PipWindow
     private void RefreshTurnItems()
     {
         foreach (ToolStripItem item in _turnItem.DropDownItems)
-            item.Enabled = item == _uprightItem ? !_turn.IsUpright : CanTurn;
+            item.Enabled = item == _uprightItem ? !_turn.IsUpright : CanTurnNow;
     }
 
     private void ChooseMute(bool on)
@@ -421,6 +430,7 @@ public sealed partial class PipWindow
         if (preset.KeepAspectRatio is { } keep && keep != _overrides.KeepAspectRatio) changes.Add(T("pip.keepAspectRatio") + ": " + (keep ? T("common.yes") : T("common.no")));
         if (preset.Turn != _turn) changes.Add(T("pip.turn"));
         if (preset.Look != _look) changes.Add(T("pip.look"));
+        if ((preset.Areas?.Count ?? 0) != _areas.Count) changes.Add(T("pip.areas.preset"));
         if (preset.HiddenFromSharing is { } hidden && hidden != HiddenFromSharing) changes.Add(T("pip.hideFromSharing") + ": " + (hidden ? T("common.yes") : T("common.no")));
         if (preset.Covers is { } covers && !covers.SequenceEqual(current.Covers ?? [])) changes.Add(T("pip.covers.preset"));
         return changes.Count == 0 ? T("pip.presets.noChanges") : string.Join("; ", changes);

@@ -133,6 +133,16 @@ internal sealed class PipBackendSelector : IPipRenderBackend
 
     private ChangeAlert? _alert;
 
+    // In the surface's pixels, as the crop.
+    internal void SetAreas(Rectangle[] areas)
+    {
+        if (areas.AsSpan().SequenceEqual(_areas)) return;
+        _areas = areas;
+        UpdateAdvanced();
+    }
+
+    private Rectangle[] _areas = [], _captureAreas = [];
+
     private Rectangle[] CaptureCovers()
     {
         if (_visibleSource.IsEmpty || !_source.IsMinimized)
@@ -351,6 +361,9 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         advanced.SetCovers(CaptureCovers());
         Rectangle captureCrop = _crop;
         captureCrop.Offset(-origin.X, -origin.Y);
+        Rectangle[] areas = ViewCovers.Moved(_areas, new Point(-origin.X, -origin.Y));
+        if (!areas.AsSpan().SequenceEqual(_captureAreas)) _captureAreas = areas;
+        advanced.SetAreas(_captureAreas);
         advanced.SetViewport(_viewport, captureCrop);
     }
 

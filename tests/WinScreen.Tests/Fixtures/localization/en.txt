@@ -287,6 +287,11 @@ pip.alert.saidChanged 2A6141E43BE0C212
 pip.alert.saidStopped A16A1A04660F5BEF
 pip.alert.stopped 47C0EF4F9B91CF97
 pip.alert.stops 47E4C3CE2E560E20
+pip.areas E97006BC7F76F651
+pip.areas.instructions 8096A4F7B71D53A7
+pip.areas.preset 2D36715A6CC6B6DD
+pip.areas.title 6DF7C4C78D30EB50
+pip.areas.watchOnly 8DC73707FCD9C553
 pip.autoMove E065190AFA2631CD
 pip.backend.advanced BD418EB3D8F035C3
 pip.backend.compatibility 2186F2ED0C914196

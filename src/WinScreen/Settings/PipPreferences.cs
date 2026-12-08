@@ -104,6 +104,8 @@ public sealed class PipPreset
     public int? Brightness { get; set; }
     public int? Contrast { get; set; }
     public bool? Dark { get; set; }
+    // More parts shown beside the crop, as shares of the whole source (ViewAreas); null for the crop alone.
+    public List<PipCropShares>? Areas { get; set; }
 
     [JsonIgnore]
     internal Pip.ViewLook Look => new Pip.ViewLook(Brightness ?? 0, Contrast ?? 0, Dark == true).Validated();
@@ -152,6 +154,7 @@ public sealed class PipPreset
             Brightness = Look.Brightness == 0 ? null : Look.Brightness,
             Contrast = Look.Contrast == 0 ? null : Look.Contrast,
             Dark = Look.Dark ? true : null,
+            Areas = Areas?.Select(area => area?.Validated()).OfType<PipCropShares>().Take(Pip.ViewAreas.Most - 1).ToList() is { Count: > 0 } areas ? areas : null,
         };
     }
 }

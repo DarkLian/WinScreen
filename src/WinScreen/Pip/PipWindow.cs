@@ -152,7 +152,7 @@ public sealed partial class PipWindow : Form
 
     private readonly bool _interactiveWithoutSwitch;
 
-    internal bool CanInteract => (_allowInteractive || _interactiveWithoutSwitch) && _origin.IsWindow;
+    internal bool CanInteract => (_allowInteractive || _interactiveWithoutSwitch) && _origin.IsWindow && !HasAreas;
 
     private bool HoverOn => _enhancedHoverItem.Checked && _allowInteractive;
 
@@ -322,6 +322,7 @@ public sealed partial class PipWindow : Form
         DropHoverPreview();
         AreaPicker?.Close();
         CoverEditor?.Close();
+        AreaEditor?.Close();
         _titleBar?.Dismiss();
         _chip?.Hide();
         _autoMove.Stop();
@@ -484,7 +485,7 @@ public sealed partial class PipWindow : Form
         PipPreferences result = _preferences.With(_overrides.ClickThrough ? new PipOverrides(OpacityPercent: 100) : new PipOverrides());
         result.RequireHiddenBorder = _origin.IsWindow && _windows.IsParked(_source);
         if (_parkedCaptureFallback) result.Backend = PipBackendPreference.Dwm;
-        else if ((_recording is not null || _changeAlert is not null) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
+        else if ((_recording is not null || _changeAlert is not null || HasAreas) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
         return result;
     }
 
@@ -522,7 +523,7 @@ public sealed partial class PipWindow : Form
     private void FitToSourceSize()
     {
         if (_thumbnail is null) return;
-        Rectangle part = CroppedPart(_thumbnail.SourceSize);
+        Rectangle part = FittedPart(_thumbnail.SourceSize);
         ResizeTo(Math.Max(part.Width, part.Height) + 2 * PipGeometry.Border);
     }
 
@@ -540,6 +541,7 @@ public sealed partial class PipWindow : Form
             Turns = _turn.Turns == 0 ? null : _turn.Turns, Mirrored = _turn.Mirrored ? true : null,
             Covers = CoverShares(whole),
             HiddenFromSharing = _overrides.HiddenFromSharing,
+            Areas = HasAreas ? [.. _areas.Select(area => PipCropShares.Of(area, whole)).OfType<PipCropShares>()] : null,
             Brightness = _look.Brightness == 0 ? null : _look.Brightness,
             Contrast = _look.Contrast == 0 ? null : _look.Contrast,
             Dark = _look.Dark ? true : null,
@@ -574,6 +576,10 @@ public sealed partial class PipWindow : Form
             HiddenFromSharing = preset.HiddenFromSharing ?? _overrides.HiddenFromSharing,
         };
         _crop = preset.CropFor(WholeSize());
+        _areas = _crop.IsEmpty || preset.Areas is not { } areas ? []
+            : [.. areas.Select(area => area.Within(WholeSize())).Take(ViewAreas.Most - 1)];
+        if (HasAreas && _interactiveItem.Checked) SetInteractive(false);
+        _thumbnail?.Configure(BackendPreferences());
         _zoom = PipGeometry.WholeView;
         if (preset.Covers is { } covers)
         {
@@ -685,9 +691,16 @@ public sealed partial class PipWindow : Form
     // crop is measured from the window's visible top-left corner; empty shows all of it.
     public void SetCrop(Rectangle crop)
     {
-        if (crop != _crop)
+        if (crop != _crop || HasAreas)
             _zoom = PipGeometry.WholeView;
+        bool hadAreas = HasAreas;
         _crop = crop;
+        _areas = [];
+        if (hadAreas)
+        {
+            _thumbnail?.Configure(BackendPreferences());
+            FollowTurn();
+        }
         Attempt(() => FitToSource());
     }
 
@@ -1004,6 +1017,7 @@ public sealed partial class PipWindow : Form
 
         if ((ModifierKeys & Keys.Control) != 0)
         {
+            if (HasAreas) return;
             Rectangle shown = PictureArea;
             ZoomAt(_appliedTurn.ToUpright(new PointF((e.X - shown.Left) / (float)shown.Width, (e.Y - shown.Top) / (float)shown.Height)),
                 Math.Pow(ZoomStep, e.Delta / (double)WheelNotch));
@@ -1056,7 +1070,7 @@ public sealed partial class PipWindow : Form
         _dragStart = e.Location;
         _pressed = true;
         _dragged = false;
-        if (_controlAtPress && _thumbnail is not null)
+        if (_controlAtPress && _thumbnail is not null && !HasAreas)
         {
             IPipRenderBackend view = _thumbnail;
             Attempt(() => BeginSelection(view));
@@ -1142,7 +1156,7 @@ public sealed partial class PipWindow : Form
             SetCrop(Rectangle.Empty);
     }
 
-    private bool CanPan => _zoom != PipGeometry.WholeView || !_crop.IsEmpty;
+    private bool CanPan => (_zoom != PipGeometry.WholeView || !_crop.IsEmpty) && !HasAreas;
 
     // By pixels of the view, in the direction the picture moves away from. The zoom moves first; past its edge, the crop.
     internal void PanBy(int across, int down)
@@ -1225,6 +1239,7 @@ public sealed partial class PipWindow : Form
         _growing?.Dispose();
         AreaPicker?.Close();
         CoverEditor?.Close();
+        AreaEditor?.Close();
         // Teardown must never submit another draw: the source or destination HWND may already be gone.
         _selecting = false;
         if (!EndLift(CoverEnd.ViewClosed)) SettleWhenItAnswers();
@@ -1434,6 +1449,9 @@ public sealed partial class PipWindow : Form
     internal ViewTurn Turn => _appliedTurn;
     internal bool CanTurn => _thumbnail?.CanFreeze == true;
 
+    // Several areas are drawn upright.
+    private bool CanTurnNow => CanTurn && !HasAreas;
+
     internal void SetTurn(ViewTurn turn)
     {
         if (turn == _turn) return;
@@ -1446,7 +1464,7 @@ public sealed partial class PipWindow : Form
     private void FollowTurn()
     {
         if (_thumbnail is null) return;
-        ViewTurn turn = CanTurn ? _turn : ViewTurn.Upright;
+        ViewTurn turn = CanTurnNow ? _turn : ViewTurn.Upright;
         if (turn == _appliedTurn) return;
         EndLive(); // Its mapping was for the old turn; the next move starts a new visit.
         _appliedTurn = turn;
@@ -1868,7 +1886,7 @@ public sealed partial class PipWindow : Form
 
     // A minimized window has nothing to measure, so it keeps its last shape. The crop itself is left alone, so it comes
     // back whole when a source that shrank past it grows again.
-    private Rectangle ShownPart(Size sourceSize) => PipGeometry.ZoomedPart(CroppedPart(sourceSize), _zoom);
+    private Rectangle ShownPart(Size sourceSize) => HasAreas ? FittedPart(sourceSize) : PipGeometry.ZoomedPart(CroppedPart(sourceSize), _zoom);
 
     private Rectangle CroppedPart(Size sourceSize)
     {
@@ -1911,7 +1929,7 @@ public sealed partial class PipWindow : Form
             throw new WindowOperationException(T("errors.pip.noSurface"));
 
         Rectangle area = Screen.FromControl(this).WorkingArea;
-        Size size = PipGeometry.FitLongSide(_longSide, _appliedTurn.Oriented(CroppedPart(_thumbnail.SourceSize)), area.Size);
+        Size size = PipGeometry.FitLongSide(_longSide, _appliedTurn.Oriented(FittedPart(_thumbnail.SourceSize)), area.Size);
         Point place = pointer is { } spot
             ? PipGeometry.KeepUnderPointer(Bounds, size, spot)
             : PipGeometry.KeepCorner(Bounds, size, area);
@@ -2314,7 +2332,7 @@ public sealed partial class PipWindow : Form
     {
         if (_viewPreferences.HoverPreview == Settings.PipHoverPreview.Off ||
             (_viewPreferences.HoverPreview == Settings.PipHoverPreview.WholeView &&
-             !PipGeometry.NeedsWholePreview(PictureArea.Width, _appliedTurn.Oriented(_lastShown).Width)) || !_origin.IsWindow || _lastShown.IsEmpty ||
+             !PipGeometry.NeedsWholePreview(PictureArea.Width, _appliedTurn.Oriented(_lastShown).Width)) || !_origin.IsWindow || _lastShown.IsEmpty || HasAreas ||
             _titleBar?.Dragging == true || _titleBar?.Bounds.Contains(pointer) == true)
         {
             DropHoverPreview();

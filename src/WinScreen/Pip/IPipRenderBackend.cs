@@ -48,6 +48,9 @@ internal interface IPipCaptureBackend : IPipRenderBackend
 
     void SetWatch(ChangeAlert? alert) { }
 
+    // In the capture's pixels: several parts side by side; fewer than two, the crop alone.
+    void SetAreas(Rectangle[] areas) { }
+
     // Its frames go to the recording; ending, the capture finishes it.
     void SetRecording(ViewRecording? recording) => recording?.Finish();
 }
