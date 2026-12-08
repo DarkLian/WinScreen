@@ -254,7 +254,8 @@ deleted, Settings marks it **(not found)** and Glass shows the next one. It show
 
 Videos play without sound until you turn **Sound** up. Only the window you used last plays sound, and only
 while that window is in front. Videos pause while their window is minimized or on another desktop, behind a game or
-full-screen app, and while Windows saves battery. Each of these can be turned off under **For every app**.
+full-screen app, and while Windows saves battery. Under **For every app** you can let sound play when the window
+isn't in front, and keep videos playing behind games and full-screen apps, or while Windows saves battery.
 
 ### Keep pictures and video solid
 
