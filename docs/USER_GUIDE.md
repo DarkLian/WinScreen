@@ -77,7 +77,7 @@ its size and place on the screen, crop and options. Open it again from **Saved s
 | Ctrl+drag | Crop to the part you want; Ctrl+double-click to remove the crop |
 | Right-click | Open the view's menu, with **Go to it** under **Original window** |
 
-Every view has a title bar above the picture, or below it near the top of the screen. Hover to show it; drag it to move the view. Its buttons minimize and close the view. Drag an edge or corner to resize; close to the window's own size it stops there, and the view shows the window exactly as it is. **Keep aspect ratio** in **Options** is on by default. The bar fades away after you leave. To keep it showing,
+Every view has a title bar above the picture, or below it near the top of the screen; a view that fills the screen has it inside its top edge. Hover to show it; drag it to move the view. Its buttons minimize and close the view. Drag an edge or corner to resize; close to the window's own size it stops there, and the view shows the window exactly as it is. **Keep aspect ratio** in **Options** is on by default. The bar fades away after you leave. To keep it showing,
 turn on **Always show title bar** in **Options**, or for every new view in **Settings → Picture-in-Picture**.
 
 **Useful options in the view's menu**
