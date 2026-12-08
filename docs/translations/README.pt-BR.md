@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="Ícone do WinScreen">
+  <img src="../assets/winscreen.png" width="96" alt="Ícone do WinScreen">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Última versão"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licença MIT"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licença MIT"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 Aviso: por enquanto, a interface do app e o guia do usuário estão disponíveis apenas em inglês e chinês.
@@ -26,7 +26,7 @@ Aviso: por enquanto, a interface do app e o guia do usuário estão disponíveis
 ## Veja na prática
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Assista à demo de 3 minutos no YouTube"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="Assista à demo de 3 minutos no YouTube"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Assista à demo de 3 minutos no YouTube</strong></a></p>
@@ -34,43 +34,43 @@ Aviso: por enquanto, a interface do app e o guia do usuário estão disponíveis
 Duas miniaturas ao vivo lado a lado: uma recortada só no player de vídeo e outra em que você rola a página direto pela visualização. As duas acompanham você ao trocar de área de trabalho virtual.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Duas miniaturas ao vivo lado a lado: uma recortada só no player de vídeo e outra em que você rola a página direto pela visualização. As duas acompanham você ao trocar de área de trabalho virtual.">
+  <img src="../assets/demos/views.gif" width="880" alt="Duas miniaturas ao vivo lado a lado: uma recortada só no player de vídeo e outra em que você rola a página direto pela visualização. As duas acompanham você ao trocar de área de trabalho virtual.">
 </p>
 
 Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou oculte informações sensíveis.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou oculte informações sensíveis.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou oculte informações sensíveis.">
 </p>
 
 Coloque imagens ou vídeos atrás de qualquer app, alternando automaticamente. Vídeos podem reproduzir o próprio áudio, e cada fundo tem velocidade e brilho independentes.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Coloque imagens ou vídeos atrás de qualquer app, alternando automaticamente. Vídeos podem reproduzir o próprio áudio, e cada fundo tem velocidade e brilho independentes.">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="Coloque imagens ou vídeos atrás de qualquer app, alternando automaticamente. Vídeos podem reproduzir o próprio áudio, e cada fundo tem velocidade e brilho independentes.">
 </p>
 
 O efeito Vidro suaviza apenas o fundo da página. Ajuste a intensidade, a cor do texto e a sombra com prévia em tempo real.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="O efeito Vidro suaviza apenas o fundo da página. Ajuste a intensidade, a cor do texto e a sombra com prévia em tempo real.">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="O efeito Vidro suaviza apenas o fundo da página. Ajuste a intensidade, a cor do texto e a sombra com prévia em tempo real.">
 </p>
 
 Mantenha fotos e vídeos intactos mesmo com o modo escuro e o efeito Vidro ligados.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Mantenha fotos e vídeos intactos mesmo com o modo escuro e o efeito Vidro ligados.">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="Mantenha fotos e vídeos intactos mesmo com o modo escuro e o efeito Vidro ligados.">
 </p>
 
 As âncoras trazem qualquer janela de volta com um clique, de qualquer área de trabalho virtual. Passe o mouse em cima para pré-visualizar a janela ou arraste um arquivo direto sobre a âncora para soltá-lo lá dentro.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="As âncoras trazem qualquer janela de volta com um clique, de qualquer área de trabalho virtual. Passe o mouse em cima para pré-visualizar a janela ou arraste um arquivo direto sobre a âncora para soltá-lo lá dentro.">
+  <img src="../assets/demos/anchors.gif" width="880" alt="As âncoras trazem qualquer janela de volta com um clique, de qualquer área de trabalho virtual. Passe o mouse em cima para pré-visualizar a janela ou arraste um arquivo direto sobre a âncora para soltá-lo lá dentro.">
 </p>
 
 A barra de ferramentas na barra de título: fixe a janela no topo, encaixe num canto, ative transparência ou cliques passantes e mova livremente com Alt+arrastar.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="A barra de ferramentas na barra de título: fixe a janela no topo, encaixe num canto, ative transparência ou cliques passantes e mova livremente com Alt+arrastar.">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="A barra de ferramentas na barra de título: fixe a janela no topo, encaixe num canto, ative transparência ou cliques passantes e mova livremente com Alt+arrastar.">
 </p>
 
 ## Use seus apps direto por uma miniatura flutuante
@@ -84,7 +84,7 @@ chat ou documento sempre à mão num canto enquanto você trabalha.
 O **Enhanced hover** *(experimental)* mantém os efeitos ao passar o mouse funcionando em navegadores e apps como VS Code
 e Discord. Para programas que não se dão bem dentro de uma visualização (como jogos), clicar na miniatura pode trazer a
 janela real para frente e escondê-la novamente assim que você mudar de janela. Confira todos os detalhes em
-[O que funciona onde](docs/FEATURE_COMPATIBILITY.md) (em inglês).
+[O que funciona onde](../FEATURE_COMPATIBILITY.md) (em inglês).
 
 ## Imagens ou vídeos atrás de qualquer aplicativo
 
@@ -169,7 +169,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 
 Baixe **WinScreen-…-x64-Setup.exe** em [Releases](https://github.com/DarkLian/WinScreen/releases) e execute o
 instalador. Funciona em PCs 64 bits Intel ou AMD (x64) com Windows 10 (versão 2004 ou posterior) e Windows 11. Veja
-[O que funciona onde](docs/FEATURE_COMPATIBILITY.md) (em inglês) para outros cenários e limitações por recurso.
+[O que funciona onde](../FEATURE_COMPATIBILITY.md) (em inglês) para outros cenários e limitações por recurso.
 
 Não precisa instalar mais nada nem ter privilégios de administrador. O WinScreen roda discretamente na bandeja do sistema.
 
@@ -208,7 +208,7 @@ scoop install winscreen
 | Restaurar todas as janelas | Ctrl+Alt+R |
 | Mostrar guia de atalhos | Segurar Ctrl+Alt |
 
-O **[guia do usuário](docs/USER_GUIDE.md)** (em inglês) explica todos os recursos em detalhes.
+O **[guia do usuário](../USER_GUIDE.md)** (em inglês) explica todos os recursos em detalhes.
 
 ## Perguntas frequentes
 
@@ -265,7 +265,7 @@ configurações são preservadas.
 
 O WinScreen é criado por DarkLian com apoio de agentes de IA. A melhor forma de ajudar é contar como o app está
 funcionando para você. [Abra uma issue](https://github.com/DarkLian/WinScreen/issues) para sugerir uma ideia, relatar um
-bug ou apontar até mesmo um detalhe pequeno que incomode. Veja **[Contributing](CONTRIBUTING.md)** (em inglês) para saber
+bug ou apontar até mesmo um detalhe pequeno que incomode. Veja **[Contributing](../../CONTRIBUTING.md)** (em inglês) para saber
 o que mais ajuda.
 
 Se o WinScreen facilita o seu dia a dia, você pode [apoiar o projeto no Ko-fi](https://ko-fi.com/darklian).
@@ -277,7 +277,7 @@ via `WINSCREEN_ZIG`, se quiser compilar também o módulo opcional do Enhanced h
 `.\build.ps1 -SkipInteractive` e o instalador será gerado em `dist\local`.
 
 Para ver como cada recurso se comporta em cada tipo de janela e onde isso é decidido no código, consulte
-[Compatibilidade dos recursos](docs/FEATURE_COMPATIBILITY.md) (em inglês).
+[Compatibilidade dos recursos](../FEATURE_COMPATIBILITY.md) (em inglês).
 
 ## Política de assinatura de código
 
@@ -294,4 +294,4 @@ assinados apenas após aprovação manual no SignPath.
 
 ## Licença
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

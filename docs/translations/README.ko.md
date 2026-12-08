@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="WinScreen 아이콘">
+  <img src="../assets/winscreen.png" width="96" alt="WinScreen 아이콘">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="최신 릴리스"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 및 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT 라이선스"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT 라이선스"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 ※ 현재 앱 UI와 사용자 가이드는 영어와 중국어만 지원합니다.
@@ -26,7 +26,7 @@
 ## 미리 보기
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="YouTube에서 3분 데모 보기"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="YouTube에서 3분 데모 보기"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>YouTube에서 3분 데모 보기</strong></a></p>
@@ -34,43 +34,43 @@
 라이브 뷰 두 개를 동시에 띄워 보세요. 하나는 영상 영역만 깔끔하게 잘라내고, 다른 하나는 뷰 안에서 바로 페이지를 스크롤할 수 있습니다. 다른 가상 데스크톱으로 이동해도 그대로 따라옵니다.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="라이브 뷰 두 개를 동시에 띄워 보세요. 하나는 영상 영역만 깔끔하게 잘라내고, 다른 하나는 뷰 안에서 바로 페이지를 스크롤할 수 있습니다. 다른 가상 데스크톱으로 이동해도 그대로 따라옵니다.">
+  <img src="../assets/demos/views.gif" width="880" alt="라이브 뷰 두 개를 동시에 띄워 보세요. 하나는 영상 영역만 깔끔하게 잘라내고, 다른 하나는 뷰 안에서 바로 페이지를 스크롤할 수 있습니다. 다른 가상 데스크톱으로 이동해도 그대로 따라옵니다.">
 </p>
 
 화면 일시 정지, 정지 화면 복사본 나란히 두기, 짧은 클립 녹화, 민감한 정보 가리기까지 한 번에 해결합니다.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="화면 일시 정지, 정지 화면 복사본 나란히 두기, 짧은 클립 녹화, 민감한 정보 가리기까지 한 번에 해결합니다.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="화면 일시 정지, 정지 화면 복사본 나란히 두기, 짧은 클립 녹화, 민감한 정보 가리기까지 한 번에 해결합니다.">
 </p>
 
 어떤 앱 뒤에든 이미지나 동영상을 배경으로 깔고 자동으로 순환 재생할 수 있습니다. 동영상은 자체 오디오도 함께 재생할 수 있으며, 항목마다 속도와 밝기를 따로 조절할 수 있습니다.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="어떤 앱 뒤에든 이미지나 동영상을 배경으로 깔고 자동으로 순환 재생할 수 있습니다. 동영상은 자체 오디오도 함께 재생할 수 있으며, 항목마다 속도와 밝기를 따로 조절할 수 있습니다.">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="어떤 앱 뒤에든 이미지나 동영상을 배경으로 깔고 자동으로 순환 재생할 수 있습니다. 동영상은 자체 오디오도 함께 재생할 수 있으며, 항목마다 속도와 밝기를 따로 조절할 수 있습니다.">
 </p>
 
 유리 효과는 페이지 배경만 부드럽게 흐려 줍니다. 강도, 텍스트 색상, 그림자까지 실시간으로 보며 바로 조절하세요.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="유리 효과는 페이지 배경만 부드럽게 흐려 줍니다. 강도, 텍스트 색상, 그림자까지 실시간으로 보며 바로 조절하세요.">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="유리 효과는 페이지 배경만 부드럽게 흐려 줍니다. 강도, 텍스트 색상, 그림자까지 실시간으로 보며 바로 조절하세요.">
 </p>
 
 다크 모드나 유리 효과를 켜도 사진과 동영상은 원래 색감 그대로 유지할 수 있습니다.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="다크 모드나 유리 효과를 켜도 사진과 동영상은 원래 색감 그대로 유지할 수 있습니다.">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="다크 모드나 유리 효과를 켜도 사진과 동영상은 원래 색감 그대로 유지할 수 있습니다.">
 </p>
 
 앵커를 클릭하면 어느 가상 데스크톱에서든 창을 바로 불러올 수 있습니다. 마우스를 올리면 실시간으로 미리 보고, 파일을 그대로 끌어다 놓아 해당 창에 전달할 수도 있습니다.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="앵커를 클릭하면 어느 가상 데스크톱에서든 창을 바로 불러올 수 있습니다. 마우스를 올리면 실시간으로 미리 보고, 파일을 그대로 끌어다 놓아 해당 창에 전달할 수도 있습니다.">
+  <img src="../assets/demos/anchors.gif" width="880" alt="앵커를 클릭하면 어느 가상 데스크톱에서든 창을 바로 불러올 수 있습니다. 마우스를 올리면 실시간으로 미리 보고, 파일을 그대로 끌어다 놓아 해당 창에 전달할 수도 있습니다.">
 </p>
 
 창 제목 표시줄에 붙는 도구 모음: 항상 위 고정, 모서리 배치, 반투명·클릭 통과 전환, Alt+드래그로 간편한 창 이동까지 지원합니다.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="창 제목 표시줄에 붙는 도구 모음: 항상 위 고정, 모서리 배치, 반투명·클릭 통과 전환, Alt+드래그로 간편한 창 이동까지 지원합니다.">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="창 제목 표시줄에 붙는 도구 모음: 항상 위 고정, 모서리 배치, 반투명·클릭 통과 전환, Alt+드래그로 간편한 창 이동까지 지원합니다.">
 </p>
 
 ## 미니 라이브 뷰로 앱을 바로 조작하기
@@ -82,7 +82,7 @@ Firefox, Electron 앱, 파일 탐색기를 기본 지원하며, 그 밖의 앱�
 
 **Enhanced hover** *(실험적)* 기능을 켜면 브라우저나 VS Code, Discord 같은 앱의 마우스 호버 효과도 그대로 살아납니다.
 게임처럼 미니 뷰에서 직접 조작하기 어려운 앱은 뷰를 클릭했을 때 실제 창을 앞으로 불러오고, 다른 창으로 전환하면 다시
-자동으로 숨기도록 설정할 수도 있습니다. 자세한 지원 범위는 [기능별 호환성](docs/FEATURE_COMPATIBILITY.md)(영어)을 확인하세요.
+자동으로 숨기도록 설정할 수도 있습니다. 자세한 지원 범위는 [기능별 호환성](../FEATURE_COMPATIBILITY.md)(영어)을 확인하세요.
 
 ## 모든 앱에 이미지·동영상 배경 입히기
 
@@ -167,7 +167,7 @@ Firefox, Electron 앱, 파일 탐색기를 기본 지원하며, 그 밖의 앱�
 
 [Releases](https://github.com/DarkLian/WinScreen/releases)에서 **WinScreen-…-x64-Setup.exe**를 내려받아 실행하세요.
 64비트 Intel 및 AMD PC(x64)의 Windows 10(버전 2004 이상)과 Windows 11을 지원합니다. 다른 환경과 기능별 제약 사항은
-[기능별 호환성](docs/FEATURE_COMPATIBILITY.md)(영어)을 참고해 주세요.
+[기능별 호환성](../FEATURE_COMPATIBILITY.md)(영어)을 참고해 주세요.
 
 별도 런타임이나 관리자 권한 없이 바로 실행되며, 시스템 트레이에서 조용히 동작합니다.
 
@@ -205,7 +205,7 @@ scoop install winscreen
 | 모든 창 원상 복구 | Ctrl+Alt+R |
 | 단축키 오버레이 보기 | Ctrl+Alt 길게 누르기 |
 
-모든 기능의 자세한 설명은 **[사용자 가이드](docs/USER_GUIDE.md)**(영어)에서 확인할 수 있습니다.
+모든 기능의 자세한 설명은 **[사용자 가이드](../USER_GUIDE.md)**(영어)에서 확인할 수 있습니다.
 
 ## Q&A
 
@@ -258,7 +258,7 @@ WinScreen은 100% 오픈 소스입니다. 누구나 소스 코드를 직접 확�
 
 WinScreen은 DarkLian이 AI 에이전트의 도움을 받아 개발하고 있습니다. 가장 큰 도움은 실제 사용 경험을 들려주시는 것입니다.
 아이디어 제안, 버그 신고, 사소한 불편 사항까지 무엇이든 편하게 [이슈를 열어](https://github.com/DarkLian/WinScreen/issues) 주세요.
-어떤 정보가 가장 도움이 되는지는 **[Contributing](CONTRIBUTING.md)**(영어)을 참고하세요.
+어떤 정보가 가장 도움이 되는지는 **[Contributing](../../CONTRIBUTING.md)**(영어)을 참고하세요.
 
 WinScreen이 작업에 도움이 되었다면 [Ko-fi에서 후원](https://ko-fi.com/darklian)해 주실 수 있습니다.
 
@@ -267,7 +267,7 @@ WinScreen이 작업에 도움이 되었다면 [Ko-fi에서 후원](https://ko-fi
 `global.json`에 명시된 .NET 10 SDK가 필요합니다(선택 사항인 Enhanced hover 도우미까지 빌드하려면 MSVC C++ 빌드 도구 또는
 `WINSCREEN_ZIG`를 통한 Zig가 필요합니다). `.\build.ps1 -SkipInteractive`를 실행하면 `dist\local` 폴더에 설치 파일이 생성됩니다.
 
-각 기능이 창 유형별로 어떻게 동작하는지와 코드 내 판단 위치는 [기능 호환성 문서](docs/FEATURE_COMPATIBILITY.md)(영어)에
+각 기능이 창 유형별로 어떻게 동작하는지와 코드 내 판단 위치는 [기능 호환성 문서](../FEATURE_COMPATIBILITY.md)(영어)에
 정리되어 있습니다.
 
 ## 코드 서명 정책
@@ -284,4 +284,4 @@ WinScreen은 무료 코드 서명을 신청했지만 아직 승인 대기 중입
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

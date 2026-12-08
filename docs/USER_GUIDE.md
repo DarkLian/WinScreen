@@ -1,6 +1,6 @@
 # WinScreen User Guide
 
-[English](USER_GUIDE.md) · [简体中文](USER_GUIDE.zh-CN.md) · [繁體中文](USER_GUIDE.zh-TW.md) · [Back to README](../README.md)
+[English](USER_GUIDE.md) · [简体中文](translations/USER_GUIDE.zh-CN.md) · [繁體中文](translations/USER_GUIDE.zh-TW.md) · [Back to README](../README.md)
 
 ## Getting started
 
@@ -65,7 +65,7 @@ To save a view for later, choose **Presets → Save this source** in the view's 
 | Ctrl+wheel | Zoom in; Ctrl+double-click to zoom out |
 | Shift+drag or middle-button drag | Pan across a cropped or zoomed view |
 | Ctrl+drag | Crop to a selected region; Ctrl+double-click to remove crop |
-| Right-click | Open the view's menu (with **Go to it** under **Original window**) |
+| Right-click | Open the view's menu (with **Go to it** near the top) |
 
 Every view has a title bar above the picture (or below it when near the top of the screen, or inset at the top edge when filling the display). Hover over the view to reveal the title bar, drag it to move the view, or use its buttons to minimize or close it. Drag any edge or corner to resize—when you get close to the source window's native size, it snaps cleanly to 1:1 scale. **Keep aspect ratio** under **Options** is enabled by default. The title bar fades out automatically once you move the pointer away; to keep it visible at all times, enable **Always show title bar** under **Options**, or set it as the default for new views in **Settings → Picture-in-Picture**.
 

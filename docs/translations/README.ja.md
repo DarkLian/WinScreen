@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="WinScreen のアイコン">
+  <img src="../assets/winscreen.png" width="96" alt="WinScreen のアイコン">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="最新リリース"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 / 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT ライセンス"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT ライセンス"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 ※ 現在、アプリ本体およびユーザーガイドは英語と中国語のみ対応しています。
@@ -26,7 +26,7 @@
 ## デモで見る WinScreen
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="YouTube で 3 分間のデモを見る"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="YouTube で 3 分間のデモを見る"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>YouTube で 3 分間のデモを見る</strong></a></p>
@@ -34,43 +34,43 @@
 2 つのライブビューを同時表示。片方は動画エリアだけを切り抜き、もう片方はビュー上からそのままページをスクロールできます。別の仮想デスクトップへ切り替えてもしっかり追従します。
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="2 つのライブビューを同時表示。片方は動画エリアだけを切り抜き、もう片方はビュー上からそのままページをスクロールできます。別の仮想デスクトップへ切り替えてもしっかり追従します。">
+  <img src="../assets/demos/views.gif" width="880" alt="2 つのライブビューを同時表示。片方は動画エリアだけを切り抜き、もう片方はビュー上からそのままページをスクロールできます。別の仮想デスクトップへ切り替えてもしっかり追従します。">
 </p>
 
 ビューの一時停止、静止コピーの並べ表示、クリップ録画、見せたくない情報の目隠しまで思いのまま。
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="ビューの一時停止、静止コピーの並べ表示、クリップ録画、見せたくない情報の目隠しまで思いのまま。">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="ビューの一時停止、静止コピーの並べ表示、クリップ録画、見せたくない情報の目隠しまで思いのまま。">
 </p>
 
 あらゆるアプリの背面に画像や動画を配置し、自動でローテーション表示。動画は音声付きで再生でき、素材ごとに再生速度や明るさも個別に調整できます。
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="あらゆるアプリの背面に画像や動画を配置し、自動でローテーション表示。動画は音声付きで再生でき、素材ごとに再生速度や明るさも個別に調整できます。">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="あらゆるアプリの背面に画像や動画を配置し、自動でローテーション表示。動画は音声付きで再生でき、素材ごとに再生速度や明るさも個別に調整できます。">
 </p>
 
 ガラス効果はページの背景だけを透過・フェード。透過度や文字色、テキストシャドウの変更がリアルタイムで反映されます。
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="ガラス効果はページの背景だけを透過・フェード。透過度や文字色、テキストシャドウの変更がリアルタイムで反映されます。">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="ガラス効果はページの背景だけを透過・フェード。透過度や文字色、テキストシャドウの変更がリアルタイムで反映されます。">
 </p>
 
 ダークモードやガラス効果をオンにしても、写真や動画は元の色味のまま自然に保てます。
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="ダークモードやガラス効果をオンにしても、写真や動画は元の色味のまま自然に保てます。">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="ダークモードやガラス効果をオンにしても、写真や動画は元の色味のまま自然に保てます。">
 </p>
 
 アンカーをクリックすれば、どの仮想デスクトップからでもワンクリックでウィンドウを呼び戻せます。カーソルを合わせればライブプレビューが表示され、ファイルを直接ドラッグ＆ドロップすることも可能です。
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="アンカーをクリックすれば、どの仮想デスクトップからでもワンクリックでウィンドウを呼び戻せます。カーソルを合わせればライブプレビューが表示され、ファイルを直接ドラッグ＆ドロップすることも可能です。">
+  <img src="../assets/demos/anchors.gif" width="880" alt="アンカーをクリックすれば、どの仮想デスクトップからでもワンクリックでウィンドウを呼び戻せます。カーソルを合わせればライブプレビューが表示され、ファイルを直接ドラッグ＆ドロップすることも可能です。">
 </p>
 
 タイトルバーに収まるツールバー。最前面固定、画面隅への配置、半透明・クリック透過の切り替えに加え、Alt＋ドラッグでのスムーズな移動もこなします。
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="タイトルバーに収まるツールバー。最前面固定、画面隅への配置、半透明・クリック透過の切り替えに加え、Alt＋ドラッグでのスムーズな移動もこなします。">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="タイトルバーに収まるツールバー。最前面固定、画面隅への配置、半透明・クリック透過の切り替えに加え、Alt＋ドラッグでのスムーズな移動もこなします。">
 </p>
 
 ## 小さなフローティングビューからアプリを直接操作
@@ -78,7 +78,7 @@
 任意のウィンドウで **Ctrl+Alt+P** を押すと、常に最前面に表示されるコンパクトなライブビューが開きます。
 ビューのメニューから **Interactive** を有効にすれば、クリック、文字入力、スクロール、テキスト選択、メニュー操作までビューの中でそのまま完結。Chrome、Edge、Brave、Vivaldi、Firefox、Electron アプリ、エクスプローラーに標準対応しており、その他のアプリでも（*実験的*）機能として利用できます。元のウィンドウは裏に隠したままにできるため、動画やチャット、参考資料を画面の隅に置いたまま快適に作業できます。
 
-**Enhanced hover**（*実験的*）を使えば、ブラウザーや VS Code、Discord などのホバー演出もそのまま動作します。ゲームのようにビュー越しの操作に向かないアプリでは、ビューのクリックで本体のウィンドウを前面に呼び出し、別の作業へ移ると自動で再格納する設定も可能です。詳しくは[対応状況一覧](docs/FEATURE_COMPATIBILITY.md)（英語）をご覧ください。
+**Enhanced hover**（*実験的*）を使えば、ブラウザーや VS Code、Discord などのホバー演出もそのまま動作します。ゲームのようにビュー越しの操作に向かないアプリでは、ビューのクリックで本体のウィンドウを前面に呼び出し、別の作業へ移ると自動で再格納する設定も可能です。詳しくは[対応状況一覧](../FEATURE_COMPATIBILITY.md)（英語）をご覧ください。
 
 ## あらゆるアプリの背面に画像や動画を
 
@@ -158,7 +158,7 @@
 
 ## インストール
 
-[Releases](https://github.com/DarkLian/WinScreen/releases) から **WinScreen-…-x64-Setup.exe** をダウンロードして実行してください。64 ビット版 Intel / AMD PC（x64）の Windows 10（バージョン 2004 以降）および Windows 11 で動作します。その他の環境や各機能の制限については、[対応状況一覧](docs/FEATURE_COMPATIBILITY.md)（英語）をご確認ください。
+[Releases](https://github.com/DarkLian/WinScreen/releases) から **WinScreen-…-x64-Setup.exe** をダウンロードして実行してください。64 ビット版 Intel / AMD PC（x64）の Windows 10（バージョン 2004 以降）および Windows 11 で動作します。その他の環境や各機能の制限については、[対応状況一覧](../FEATURE_COMPATIBILITY.md)（英語）をご確認ください。
 
 追加ランタイムのインストールや管理者権限は不要です。起動するとシステムトレイに常駐します。
 
@@ -195,7 +195,7 @@ scoop install winscreen
 | すべてのウィンドウを元に戻す | Ctrl+Alt+R |
 | ショートカット一覧を表示 | Ctrl+Alt を長押し |
 
-各機能の詳しい使い方は **[ユーザーガイド](docs/USER_GUIDE.md)**（英語）をご覧ください。
+各機能の詳しい使い方は **[ユーザーガイド](../USER_GUIDE.md)**（英語）をご覧ください。
 
 ## Q&A
 
@@ -235,7 +235,7 @@ WinScreen は完全にオープンソースです。誰でもソースコード�
 
 ## フィードバック・ご支援
 
-WinScreen は DarkLian が AI エージェントの協力のもと開発しています。一番の応援は、実際に使ってみた感想を聞かせていただくことです。新機能のアイデア、不具合の報告、ちょっとした違和感でも構いませんので、気軽に [Issue を作成](https://github.com/DarkLian/WinScreen/issues)してください。どのような情報が役立つかは **[Contributing](CONTRIBUTING.md)**（英語）にまとめています。
+WinScreen は DarkLian が AI エージェントの協力のもと開発しています。一番の応援は、実際に使ってみた感想を聞かせていただくことです。新機能のアイデア、不具合の報告、ちょっとした違和感でも構いませんので、気軽に [Issue を作成](https://github.com/DarkLian/WinScreen/issues)してください。どのような情報が役立つかは **[Contributing](../../CONTRIBUTING.md)**（英語）にまとめています。
 
 WinScreen を気に入っていただけたら、[Ko-fi で支援](https://ko-fi.com/darklian)いただけると嬉しいです。
 
@@ -243,7 +243,7 @@ WinScreen を気に入っていただけたら、[Ko-fi で支援](https://ko-fi
 
 `global.json` に指定された .NET 10 SDK が必要です（オプションの Enhanced hover ヘルパーも併せてビルドする場合は、MSVC C++ ビルドツール、または `WINSCREEN_ZIG` 経由で Zig をご用意ください）。`.\build.ps1 -SkipInteractive` を実行すると、`dist\local` にインストーラーが生成されます。
 
-各機能がウィンドウの種類ごとにどう振る舞うか、またコードのどこで制御しているかについては、[機能互換性ドキュメント](docs/FEATURE_COMPATIBILITY.md)（英語）をご覧ください。
+各機能がウィンドウの種類ごとにどう振る舞うか、またコードのどこで制御しているかについては、[機能互換性ドキュメント](../FEATURE_COMPATIBILITY.md)（英語）をご覧ください。
 
 ## コード署名ポリシー
 
@@ -257,4 +257,4 @@ WinScreen は無料コード署名を申請済みですが、現時点では承�
 
 ## ライセンス
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

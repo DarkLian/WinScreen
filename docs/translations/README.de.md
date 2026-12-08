@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="WinScreen-Symbol">
+  <img src="../assets/winscreen.png" width="96" alt="WinScreen-Symbol">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Neueste Version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 und 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT-Lizenz"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT-Lizenz"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 Hinweis: Die App selbst und das Benutzerhandbuch sind derzeit nur auf Englisch und Chinesisch verfügbar.
@@ -26,7 +26,7 @@ Hinweis: Die App selbst und das Benutzerhandbuch sind derzeit nur auf Englisch u
 ## In Aktion
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="3-minütige Demo auf YouTube ansehen"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="3-minütige Demo auf YouTube ansehen"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>3-minütige Demo auf YouTube ansehen</strong></a></p>
@@ -34,43 +34,43 @@ Hinweis: Die App selbst und das Benutzerhandbuch sind derzeit nur auf Englisch u
 Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.">
+  <img src="../assets/demos/views.gif" width="880" alt="Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.">
 </p>
 
 Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.">
 </p>
 
 Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.">
 </p>
 
 Der Glaseffekt blendet gezielt nur den Seitenhintergrund aus. Intensität, Textfarbe und Textschatten stellst du mit sofortiger Live-Vorschau ein.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="Der Glaseffekt blendet gezielt nur den Seitenhintergrund aus. Intensität, Textfarbe und Textschatten stellst du mit sofortiger Live-Vorschau ein.">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="Der Glaseffekt blendet gezielt nur den Seitenhintergrund aus. Intensität, Textfarbe und Textschatten stellst du mit sofortiger Live-Vorschau ein.">
 </p>
 
 Fotos und Videos bleiben trotz Dunkelmodus und Glaseffekt unverfälscht.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Fotos und Videos bleiben trotz Dunkelmodus und Glaseffekt unverfälscht.">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="Fotos und Videos bleiben trotz Dunkelmodus und Glaseffekt unverfälscht.">
 </p>
 
 Anker holen Fenster mit einem Klick zurück – egal auf welchem virtuellen Desktop du gerade bist. Fahr mit der Maus darüber für eine Vorschau, oder zieh eine Datei direkt darauf, um sie im Fenster abzulegen.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Anker holen Fenster mit einem Klick zurück – egal auf welchem virtuellen Desktop du gerade bist. Fahr mit der Maus darüber für eine Vorschau, oder zieh eine Datei direkt darauf, um sie im Fenster abzulegen.">
+  <img src="../assets/demos/anchors.gif" width="880" alt="Anker holen Fenster mit einem Klick zurück – egal auf welchem virtuellen Desktop du gerade bist. Fahr mit der Maus darüber für eine Vorschau, oder zieh eine Datei direkt darauf, um sie im Fenster abzulegen.">
 </p>
 
 Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in eine Ecke schieben, Transparenz oder Klick-Durchlass umschalten und per Alt+Ziehen frei verschieben.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in eine Ecke schieben, Transparenz oder Klick-Durchlass umschalten und per Alt+Ziehen frei verschieben.">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in eine Ecke schieben, Transparenz oder Klick-Durchlass umschalten und per Alt+Ziehen frei verschieben.">
 </p>
 
 ## Apps direkt über eine kleine Live-Ansicht bedienen
@@ -85,7 +85,7 @@ griffbereit bleiben, während du arbeitest.
 **Enhanced hover** *(experimentell)* sorgt dafür, dass Hover-Effekte auch in Browsern sowie Apps wie VS Code und
 Discord zuverlässig greifen. Bei Anwendungen, die sich nicht gut über eine Ansicht steuern lassen – etwa Spielen –,
 holt ein Klick auf die Ansicht auf Wunsch stattdessen das echte Fenster nach vorn und blendet es wieder aus, sobald du
-wegwechselst. Alle Details findest du unter [Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
+wegwechselst. Alle Details findest du unter [Was wo funktioniert](../FEATURE_COMPATIBILITY.md) (auf Englisch).
 
 ## Bilder oder Videos als Hintergrund für jede App
 
@@ -172,7 +172,7 @@ Medien auch direkt per Weblink einbinden.
 Lade **WinScreen-…-x64-Setup.exe** unter [Releases](https://github.com/DarkLian/WinScreen/releases) herunter und führe
 die Datei aus. WinScreen läuft auf 64-Bit-PCs mit Intel- oder AMD-Prozessor (x64) unter Windows 10 (Version 2004 oder
 neuer) und Windows 11. Details zu anderen Systemen und den Grenzen einzelner Funktionen findest du unter
-[Was wo funktioniert](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
+[Was wo funktioniert](../FEATURE_COMPATIBILITY.md) (auf Englisch).
 
 Zusätzliche Komponenten oder Administratorrechte sind nicht nötig. WinScreen läuft unauffällig im Infobereich der Taskleiste.
 
@@ -211,7 +211,7 @@ scoop install winscreen
 | Alle Fenster zurücksetzen | Strg+Alt+R |
 | Tastenkürzel-Übersicht einblenden | Strg+Alt gedrückt halten |
 
-Alle Funktionen im Detail erklärt das **[Benutzerhandbuch](docs/USER_GUIDE.md)** (auf Englisch).
+Alle Funktionen im Detail erklärt das **[Benutzerhandbuch](../USER_GUIDE.md)** (auf Englisch).
 
 ## Fragen & Antworten
 
@@ -268,7 +268,7 @@ WinScreen und startest den neuen Installer; deine Einstellungen bleiben dabei er
 
 WinScreen wird von DarkLian mit Hilfe von KI-Agenten entwickelt. Am meisten hilfst du, indem du kurz erzählst, wie die
 App bei dir läuft. [Eröffne ein Issue](https://github.com/DarkLian/WinScreen/issues) für Ideen, Fehlerberichte oder
-auch Kleinigkeiten, die dir im Alltag auffallen. Unter **[Contributing](CONTRIBUTING.md)** (auf Englisch) steht, welche
+auch Kleinigkeiten, die dir im Alltag auffallen. Unter **[Contributing](../../CONTRIBUTING.md)** (auf Englisch) steht, welche
 Angaben am hilfreichsten sind.
 
 Wenn dir WinScreen den Alltag erleichtert, kannst du das Projekt gern [auf Ko-fi unterstützen](https://ko-fi.com/darklian).
@@ -280,7 +280,7 @@ falls du zusätzlich das optionale Enhanced-hover-Hilfsmodul bauen möchtest). M
 der fertige Installer in `dist\local`.
 
 Wie jede Funktion mit verschiedenen Fenstertypen umgeht und an welcher Stelle im Code das entschieden wird, steht in der
-[Funktionskompatibilität](docs/FEATURE_COMPATIBILITY.md) (auf Englisch).
+[Funktionskompatibilität](../FEATURE_COMPATIBILITY.md) (auf Englisch).
 
 ## Richtlinie zur Code-Signierung
 
@@ -297,4 +297,4 @@ manueller Freigabe in SignPath signiert.
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

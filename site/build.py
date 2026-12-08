@@ -12,6 +12,7 @@ Needs Python 3.10+ and Markdown 3.7 (pip install markdown==3.7).
 import argparse
 import html
 import json
+import posixpath
 import re
 import shutil
 from pathlib import Path
@@ -31,49 +32,49 @@ LANGUAGES = [
      'Free, open-source Windows app: live picture-in-picture views you can use, pin windows on top, make them '
      'see-through or click-through, and more.',
      'Download', 'Source code'),
-    ('zh-CN', 'README.zh-CN.md', 'zh-Hans', '简体中文',
+    ('zh-CN', 'docs/translations/README.zh-CN.md', 'zh-Hans', '简体中文',
      'WinScreen：Windows 画中画与窗口工具',
      '免费开源的 Windows 工具：可直接操作的实时画中画、窗口置顶、透明与鼠标穿透等。',
      '下载', '源代码'),
-    ('zh-TW', 'README.zh-TW.md', 'zh-Hant', '繁體中文',
+    ('zh-TW', 'docs/translations/README.zh-TW.md', 'zh-Hant', '繁體中文',
      'WinScreen：Windows 子母畫面與視窗工具',
      '免費開源的 Windows 工具：可直接操作的即時子母畫面、視窗置頂、透明與滑鼠穿透等。',
      '下載', '原始碼'),
-    ('ja', 'README.ja.md', 'ja', '日本語',
+    ('ja', 'docs/translations/README.ja.md', 'ja', '日本語',
      'WinScreen：Windows 用ピクチャー・イン・ピクチャーとウィンドウツール',
      '無料のオープンソース Windows アプリ。操作できるピクチャー・イン・ピクチャー、ウィンドウを常に手前に表示、'
      '半透明、クリックの透過など。',
      'ダウンロード', 'ソースコード'),
-    ('ko', 'README.ko.md', 'ko', '한국어',
+    ('ko', 'docs/translations/README.ko.md', 'ko', '한국어',
      'WinScreen: Windows용 PIP(화면 속 화면) 및 창 도구',
      '무료 오픈 소스 Windows 앱: 직접 조작할 수 있는 실시간 PIP(화면 속 화면), 창을 항상 위에 고정, 반투명, 클릭 통과 등.',
      '다운로드', '소스 코드'),
-    ('de', 'README.de.md', 'de', 'Deutsch',
+    ('de', 'docs/translations/README.de.md', 'de', 'Deutsch',
      'WinScreen: Bild im Bild und Fenster-Werkzeuge für Windows',
      'Kostenlose Open-Source-App für Windows: Live-Ansichten im Bild-im-Bild-Modus, die du bedienen kannst, '
      'Fenster im Vordergrund fixieren, durchsichtig oder klickdurchlässig machen und mehr.',
      'Herunterladen', 'Quellcode'),
-    ('fr', 'README.fr.md', 'fr', 'Français',
+    ('fr', 'docs/translations/README.fr.md', 'fr', 'Français',
      "WinScreen : image dans l'image et outils de fenêtres pour Windows",
      "Application Windows gratuite et open source : vues image dans l'image utilisables, fenêtres toujours au "
      'premier plan, transparentes ou traversables par les clics, et plus.',
      'Télécharger', 'Code source'),
-    ('es', 'README.es.md', 'es', 'Español',
+    ('es', 'docs/translations/README.es.md', 'es', 'Español',
      'WinScreen: pantalla en pantalla y herramientas de ventanas para Windows',
      'Aplicación gratuita y de código abierto para Windows: vistas de pantalla en pantalla que puedes usar, '
      'ventanas fijadas encima, transparentes o que dejan pasar los clics, y más.',
      'Descargar', 'Código fuente'),
-    ('pt-BR', 'README.pt-BR.md', 'pt-BR', 'Português (Brasil)',
+    ('pt-BR', 'docs/translations/README.pt-BR.md', 'pt-BR', 'Português (Brasil)',
      'WinScreen: picture-in-picture e ferramentas de janelas para Windows',
      'Aplicativo gratuito e de código aberto para Windows: visualizações picture-in-picture que você pode usar, '
      'janelas sempre visíveis, transparentes ou que deixam os cliques passarem, e mais.',
      'Baixar', 'Código-fonte'),
-    ('ru', 'README.ru.md', 'ru', 'Русский',
+    ('ru', 'docs/translations/README.ru.md', 'ru', 'Русский',
      'WinScreen: «картинка в картинке» и инструменты для окон Windows',
      'Бесплатная программа с открытым кодом для Windows: живые окна «картинка в картинке», с которыми можно '
      'работать, закрепление поверх всех окон, прозрачность, пропуск щелчков и многое другое.',
      'Скачать', 'Исходный код'),
-    ('uk', 'README.uk.md', 'uk', 'Українська',
+    ('uk', 'docs/translations/README.uk.md', 'uk', 'Українська',
      'WinScreen: «картинка в картинці» та інструменти для вікон Windows',
      'Безкоштовна програма з відкритим кодом для Windows: живі вікна «картинка в картинці», з якими можна '
      'працювати, закріплення поверх усіх вікон, прозорість, пропуск клацань і багато іншого.',
@@ -95,7 +96,7 @@ def version():
 def split_readme(text):
     """Returns (status line HTML, body Markdown): the README without its header block, badges and language row."""
     text = text.replace('\r\n', '\n')
-    row = re.search(r'<p align="center">\s*<a href="README\.md">English</a>.*?</p>\n', text, re.S)
+    row = re.search(r'<p align="center">\s*<a href="(?:\.\./\.\./)?README\.md">English</a>.*?</p>\n', text, re.S)
     if not row:
         raise SystemExit('A README has no language row; the site needs it to find where the text starts.')
     head, body = text[:row.start()], text[row.end():]
@@ -117,11 +118,13 @@ def open_lists(body):
     return '\n'.join(out)
 
 
-def fix_links(page_html, prefix):
+def fix_links(page_html, prefix, readme):
     def repl(m):
         attr, url = m.group(1), m.group(2)
         if url.startswith(('http://', 'https://', 'mailto:', '#')):
             return m.group(0)
+        # A link is relative to its README's folder; the translations are in docs/translations.
+        url = posixpath.normpath(posixpath.join(posixpath.dirname(readme), url))
         if url.startswith('docs/assets/'):
             return f'{attr}="{prefix}assets/{url[len("docs/assets/"):]}"'
         if url in PAGE_OF:
@@ -136,8 +139,8 @@ def page(lang, langs_html, alternates, ver):
     prefix = '' if code == 'en' else '../'
     status, body = split_readme((ROOT / readme).read_text(encoding='utf-8'))
     content = markdown.markdown(open_lists(body), extensions=['tables', 'fenced_code'], output_format='html')
-    content = fix_links(content, prefix)
-    status = fix_links(status, prefix)
+    content = fix_links(content, prefix, readme)
+    status = fix_links(status, prefix, readme)
     url = BASE_URL + folder(code)
     data = {
         '@context': 'https://schema.org',

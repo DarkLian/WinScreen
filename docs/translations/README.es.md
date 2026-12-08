@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="Icono de WinScreen">
+  <img src="../assets/winscreen.png" width="96" alt="Icono de WinScreen">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Última versión"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 y 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licencia MIT"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licencia MIT"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 Nota: por ahora, la interfaz de la aplicación y la guía de usuario solo están disponibles en inglés y chino.
@@ -26,7 +26,7 @@ Nota: por ahora, la interfaz de la aplicación y la guía de usuario solo están
 ## En acción
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Ver la demo de 3 minutos en YouTube"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="Ver la demo de 3 minutos en YouTube"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Ver la demo de 3 minutos en YouTube</strong></a></p>
@@ -34,43 +34,43 @@ Nota: por ahora, la interfaz de la aplicación y la guía de usuario solo están
 Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.">
+  <img src="../assets/demos/views.gif" width="880" alt="Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.">
 </p>
 
 Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.">
 </p>
 
 Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.">
 </p>
 
 El efecto Cristal atenúa solo el fondo de la página. Ajusta la intensidad, el color del texto y su sombra con vista previa al instante.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="El efecto Cristal atenúa solo el fondo de la página. Ajusta la intensidad, el color del texto y su sombra con vista previa al instante.">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="El efecto Cristal atenúa solo el fondo de la página. Ajusta la intensidad, el color del texto y su sombra con vista previa al instante.">
 </p>
 
 Mantén fotos y vídeos tal cual incluso con el modo oscuro y el efecto Cristal activados.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Mantén fotos y vídeos tal cual incluso con el modo oscuro y el efecto Cristal activados.">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="Mantén fotos y vídeos tal cual incluso con el modo oscuro y el efecto Cristal activados.">
 </p>
 
 Las anclas traen cualquier ventana de vuelta con un solo clic, estés en el escritorio virtual que estés. Pasa el cursor por encima para ver una vista previa o arrastra un archivo directamente sobre el ancla para soltarlo en su ventana.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Las anclas traen cualquier ventana de vuelta con un solo clic, estés en el escritorio virtual que estés. Pasa el cursor por encima para ver una vista previa o arrastra un archivo directamente sobre el ancla para soltarlo en su ventana.">
+  <img src="../assets/demos/anchors.gif" width="880" alt="Las anclas traen cualquier ventana de vuelta con un solo clic, estés en el escritorio virtual que estés. Pasa el cursor por encima para ver una vista previa o arrastra un archivo directamente sobre el ancla para soltarlo en su ventana.">
 </p>
 
 La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, activa la transparencia o el paso de clics y muévela libremente con Alt+arrastrar.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, activa la transparencia o el paso de clics y muévela libremente con Alt+arrastrar.">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="La barra de herramientas en la barra de título: fija la ventana encima, colócala en una esquina, activa la transparencia o el paso de clics y muévela libremente con Alt+arrastrar.">
 </p>
 
 ## Usa tus aplicaciones desde una minivista flotante
@@ -85,7 +85,7 @@ una esquina mientras trabajas.
 **Enhanced hover** *(experimental)* conserva los efectos al pasar el ratón en navegadores y aplicaciones como VS Code o
 Discord. Para programas que no se llevan bien con las vistas interactivas (como los juegos), hacer clic en la vista
 puede traer al frente la ventana real y ocultarla de nuevo automáticamente en cuanto cambies a otra. Encontrarás todos
-los detalles en [Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés).
+los detalles en [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés).
 
 ## Una imagen o un vídeo detrás de cualquier aplicación
 
@@ -170,7 +170,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 
 Descarga **WinScreen-…-x64-Setup.exe** desde [Releases](https://github.com/DarkLian/WinScreen/releases) y ejecútalo.
 Funciona en PCs de 64 bits con procesador Intel o AMD (x64) bajo Windows 10 (versión 2004 o posterior) y Windows 11.
-Consulta [Qué funciona dónde](docs/FEATURE_COMPATIBILITY.md) (en inglés) para otros sistemas y limitaciones de cada función.
+Consulta [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés) para otros sistemas y limitaciones de cada función.
 
 No hace falta instalar nada adicional ni contar con permisos de administrador. WinScreen se ejecuta de forma discreta en la bandeja del sistema.
 
@@ -209,7 +209,7 @@ scoop install winscreen
 | Restaurar todas las ventanas | Ctrl+Alt+R |
 | Mostrar guía de atajos | Mantener Ctrl+Alt |
 
-La **[guía de usuario](docs/USER_GUIDE.md)** (en inglés) explica cada función en detalle.
+La **[guía de usuario](../USER_GUIDE.md)** (en inglés) explica cada función en detalle.
 
 ## Preguntas frecuentes
 
@@ -267,7 +267,7 @@ reciente; toda tu configuración se mantendrá intacta.
 
 WinScreen está creado por DarkLian con la ayuda de agentes de IA. La mejor forma de ayudar es contarnos cómo te va con
 él. [Abre un issue](https://github.com/DarkLian/WinScreen/issues) para proponer una idea, informar de un fallo o señalar
-incluso un pequeño detalle que te incomode. Consulta **[Contributing](CONTRIBUTING.md)** (en inglés) para ver qué tipo
+incluso un pequeño detalle que te incomode. Consulta **[Contributing](../../CONTRIBUTING.md)** (en inglés) para ver qué tipo
 de información resulta más útil.
 
 Si WinScreen te hace el día más fácil, puedes [apoyar el proyecto en Ko-fi](https://ko-fi.com/darklian).
@@ -279,7 +279,7 @@ mediante `WINSCREEN_ZIG`, si también quieres compilar el módulo opcional Enhan
 `.\build.ps1 -SkipInteractive` y el instalador se generará en `dist\local`.
 
 Para ver cómo se comporta cada función con cada tipo de ventana y en qué parte del código se decide, consulta
-[Compatibilidad de funciones](docs/FEATURE_COMPATIBILITY.md) (en inglés).
+[Compatibilidad de funciones](../FEATURE_COMPATIBILITY.md) (en inglés).
 
 ## Política de firma de código
 
@@ -296,4 +296,4 @@ GitHub Actions y solo se firmarán tras aprobar manualmente la solicitud en Sign
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="WinScreen 圖示">
+  <img src="../assets/winscreen.png" width="96" alt="WinScreen 圖示">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,17 +14,17 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="最新版本"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 與 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT 授權"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="MIT 授權"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 ## 實際效果
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上觀看 3 分鐘示範"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上觀看 3 分鐘示範"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>在 YouTube 上觀看 3 分鐘示範</strong></a></p>
@@ -32,50 +32,50 @@
 同時開啟兩個即時子母畫面：一個只裁切出影片畫面，另一個可以直接在子母畫面內捲動網頁；切換虛擬桌面時，它們也會自動跟隨。
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="同時開啟兩個即時子母畫面：一個只裁切出影片畫面，另一個可以直接在子母畫面內捲動網頁；切換虛擬桌面時，它們也會自動跟隨。">
+  <img src="../assets/demos/views.gif" width="880" alt="同時開啟兩個即時子母畫面：一個只裁切出影片畫面，另一個可以直接在子母畫面內捲動網頁；切換虛擬桌面時，它們也會自動跟隨。">
 </p>
 
 隨時凍結畫面、在旁邊保留凍結副本、錄製片段，或遮蓋敏感區域。
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="隨時凍結畫面、在旁邊保留凍結副本、錄製片段，或遮蓋敏感區域。">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="隨時凍結畫面、在旁邊保留凍結副本、錄製片段，或遮蓋敏感區域。">
 </p>
 
 為任意應用程式加上圖片或影片背景，並支援自動輪播。影片支援原聲播放，每個背景都能單獨調整播放速度與亮度。
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="為任意應用程式加上圖片或影片背景，並支援自動輪播。影片支援原聲播放，每個背景都能單獨調整播放速度與亮度。">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="為任意應用程式加上圖片或影片背景，並支援自動輪播。影片支援原聲播放，每個背景都能單獨調整播放速度與亮度。">
 </p>
 
 玻璃效果僅淡化視窗背景。調整透明強度、文字顏色與陰影，效果即時可見。
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="玻璃效果僅淡化視窗背景。調整透明強度、文字顏色與陰影，效果即時可見。">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="玻璃效果僅淡化視窗背景。調整透明強度、文字顏色與陰影，效果即時可見。">
 </p>
 
 開啟深色模式或玻璃效果時，照片與影片依然能保持原本色彩。
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="開啟深色模式或玻璃效果時，照片與影片依然能保持原本色彩。">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="開啟深色模式或玻璃效果時，照片與影片依然能保持原本色彩。">
 </p>
 
 在任意虛擬桌面點選浮動錨點，即可一鍵喚回對應視窗。滑鼠停留可即時預覽視窗，還能直接把檔案拖到浮動錨點上投遞進視窗。
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="在任意虛擬桌面點選浮動錨點，即可一鍵喚回對應視窗。滑鼠停留可即時預覽視窗，還能直接把檔案拖到浮動錨點上投遞進視窗。">
+  <img src="../assets/demos/anchors.gif" width="880" alt="在任意虛擬桌面點選浮動錨點，即可一鍵喚回對應視窗。滑鼠停留可即時預覽視窗，還能直接把檔案拖到浮動錨點上投遞進視窗。">
 </p>
 
 視窗標題列工具列：一鍵置頂、貼齊角落、調整半透明或開啟滑鼠穿透，按住 Alt 拖曳即可隨手移動視窗。
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="視窗標題列工具列：一鍵置頂、貼齊角落、調整半透明或開啟滑鼠穿透，按住 Alt 拖曳即可隨手移動視窗。">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="視窗標題列工具列：一鍵置頂、貼齊角落、調整半透明或開啟滑鼠穿透，按住 Alt 拖曳即可隨手移動視窗。">
 </p>
 
 ## 在小子母畫面裡直接操作應用程式
 
 選取視窗後按下 **Ctrl+Alt+P**，即可開啟一個始終置頂的迷你即時子母畫面。在子母畫面選單中開啟**互動**後，就能直接在子母畫面裡操作原應用程式——點選、輸入、捲動、選取文字、開啟選單全都不在話下。目前原生支援 Chrome、Edge、Brave、Vivaldi、Firefox、Electron 應用程式和檔案總管，其餘應用程式則作為（*實驗性*）功能提供支援。原視窗會自動隱藏在背景不佔空間，讓你邊工作邊在螢幕角落隨時看影片、回訊息或查資料。
 
-**增強停留**（*實驗性*）可在瀏覽器及 VS Code、Discord 等應用程式中保留完整的滑鼠停留效果。對於遊戲這類不太適合在子母畫面內直接操作的應用程式，也可以設為點選子母畫面時切回原視窗，切走後再自動隱藏。詳細支援清單請見[功能相容性](docs/FEATURE_COMPATIBILITY.md)（英文）。
+**增強停留**（*實驗性*）可在瀏覽器及 VS Code、Discord 等應用程式中保留完整的滑鼠停留效果。對於遊戲這類不太適合在子母畫面內直接操作的應用程式，也可以設為點選子母畫面時切回原視窗，切走後再自動隱藏。詳細支援清單請見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 ## 幫任意應用程式換上圖片或影片背景
 
@@ -155,7 +155,7 @@
 
 ## 安裝
 
-前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下載 **WinScreen-…-x64-Setup.exe** 並直接執行即可。支援 64 位元 Intel / AMD（x64）處理器上的 Windows 10（2004 及更新版本）和 Windows 11。其他環境支援情況及各功能限制詳見[功能相容性](docs/FEATURE_COMPATIBILITY.md)（英文）。
+前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下載 **WinScreen-…-x64-Setup.exe** 並直接執行即可。支援 64 位元 Intel / AMD（x64）處理器上的 Windows 10（2004 及更新版本）和 Windows 11。其他環境支援情況及各功能限制詳見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 無需安裝額外執行階段，也不需要系統管理員權限。啟動後，WinScreen 會在系統匣中安靜運作。
 
@@ -192,7 +192,7 @@ scoop install winscreen
 | 還原所有視窗 | Ctrl+Alt+R |
 | 查看你的快捷鍵 | 按住 Ctrl+Alt |
 
-完整功能說明請查閱 **[使用指南](docs/USER_GUIDE.zh-TW.md)**。
+完整功能說明請查閱 **[使用指南](USER_GUIDE.zh-TW.md)**。
 
 ## 常見問題
 
@@ -232,7 +232,7 @@ WinScreen 100% 開源，任何人都可以檢視原始碼、核對每一次提�
 
 ## 回饋與支持
 
-WinScreen 由 DarkLian 在 AI 助手的協助下開發維護。你能給予的最大幫助，就是告訴我們它的實際使用體驗。無論是新點子、Bug 回報，還是哪怕一點點不順手的細節，都歡迎[提交 Issue](https://github.com/DarkLian/WinScreen/issues)。想了解什麼樣的回饋最有幫助，可以看看 **[參與貢獻](CONTRIBUTING.md)**（英文）。
+WinScreen 由 DarkLian 在 AI 助手的協助下開發維護。你能給予的最大幫助，就是告訴我們它的實際使用體驗。無論是新點子、Bug 回報，還是哪怕一點點不順手的細節，都歡迎[提交 Issue](https://github.com/DarkLian/WinScreen/issues)。想了解什麼樣的回饋最有幫助，可以看看 **[參與貢獻](../../CONTRIBUTING.md)**（英文）。
 
 如果 WinScreen 確實幫到了你，也可以在 [Ko-fi](https://ko-fi.com/darklian) 上請作者喝杯咖啡。
 
@@ -240,7 +240,7 @@ WinScreen 由 DarkLian 在 AI 助手的協助下開發維護。你能給予的�
 
 建置需要 `global.json` 中指定版本的 .NET 10 SDK（如需一併建置可選的增強停留輔助元件，還需安裝 MSVC C++ 建置工具，或透過 `WINSCREEN_ZIG` 指定 Zig）。執行 `.\build.ps1 -SkipInteractive`，產生的安裝程式會輸出到 `dist\local` 目錄。
 
-若想了解各功能在不同類型視窗上的具體表現及原始碼中的判定邏輯，請參閱[功能相容性](docs/FEATURE_COMPATIBILITY.md)（英文）。
+若想了解各功能在不同類型視窗上的具體表現及原始碼中的判定邏輯，請參閱[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 ## 程式碼簽署政策
 
@@ -254,4 +254,4 @@ WinScreen 已提出免費程式碼簽署申請，目前仍在等待核准：Sign
 
 ## 授權
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/winscreen.png" width="96" alt="Icône de WinScreen">
+  <img src="../assets/winscreen.png" width="96" alt="Icône de WinScreen">
 </p>
 
 <h1 align="center">WinScreen</h1>
@@ -14,11 +14,11 @@
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Dernière version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/arch-x64-4c8bf5" alt="x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licence MIT"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/DarkLian/WinScreen" alt="Licence MIT"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+  <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 Remarque : pour le moment, l'interface de l'application et le guide d'utilisation sont uniquement disponibles en anglais et en chinois.
@@ -26,7 +26,7 @@ Remarque : pour le moment, l'interface de l'application et le guide d'utilisatio
 ## En action
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="docs/assets/demos/video-thumbnail.png" width="640" alt="Regarder la démo de 3 minutes sur YouTube"></a>
+  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="Regarder la démo de 3 minutes sur YouTube"></a>
 </p>
 
 <p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>Regarder la démo de 3 minutes sur YouTube</strong></a></p>
@@ -34,43 +34,43 @@ Remarque : pour le moment, l'interface de l'application et le guide d'utilisatio
 Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.
 
 <p align="center">
-  <img src="docs/assets/demos/views.gif" width="880" alt="Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.">
+  <img src="../assets/demos/views.gif" width="880" alt="Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.">
 </p>
 
 Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.">
 </p>
 
 Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.
 
 <p align="center">
-  <img src="docs/assets/demos/backgrounds.gif" width="880" alt="Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.">
 </p>
 
 L'effet verre n'estompe que l'arrière-plan de la page. Ajustez son intensité, la couleur du texte et son ombre avec un aperçu instantané.
 
 <p align="center">
-  <img src="docs/assets/demos/glass-setup.gif" width="880" alt="L'effet verre n'estompe que l'arrière-plan de la page. Ajustez son intensité, la couleur du texte et son ombre avec un aperçu instantané.">
+  <img src="../assets/demos/glass-setup.gif" width="880" alt="L'effet verre n'estompe que l'arrière-plan de la page. Ajustez son intensité, la couleur du texte et son ombre avec un aperçu instantané.">
 </p>
 
 Préservez l'apparence d'origine des photos et vidéos même lorsque le mode sombre ou l'effet verre est activé.
 
 <p align="center">
-  <img src="docs/assets/demos/keep-areas.gif" width="880" alt="Préservez l'apparence d'origine des photos et vidéos même lorsque le mode sombre ou l'effet verre est activé.">
+  <img src="../assets/demos/keep-areas.gif" width="880" alt="Préservez l'apparence d'origine des photos et vidéos même lorsque le mode sombre ou l'effet verre est activé.">
 </p>
 
 Les ancres rappellent une fenêtre en un clic, depuis n'importe quel bureau virtuel. Survolez une ancre pour prévisualiser la fenêtre, ou glissez-y un fichier pour le déposer directement dedans.
 
 <p align="center">
-  <img src="docs/assets/demos/anchors.gif" width="880" alt="Les ancres rappellent une fenêtre en un clic, depuis n'importe quel bureau virtuel. Survolez une ancre pour prévisualiser la fenêtre, ou glissez-y un fichier pour le déposer directement dedans.">
+  <img src="../assets/demos/anchors.gif" width="880" alt="Les ancres rappellent une fenêtre en un clic, depuis n'importe quel bureau virtuel. Survolez une ancre pour prévisualiser la fenêtre, ou glissez-y un fichier pour le déposer directement dedans.">
 </p>
 
 La barre d'outils intégrée à la barre de titre : épingler au premier plan, ancrer dans un coin, activer la transparence ou les clics traversants, et déplacer la fenêtre avec Alt+glisser.
 
 <p align="center">
-  <img src="docs/assets/demos/toolbar.gif" width="880" alt="La barre d'outils intégrée à la barre de titre : épingler au premier plan, ancrer dans un coin, activer la transparence ou les clics traversants, et déplacer la fenêtre avec Alt+glisser.">
+  <img src="../assets/demos/toolbar.gif" width="880" alt="La barre d'outils intégrée à la barre de titre : épingler au premier plan, ancrer dans un coin, activer la transparence ou les clics traversants, et déplacer la fenêtre avec Alt+glisser.">
 </p>
 
 ## Pilotez vos applications depuis une mini-vue flottante
@@ -85,7 +85,7 @@ document à portée de regard dans un coin pendant que vous travaillez.
 **Enhanced hover** *(expérimental)* préserve les effets de survol dans les navigateurs ainsi que dans des applications
 comme VS Code ou Discord. Pour les programmes peu adaptés à une vue interactive (comme les jeux), un clic sur la vue
 peut à la place rappeler la vraie fenêtre, qui se masque de nouveau dès que vous changez de fenêtre. Retrouvez tous
-les détails dans [Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais).
+les détails dans [Ce qui fonctionne où](../FEATURE_COMPATIBILITY.md) (en anglais).
 
 ## Une image ou une vidéo derrière n'importe quelle application
 
@@ -171,7 +171,7 @@ charger des médias depuis un lien web.
 
 Téléchargez **WinScreen-…-x64-Setup.exe** depuis la page [Releases](https://github.com/DarkLian/WinScreen/releases) puis
 lancez l'installeur. WinScreen fonctionne sur les PC 64 bits Intel et AMD (x64) sous Windows 10 (version 2004 ou
-ultérieure) et Windows 11. Consultez [Ce qui fonctionne où](docs/FEATURE_COMPATIBILITY.md) (en anglais) pour les autres
+ultérieure) et Windows 11. Consultez [Ce qui fonctionne où](../FEATURE_COMPATIBILITY.md) (en anglais) pour les autres
 configurations et les limites de chaque fonction.
 
 Aucune dépendance supplémentaire ni droits d'administrateur ne sont requis. WinScreen tourne discrètement dans la zone de notification.
@@ -211,7 +211,7 @@ scoop install winscreen
 | Réinitialiser toutes les fenêtres | Ctrl+Alt+R |
 | Afficher l'aide-mémoire des raccourcis | Maintenir Ctrl+Alt |
 
-Le **[guide d'utilisation](docs/USER_GUIDE.md)** (en anglais) détaille l'ensemble des fonctionnalités.
+Le **[guide d'utilisation](../USER_GUIDE.md)** (en anglais) détaille l'ensemble des fonctionnalités.
 
 ## Foire aux questions
 
@@ -270,7 +270,7 @@ le nouvel installeur : tous vos réglages seront conservés.
 
 WinScreen est développé par DarkLian avec l'aide d'agents d'IA. La meilleure façon de contribuer consiste simplement à
 partager votre expérience. [Ouvrez une issue](https://github.com/DarkLian/WinScreen/issues) pour proposer une idée,
-signaler un bug ou mentionner un petit détail perfectible. Consultez **[Contributing](CONTRIBUTING.md)** (en anglais)
+signaler un bug ou mentionner un petit détail perfectible. Consultez **[Contributing](../../CONTRIBUTING.md)** (en anglais)
 pour savoir quels éléments sont les plus utiles.
 
 Si WinScreen vous rend service au quotidien, vous pouvez [soutenir le projet sur Ko-fi](https://ko-fi.com/darklian).
@@ -282,7 +282,7 @@ Il vous faut le SDK .NET 10 indiqué dans `global.json` (ainsi que les outils de
 `.\build.ps1 -SkipInteractive` pour générer l'installeur dans `dist\local`.
 
 Le comportement détaillé de chaque fonction selon le type de fenêtre — ainsi que l'emplacement correspondant dans le code —
-est documenté dans [Compatibilité des fonctions](docs/FEATURE_COMPATIBILITY.md) (en anglais).
+est documenté dans [Compatibilité des fonctions](../FEATURE_COMPATIBILITY.md) (en anglais).
 
 ## Politique de signature du code
 
@@ -299,4 +299,4 @@ Actions et signés uniquement après validation manuelle dans SignPath.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)
