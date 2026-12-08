@@ -212,7 +212,7 @@ O **[guia do usuário](docs/USER_GUIDE.md)** (em inglês) explica todos os recur
 
 ## Perguntas e respostas
 
-### É "AI slop"?
+### Confiabilidade
 
 O WinScreen nasceu da paixão, para resolver problemas que eu realmente tinha, e é feito com muita ajuda de agentes de
 IA. Prefiro dizer isso logo de cara.
@@ -222,35 +222,29 @@ não são confiáveis são marcados como *experimentais*, e os bugs relatados s�
 que eu não consigo fazer sozinho é cobrir cada versão do Windows, cada PC e cada aplicativo. É aí que os seus relatos
 mais ajudam: se algo não funcionar para você, [abra uma issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Por que não usar ferramentas maduras que já existem?
+### Por que não usar o PowerToys?
 
-O [PowerToys](https://github.com/microsoft/powertoys) é mantido ativamente, mas prioriza a variedade de recursos e não
-tem melhorias focadas. O WinScreen existe como um complemento, especializado em certos utilitários do Windows. Ele não
-está aqui para copiar o PowerToys, o que não faria sentido.
+O PowerToys é um excelente conjunto de utilitários de uso geral para o Windows. O WinScreen se concentra em outros recursos: picture-in-picture interativo, fundos animados para aplicativos, âncoras flutuantes e personalização avançada de janelas.
 
-O [WindowTop](https://windowtop.info/) foi o que inspirou este projeto. Só que ele é fechado e pago. O WinScreen quer
-oferecer uma opção gratuita e de código aberto para quem (eu incluído) quer recursos que ficam atrás de um paywall.
-Além disso, sem as amarras de um negócio, o WinScreen pode ser atualizado rápido e sem burocracia, então meu objetivo é
-responder e melhorar depressa, corrigindo bugs e adicionando os recursos de que as pessoas realmente precisam (com
-testes completos, espero).
+O WinScreen foi feito para complementar o ecossistema de utilitários do Windows, não para substituir o PowerToys. Além disso, esses recursos são complexos demais para entrar no PowerToys como um pull request.
 
-Muitos outros projetos que encontrei foram abandonados, são pagos ou são "AI slop" de verdade, que não é atualizado,
-deixa abertos problemas que encontrei no primeiro dia e tem um GitHub bagunçado.
-**Hoje simplesmente não existe uma opção gratuita e de código aberto, com melhorias focadas e suporte contínuo.**
+### Qual a diferença entre o WinScreen e o WindowTop?
+
+O WindowTop foi uma grande inspiração para o WinScreen. Ele é um produto pago e de código fechado, enquanto o WinScreen é gratuito e de código aberto, com licença MIT.
+
+O WinScreen também cria seus próprios recursos e melhorias, com foco especial em picture-in-picture interativo, fundos de aplicativos e no jeito de trabalhar com janelas.
 
 ### O projeto vai ser mantido continuamente?
 
-Vou fazer o meu melhor. Mas, como um projeto sem fins lucrativos movido por paixão, o apoio da comunidade me dá um
-grande impulso. Não posso garantir que ele vai ser mantido sempre, mas mesmo assim ele tem licença MIT, então qualquer
-pessoa pode fazer um fork e mantê-lo vivo. Esse é o espírito do código aberto!
+O WinScreen é um projeto sem fins lucrativos, movido por paixão. Pretendo continuar melhorando o projeto, mas os testes da comunidade, os relatos de bugs e as contribuições fazem uma diferença real.
+
+A licença MIT também permite que qualquer pessoa faça um fork do projeto e continue o desenvolvimento.
 
 ### É seguro?
 
-O projeto é totalmente de código aberto. Qualquer pessoa pode examinar o código (ou pedir para uma IA analisá-lo) e
-compilá-lo por conta própria. Desligue as atualizações automáticas e analise o código com IA se quiser mais segurança.
+O WinScreen é totalmente de código aberto. Qualquer pessoa pode examinar o código-fonte, compilá-lo por conta própria ou revisar as mudanças.
 
-Código aberto não significa absolutamente seguro, mas tudo está à vista para qualquer pessoa conferir, questionar ou
-apontar problemas. Toda preocupação de segurança que você relatar é bem-vinda.
+O WinScreen não coleta nem envia informações pessoais. Ele só acessa a rede para procurar atualizações e para baixar imagens ou vídeos de fundo quando você mesmo informa um link da web. Os logs de diagnóstico ficam no seu PC, a menos que você decida compartilhá-los.
 
 ## Atualizações
 

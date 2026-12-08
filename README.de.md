@@ -213,7 +213,7 @@ Die **[Anleitung](docs/USER_GUIDE.md)** (auf Englisch) erklärt jede Funktion.
 
 ## Fragen und Antworten
 
-### Ist das KI-Schrott?
+### Zuverlässigkeit
 
 WinScreen ist aus Leidenschaft entstanden, um Probleme zu lösen, die ich selbst hatte, und es wird mit viel Hilfe von
 KI-Agenten gebaut. Das sage ich lieber gleich vorneweg.
@@ -223,37 +223,29 @@ noch nicht zuverlässig sind, sind als *experimentell* markiert, und gemeldete F
 gelassen. Was ich allein nicht schaffe, ist jede Windows-Version, jeden PC und jede App abzudecken. Genau da helfen deine
 Meldungen am meisten: Wenn etwas bei dir nicht funktioniert, [eröffne bitte ein Issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Warum nicht einfach bestehende, ausgereifte Tools verwenden?
+### Warum nicht PowerToys?
 
-[PowerToys](https://github.com/microsoft/powertoys) wird aktiv gepflegt, setzt aber auf viele Funktionen und weniger
-auf gezielte Verbesserungen. WinScreen ergänzt es, indem es sich auf bestimmte Windows-Werkzeuge spezialisiert. Es soll
-PowerToys nicht nachbauen, das wäre sinnlos.
+PowerToys ist eine hervorragende Sammlung allgemeiner Windows-Werkzeuge. WinScreen konzentriert sich auf andere Funktionen: interaktives Bild im Bild, animierte Hintergründe für Apps, schwebende Anker und erweiterte Fensteranpassung.
 
-[WindowTop](https://windowtop.info/) hat dieses Projekt inspiriert. Es ist allerdings geschlossen und kostenpflichtig.
-WinScreen will eine kostenlose, quelloffene Möglichkeit für Leute (und mich) sein, die Funktionen wollen, die hinter
-einer Bezahlschranke liegen. Dazu kommt: Ohne die Zwänge eines Geschäfts kann WinScreen schnell und unbelastet
-aktualisiert werden. Ich will also schnell reagieren und nachbessern, Fehler beheben und Funktionen hinzufügen, die
-wirklich gebraucht werden (mit gründlichen Tests, hoffe ich).
+WinScreen soll die Welt der Windows-Werkzeuge ergänzen, nicht PowerToys ersetzen. Für einen Pull Request an PowerToys sind diese Funktionen außerdem zu umfangreich.
 
-Viele andere Projekte, die ich gefunden habe, sind eingestellt, kostenpflichtig oder echter KI-Schrott, der nicht
-aktualisiert wird, Probleme, die ich am ersten Tag gefunden habe, offen lässt, und deren GitHub ein Chaos ist.
-**Eine Möglichkeit, die kostenlos und quelloffen ist, gezielte Verbesserungen bietet und dauerhaft gepflegt wird, gibt
-es derzeit einfach nicht.**
+### Was unterscheidet WinScreen von WindowTop?
+
+WindowTop war eine wichtige Inspiration für WinScreen. Es ist ein geschlossenes, kostenpflichtiges Produkt, WinScreen dagegen ist kostenlos und quelloffen unter der MIT-Lizenz.
+
+WinScreen entwickelt außerdem eigene Funktionen und Verbesserungen, vor allem rund um interaktives Bild im Bild, App-Hintergründe und Arbeitsabläufe mit Fenstern.
 
 ### Wird das Projekt dauerhaft gepflegt?
 
-Ich gebe mein Bestes. Als leidenschaftsgetriebenes, nicht kommerzielles Projekt ist Unterstützung aus der Community
-aber ein großer Ansporn für mich. Ich kann nicht garantieren, dass es immer gepflegt wird, aber selbst dann steht es
-unter der MIT-Lizenz, also kann es jeder forken und am Leben halten. Das ist der Geist von Open Source!
+WinScreen ist ein leidenschaftsgetriebenes, nicht kommerzielles Projekt. Ich will es weiter verbessern, aber Tests aus der Community, Fehlermeldungen und Beiträge machen einen echten Unterschied.
+
+Dank der MIT-Lizenz kann außerdem jeder das Projekt forken und weiterentwickeln.
 
 ### Ist es sicher?
 
-Das Projekt ist vollständig quelloffen. Jeder kann den Code prüfen (oder ihn von einer KI analysieren lassen) und ihn
-selbst bauen. Schalte automatische Updates aus und lass den Code von einer KI analysieren, wenn du extra Sicherheit
-willst.
+WinScreen ist vollständig quelloffen. Jeder kann den Quellcode prüfen, ihn selbst bauen oder Änderungen nachvollziehen.
 
-Quelloffen heißt nicht absolut sicher, aber alles liegt offen, damit jeder es prüfen, hinterfragen oder auf Probleme
-hinweisen kann. Sicherheitsbedenken, die du meldest, sind mir willkommen.
+WinScreen sammelt und sendet keine persönlichen Daten. Ins Netz geht es nur, um nach Updates zu sehen und um Hintergrundbilder oder -videos zu laden, wenn du selbst einen Weblink angibst. Diagnoseprotokolle bleiben auf deinem PC, solange du sie nicht selbst teilst.
 
 ## Updates
 

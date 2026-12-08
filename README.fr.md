@@ -216,7 +216,7 @@ Le **[guide d'utilisation](docs/USER_GUIDE.md)** (en anglais) explique chaque fo
 
 ## Questions et réponses
 
-### Est-ce du « AI slop » ?
+### Fiabilité
 
 WinScreen est né d'une passion, pour résoudre des problèmes que j'avais vraiment, et il est construit avec beaucoup
 d'aide d'agents d'IA. Je préfère le dire d'emblée.
@@ -226,37 +226,29 @@ pas encore fiables sont marquées *expérimentales*, et les bogues signalés son
 Ce que je ne peux pas faire seul, c'est couvrir chaque version de Windows, chaque PC et chaque application. C'est là que
 vos signalements aident le plus : si quelque chose ne fonctionne pas chez vous, [ouvrez une issue](https://github.com/DarkLian/WinScreen/issues).
 
-### Pourquoi ne pas simplement utiliser des outils existants et éprouvés ?
+### Pourquoi ne pas utiliser PowerToys ?
 
-[PowerToys](https://github.com/microsoft/powertoys) est activement maintenu, mais mise sur l'étendue des fonctions et
-manque d'améliorations ciblées. WinScreen existe en complément, spécialisé dans certains utilitaires Windows. Il n'est
-pas là pour reproduire PowerToys, ce qui n'aurait aucun sens.
+PowerToys est une excellente suite d'utilitaires Windows généralistes. WinScreen se concentre sur d'autres fonctions : l'image dans l'image interactive, les fonds animés pour les applications, les ancres flottantes et la personnalisation avancée des fenêtres.
 
-[WindowTop](https://windowtop.info/) est ce qui a inspiré ce projet. Mais il est fermé et payant. WinScreen veut offrir
-une option gratuite et open source à ceux (moi compris) qui veulent des fonctions réservées aux versions payantes. En
-plus, sans les contraintes d'une entreprise, WinScreen peut évoluer vite et sans lourdeur : je compte donc réagir et
-améliorer rapidement, corriger les bogues et ajouter les fonctions dont les gens ont vraiment besoin (avec des tests
-complets, j'espère).
+WinScreen est conçu pour compléter l'écosystème des utilitaires Windows, pas pour remplacer PowerToys. Ces fonctions sont d'ailleurs trop complexes pour être proposées à PowerToys sous forme de pull request.
 
-Beaucoup d'autres projets que j'ai trouvés sont abandonnés, payants, ou du vrai « AI slop » jamais mis à jour, qui
-laisse ouverts des problèmes trouvés dès le premier jour, avec un GitHub en désordre.
-**Il n'existe tout simplement pas, pour l'instant, d'option gratuite et open source qui offre des améliorations ciblées
-avec un suivi continu.**
+### En quoi WinScreen est-il différent de WindowTop ?
+
+WindowTop a été une grande source d'inspiration pour WinScreen. C'est un produit payant et fermé, alors que WinScreen est gratuit et open source sous licence MIT.
+
+WinScreen développe aussi ses propres fonctions et améliorations, en particulier autour de l'image dans l'image interactive, des fonds d'application et de la gestion des fenêtres au quotidien.
 
 ### Le projet sera-t-il maintenu dans la durée ?
 
-Je ferai de mon mieux. Mais pour un projet à but non lucratif porté par la passion, le soutien de la communauté est un
-énorme coup de pouce. Je ne peux pas garantir qu'il sera toujours maintenu, mais même dans ce cas, il est sous licence
-MIT : n'importe qui peut le forker et le garder en vie. C'est l'esprit de l'open source !
+WinScreen est un projet passionné et non lucratif. Je compte continuer à l'améliorer, mais les tests de la communauté, les signalements de bugs et les contributions font une vraie différence.
+
+La licence MIT permet aussi à n'importe qui de forker le projet et de poursuivre son développement.
 
 ### Est-ce sûr ?
 
-Le projet est entièrement open source. Tout le monde peut examiner le code (ou demander à une IA de l'analyser) et le
-compiler soi-même. Désactivez les mises à jour automatiques et faites analyser le code par une IA si vous voulez plus
-de sécurité.
+WinScreen est entièrement open source. N'importe qui peut lire le code source, le compiler soi-même ou examiner les modifications.
 
-Open source ne veut pas dire absolument sûr, mais tout est à découvert pour que chacun puisse vérifier, questionner ou
-signaler des problèmes. Tout problème de sécurité que vous signalez est le bienvenu.
+WinScreen ne collecte ni ne transmet aucune information personnelle. Il ne se connecte à Internet que pour chercher des mises à jour et pour récupérer une image ou une vidéo de fond quand vous donnez vous-même un lien web. Les journaux de diagnostic restent sur votre PC, sauf si vous choisissez de les partager.
 
 ## Mises à jour
 
