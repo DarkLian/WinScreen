@@ -1739,9 +1739,12 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
     {
         EnsureLayeringSafe(state);
         Prepare(window, state, User32.WS_EX_LAYERED, journal);
-        if (!state.Layered)
+        // Some apps (Qt ones, among others) drop the style again when they maximize or restore, even while hidden; it
+        // is put back, or every later step, closing the view included, fails.
+        long style = ReadExStyle(window);
+        if (!state.Layered || (style & User32.WS_EX_LAYERED) == 0)
         {
-            WriteExStyle(window, ReadExStyle(window) | User32.WS_EX_LAYERED);
+            WriteExStyle(window, style | User32.WS_EX_LAYERED);
             // Some apps (WPF ones, among others) manage this style themselves and drop it again at once: then there
             // is no way to make them see-through, and saying so beats a failed system call.
             if ((ReadExStyle(window) & User32.WS_EX_LAYERED) == 0)

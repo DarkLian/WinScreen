@@ -121,6 +121,45 @@ public sealed class ChangeDriftTests
         });
     }
 
+    private static void DropLayered(nint window)
+    {
+        long style = (long)User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE);
+        User32.SetWindowLongPtr(window, User32.GWL_EXSTYLE, (nint)(style & ~User32.WS_EX_LAYERED));
+    }
+
+    // A Qt app (Free Download Manager) drops the layered style when it is maximized again while hidden. Showing it, as
+    // closing its view does, failed on every try, so the view could never close.
+    [Fact]
+    public void A_hidden_window_whose_app_dropped_the_layered_style_still_shows_again()
+    {
+        Run(true, (target, windows, told) =>
+        {
+            windows.Hide(target.Handle);
+            DropLayered(target.Handle);
+            windows.Show(target.Handle);
+            Assert.False(windows.IsHidden(target.Handle));
+            Assert.False(WindowInfo.IsConcealed(target.Handle));
+        });
+    }
+
+    [Fact]
+    public void A_parked_window_whose_app_dropped_the_layered_style_still_shows_again()
+    {
+        Run(true, (target, windows, told) =>
+        {
+            Assert.True(User32.GetWindowRect(target.Handle, out Rect home));
+            windows.Hide(target.Handle);
+            windows.Park(target.Handle);
+            DropLayered(target.Handle);
+            windows.Show(target.Handle);
+            Assert.False(windows.IsHidden(target.Handle));
+            Assert.False(windows.IsParked(target.Handle));
+            Assert.False(WindowInfo.IsConcealed(target.Handle));
+            Assert.True(User32.GetWindowRect(target.Handle, out Rect shown));
+            Assert.Equal(new Point(home.Left, home.Top), new Point(shown.Left, shown.Top));
+        });
+    }
+
     [Fact]
     public void Click_through_the_app_takes_off_is_no_longer_shown_as_on()
     {
