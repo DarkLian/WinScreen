@@ -854,6 +854,29 @@ public sealed class SettingsWindowTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// A setup removed after something else went into effect stays out of the list when one is saved from a window's
+    /// menu meanwhile: what's in effect is a fresh copy by then, so the removed one is matched by what it says.
+    /// </summary>
+    [Fact]
+    public void A_setup_removed_after_an_apply_stays_gone_when_another_is_saved_meanwhile()
+    {
+        OnUiThread(() =>
+        {
+            var settings = new AppSettings();
+            settings.SavedSetups.Add(new ProgramSetup { Program = "chrome", Pinned = true });
+            using var window = new SettingsWindow(settings, new StartWithWindows(_key, NoTasks.Instance), draft => { settings.CopyFrom(draft); return []; });
+            _ = window.Handle;
+            ListBox list = Descendants(window).OfType<ListBox>().First(box => box.Items.OfType<ProgramSetup>().Any());
+            window.SetNotifications(settings.Notifications == NotificationMode.All ? NotificationMode.Problems : NotificationMode.All);
+            Assert.True(window.ApplyChanges());
+            window.RemoveSetup(list.Items.OfType<ProgramSetup>().Single());
+            settings.SavedSetups.Add(new ProgramSetup { Program = "notepad", Pinned = true });
+            window.SetupsChanged();
+            Assert.Equal(["notepad"], list.Items.OfType<ProgramSetup>().Select(setup => setup.Program));
+        });
+    }
+
     [Fact]
     public void A_key_that_cant_be_a_hotkey_is_explained_and_keys_with_modifiers_are_not_clears()
     {

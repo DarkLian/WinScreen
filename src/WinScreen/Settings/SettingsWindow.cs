@@ -489,8 +489,9 @@ public sealed partial class SettingsWindow : Form
     internal void SetupsChanged()
     {
         bool wasPending = _pending;
+        HashSet<string> removed = [.. _removedSetups.Select(Written)];
         _setups.Items.Clear();
-        _setups.Items.AddRange(_settings.SavedSetups.Where(setup => !_removedSetups.Contains(setup))
+        _setups.Items.AddRange(_settings.SavedSetups.Where(setup => !removed.Contains(Written(setup)))
             .Select(setup => ChangeOf(setup)?.After ?? setup).Cast<object>().ToArray());
         if (!wasPending) MarkSaved();
         else RefreshApply();
