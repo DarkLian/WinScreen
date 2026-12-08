@@ -1,5 +1,7 @@
 using WinScreen.Pip;
 using WinScreen.Settings;
+using WinScreen.Tests.Support;
+using WinScreen.Tray;
 using Xunit;
 
 namespace WinScreen.Tests;
@@ -12,6 +14,16 @@ public sealed class SourcePickerTests
         .SelectMany(child => new[] { child }.Concat(Descendants(child)));
 
     private static void Pump() { for (int i = 0; i < 8; i++) { Application.DoEvents(); Thread.Sleep(20); } }
+
+    private static Bitmap Shot(Form window)
+    {
+        var picture = new Bitmap(window.Width, window.Height);
+        using Graphics g = Graphics.FromImage(picture);
+        nint dc = g.GetHdc();
+        try { Native.User32.PrintWindow(window.Handle, dc, 2 /* PW_RENDERFULLCONTENT */); }
+        finally { g.ReleaseHdc(dc); }
+        return picture;
+    }
 
     /// <summary>Region is one of the kinds of thing to show: its main button drags out part of the chosen display.</summary>
     [Fact]
@@ -27,8 +39,8 @@ public sealed class SourcePickerTests
             ComboBox kind = Descendants(picker).OfType<ComboBox>().First(box => box.Items.Count == 4);
             kind.SelectedIndex = 2;
             Pump();
-            ListView list = Descendants(picker).OfType<ListView>().Single();
-            if (list.SelectedItems.Count == 0) list.Items[0].Selected = true;
+            ListBox list = Descendants(picker).OfType<PipSourceRows>().Single();
+            if (list.SelectedIndex < 0) list.SelectedIndex = 0;
             Button main = (Button)picker.AcceptButton!;
             Assert.Equal(WinScreen.Localization.UiText.T("pip.sources.selectRegion"), main.Text);
             Assert.Contains(Descendants(picker).OfType<Button>(), button => button.Visible && button.Enabled &&
@@ -41,29 +53,9 @@ public sealed class SourcePickerTests
     }
 
     /// <summary>
-    /// With few rows, Windows draws a line at the column's end down the empty space under them; the column reaches
-    /// the list's far edge so that line stays out of sight, past the visible part of the list.
-    /// </summary>
-    [Fact]
-    public void No_line_shows_under_the_rows_when_only_a_few_are_listed()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            var few = new HashSet<nint>();
-            using var picker = new PipSourcePicker(window => few.Contains(window) || (few.Count < 2 && few.Add(window)));
-            picker.Show();
-            Pump();
-            ListView list = Descendants(picker).OfType<ListView>().Single();
-            Assert.True(list.Columns[0].Width >= list.ClientSize.Width,
-                $"column {list.Columns[0].Width}, list {list.ClientSize.Width}");
-            Assert.True(list.Columns[0].Width >= list.Parent!.ClientSize.Width, "the column's end shows inside the list");
-        });
-    }
-
-    /// <summary>
-    /// 9 Dec 2026, owner: a thick dark sideways bar showed along the bottom of the list. The list's column reaches past
-    /// its visible edge on purpose, but it never scrolls sideways or shows Windows' bar for it. The owner's list scrolled
-    /// (9 windows), so enough windows of the test's own are open to make it scroll too.
+    /// 9 Dec 2026, owner: a thick dark sideways bar showed along the bottom of the list. The list never scrolls sideways
+    /// or shows Windows' bar for it. The owner's list scrolled (9 windows), so enough windows of the test's own are open
+    /// to make it scroll too.
     /// </summary>
     [Fact]
     public void The_list_never_shows_a_sideways_scroll_bar()
@@ -82,20 +74,16 @@ public sealed class SourcePickerTests
                 using var picker = new PipSourcePicker(_ => true);
                 picker.Show();
                 Pump();
-                ListView list = Descendants(picker).OfType<ListView>().Single();
-                Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00200000) != 0, "The list doesn't scroll.");
+                ListBox list = Descendants(picker).OfType<PipSourceRows>().Single();
                 foreach (Size size in new[] { picker.Size, new Size(picker.Width + 200, picker.Height + 100), picker.MinimumSize, picker.Size })
                 {
                     picker.Size = size;
                     Pump();
+                    Assert.True(list.Items.Count * list.ItemHeight > list.Parent!.ClientSize.Height, $"The list doesn't scroll at {size}.");
                     Assert.True((Native.User32.GetWindowLongPtr(list.Handle, Native.User32.GWL_STYLE) & 0x00100000) == 0, $"A sideways bar shows at {size}.");
-                    if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
+                    Assert.True(list.Width - list.Parent.ClientSize.Width <= SystemInformation.GetVerticalScrollBarWidthForDpi(list.DeviceDpi),
+                        "More than Windows' own bar lies past the list's visible edge.");
                 }
-                // Keys that would scroll it sideways leave it where it is.
-                list.Focus();
-                Native.User32.SendMessage(list.Handle, 0x1014 /* LVM_SCROLL */, 200, 0);
-                Pump();
-                if (list.Items.Count > 0) Assert.Equal(0, list.Items[0].Bounds.Left);
                 MenuStayOpenTests.SaveShown(picker, "source-picker");
             }
             finally
@@ -106,40 +94,58 @@ public sealed class SourcePickerTests
     }
 
     /// <summary>
-    /// 9 Dec 2026, owner (Tray, New view, Displays): the chosen row's fill stopped short of the right edge, and the band
-    /// left beside it looked like a stray scroll bar. With nothing to scroll the fill reaches as near the right edge as
-    /// the left.
+    /// 9 Dec 2026, owner (Tray, New view): the chosen row showed a blue box cut off at the right edge. That was Windows'
+    /// own selection, painted over the row once the window was in front and the list had the focus, which no earlier
+    /// test reached. The owner asked for the list to match Settings, Effects, Apps: the same list, row height and fill,
+    /// and the fill reaches as near the right edge as the left. Checked with the picker in front and the list focused.
     /// </summary>
     [Fact]
-    public void The_chosen_row_fills_to_the_right_edge_when_nothing_scrolls()
+    public void The_list_matches_the_apps_list_under_Effects_with_the_window_in_front()
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
+            int appsRow;
+            using (var settings = new SettingsWindow(new AppSettings { Language = "en" }, new StartWithWindows(tasks: NoTasks.Instance), _ => []))
+            {
+                settings.Show();
+                Pump();
+                BackgroundList apps = Descendants(settings).OfType<BackgroundList>().First();
+                Assert.IsType<InputFrame>(apps.Parent!.Parent);
+                appsRow = apps.ItemHeight;
+                settings.Close();
+            }
+
+            Desktop.GainForegroundRights();
             using var picker = new PipSourcePicker(_ => true);
             picker.Show();
             Pump();
+            Desktop.Activate(picker.Handle);
             ComboBox kind = Descendants(picker).OfType<ComboBox>().First(box => box.Items.Count == 4);
             kind.SelectedIndex = 1;
             Pump();
-            ListView list = Descendants(picker).OfType<ListView>().Single();
-            list.Items[0].Selected = true;
+            PipSourceRows list = Descendants(picker).OfType<PipSourceRows>().Single();
+            Assert.IsAssignableFrom<ThemedList>(list);
+            Assert.IsType<InputFrame>(list.Parent!.Parent);
+            Assert.Equal(appsRow, list.ItemHeight);
+            list.Focus();
+            list.SelectedIndex = 0;
             Pump();
-            using var picture = new Bitmap(picker.Width, picker.Height);
-            using (Graphics g = Graphics.FromImage(picture))
-            {
-                nint dc = g.GetHdc();
-                try { Native.User32.PrintWindow(picker.Handle, dc, 2 /* PW_RENDERFULLCONTENT */); }
-                finally { g.ReleaseHdc(dc); }
-            }
+            Assert.True(list.Focused);
+            Assert.Equal(picker.Handle, Native.User32.GetForegroundWindow());
+
+            using Bitmap picture = Shot(picker);
             Control shown = list.Parent!;
             Point corner = shown.PointToScreen(Point.Empty);
-            Rectangle row = list.Items[0].Bounds;
-            int x(int fromRight) => corner.X - picker.Left + shown.ClientSize.Width - fromRight;
+            Rectangle row = list.GetItemRectangle(0);
+            int x(int fromLeft) => corner.X - picker.Left + fromLeft;
             int y = corner.Y - picker.Top + row.Top + row.Height / 2;
-            int inset = SettingsStyle.Unit(picker, 8);
-            Color fill = picture.GetPixel(x(SettingsStyle.Unit(picker, 40)), y);
-            Assert.NotEqual(SettingsStyle.Card.ToArgb(), fill.ToArgb());
-            Assert.Equal(fill.ToArgb(), picture.GetPixel(x(inset), y).ToArgb());
+            int Unit(int value) => SettingsStyle.Unit(list, value);
+            int selected = SettingsStyle.RowSelectedOn(SettingsStyle.Card).ToArgb();
+            Assert.Equal(selected, picture.GetPixel(x(Unit(8)), y).ToArgb());
+            Assert.Equal(selected, picture.GetPixel(x(shown.ClientSize.Width / 2), y + Unit(20)).ToArgb());
+            Assert.Equal(selected, picture.GetPixel(x(shown.ClientSize.Width - Unit(3)), y).ToArgb());
+            Assert.Equal(SettingsStyle.Card.ToArgb(), picture.GetPixel(x(shown.ClientSize.Width - 1), y).ToArgb());
+            picker.Close();
         });
     }
 
@@ -156,13 +162,39 @@ public sealed class SourcePickerTests
             Pump();
             Descendants(picker).OfType<ComboBox>().First(box => box.Items.Count == 4).SelectedIndex = 3;
             Pump();
-            ListView list = Descendants(picker).OfType<ListView>().Single();
-            list.Items[1].Selected = true;
+            ListBox list = Descendants(picker).OfType<PipSourceRows>().Single();
+            list.SelectedIndex = 1;
             list.Focus();
             Native.User32.SendMessage(list.Handle, 0x0100 /* WM_KEYDOWN */, (nint)Keys.Delete, 0);
             Pump();
             Assert.Equal(["Notes"], saved.Select(bookmark => bookmark.Name));
-            Assert.Single(list.Items.Cast<ListViewItem>());
+            Assert.Single(list.Items.Cast<object>());
+            picker.Close();
+        });
+    }
+
+    /// <summary>The ✕ on a saved source's row forgets it, as Delete does.</summary>
+    [Fact]
+    public void The_cross_on_a_saved_source_forgets_it()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var saved = new List<PipSourceBookmark> { new() { Name = "Notes", Device = @"\\.\DISPLAY1" }, new() { Name = "Chat", Device = @"\\.\DISPLAY1" } };
+            using var picker = new PipSourcePicker(_ => true) { Bookmarks = () => saved };
+            picker.BookmarkRemoved += name => saved.RemoveAll(bookmark => bookmark.Name == name);
+            picker.Show();
+            Pump();
+            Descendants(picker).OfType<ComboBox>().First(box => box.Items.Count == 4).SelectedIndex = 3;
+            Pump();
+            PipSourceRows list = Descendants(picker).OfType<PipSourceRows>().Single();
+            list.SelectedIndex = 0;
+            Rectangle cross = list.RemoveSpot(0);
+            Point middle = new(cross.Left + cross.Width / 2, cross.Top + cross.Height / 2);
+            const int WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202;
+            Native.User32.SendMessage(list.Handle, WM_LBUTTONDOWN, 1, middle.Y << 16 | middle.X);
+            Native.User32.SendMessage(list.Handle, WM_LBUTTONUP, 0, middle.Y << 16 | middle.X);
+            Pump();
+            Assert.Equal(["Chat"], saved.Select(bookmark => bookmark.Name));
             picker.Close();
         });
     }

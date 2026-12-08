@@ -1013,6 +1013,7 @@ internal class ThemedList : ListBox
 {
     private const int WM_VSCROLL = 0x0115, WM_MOUSEWHEEL = 0x020A, WM_KEYDOWN = 0x0100, LB_SETTOPINDEX = 0x0197, LB_SETCURSEL = 0x0186;
     private int _hot = -1;
+    protected int Hot => _hot;
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal string EmptyText { get; set; } = "";
     internal event EventHandler? ItemsChanged;
