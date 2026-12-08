@@ -22,7 +22,9 @@ Paths are relative to `src/WinScreen/` unless they start with `tests/`.
   a fully covered window is kept drawing too; one that can't be made see-through still stops, as browsers do when
   covered. Protected video may show as black.
 - **Smooth mode** shows Windows' yellow capture border on Windows 10; on Windows 11 WinScreen asks to leave it off.
-- **Screenshots and screen sharing** don't show views of a display or region, or views and Anchors that move off content.
+- **Screenshots and screen sharing** don't show views and Anchors that move off content, or a view of a display or
+  region while it's over the area it shows. Other views of a display or region start hidden from them, and any view
+  can be hidden or shown from its **Options**.
 - **Dark, Glass and Crop** depend on how each app draws itself. Crop and Roll up can't be turned
   on while Dark or Glass is on (see "Under Dark or Glass").
 - **Saved setups** don't remember Glass.
@@ -277,7 +279,7 @@ something away, so they also work while a full-screen app runs (`CommandCatalog.
 | Game in exclusive full screen | ❌ | "Views can't appear over a game in exclusive full screen." |
 | Any app in full screen, with Pause new commands during games and full-screen apps on | ⚠️ | Refused; with the pause off it opens over borderless full screen (`FullScreenPolicy`, `Windows/FullScreen.cs`). Pressing the view hotkey in a game closes the newest view instead. |
 | A window Windows won't make a thumbnail of | ❌ | "This window can't be shown in Picture-in-Picture." (`Pip/DwmThumbnailBackend.cs`) |
-| A whole display, or a region of one | ✅ | The view keeps itself out of screen capture so it never shows itself; that's also why screenshots and screen sharing leave it out. If Windows refuses that, the view isn't opened ("This version of Windows can't show a view of the screen."). |
+| A whole display, or a region of one | ✅ | The view starts out of screen capture, and stays out while it's over the area it shows, so it never shows itself; **Hide from screen sharing and screenshots** in its **Options** can let it show elsewhere (`PipWindow.HiddenFromSharing`, `FollowScreenCapture`). If Windows refuses that, the view isn't opened ("This version of Windows can't show a view of the screen."). |
 
 | View feature | Status | Notes |
 |---|---|---|
