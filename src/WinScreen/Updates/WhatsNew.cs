@@ -32,9 +32,13 @@ internal static class WhatsNew
     {
         string version = AppInfo.Version;
         string[]? lines = For(version, Localization.UiText.Language);
-        string text = lines is null ? Localization.UiText.T("whatsNew.none") : string.Join(Environment.NewLine, lines.Select(line => "• " + line));
+        string text = lines is null ? Localization.UiText.T("whatsNew.none") : Text(lines);
         new Settings.InfoWindow(string.Format(Localization.UiText.T("whatsNew.title"), Core(version)), text).Show();
     }
+
+    // A line starting "# " heads a group (New features, Bug fixes); the others are its points.
+    internal static string Text(string[] lines) => string.Join(Environment.NewLine, lines.Select((line, index) =>
+        line.StartsWith("# ", StringComparison.Ordinal) ? (index > 0 ? Environment.NewLine : "") + line[2..] : "• " + line));
 
     private static Dictionary<string, Dictionary<string, string[]>> Load()
     {

@@ -33,6 +33,26 @@ public sealed class WhatsNewTests
         Assert.Equal("1.0.0", WhatsNew.Remember("1.1.0-beta.11", "1.0.0", published: false));
     }
 
+    // From 1.6.0 the list has groups (owner, 8 Dec: new features apart from bug fixes): a "# " line heads one.
+    [Fact]
+    public void Group_headings_stand_alone_and_points_have_bullets()
+    {
+        Assert.Equal(string.Join(Environment.NewLine, "New features", "• A", "", "Bug fixes", "• B"),
+            WhatsNew.Text(["# New features", "A", "# Bug fixes", "B"]));
+        Assert.Equal("• A", WhatsNew.Text(["A"]));
+    }
+
+    [Theory]
+    [InlineData("zh-Hans")]
+    [InlineData("zh-Hant")]
+    public void The_1_6_0_list_has_its_groups_in_the_same_places_in_every_language(string language)
+    {
+        string[] english = WhatsNew.For("1.6.0", "en")!, lines = WhatsNew.For("1.6.0", language)!;
+        Assert.Equal(english.Length, lines.Length);
+        Assert.Equal(english.Select(line => line.StartsWith("# ")), lines.Select(line => line.StartsWith("# ")));
+        Assert.Matches(@"^\d+ other fixes\.$", english[^1]);
+    }
+
     [Theory]
     [InlineData("en")]
     [InlineData("zh-Hans")]
