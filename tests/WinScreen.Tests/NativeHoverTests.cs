@@ -45,8 +45,12 @@ public sealed class NativeHoverTests(Xunit.Abstractions.ITestOutputHelper output
             User32.PostMessage(target.Handle, 0x2A3, 778, 0);
             Assert.True(Desktop.WaitFor(() => target.NextReport(10) == "event 2A3 778", 3000));
             output.WriteLine("Active marker removed: normal leave delivered while the hook registration was still installed.");
+            bool stopped = stop(session);
+            if (stopped) session = 0;
+            Assert.True(stopped, "The hook didn't come out.");
         }
-        finally { if (session != 0) Assert.True(stop(session)); NativeLibrary.Free(module); }
+        // No assertion here: it would replace the failure that got here and skip freeing the module.
+        finally { if (session != 0) stop(session); NativeLibrary.Free(module); }
     }
 
     [NativeHoverFact]
