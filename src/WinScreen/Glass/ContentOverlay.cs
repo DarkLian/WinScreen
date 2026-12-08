@@ -504,6 +504,12 @@ internal sealed unsafe class ContentOverlay : Form
                         turns = new Turns(chosen is { Items.Count: > 0 } && _look == ContentLook.Glass
                             ? new BackdropSequence(chosen.Items.Count, chosen.Order, Random.Shared) : null);
                         backdrop = chosen is null ? null : OpenNext(chosen, turns);
+                        if (chosen is null && _showing is not null)
+                        {
+                            changed |= _showing.Glass is not null;
+                            _showing = null;
+                            _showingAt = -1;
+                        }
                     }
                     else if (chosen is not null && shown is not null)
                     {
@@ -604,6 +610,14 @@ internal sealed unsafe class ContentOverlay : Form
                     leaving.Dispose();
                     leaving = null;
                     redraw = true;
+                }
+
+                // OpenNext asks for its own levels to be drawn after this pass took the request: taken here, or a still
+                // window kept the last one's levels until it drew again.
+                if (_changed)
+                {
+                    _changed = false;
+                    changed = true;
                 }
 
                 Direct3D11CaptureFrame? next = null;

@@ -1050,6 +1050,63 @@ public sealed class ContentEffectTests
         finally { Directory.Delete(folder, true); }
     }
 
+    // On a window that doesn't change, the next of a set was drawn with the levels of the one before until the window
+    // drew again: the request to draw its own levels came after the drawing thread had taken the last one. And a
+    // background taken away left its own levels, and the panel's mark, behind.
+    [GraphicsCardFact]
+    public void A_still_window_takes_the_levels_of_the_background_now_showing_and_none_once_it_goes()
+    {
+        string folder = Directory.CreateTempSubdirectory("winscreen-own-levels-").FullName;
+        string Picture(string name, Color color)
+        {
+            string file = Path.Combine(folder, name + ".png");
+            using var picture = new Bitmap(64, 64);
+            using (Graphics g = Graphics.FromImage(picture)) g.Clear(color);
+            picture.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            return file;
+        }
+        Color red = Color.FromArgb(0xC0, 0x20, 0x20), green = Color.FromArgb(0x20, 0xB0, 0x40);
+        string r = Picture("red", red), g = Picture("green", green);
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        Rectangle bounds = Desktop.BoundsOf(target.Handle);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                var windows = new WindowController([]);
+                using var effects = new ContentEffects(windows);
+                effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+                var solidPage = new GlassOver(1, 1, 1, GlassText.AsItIs, 0, 3);
+                effects.SetBackgrounds(_ => new BackdropSet([new(r, BackdropFit.Fill, Glass: solidPage), new(g, BackdropFit.Fill)]));
+                void Shows(Color color)
+                {
+                    Pump(() => Desktop.IsNear(Middle(bounds), color, 24), 5000);
+                    Assert.True(Desktop.IsNear(Middle(bounds), color, 24), $"{Middle(bounds)} rather than {color}");
+                }
+                try
+                {
+                    Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                    Shows(Color.White);
+                    effects.ShowBackground(target.Handle, 1);
+                    Shows(green);
+                    effects.ShowBackground(target.Handle, 0);
+                    Shows(Color.White);
+
+                    effects.SetWindowBackground(target.Handle, new BackdropSet([]));
+                    Pump(() => effects.ShowingOf(target.Handle) is null);
+                    Assert.Null(effects.ShowingOf(target.Handle));
+                    Assert.Equal(-1, effects.ShowingAt(target.Handle));
+                }
+                finally
+                {
+                    effects.TurnAllOff();
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     // The owner, 23 Nov: a background file moved or deleted is passed over and named once; the next in the set shows,
     // and Brightness darkens the picture.
     [GraphicsCardFact]
