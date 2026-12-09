@@ -170,7 +170,7 @@ public sealed class BackgroundSourceTests(ITestOutputHelper output) : IDisposabl
         WithGlass(new([Item(file)]), (effects, window, colour, problems) =>
         {
             Assert.True(Wait(() => problems.Count == 1, 3000));
-            Assert.Contains("can't be found", problems[0]);
+            Assert.Contains("green.png", problems[0]);
             effects.Toggle(window, ContentLook.Glass);
             effects.Toggle(window, ContentLook.Glass);
             Assert.True(Wait(() => problems.Count == 2, 3000), "Turned on again, the missing file wasn't named.");
