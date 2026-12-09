@@ -253,6 +253,47 @@ public sealed class InteractiveViewTests
     }
 
     /// <summary>
+    /// An app that hides the pointer, as a video in full screen does while it rests, and then is busy for a moment:
+    /// sharing stops, so the app's shape no longer reaches the pointer, and the view must show its own. Someone's
+    /// pointer stayed hidden over a view of YouTube in full screen (reported 9 Dec 2026).
+    /// </summary>
+    [Fact]
+    public void A_pointer_hidden_by_an_app_that_turns_busy_shows_again_over_the_view()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        source.UseFrame();
+        source.HidePointer();
+        Drive(source, (view, _) =>
+        {
+            Rectangle frame = view.Bounds;
+            Hover(new Point(frame.Left + frame.Width / 2, frame.Top + frame.Height / 2), view);
+            PipInteraction live = view.LiveInteraction!;
+            for (int i = 0; i < 4; i++) { Desktop.NudgeMouse(i % 2 == 0 ? 2 : -2, 0); Thread.Sleep(40); }
+            // While input is shared the app decides, and it hides the pointer.
+            Assert.True(Desktop.WaitFor(() => !PointerShows(), 1000), "The app's hidden pointer didn't reach the view.");
+            source.Hang();
+            try
+            {
+                for (int i = 0; i < 6; i++) { Desktop.NudgeMouse(i % 2 == 0 ? 2 : -2, 0); Thread.Sleep(40); }
+                Assert.True(Desktop.WaitFor(() => !live.SharesInput, 1000), "Input stayed shared with a busy app.");
+                for (int i = 0; i < 4; i++) { Desktop.NudgeMouse(i % 2 == 0 ? 2 : -2, 0); Thread.Sleep(40); }
+                Assert.True(Desktop.WaitFor(PointerShows, 1000), "The pointer stayed hidden over the view of a busy app.");
+            }
+            finally { source.Unhang(); }
+        });
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct CursorInfo { public int Size, Flags; public nint Cursor; public int X, Y; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CursorInfo info);
+
+    private static bool PointerShows()
+    {
+        var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
+        return GetCursorInfo(ref info) && (info.Flags & 1) != 0 && info.Cursor != 0;
+    }
+
+    /// <summary>
     /// A press on an app Windows calls not responding isn't counted as delivered, and isn't left queued to act
     /// on its own when the app catches up, long after the user moved on.
     /// </summary>

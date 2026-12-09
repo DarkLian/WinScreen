@@ -260,6 +260,13 @@ internal sealed class TargetProcess : IDisposable
     }
 
     /// <summary>Makes the window handle the mouse as a browser page does, and report the messages involved.</summary>
+    internal void HidePointer()
+    {
+        _process.StandardInput.WriteLine("nopointer");
+        _process.StandardInput.Flush();
+        if (NextReport() != "nopointer") throw new InvalidOperationException("The target did not hide its pointer.");
+    }
+
     internal void BehaveLikeBrowser()
     {
         _process.StandardInput.WriteLine("browserlike");

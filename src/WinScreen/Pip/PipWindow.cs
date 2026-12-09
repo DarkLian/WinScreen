@@ -951,7 +951,8 @@ public sealed partial class PipWindow : Form
             // move would fight it, and the pointer would flicker between the two.
             if ((m.LParam.ToInt64() & 0xFFFF) == HTCLIENT)
             {
-                if (_cursorFromFrame) Cursor.Current = Cursors.Default;
+                // Not shared (a busy app, a held button), the app's answer can't reach the pointer: one it hid stays hidden.
+                if (_cursorFromFrame || !_live.SharesInput && PointerShape.IsHidden()) Cursor.Current = Cursors.Default;
                 _cursorFromFrame = false;
                 // With input shared, the visit's input worker asks the app after each move it sends, and the
                 // app's answer sets the pointer seen over the view. Asking here would make this thread wait on it.

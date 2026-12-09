@@ -307,6 +307,8 @@ internal static class Program
                         window.BeginInvoke(window.RecordMessages);
                     if (parts[0] == "browserlike")
                         window.BeginInvoke(window.BehaveLikeBrowser);
+                    if (parts[0] == "nopointer")
+                        window.BeginInvoke(window.HidePointer);
                     if (parts[0] == "droptarget")
                         window.BeginInvoke(() => window.TakeDrops(parts.Length > 1 && parts[1] == "activate"));
                     if (parts[0] == "dragsource")
@@ -466,6 +468,13 @@ internal sealed partial class TargetForm : Form
         Report("browserlike");
     }
 
+    /// <summary>Hides the pointer over the window, as a video in full screen does while the pointer rests.</summary>
+    public void HidePointer()
+    {
+        _noPointer = true;
+        Report("nopointer");
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct TrackMouse
     {
@@ -485,6 +494,7 @@ internal sealed partial class TargetForm : Form
     [LibraryImport("user32.dll")]
     private static partial nint SetCapture(nint window);
     private bool _browserLike;
+    private bool _noPointer;
 
     // A borderless window has no title bar to ask about, so the top strip claims to be one.
     public void UseCaptionHit(int hit)
@@ -614,6 +624,12 @@ internal sealed partial class TargetForm : Form
                 m.Result = 1;
                 return;
             }
+        }
+        if (_noPointer && m.Msg == 0x20) // WM_SETCURSOR
+        {
+            SetCursor(0);
+            m.Result = 1;
+            return;
         }
         if (m.Msg == 0x0047 && SlowMilliseconds > 0) // WM_WINDOWPOSCHANGED
             Thread.Sleep(SlowMilliseconds);

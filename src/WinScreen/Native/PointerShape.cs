@@ -23,4 +23,11 @@ internal static class PointerShape
         var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
         return Hand != 0 && GetCursorInfo(ref info) && info.Cursor == Hand;
     }
+
+    // No shape set; a pointer Windows hides for touch or pen (CURSOR_SUPPRESSED) doesn't count.
+    internal static bool IsHidden()
+    {
+        var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+        return GetCursorInfo(ref info) && info.Cursor == 0 && (info.Flags & 2) == 0;
+    }
 }
