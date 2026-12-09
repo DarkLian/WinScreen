@@ -82,7 +82,7 @@ jobs:
           ./build.ps1 -CI -Release -Stage Publish -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/program/x64'
-          Copy-Item 'dist/win-x64/WinScreen.exe', 'dist/win-x64/WinScreen.dll', 'dist/win-x64/WinScreen.Hover.dll' $folder
+          Copy-Item 'dist/win-x64/WinScreen.exe', 'dist/win-x64/WinScreen.dll', 'dist/win-x64/WinScreen.Model.dll', 'dist/win-x64/WinScreen.Hover.dll' $folder
       - name: Upload the program for signing
         id: program-upload
         if: env.SIGNED == 'true'
@@ -111,7 +111,7 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
+          Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Model.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
           ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/installers'

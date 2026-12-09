@@ -342,7 +342,7 @@ public class InvariantTests
     }
 
     private static Dictionary<string, int> CurrentSettableStatics() =>
-        typeof(AppSettings).Assembly.GetTypes()
+        new[] { typeof(AppSettings).Assembly, typeof(Program).Assembly }.SelectMany(assembly => assembly.GetTypes())
             .Where(type => !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
             .SelectMany(type => type.GetProperties(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                 .Where(property => property.SetMethod is not null)

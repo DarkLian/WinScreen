@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What WinScreen and its Settings program share: the settings model, the command catalog, the texts and the log.
+       No WinForms here: the Settings program is WinUI. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>WinScreen.Model</AssemblyName>
+    <RootNamespace>WinScreen</RootNamespace>
+    <SatelliteResourceLanguages>en;zh-Hans;zh-Hant</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\*.json" WithCulture="false" LogicalName="WinScreen.Localization.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="WinScreen" />
+    <InternalsVisibleTo Include="WinScreen.Settings" />
+    <InternalsVisibleTo Include="WinScreen.Tests" />
+  </ItemGroup>
+</Project>

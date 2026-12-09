@@ -4,7 +4,7 @@ namespace WinScreen.Pip;
 // to square, each centered across, a small gap between.
 internal static class ViewAreas
 {
-    internal const int Most = 4, Gap = 8;
+    internal const int Most = Settings.PipPreset.MostAreas, Gap = 8;
 
     // In source pixels: the whole picture's size and each part's place in it.
     internal static (Size Whole, Rectangle[] Places) Layout(IReadOnlyList<Size> sizes)

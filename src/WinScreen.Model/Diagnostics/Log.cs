@@ -37,10 +37,6 @@ public readonly struct LogValue
         return new(value.Length > 80 ? value[..80] : value);
     }
 
-    public static LogValue ProgramOf(nint window) => Program(Windows.WindowInfo.ProgramOf(window));
-
-    public static LogValue ClassOf(nint window) => WindowClass(Windows.WindowInfo.ClassName(window));
-
     public static LogValue Code(int code) => new(code, hex: true);
 
     // Only text WinScreen fixes itself; a test keeps it to this folder.

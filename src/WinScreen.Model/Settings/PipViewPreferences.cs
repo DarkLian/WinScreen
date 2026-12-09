@@ -4,6 +4,9 @@ public enum PipHoverPreview { Off, WholeView, Lens }
 
 public sealed record PipViewPreferences
 {
+    // Settings' choices for recordings; 0 is the view's own rate. 240 is left out: Windows' own encoder refuses it.
+    internal static readonly int[] RecordingRates = [0, 24, 30, 60, 120, 144];
+
     public PipHoverPreview HoverPreview { get; init; }
     public int HoverDelayMilliseconds { get; init; } = 600;
     public bool MinimizeToTaskbar { get; init; } = true;
@@ -34,7 +37,7 @@ public sealed record PipViewPreferences
         CopyPictures = CopyPictures || !SavePictures, // One of the two.
         PictureFolder = string.IsNullOrWhiteSpace(PictureFolder) ? null : PictureFolder.Trim(),
         RecordingFolder = string.IsNullOrWhiteSpace(RecordingFolder) ? null : RecordingFolder.Trim(),
-        RecordingFrameRate = Pip.RecordingGeometry.ChoosableRates.Contains(RecordingFrameRate) ? RecordingFrameRate : 0,
+        RecordingFrameRate = RecordingRates.Contains(RecordingFrameRate) ? RecordingFrameRate : 0,
         ReplaySeconds = Math.Clamp((int)Math.Round(ReplaySeconds / (double)ReplayStep) * ReplayStep, LeastReplaySeconds, MostReplaySeconds),
     };
 }

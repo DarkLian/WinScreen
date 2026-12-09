@@ -2,7 +2,7 @@ namespace WinScreen.Pip;
 
 internal static class ViewCovers
 {
-    internal const int Most = 8;
+    internal const int Most = Settings.PipPreset.MostCovers;
 
     // The parts of source left once the covers are taken out, each with where it goes in destination. Edges are
     // worked out once for all parts, so parts side by side meet exactly.

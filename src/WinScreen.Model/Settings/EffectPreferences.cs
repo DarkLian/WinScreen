@@ -44,15 +44,11 @@ public sealed record EffectPreferences
         };
     }
 
-    internal Glass.ContentLevels Levels => Main("").Levels;
-
     internal AppGlassLevels? OwnOf(string program)
     {
         string key = BackgroundPreferences.ProgramKey(program);
         return Apps.Find(app => string.Equals(app.Program, key, StringComparison.OrdinalIgnoreCase));
     }
-
-    internal Glass.ContentLevels LevelsFor(string program) => LevelsOf(program).Levels;
 
     // The app's own levels, or (with null) back to the ones every app has.
     internal EffectPreferences With(string program, AppGlassLevels? own)
@@ -79,7 +75,7 @@ public sealed record EffectPreferences
         return own.OwnDark ? glass : glass.WithDarkOf(main);
     }
 
-    private AppGlassLevels Main(string program) => new()
+    internal AppGlassLevels Main(string program) => new()
     {
         Program = BackgroundPreferences.ProgramKey(program),
         BackgroundPercent = BackgroundPercent, TextPercent = TextPercent, FadeRangePercent = FadeRangePercent,
@@ -129,10 +125,6 @@ public sealed record AppGlassLevels
     {
         DarkPagePercent = other.DarkPagePercent, DarkTextPercent = other.DarkTextPercent, DarkColorsPercent = other.DarkColorsPercent,
     };
-
-    internal Glass.ContentLevels Levels =>
-        new(BackgroundPercent / 100f, TextPercent / 100f, FadeRangePercent / 100f, TextColor: TextColor, Shadow: ShadowPercent / 100f, ShadowWidth: ShadowWidth,
-            DarkPage: DarkPagePercent / 100f, DarkText: DarkTextPercent / 100f, DarkColors: DarkColorsPercent / 100f);
 }
 
 // The shadow behind Glass's text: how solid it is (ShadowPercent, 0 for none) and how far it reaches, in pixels at 100%

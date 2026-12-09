@@ -31,10 +31,8 @@ public sealed record BackgroundPreferences
         return Apps.Find(app => string.Equals(app.Program, key, StringComparison.OrdinalIgnoreCase))?.Background;
     }
 
-    internal Glass.BackdropSet? For(string program) => (OwnOf(program) ?? Everywhere).Backdrop;
-
     internal int RemoteCount => Everywhere.Items.Concat(Apps.SelectMany(app => app.Background.Items))
-        .Count(item => Glass.BackdropChoice.IsRemoteText(item.File));
+        .Count(item => Glass.BackdropText.IsRemoteText(item.File));
 
     internal BackgroundPreferences WithoutRemote() => this with
     {
@@ -94,8 +92,6 @@ public sealed record BackgroundItem
 
     // Null: the app's Glass levels.
     public ItemGlass? GlassLevels { get; init; }
-
-    internal Glass.BackdropChoice Backdrop => new(File, Fit, Volume, Speed, Brightness, GlassLevels?.Over);
 }
 
 // A picture or video's own Glass levels, as an app's are.
@@ -125,8 +121,6 @@ public sealed record ItemGlass
         ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
         ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
     };
-
-    internal Glass.GlassOver Over => new(PagePercent / 100f, TextPercent / 100f, FadeRangePercent / 100f, TextColor, ShadowPercent / 100f, ShadowWidth);
 }
 
 // A background is one picture or video, or several taking turns. The first is kept in File, Fit, Volume, Speed and
@@ -178,7 +172,7 @@ public sealed record BackgroundChoice
         };
     }
 
-    internal BackgroundChoice WithoutRemote() => WithItems(Items.Where(item => !Glass.BackdropChoice.IsRemoteText(item.File)));
+    internal BackgroundChoice WithoutRemote() => WithItems(Items.Where(item => !Glass.BackdropText.IsRemoteText(item.File)));
 
     internal BackgroundChoice Validated()
     {
@@ -191,8 +185,6 @@ public sealed record BackgroundChoice
             PictureMinutes = Math.Clamp(PictureMinutes, 1, MostPictureMinutes),
         };
     }
-
-    internal Glass.BackdropSet? Backdrop => Items.Count == 0 ? null : new([.. Items.Select(item => item.Backdrop)], Order, PictureMinutes, Switch);
 
     public bool Equals(BackgroundChoice? other) => other is not null && File == other.File && Fit == other.Fit && Volume == other.Volume &&
         Speed == other.Speed && Brightness == other.Brightness && GlassLevels == other.GlassLevels && Order == other.Order && PictureMinutes == other.PictureMinutes && Switch == other.Switch &&

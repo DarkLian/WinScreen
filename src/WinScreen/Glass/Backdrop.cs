@@ -8,13 +8,6 @@ using Vortice.MediaFoundation;
 
 namespace WinScreen.Glass;
 
-public enum BackdropFit { Fill = 0, Fit = 1, Stretch = 2, Tile = 3, Center = 4 }
-
-public enum BackdropOrder { InOrder = 0, Shuffle = 1 }
-
-// When a set goes on to its next: as a media player does, or after the minutes chosen.
-public enum BackdropSwitch { VideoEnds = 0, Timed = 1 }
-
 // One picture or video, a file or a link to one. Volume, Speed and Brightness are percents; sound is heard only from
 // the one window ContentEffects lets play it.
 // Glass levels a picture or video has of its own, used while it shows instead of the window's.
@@ -32,19 +25,9 @@ internal sealed record BackdropChoice(string File, BackdropFit Fit, int Volume =
 
     public bool IsLink => IsLinkText(File);
 
-    public static bool IsLinkText(string? file) =>
-        Uri.TryCreate(file?.Trim(), UriKind.Absolute, out Uri? link) && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp);
+    public static bool IsLinkText(string? file) => BackdropText.IsLinkText(file);
 
-    // Opened without the person typing it (an imported file), a link or a share reaches the network: Windows signs in
-    // to a share on its own.
-    public static bool IsRemoteText(string? file)
-    {
-        string text = file?.Trim() ?? "";
-        if (IsLinkText(text) || text.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return true;
-        if (text.StartsWith(@"\\?\", StringComparison.Ordinal) || text.StartsWith(@"\\.\", StringComparison.Ordinal)) return false;
-        return text.StartsWith(@"\\", StringComparison.Ordinal) || text.StartsWith("//", StringComparison.Ordinal) ||
-               Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) && uri.IsUnc;
-    }
+    public static bool IsRemoteText(string? file) => BackdropText.IsRemoteText(file);
 
     // A link's kind is its path's extension; one without a picture's extension (a stream, say) is taken as a video.
     public bool IsVideo => IsVideoText(File);

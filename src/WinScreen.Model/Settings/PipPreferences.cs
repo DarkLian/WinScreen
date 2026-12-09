@@ -31,7 +31,7 @@ public sealed class PipPreferences
         PixelBudget = Math.Clamp(PixelBudget, 65_536, 33_177_600),
     };
 
-    internal byte Alpha => Math.Max((byte)Math.Round(OpacityPercent * 255.0 / 100), Windows.WindowController.MinimumOpacity);
+    internal byte Alpha => Math.Max((byte)Math.Round(OpacityPercent * 255.0 / 100), Windows.WindowOpacity.Minimum);
 
     internal PipPreferences With(PipOverrides overrides)
     {
@@ -71,6 +71,8 @@ public sealed record PipCropShares(double X, double Y, double Width, double Heig
 public sealed class PipPreset
 {
     public const int NameLimit = 60;
+    // A view's covers, its parts shown side by side, and how far its brightness and contrast go either way.
+    internal const int MostCovers = 8, MostAreas = 4, MostLook = 100;
 
     public string Name { get; set; } = "";
     public int CropX { get; set; }
@@ -108,12 +110,6 @@ public sealed class PipPreset
     public List<PipCropShares>? Areas { get; set; }
 
     [JsonIgnore]
-    internal Pip.ViewLook Look => new Pip.ViewLook(Brightness ?? 0, Contrast ?? 0, Dark == true).Validated();
-
-    [JsonIgnore]
-    internal Pip.ViewTurn Turn => new(Turns ?? 0, Mirrored == true);
-
-    [JsonIgnore]
     internal Rectangle? ViewBounds => ViewX is { } x && ViewY is { } y && ViewWidth is > 0 and { } width && ViewHeight is > 0 and { } height
         ? new Rectangle(x, y, width, height) : null;
 
@@ -143,18 +139,18 @@ public sealed class PipPreset
             CropShares = CropShares?.Validated(),
             PositionLocked = PositionLocked,
             TitleBarAlways = TitleBarAlways,
-            Turns = Turn.Turns == 0 ? null : Turn.Turns,
-            Mirrored = Turn.Mirrored ? true : null,
+            Turns = ((Turns ?? 0) % 4 + 4) % 4 is var turns and not 0 ? turns : null,
+            Mirrored = Mirrored == true ? true : null,
             KeepAspectRatio = KeepAspectRatio,
             ViewX = ViewBounds?.X, ViewY = ViewBounds?.Y,
             ViewWidth = ViewBounds is { } bounds ? Math.Min(bounds.Width, 16384) : null,
             ViewHeight = ViewBounds is { } tall ? Math.Min(tall.Height, 16384) : null,
-            Covers = Covers?.Select(cover => cover?.Validated()).OfType<PipCropShares>().Take(Pip.ViewCovers.Most).ToList(),
+            Covers = Covers?.Select(cover => cover?.Validated()).OfType<PipCropShares>().Take(MostCovers).ToList(),
             HiddenFromSharing = HiddenFromSharing,
-            Brightness = Look.Brightness == 0 ? null : Look.Brightness,
-            Contrast = Look.Contrast == 0 ? null : Look.Contrast,
-            Dark = Look.Dark ? true : null,
-            Areas = Areas?.Select(area => area?.Validated()).OfType<PipCropShares>().Take(Pip.ViewAreas.Most - 1).ToList() is { Count: > 0 } areas ? areas : null,
+            Brightness = Math.Clamp(Brightness ?? 0, -MostLook, MostLook) is var brightness and not 0 ? brightness : null,
+            Contrast = Math.Clamp(Contrast ?? 0, -MostLook, MostLook) is var contrast and not 0 ? contrast : null,
+            Dark = Dark == true ? true : null,
+            Areas = Areas?.Select(area => area?.Validated()).OfType<PipCropShares>().Take(MostAreas - 1).ToList() is { Count: > 0 } areas ? areas : null,
         };
     }
 }

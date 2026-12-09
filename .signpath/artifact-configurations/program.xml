@@ -15,6 +15,9 @@
       <pe-file path="WinScreen.dll" product-name="WinScreen" product-version="${version}">
         <authenticode-sign />
       </pe-file>
+      <pe-file path="WinScreen.Model.dll" product-name="WinScreen" product-version="${version}">
+        <authenticode-sign />
+      </pe-file>
     </directory>
   </zip-file>
 </artifact-configuration>

@@ -7,7 +7,7 @@ namespace WinScreen.Pip;
 // page dark and keeps colours as they are. The window itself never changes.
 internal readonly record struct ViewLook(int Brightness = 0, int Contrast = 0, bool Dark = false)
 {
-    internal const int Most = 100;
+    internal const int Most = Settings.PipPreset.MostLook;
 
     internal bool IsPlain => Brightness == 0 && Contrast == 0 && !Dark;
 

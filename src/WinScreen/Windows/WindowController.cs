@@ -6,16 +6,12 @@ using WinScreen.Native;
 
 namespace WinScreen.Windows;
 
-public sealed class WindowOperationException(string message) : Exception(message);
-
 public sealed partial class WindowController(IEnumerable<string> excludedProcesses, ChangeJournal? journal = null)
 {
     public const byte OpacityStep = 26;
     internal const string EnhancedHoverOwnerProperty = "WinScreen.EnhancedHoverOwner.v1";
     internal const string EnhancedHoverActiveProperty = "WinScreen.EnhancedHoverActive.v1";
-    // Shown as 0%. Alpha 0 marks a view's hidden source and 1 a window Glass or Dark draws again (IsHiddenForView,
-    // IsConcealed, read back after a crash and by the administrator helper), so a person's 0% must not write either.
-    public const byte MinimumOpacity = 2;
+    public const byte MinimumOpacity = WindowOpacity.Minimum;
     public const byte ClickThroughOpacity = 204;
 
     // Fully transparent. On some Windows 11 PCs even 1 of 255 showed as a faint ghost of the whole window (seen
@@ -141,7 +137,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
 
     private byte _defaultOpacity = ClickThroughOpacity;
 
-    public static int PercentOf(byte alpha) => alpha <= MinimumOpacity ? 0 : (int)Math.Round(alpha * 100.0 / 255);
+    public static int PercentOf(byte alpha) => WindowOpacity.PercentOf(alpha);
 
     internal Action<string, nint>? Checkpoint { get; set; }
 
