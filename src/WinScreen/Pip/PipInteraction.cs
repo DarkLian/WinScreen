@@ -470,7 +470,7 @@ internal sealed class PipInteraction : IDisposable
             return false;
         }
         nint root = RootAt(point);
-        if (root != _viewWindow && ProcessOf(root) == (uint)Environment.ProcessId)
+        if (root != _viewWindow && Windows.OwnProcess.Is(ProcessOf(root)))
         {
             Enqueue(new(EventKind.Record, point, Outcome: PressOutcome.ViewControl));
             return false;

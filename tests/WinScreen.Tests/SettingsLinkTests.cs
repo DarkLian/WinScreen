@@ -1,0 +1,303 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using WinScreen.Link;
+using WinScreen.Settings;
+using WinScreen.Tray;
+using WinScreen.Windows;
+using Xunit;
+
+namespace WinScreen.Tests;
+
+/// <summary>
+/// WinScreen's end of the link to its Settings program (P2-15 Stage 2), against a fake Settings in this process: the
+/// client end the real one uses, on a pipe the host made. The host posts what it handles to "WinScreen's UI thread",
+/// which here is the test's own thread, pumping while it waits.
+/// </summary>
+public sealed class SettingsLinkTests : IDisposable
+{
+    private readonly BlockingCollection<Action> _uiThread = [];
+    private readonly ConcurrentQueue<SettingsMessage> _toSettings = new();
+    private readonly List<AppSettings> _applied = [];
+    private readonly List<(string Action, string? Json)> _runs = [];
+    private readonly List<SettingsPlacement> _placements = [];
+    private AppSettings _settings = new();
+    private IReadOnlyList<HotkeyProblem> _problems = [];
+    private SettingsClient? _client;
+    private string? _arguments;
+    private readonly SettingsHost _host;
+
+    public SettingsLinkTests()
+    {
+        var hooks = new SettingsHooks
+        {
+            Settings = () => _settings,
+            Apply = settings =>
+            {
+                _applied.Add(settings);
+                if (_problems.Count == 0) _settings = settings;
+                return _problems;
+            },
+            Registered = command => command == AppCommand.TogglePin,
+            StartsWithWindows = () => true,
+            HotkeyFree = shortcut => shortcut != "Ctrl+Alt+K",
+            Capabilities = () => new SettingsCapabilities(EnhancedHover: true, RefreshRate: 144),
+            Run = (action, json) => _runs.Add((action, json)),
+            Placement = _placements.Add,
+        };
+        _host = new SettingsHost(hooks, @"C:\Data", _uiThread.Add, StartFake);
+    }
+
+    private uint StartFake(string program, string arguments)
+    {
+        _arguments = arguments;
+        return (uint)Environment.ProcessId;
+    }
+
+    private void Connect()
+    {
+        Assert.True(_host.Open(page: 3));
+        string pipe = Argument("--link");
+        _client = new SettingsClient(pipe, (uint)Environment.ProcessId, Native.PipePeers.Server);
+        _client.Received += _toSettings.Enqueue;
+        Assert.True(_client.Connect(TimeSpan.FromSeconds(5)));
+    }
+
+    private string Argument(string name)
+    {
+        string[] parts = _arguments!.Split(' ');
+        return parts[Array.IndexOf(parts, name) + 1];
+    }
+
+    private void Pump(Func<bool> until)
+    {
+        long end = Environment.TickCount64 + 5000;
+        while (!until())
+        {
+            if (_uiThread.TryTake(out Action? action, 20)) action();
+            Assert.True(Environment.TickCount64 < end, "The link never got there.");
+        }
+    }
+
+    private SettingsMessage Next(string kind)
+    {
+        SettingsMessage? found = null;
+        Pump(() =>
+        {
+            while (found is null && _toSettings.TryDequeue(out SettingsMessage? message))
+                if (message.Kind == kind) found = message;
+            return found is not null;
+        });
+        return found!;
+    }
+
+    private SettingsMessage Hello()
+    {
+        Connect();
+        _client!.Send(new SettingsMessage(SettingsKind.Hello));
+        return Next(SettingsKind.Settings);
+    }
+
+    public void Dispose()
+    {
+        _client?.Dispose();
+        _host.Dispose();
+    }
+
+    [Fact]
+    public void Settings_starts_with_the_link_its_parent_the_data_folder_and_the_page()
+    {
+        Connect();
+        Assert.Equal(Environment.ProcessId.ToString(), Argument("--parent"));
+        Assert.Equal("3", Argument("--page"));
+        Assert.Contains("--data-folder \"C:\\Data\"", _arguments);
+        Assert.DoesNotContain("--quiet", _arguments);
+        Assert.StartsWith("WinScreen.Settings.", Argument("--link"));
+    }
+
+    [Fact]
+    public void Hello_gets_the_whole_settings_what_only_WinScreen_knows_and_the_registered_shortcuts()
+    {
+        _settings = new AppSettings { DefaultOpacityPercent = 55 };
+        SettingsMessage reply = Hello();
+        AppSettings sent = AppSettings.Parse(reply.Json!);
+        Assert.Equal(55, sent.DefaultOpacityPercent);
+        Assert.True(sent.StartWithWindows); // From Windows, not the file.
+        Assert.Equal(144, JsonSerializer.Deserialize<SettingsCapabilities>(reply.Text!)!.RefreshRate);
+        Assert.Equal([nameof(AppCommand.TogglePin)], reply.List!);
+    }
+
+    [Fact]
+    public void A_change_is_applied_by_WinScreen_and_answered_with_its_problems()
+    {
+        Hello();
+        AppSettings changed = _settings.Clone();
+        changed.DefaultOpacityPercent = 30;
+        _client!.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(changed), Id: 7));
+        SettingsMessage applied = Next(SettingsKind.Applied);
+        Assert.Equal(7, applied.Id);
+        Assert.Empty(JsonSerializer.Deserialize<HotkeyProblem[]>(applied.Json!)!);
+        Assert.Equal(30, Assert.Single(_applied).DefaultOpacityPercent);
+
+        _problems = [new HotkeyProblem(AppCommand.TogglePin, "taken")];
+        _client.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(changed), Id: 8));
+        applied = Next(SettingsKind.Applied);
+        Assert.Equal(8, applied.Id);
+        Assert.Equal("taken", Assert.Single(JsonSerializer.Deserialize<HotkeyProblem[]>(applied.Json!)!).Message);
+    }
+
+    [Fact]
+    public void An_unreadable_change_is_not_applied()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.Apply, Json: "[1, 2", Id: 1));
+        Next(SettingsKind.Applied);
+        Assert.Empty(_applied);
+    }
+
+    [Fact]
+    public void While_a_shortcut_box_listens_WinScreen_hands_it_the_shortcuts()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.CaptureBegin));
+        Pump(() => _host.Capturing);
+        _host.Captured("Ctrl+Alt+T");
+        Assert.Equal("Ctrl+Alt+T", Next(SettingsKind.CaptureKey).Text);
+        _client.Send(new SettingsMessage(SettingsKind.CaptureEnd));
+        Pump(() => !_host.Capturing);
+    }
+
+    [Fact]
+    public void Whether_a_shortcut_is_free_is_WinScreens_to_say()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.IsHotkeyFree, Text: "Ctrl+Alt+K"));
+        SettingsMessage taken = Next(SettingsKind.HotkeyFree);
+        Assert.Equal("Ctrl+Alt+K", taken.Text);
+        Assert.False(taken.Flag);
+        _client.Send(new SettingsMessage(SettingsKind.IsHotkeyFree, Text: "Ctrl+Alt+J"));
+        Assert.True(Next(SettingsKind.HotkeyFree).Flag);
+    }
+
+    [Fact]
+    public void Only_windows_of_the_Settings_process_are_taken_from_it()
+    {
+        Hello();
+        nint other = Native.User32.GetShellWindow(); // Explorer's.
+        _client!.Send(new SettingsMessage(SettingsKind.Windows, Windows: [other, 0x7FFF_FFF0]));
+        _client.Send(new SettingsMessage(SettingsKind.Page, Number: 2)); // After it, to know it was handled.
+        Pump(() => _host.Page == 2);
+        Assert.Empty(_host.Windows);
+    }
+
+    [Fact]
+    public void Placement_buttons_and_answers_come_back_to_WinScreen()
+    {
+        Hello();
+        var placement = new SettingsPlacement(10, 20, 900, 700, false);
+        _client!.Send(new SettingsMessage(SettingsKind.Placement, Json: JsonSerializer.Serialize(placement)));
+        _client.Send(new SettingsMessage(SettingsKind.Run, Text: SettingsAction.SaveDiagnostics));
+        bool? answer = null;
+        Assert.True(_host.Ask("Restart now?", yes => answer = yes));
+        SettingsMessage ask = Next(SettingsKind.Ask);
+        Assert.Equal("Restart now?", ask.Text);
+        _client.Send(new SettingsMessage(SettingsKind.Answer, Id: ask.Id, Flag: true));
+        Pump(() => answer is not null);
+        Assert.True(answer);
+        Assert.Equal(placement, Assert.Single(_placements));
+        Assert.Equal(SettingsAction.SaveDiagnostics, Assert.Single(_runs).Action);
+    }
+
+    [Fact]
+    public void What_WinScreen_changed_itself_reaches_Settings_as_the_changed_parts_only()
+    {
+        Hello();
+        _settings = _settings.Clone();
+        _settings.HighlightPinned = !_settings.HighlightPinned;
+        _host.SettingsChanged();
+        SettingsMessage changed = Next(SettingsKind.Changed);
+        var parts = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(changed.Json!)!;
+        Assert.Equal([nameof(AppSettings.HighlightPinned)], parts.Keys);
+        _host.SettingsChanged(); // Nothing new: nothing sent.
+        _host.Theme(dark: true, highContrast: false);
+        Assert.Equal("dark", Next(SettingsKind.Theme).Text);
+    }
+
+    [Fact]
+    public void Closing_applies_the_change_Settings_still_had_and_ends_it()
+    {
+        Hello();
+        Assert.True(OwnProcess.Is((uint)Environment.ProcessId));
+        Assert.Equal((uint)Environment.ProcessId, SettingsHost.RunningProcess);
+        var closing = new Thread(() =>
+        {
+            SpinWait.SpinUntil(() => _toSettings.Any(message => message.Kind == SettingsKind.Close), 5000);
+            AppSettings last = _settings.Clone();
+            last.DefaultOpacityPercent = 42;
+            _client!.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(last)));
+            _client.Send(new SettingsMessage(SettingsKind.Closed));
+        });
+        closing.Start();
+        bool ended = false;
+        _host.Ended += () => ended = true;
+        _host.Close(TimeSpan.FromSeconds(5)); // On the UI thread, which can't pump meanwhile.
+        closing.Join();
+        Assert.Equal(42, _settings.DefaultOpacityPercent);
+        Assert.True(ended);
+        Assert.False(_host.IsOpen);
+        Assert.Equal(0u, SettingsHost.RunningProcess);
+    }
+
+    [Fact]
+    public void A_dropped_link_leaves_nothing_behind()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.CaptureBegin));
+        Pump(() => _host.Capturing);
+        bool ended = false;
+        _host.Ended += () => ended = true;
+        _client.Dispose();
+        Pump(() => ended);
+        Assert.False(_host.IsOpen);
+        Assert.False(_host.Capturing);
+        Assert.Empty(_host.Windows);
+        Assert.Equal(0u, SettingsHost.RunningProcess);
+        Assert.False(_host.Ask("Restart now?", _ => { }));
+    }
+
+    [Fact]
+    public void A_second_open_brings_the_running_Settings_forward_on_the_page()
+    {
+        Hello();
+        Assert.True(_host.Open(page: 5));
+        Assert.Equal(5, Next(SettingsKind.ShowPage).Number);
+        Next(SettingsKind.Activate);
+    }
+
+    [Fact]
+    public void Settings_that_could_not_start_leaves_nothing_behind()
+    {
+        var host = new SettingsHost(new SettingsHooks
+        {
+            Settings = () => new AppSettings(), Apply = _ => [], Registered = _ => false, StartsWithWindows = () => false,
+            HotkeyFree = _ => true, Capabilities = () => new SettingsCapabilities(),
+        }, @"C:\Data", _uiThread.Add, (_, _) => 0);
+        Assert.False(host.Open());
+        Assert.False(host.IsOpen);
+        Assert.Equal(0u, SettingsHost.RunningProcess);
+        host.Dispose();
+    }
+
+    [Fact]
+    public void A_message_survives_the_trip_and_nonsense_is_dropped()
+    {
+        var message = new SettingsMessage(SettingsKind.Windows, Text: "a \"b\"\nc", Windows: [1, 2], List: ["x"], Id: 3, Flag: true, Number: -1);
+        SettingsMessage back = SettingsMessage.Decode(SettingsMessage.Encode(message))!;
+        Assert.Equal(message.Text, back.Text);
+        Assert.Equal(message.Windows, back.Windows);
+        Assert.Equal((message.Id, message.Flag, message.Number), (back.Id, back.Flag, back.Number));
+        Assert.Null(SettingsMessage.Decode(null));
+        Assert.Null(SettingsMessage.Decode("not json"));
+        Assert.Null(SettingsMessage.Decode("{\"Kind\":\"\"}"));
+        Assert.Null(SettingsMessage.Decode("{\"Kind\":\"apply\",\"Json\":\"" + new string('x', 3 * 1024 * 1024) + "\"}"));
+    }
+}

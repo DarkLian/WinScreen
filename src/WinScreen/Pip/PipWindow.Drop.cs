@@ -55,7 +55,7 @@ public sealed partial class PipWindow
         nint under = User32.WindowFromPoint(new NativePoint { X = pointer.X, Y = pointer.Y });
         uint thread = under == 0 ? 0 : User32.GetWindowThreadProcessId(under, out _);
         User32.GetWindowThreadProcessId(under, out uint process);
-        return new(under != 0 && process != (uint)Environment.ProcessId && !Bounds.Contains(pointer), thread, process,
+        return new(under != 0 && !Windows.OwnProcess.Is(process) && !Bounds.Contains(pointer), thread, process,
             under == 0 ? "" : WindowInfo.ClassName(under));
     }
 

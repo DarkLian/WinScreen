@@ -153,8 +153,7 @@ public sealed class DarkMode : IDisposable
     {
         _ignored.RemoveWhere(window =>
         {
-            Native.User32.GetWindowThreadProcessId(window, out uint pid);
-            return !Native.User32.IsWindow(window) || pid != Environment.ProcessId;
+            return !Native.User32.IsWindow(window) || !Windows.OwnProcess.Owns(window);
         });
         nint[] windows = [.. _overlays.Values.Select(o => o.Handle), .. _ignored];
         foreach (DarkOverlay overlay in _overlays.Values)

@@ -247,7 +247,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     private static bool? WindowInFront(nint source, nint front)
     {
-        if (front == 0 || User32.GetWindowThreadProcessId(front, out uint shown) == 0 || shown == Environment.ProcessId)
+        if (front == 0 || User32.GetWindowThreadProcessId(front, out uint shown) == 0 || Windows.OwnProcess.Is(shown))
             return null;
         // Owners, not GA_ROOTOWNER: that follows only popups, and a dialog with a title bar isn't one.
         for (int step = 0; front != 0 && step < 32; step++, front = User32.GetWindow(User32.GetAncestor(front, User32.GA_ROOT), GW_OWNER))

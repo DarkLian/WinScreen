@@ -993,7 +993,7 @@ public sealed partial class PipWindow : Form
         if (front == _frontChecked) return _frontIsAdministrator;
         _frontChecked = front;
         User32.GetWindowThreadProcessId(front, out uint process);
-        _frontIsAdministrator = front != 0 && process != 0 && process != Environment.ProcessId && ProcessInfo.IsElevated(process);
+        _frontIsAdministrator = front != 0 && process != 0 && !Windows.OwnProcess.Is(process) && ProcessInfo.IsElevated(process);
         return _frontIsAdministrator;
     }
 
@@ -2222,7 +2222,7 @@ public sealed partial class PipWindow : Form
             User32.GetWindowThreadProcessId(_source, out uint sourceProcess);
             if (foreground == _source) _liveSawSourceFocus = true;
             // No foreground window at all is a moment in passing, while a click hands the focus over.
-            bool switchedAway = foreground != 0 && foregroundProcess != sourceProcess && foregroundProcess != Environment.ProcessId &&
+            bool switchedAway = foreground != 0 && foregroundProcess != sourceProcess && !Windows.OwnProcess.Is(foregroundProcess) &&
                 (_liveSawSourceFocus || foreground != _foregroundBeforeLive);
             if (_live.ObservedPointer(Cursor.Position)) _unobservedSince = 0;
             else if (_unobservedSince == 0) _unobservedSince = Environment.TickCount64;

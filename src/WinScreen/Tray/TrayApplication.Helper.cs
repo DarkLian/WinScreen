@@ -429,6 +429,7 @@ public sealed partial class TrayApplication
         {
             settings.Save(_settingsPath);
             _helper?.Send(new HelperLink.Message(HelperLink.SettingsSaved));
+            _settingsHost?.SettingsChanged();
             return;
         }
         string now = JsonSerializer.Serialize(settings);

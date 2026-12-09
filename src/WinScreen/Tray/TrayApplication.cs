@@ -8,6 +8,7 @@ using WinScreen.Pip;
 using WinScreen.Settings;
 using WinScreen.Windows;
 using WinScreen.Updates;
+using WinScreen.Link;
 
 namespace WinScreen.Tray;
 
@@ -75,6 +76,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private readonly AutomaticUpdates _updates;
     private bool _updatesWereOn;
     private SettingsWindow? _settingsWindow;
+    private SettingsHost? _settingsHost;
     private PipSourcePicker? _picker;
     // A crop or the areas kept as they are: one choice over a window at a time.
     private Form? _cropping;
@@ -178,6 +180,11 @@ public sealed partial class TrayApplication : ApplicationContext
         _hotkeys.Pressed += id =>
         {
             // Pressed in one of Settings' shortcut boxes, it is the shortcut being typed there, not a command.
+            if (_settingsHost is { Capturing: true } host)
+            {
+                host.Captured(_settings.Hotkeys.GetValueOrDefault((AppCommand)id, ""));
+                return;
+            }
             if (_settingsWindow is { IsDisposed: false } settings &&
                 settings.TakeShortcut(_settings.Hotkeys.GetValueOrDefault((AppCommand)id, "")))
                 return;
@@ -647,7 +654,7 @@ public sealed partial class TrayApplication : ApplicationContext
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
         if (views + changed > 0 && !AskToRestartAsAdministrator(views, changed))
             return;
-        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+        CloseSettings();
         if (!TakeEverythingAwayForExit())
         {
             Alert(T("recovery.attention"), T("errors.app.exitRestoreFailed") + Environment.NewLine +
@@ -689,12 +696,12 @@ public sealed partial class TrayApplication : ApplicationContext
     // first; if one can't be, WinScreen stays running and says so.
     private void RestartForLanguage()
     {
-        int page = _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
+        int page = _settingsHost is { IsOpen: true } host ? host.Page : _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
         if (views + changed > 0 && !AskToRestart(views, changed))
             return;
         Diagnostics.Log.Event("app.restarting", ("views", views), ("windows", changed));
-        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+        CloseSettings();
         if (!TakeEverythingAwayForExit())
         {
             Alert(T("recovery.attention"), T("errors.app.exitRestoreFailed") + Environment.NewLine +
@@ -717,6 +724,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         bool darkBefore = MenuStyle.Dark;
         MenuStyle.UseTheme(_settings.Theme);
+        _settingsHost?.Theme(MenuStyle.Dark, SystemInformation.HighContrast);
         if (MenuStyle.Dark != darkBefore) ReopenSettings();
     }
 
@@ -768,7 +776,11 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         if (!window.IsHandleCreated) return;
         Rectangle normal = window.WindowState == FormWindowState.Normal ? window.Bounds : window.RestoreBounds;
-        var placement = new SettingsPlacement(normal.X, normal.Y, normal.Width, normal.Height, window.FillsScreen);
+        RememberPlacement(new SettingsPlacement(normal.X, normal.Y, normal.Width, normal.Height, window.FillsScreen));
+    }
+
+    private void RememberPlacement(SettingsPlacement placement)
+    {
         if (placement == _settings.SettingsWindowPlacement) return;
         _settings.SettingsWindowPlacement = placement;
         try { _settings.Save(_settingsPath); }
@@ -786,7 +798,7 @@ public sealed partial class TrayApplication : ApplicationContext
             return;
         }
         // Settings first, as at exit: closing it applies a change still settling.
-        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+        CloseSettings();
         int failed = 0;
         foreach (WindowPart part in PutBackOrder.Exit) failed += TakeAwayEverywhere(part);
         Diagnostics.Log.Event("app.sessionEnding", ("failed", failed));
@@ -953,8 +965,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private FullScreenState FullScreenNow() =>
         FullScreenPolicy.Seen(FullScreen.Current(), User32.GetForegroundWindow(), window => _windows.FilledByWinScreen(window) || IsOwn(window));
 
-    private static bool IsOwn(nint window) =>
-        User32.GetWindowThreadProcessId(window, out uint process) != 0 && process == Environment.ProcessId;
+    private static bool IsOwn(nint window) => OwnProcess.Owns(window);
 
     private bool FillsLikeAGame(nint window) =>
         !User32.IsZoomed(window) && WindowInfo.FillsMonitor(window) && !_windows.FilledByWinScreen(window);
@@ -1635,7 +1646,9 @@ public sealed partial class TrayApplication : ApplicationContext
             return;
         }
         OpenSettings();
-        if (program.Length > 0) _settingsWindow?.ShowBackgroundOf(program);
+        if (program.Length == 0) return;
+        if (_settingsHost is { IsOpen: true } host) host.ShowBackgroundOf(program);
+        else _settingsWindow?.ShowBackgroundOf(program);
     }
 
     private bool _batterySaverUnknown;
@@ -1701,6 +1714,8 @@ public sealed partial class TrayApplication : ApplicationContext
     // Lowest first.
     private IEnumerable<nint> AppWindowsAbove()
     {
+        if (_settingsHost is { IsOpen: true } host)
+            foreach (nint window in host.Windows) yield return window;
         // Maximized it fills the screen, so it stays with ordinary windows instead of over every view.
         if (_settingsWindow is { IsDisposed: false, Visible: true, IsHandleCreated: true, FillsScreen: false } settings)
         {
@@ -1725,12 +1740,57 @@ public sealed partial class TrayApplication : ApplicationContext
             yield return window;
     }
 
+    // The WinUI Settings (P2-15) until it is the default: with WINSCREEN_NEW_SETTINGS=1 and its program installed.
+    private static bool NewSettings =>
+        Environment.GetEnvironmentVariable("WINSCREEN_NEW_SETTINGS") == "1" && SettingsHost.Available;
+
+    private SettingsHost SettingsHostNow() => _settingsHost ??= new SettingsHost(new SettingsHooks
+    {
+        Settings = () => _settings,
+        Apply = Apply,
+        Registered = command => _hotkeys.IsRegistered((int)command),
+        StartsWithWindows = () => _startup.IsOn,
+        HotkeyFree = shortcut => HotkeyText.TryParse(shortcut, out uint modifiers, out Keys key) && _hotkeys.FreeToUse(modifiers, key),
+        Capabilities = () => new SettingsCapabilities(Pip.PipEnhancedHover.Supported, Pip.PipDisplay.CachedRefresh(_toolbar.Handle),
+            VelopackUpdateSession.IsConfigured, VelopackUpdateSession.IsInstalled, ProcessInfo.CanElevate, Pip.PictureShelf.DefaultFolder(),
+            _updates.Ready),
+        Run = RunFromSettings,
+        Placement = RememberPlacement,
+        CheckForUpdates = () => _ = CheckForUpdates(),
+        RestartToUpdate = RestartToUpdate,
+    }, Path.GetDirectoryName(_settingsPath)!, action => _toolbar.BeginInvoke(action));
+
+    // Buttons in Settings that do something of WinScreen's.
+    private void RunFromSettings(string action, string? argument)
+    {
+        switch (action)
+        {
+            case SettingsAction.WhatsNew: WhatsNew.Show(); break;
+            case SettingsAction.SaveDiagnostics: SaveDiagnostics(); break;
+            case SettingsAction.RestartAsAdministrator: RestartAsAdministrator(); break;
+            case SettingsAction.OpenPictureFolder when argument is { Length: > 0 } folder: Pip.PictureShelf.OpenFolder(folder); break;
+        }
+    }
+
+    // Closing applies a change still settling.
+    private void CloseSettings()
+    {
+        _settingsHost?.Close(TimeSpan.FromSeconds(1));
+        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+    }
+
     private void OpenSettings(Rectangle? bounds = null, int page = 0, bool reopening = false, SettingsWindow.UnsavedEdits? unsaved = null,
         bool quietly = false, FormWindowState state = FormWindowState.Normal)
     {
         if (_role == AppRole.Helper)
         {
             _ordinary?.Send(new HelperLink.Message(HelperLink.OpenSettings)); // Settings are the ordinary copy's.
+            return;
+        }
+        if (_settingsHost is { IsOpen: true } || NewSettings && _settingsWindow is not { IsDisposed: false })
+        {
+            if (_settingsHost is not { IsOpen: true } && !reopening) EndVisits();
+            SettingsHostNow().Open(page, quietly);
             return;
         }
         if (_settingsWindow is { IsDisposed: false })
@@ -1898,7 +1958,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         // Settings first, while everything it puts into effect is still there: closing it applies a change still
         // settling.
-        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
+        CloseSettings();
         // Windows go back first: if that fails WinScreen stays running, with its views still in place.
         if (!TakeEverythingAwayForExit())
         {
@@ -2071,8 +2131,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (command == AppCommand.RestoreWindow &&
             (window == 0 || !_windows.CanControl(window)) && _lastIdentity?.IsSameWindow() == true)
         {
-            User32.GetWindowThreadProcessId(window, out uint pid);
-            if (window == 0 || pid == Environment.ProcessId) window = _lastIdentity.Window;
+            if (window == 0 || OwnProcess.Owns(window)) window = _lastIdentity.Window;
         }
 
         if (definition.Target != CommandTarget.NoWindow && window != 0 && !CanReach(window))

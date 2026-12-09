@@ -57,13 +57,18 @@ internal static class Program
 
         VelopackApp.Build()
             .SetAutoApplyOnStartup(false)
-            .OnBeforeUpdateFastCallback(_ => RunningInstance.Close())
+            .OnBeforeUpdateFastCallback(_ =>
+            {
+                RunningInstance.Close();
+                SettingsHost.EndLeftOver();
+            })
             .OnBeforeUninstallFastCallback(_ =>
             {
                 // First, so WinScreen stops starting at sign-in even if the running copy won't close.
                 try { new StartWithWindows().TurnOffForUninstall(); }
                 catch (IOException caught) { Diagnostics.Log.Swallowed(caught); }
                 RunningInstance.Close();
+                SettingsHost.EndLeftOver();
             })
             .Run();
 

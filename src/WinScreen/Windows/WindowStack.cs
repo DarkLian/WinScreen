@@ -33,7 +33,7 @@ internal static class WindowStack
             !WindowInfo.TryGetFrameBounds(window, out Rectangle bounds, out _) || bounds.IsEmpty)
             return null;
         User32.GetWindowThreadProcessId(window, out uint process);
-        if (process == Environment.ProcessId)
+        if (OwnProcess.Is(process))
             return null; // Views and Anchors are small and float; they don't hide anything worth an Anchor.
         return new StackedWindow(window, bounds, IsSolid(window), true);
     }
@@ -59,7 +59,7 @@ internal static class WindowStack
             window == User32.GetShellWindow() || WindowInfo.ClassName(window) is "Progman" or "WorkerW")
             return null;
         User32.GetWindowThreadProcessId(window, out uint process);
-        if (process == Environment.ProcessId) return null;
+        if (OwnProcess.Is(process)) return null;
         return WindowInfo.TryGetFrameBounds(window, out Rectangle bounds, out _) && !bounds.IsEmpty ? bounds : null;
     }
 

@@ -782,7 +782,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             return T("errors.window.shell");
 
         User32.GetWindowThreadProcessId(window, out uint processId);
-        if (processId == Environment.ProcessId)
+        if (OwnProcess.Is(processId))
             return T("errors.window.ownProcess");
 
         string program = WindowInfo.ProcessName(processId);

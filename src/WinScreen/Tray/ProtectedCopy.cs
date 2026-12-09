@@ -155,8 +155,9 @@ public sealed class ProtectedCopy(string root, bool secure = true)
             if (!string.Equals(other, keep, StringComparison.OrdinalIgnoreCase)) TryDelete(other);
     }
 
-    // Links are refused: one inside the program's folder would bring files from anywhere into the copy.
-    private static void CopyFolder(string from, string to)
+    // Links are refused: one inside the program's folder would bring files from anywhere into the copy. The Settings
+    // program stays out: the helper never opens Settings, and it is most of the folder.
+    private static void CopyFolder(string from, string to, bool top = true)
     {
         if (IsLink(from)) throw new IOException("The program's folder holds a link.");
         Directory.CreateDirectory(to);
@@ -166,7 +167,8 @@ public sealed class ProtectedCopy(string root, bool secure = true)
             File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
         }
         foreach (string folder in Directory.EnumerateDirectories(from))
-            CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
+            if (!top || !string.Equals(Path.GetFileName(folder), SettingsHost.Folder, StringComparison.OrdinalIgnoreCase))
+                CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)), top: false);
     }
 
     // A copy the helper runs from is in use: it stays whole until the next time (its program can't be deleted while it

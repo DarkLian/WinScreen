@@ -29,6 +29,15 @@ public sealed class HotkeyHost : NativeWindow, IDisposable
 
     internal bool IsRegistered(int command) => _dispatch.ContainsValue(command);
 
+    // No program holds it, WinScreen included.
+    internal bool FreeToUse(uint modifiers, Keys key)
+    {
+        const int Probe = 0xBFF0;
+        if (!User32.RegisterHotKey(Handle, Probe, modifiers | User32.MOD_NOREPEAT, (uint)key)) return false;
+        User32.UnregisterHotKey(Handle, Probe);
+        return true;
+    }
+
     public bool TryRegister(int id, uint modifiers, Keys key, out string? failure)
     {
         if (User32.RegisterHotKey(Handle, id, modifiers | User32.MOD_NOREPEAT, (uint)key))

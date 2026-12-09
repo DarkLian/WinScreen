@@ -154,7 +154,7 @@ public sealed partial class PipWindow
         string name = WindowInfo.ClassName(window);
         if (TaskbarClasses.Contains(name) || SwitcherClasses.Contains(name) || WindowController.IsShell(window)) return true;
         User32.GetWindowThreadProcessId(window, out uint process);
-        return process == Environment.ProcessId;
+        return Windows.OwnProcess.Is(process);
     }
 
     // For tests and the log: what the lift counts as over the original.

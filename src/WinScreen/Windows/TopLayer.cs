@@ -56,7 +56,7 @@ internal static class TopLayer
         string name = WindowInfo.ClassName(window);
         if (name is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" || IsOverflowClass(name)) return false; // Its own layer.
         if (SystemClasses.Contains(name)) return true;
-        if (User32.GetWindowThreadProcessId(window, out uint process) == 0 || process == (uint)Environment.ProcessId) return false;
+        if (User32.GetWindowThreadProcessId(window, out uint process) == 0 || OwnProcess.Is(process)) return false;
         lock (SystemProcesses)
         {
             long? started = ProcessInfo.StartTicks(process);
@@ -198,7 +198,7 @@ internal static class TopLayer
         {
             if (window == lowest) break;
             if (own.Contains(window) || allowed.Contains(window) || own.Any(member => WindowInfo.IsOwnedBy(window, member)) ||
-                User32.GetWindowThreadProcessId(window, out uint process) == 0 || process == (uint)Environment.ProcessId)
+                User32.GetWindowThreadProcessId(window, out uint process) == 0 || OwnProcess.Is(process))
                 continue;
             var tries = Pushed.TryGetValue(window, out var known) ? known : (Count: 0, Since: now);
             if (tries.Count >= MostPushes) continue;
