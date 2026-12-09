@@ -98,7 +98,18 @@ try {
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     # Each VM stages its own files, so two VMs can run at once.
     $staging = Join-Path $repo "TestResults\vm\_bundle-$Name"
-    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+    # An Electron app with the repository open (MarkText's folder tree, say) can hold the test apps' .asar files
+    # open: stage in a new folder then, and remove the old ones once they are free.
+    foreach ($old in Get-ChildItem (Join-Path $repo 'TestResults\vm') -Directory -Filter "_bundle-$Name-*" -ErrorAction SilentlyContinue) {
+        Remove-Item $old.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $staging) {
+        try { Remove-Item $staging -Recurse -Force -ErrorAction Stop }
+        catch {
+            Write-Warning "Another program holds a file in $staging; staging in a new folder."
+            $staging = Join-Path $repo "TestResults\vm\_bundle-$Name-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        }
+    }
     New-Item -ItemType Directory -Path $staging | Out-Null
     $common = @('-c', 'Release', '-p:WinScreenArchitecture=x64', '-p:UpdateRepository=DarkLian/WinScreen')
 
