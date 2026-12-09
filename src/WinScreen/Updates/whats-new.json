@@ -24,7 +24,7 @@
       "Glass and Dark no longer flash blank while a window grows, and go with a window moved to another desktop.",
       "Glass and Dark stay on over apps that make themselves click-through.",
       "A background video whose sound Windows can't play shows without sound.",
-      "30 other fixes."
+      "32 other fixes."
     ],
     "zh-Hans": [
       "# 新功能",
@@ -50,7 +50,7 @@
       "窗口变大时，玻璃和深色模式不会再闪出空白，窗口移到其他桌面时效果也会跟着离开。",
       "对会让自己鼠标穿透的应用，玻璃和深色模式也会保持开启。",
       "Windows 无法播放声音的背景视频会无声显示。",
-      "另有 30 项修复。"
+      "另有 32 项修复。"
     ],
     "zh-Hant": [
       "# 新功能",
@@ -76,7 +76,7 @@
       "視窗變大時，玻璃和深色模式不會再閃出空白，視窗移到其他桌面時效果也會跟著離開。",
       "對會讓自己滑鼠穿透的應用程式，玻璃和深色模式也會保持開啟。",
       "Windows 無法播放聲音的背景影片會無聲顯示。",
-      "另有 30 項修正。"
+      "另有 32 項修正。"
     ]
   },
   "1.5.4": {
