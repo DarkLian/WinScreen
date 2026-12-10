@@ -677,7 +677,8 @@ public sealed class AppEndToEndTests : IDisposable
             Assert.True(Desktop.WaitFor(() => (settings = SettingsOf(_app)) != 0, 15000), $"Round {round}: Settings didn't open.");
             if (round == 0) User32.ShowWindow(settings, 6); // SW_MINIMIZE
             Assert.True(round == 1 || Desktop.WaitFor(() => IsIconic(settings), 3000), "Settings didn't minimize.");
-            if (round == 1) Assert.False(IsIconic(settings), "Started again, WinScreen left Settings minimized.");
+            // WinScreen passes it on to the Settings program, so it comes back a moment later.
+            if (round == 1) Assert.True(Desktop.WaitFor(() => !IsIconic(settings), 5000), "Started again, WinScreen left Settings minimized.");
         }
     }
 
