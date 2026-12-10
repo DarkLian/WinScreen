@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinScreen.SettingsApp.Pages.AppsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:pages="using:WinScreen.SettingsApp.Pages">
+    <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=programs.exclusions}" />
+        <Border Style="{StaticResource PlainCard}">
+            <pages:ProgramList x:Name="Excluded" />
+        </Border>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=programs.inclusions}" />
+        <Border Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="8">
+                <pages:ProgramList x:Name="Included" />
+                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=programs.precedence}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
