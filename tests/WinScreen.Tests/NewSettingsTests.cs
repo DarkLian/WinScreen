@@ -30,6 +30,9 @@ public sealed class NewSettingsTests : IDisposable
 
     private string SettingsFile => Path.Combine(_data, "settings.json");
 
+    // A change settles for 300 ms in Settings, then WinScreen applies and saves it.
+    private const int SettleAndSave = 1500;
+
     private static string English(string key) =>
         Localization.UiText.Translate(key, Localization.UiText.GetCatalog("en"), Localization.UiText.GetCatalog("en")).TrimEnd(':');
 
@@ -96,12 +99,19 @@ public sealed class NewSettingsTests : IDisposable
 
     private static BrowserAccessibility.Control Found(nint window, string name)
     {
-        // The card and the control in it have the same name; the control is the smaller.
         BrowserAccessibility.Control? found = null;
-        Assert.True(Desktop.WaitFor(() => (found = BrowserAccessibility.Read(window, maxDepth: 40)
-            .Where(control => control.Name == name && !control.Bounds.IsEmpty)
-            .MinBy(control => control.Bounds.Width * control.Bounds.Height)) is not null, 5000), $"No control named \"{name}\".");
+        Assert.True(Desktop.WaitFor(() => (found = Named(BrowserAccessibility.Read(window, maxDepth: 40), name)) is not null, 5000),
+            $"No control named \"{name}\".");
         return found!;
+    }
+
+    // A card, its label and the control in it can share a name: the control, the smallest that isn't plain text.
+    private static BrowserAccessibility.Control? Named(IEnumerable<BrowserAccessibility.Control> controls, string name)
+    {
+        const int text = 50020; // UIA_TextControlTypeId
+        List<BrowserAccessibility.Control> named = [.. controls.Where(control => control.Name == name && !control.Bounds.IsEmpty)];
+        return (named.Any(control => control.Type != text) ? named.Where(control => control.Type != text) : named)
+            .MinBy(control => control.Bounds.Width * control.Bounds.Height);
     }
 
     // Scrolled into view with the wheel over the page, as a person would.
@@ -111,8 +121,7 @@ public sealed class NewSettingsTests : IDisposable
         var page = new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
         for (int notch = 0; notch < 30; notch++)
         {
-            if (BrowserAccessibility.Read(window, maxDepth: 40).Where(control => control.Name == name && !control.Bounds.IsEmpty)
-                    .MinBy(control => control.Bounds.Width * control.Bounds.Height) is { } found &&
+            if (Named(BrowserAccessibility.Read(window, maxDepth: 40), name) is { } found &&
                 found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom)
                 return found;
             Desktop.Wheel(page, -1, window);
@@ -179,7 +188,86 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
     }
 
-    // Search finds a setting on another page: that page opens with it in view, and the keyboard stays in the box.
+    // Ported from SettingsLayoutTests.Removing_an_app_keeps_the_page_where_it_was and ViewPictureTests: removing an app
+    // leaves the keyboard on the remove button that takes its place; with Copy only there is no folder to change.
+    [Fact]
+    public void Removing_an_app_leaves_the_keyboard_on_the_next_and_Copy_only_has_no_folder_to_change()
+    {
+        if (!Started(new AppSettings
+            {
+                PipOriginalPrograms = [.. Enumerable.Range(1, 8).Select(index => "app" + index)],
+                PipViews = new() { SavePictures = false, CopyPictures = true },
+            })) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("pip.open")));
+        string Remove(string app) => string.Format(English("settings.pip.apps.remove"), app);
+        Click(window, Shown(window, Remove("app3")).Bounds);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app3"), 3000), "app3 wasn't removed.");
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Focused && control.Name == Remove("app4")), 3000),
+            "The keyboard isn't on the remove button that took app3's place.");
+        List<BrowserAccessibility.Control> changes = [.. BrowserAccessibility.Read(window, maxDepth: 40)
+            .Where(control => control.Name == English("settings.pip.pictures.change"))];
+        Assert.Equal(2, changes.Count);
+        Assert.Single(changes, control => !control.Enabled); // Pictures' folder; recordings still have theirs.
+    }
+
+    // Choose for me shows the recommended choices without forgetting the person's own: turned off again, theirs are
+    // back.
+    [Fact]
+    public void Choose_for_me_keeps_the_persons_own_hover_choices()
+    {
+        if (!Pip.PipEnhancedHover.Supported)
+        {
+            Skipped.Because("Enhanced hover isn't supported on this PC.");
+            return;
+        }
+        if (!Started(new AppSettings { ExperimentalFeatures = true, PipHover = new() { ChooseForMe = false, Firefox = true } })) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("pip.open")));
+        string firefox = English("settings.pip.hover.firefox") + ": " + English("menu.view.hover");
+        Assert.True(Shown(window, firefox).Enabled, "With Choose for me off, the person's own choices can be changed.");
+        Click(window, Shown(window, English("settings.pip.hover.automatic")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PipHover.ChooseForMe, 3000), "Choose for me wasn't turned on.");
+        Assert.False(Found(window, firefox).Enabled, "With Choose for me on, the choices are WinScreen's.");
+        Assert.True(AppSettings.Load(SettingsFile).PipHover.Firefox, "Choose for me threw away the person's own choice.");
+        Click(window, Shown(window, English("settings.pip.hover.automatic")).Bounds);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipHover.ChooseForMe, 3000), "Choose for me wasn't turned off.");
+        Assert.True(Found(window, firefox).Enabled);
+        Assert.True(AppSettings.Load(SettingsFile).PipHover.Firefox);
+    }
+
+    // The wheel scrolls the page and never changes a setting, even over a number box that has the keyboard, a slider
+    // or a closed list (UI_ELEMENTS "Settings window").
+    [Fact]
+    public void The_wheel_over_a_number_a_slider_or_a_list_changes_nothing()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("pip.open")));
+        Rectangle opacity = Shown(window, English("pip.opacityPercent")).Bounds;
+        Click(window, opacity);
+        foreach (string name in new[] { "pip.opacityPercent", "pip.rendering", "settings.pip.replay" })
+        {
+            Rectangle over = Shown(window, English(name)).Bounds;
+            // One way only, down: each value here can go down from where it starts, and back up would hide it.
+            Desktop.Wheel(new Point(over.X + over.Width / 2, over.Y + over.Height / 2), -2, window);
+            Thread.Sleep(300);
+        }
+        Thread.Sleep(SettleAndSave);
+        AppSettings saved = AppSettings.Load(SettingsFile);
+        Assert.Equal(100, saved.Pip.OpacityPercent);
+        Assert.Equal(PipBackendPreference.Auto, saved.Pip.Backend);
+        Assert.Equal(30, saved.PipViews.ReplaySeconds);
+    }
+
+    // Search finds a setting on another page, after an earlier search was taken back: that page opens with it in view,
+    // and the keyboard stays in the box.
     [Fact]
     public void Search_opens_the_page_with_what_it_found_in_view()
     {
@@ -188,6 +276,11 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         Click(window, Control(window, English("settings.search")));
+        // A first search, taken back with Backspace as a person corrects one, then the one that counts.
+        Desktop.TypeCharacters(window, "pause");
+        Thread.Sleep(300);
+        for (int i = 0; i < 5; i++) Desktop.Press(Keys.Back);
+        Thread.Sleep(300);
         Desktop.TypeCharacters(window, "Choose Enhanced");
         Thread.Sleep(800);
         SaveLook(window, "new-settings-search-other-page");

@@ -145,8 +145,8 @@ internal sealed class SettingsHost : IDisposable
                 SendSettings();
                 break;
             case SettingsKind.Apply when !_closing && message.Json is { } json:
-                IReadOnlyList<HotkeyProblem> problems = ApplyFrom(json, message.Flag);
-                Send(new SettingsMessage(SettingsKind.Applied, Json: JsonSerializer.Serialize(problems), List: Registered(), Id: message.Id));
+                IReadOnlyList<HotkeyProblem> problems = ApplyFrom(json, message.Flag, out string? failed);
+                Send(new SettingsMessage(SettingsKind.Applied, Text: failed, Json: JsonSerializer.Serialize(problems), List: Registered(), Id: message.Id));
                 break;
             case SettingsKind.CaptureBegin:
                 Capturing = true;
@@ -182,8 +182,11 @@ internal sealed class SettingsHost : IDisposable
     }
 
     // imported: from a settings file; WinScreen keeps the file it had aside first.
-    private IReadOnlyList<HotkeyProblem> ApplyFrom(string json, bool imported)
+    // failed: why the settings couldn't be saved (a file or the sign-in entry refused); Settings shows it, as the old
+    // window did, and its next change tries again.
+    private IReadOnlyList<HotkeyProblem> ApplyFrom(string json, bool imported, out string? failed)
     {
+        failed = null;
         AppSettings settings;
         try { settings = AppSettings.Parse(json); }
         catch (JsonException failure)
@@ -200,6 +203,12 @@ internal sealed class SettingsHost : IDisposable
         // Settings' own change isn't sent back to it as a change of WinScreen's.
         _applying = true;
         try { problems = _hooks.Apply(settings); }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Diagnostics.Log.Error("settings.applyFailed", failure);
+            failed = failure.Message;
+            return [];
+        }
         finally { _applying = false; }
         if (problems.Count == 0) _sent = Serialized(WithStartup(_hooks.Settings()));
         return problems;
@@ -260,7 +269,7 @@ internal sealed class SettingsHost : IDisposable
         _closing = true;
         _closingApply = null;
         if (Send(new SettingsMessage(SettingsKind.Close))) _closed.Wait(wait);
-        if (_closingApply is { } json) ApplyFrom(json, _closingImported);
+        if (_closingApply is { } json) ApplyFrom(json, _closingImported, out _); // Closing: nobody left to tell.
         _closing = false;
         End(_server, endProcess: true);
     }

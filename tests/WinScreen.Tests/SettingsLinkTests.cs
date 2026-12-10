@@ -22,6 +22,7 @@ public sealed class SettingsLinkTests : IDisposable
     private readonly List<SettingsPlacement> _placements = [];
     private AppSettings _settings = new();
     private IReadOnlyList<HotkeyProblem> _problems = [];
+    private Exception? _applyFails;
     private SettingsClient? _client;
     private string? _arguments;
     private readonly SettingsHost _host;
@@ -34,6 +35,7 @@ public sealed class SettingsLinkTests : IDisposable
             Apply = settings =>
             {
                 _applied.Add(settings);
+                if (_applyFails is { } failure) throw failure;
                 if (_problems.Count == 0) _settings = settings;
                 return _problems;
             },
@@ -170,6 +172,27 @@ public sealed class SettingsLinkTests : IDisposable
         _client.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(elevated), Id: 3));
         Next(SettingsKind.Applied);
         Assert.True(_applied[2].StartWithWindows);
+    }
+
+    // The settings file or the sign-in entry refused: Settings is told why, WinScreen goes on, and the next change is
+    // applied as usual.
+    [Fact]
+    public void A_change_WinScreen_could_not_save_is_answered_with_why_and_WinScreen_goes_on()
+    {
+        Hello();
+        AppSettings changed = _settings.Clone();
+        changed.DefaultOpacityPercent = 30;
+        _applyFails = new IOException("The settings file is in use.");
+        _client!.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(changed), Id: 1));
+        SettingsMessage refused = Next(SettingsKind.Applied);
+        Assert.Equal(1, refused.Id);
+        Assert.Equal("The settings file is in use.", refused.Text);
+
+        _applyFails = null;
+        _client.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(changed), Id: 2));
+        SettingsMessage applied = Next(SettingsKind.Applied);
+        Assert.Null(applied.Text);
+        Assert.Equal(30, _settings.DefaultOpacityPercent);
     }
 
     [Fact]

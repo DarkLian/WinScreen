@@ -34,7 +34,8 @@ internal sealed class SettingsSession : IDisposable
     // WinScreen's own changes were merged into the draft: what is shown must be read again.
     internal event Action? Merged;
 
-    internal event Action<IReadOnlyList<HotkeyProblem>>? Applied;
+    // The shortcuts WinScreen couldn't take, and why it couldn't save at all (null when it could).
+    internal event Action<IReadOnlyList<HotkeyProblem>, string?>? Applied;
 
     // The person changed something on a page: other pages that show it read the settings again.
     internal event Action<object?>? ChangedHere;
@@ -101,7 +102,7 @@ internal sealed class SettingsSession : IDisposable
                 break;
             case SettingsKind.Applied:
                 if (message.List is { } now) Registered = new HashSet<string>(now);
-                Applied?.Invoke(Read<HotkeyProblem[]>(message.Json) ?? []);
+                Applied?.Invoke(Read<HotkeyProblem[]>(message.Json) ?? [], message.Text);
                 break;
         }
         Received?.Invoke(message);

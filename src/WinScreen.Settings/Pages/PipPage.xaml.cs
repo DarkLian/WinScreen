@@ -41,6 +41,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         AutomationProperties.SetName(Replay, UiText.T("settings.pip.replay").TrimEnd(':', '：'));
         AddApp.Content = UiText.T("common.add").Replace("&", "");
         AutomationProperties.SetName(NewApp, UiText.T("programs.nameHint"));
+        AutomationProperties.SetName(HoverAutomatic, UiText.T("settings.pip.hover.automatic"));
         HoverUnsupported.Visibility = session.Capabilities.EnhancedHover ? Visibility.Collapsed : Visibility.Visible;
 
         Load();

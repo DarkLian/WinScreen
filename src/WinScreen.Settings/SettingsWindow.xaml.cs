@@ -81,7 +81,8 @@ public sealed partial class SettingsWindow : Window
             foreach (UIElement shown in _pages.Values)
                 if (!ReferenceEquals(shown, from)) (shown as ISettingsPage)?.Load();
         };
-        session.Applied += problems => ShowStatus(problems.Count == 0 ? null : string.Join(Environment.NewLine, problems.Select(problem => problem.Message)));
+        session.Applied += (problems, failed) =>
+            ShowStatus(failed ?? (problems.Count == 0 ? null : string.Join(Environment.NewLine, problems.Select(problem => problem.Message))));
         AppWindow.Closing += (_, _) => Finish();
         // Closed by WinScreen (close) or by Windows too, not only from its title bar.
         Closed += (_, _) =>
