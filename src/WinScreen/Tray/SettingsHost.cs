@@ -192,6 +192,10 @@ internal sealed class SettingsHost : IDisposable
             return [];
         }
         settings.Imported = imported;
+        // Settings sends everything back. Start with Windows as it was is not asked for: WinScreen would otherwise set
+        // up its sign-in entry again, and a copy without administrator rights can't remove another copy's task.
+        if (settings.StartWithWindows == _hooks.StartsWithWindows() && settings.RunAsAdministrator == _hooks.Settings().RunAsAdministrator)
+            settings.StartWithWindows = null;
         IReadOnlyList<HotkeyProblem> problems;
         // Settings' own change isn't sent back to it as a change of WinScreen's.
         _applying = true;

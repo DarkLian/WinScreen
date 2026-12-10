@@ -75,22 +75,6 @@ public sealed partial class AppCompatibilityTests
         Thread.Sleep(300);
     }
 
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct GuiThreadInfo { public int Size, Flags; public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret; public Rect CaretRect; }
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
-
-    /// <summary>
-    /// Characters straight to the app's focused control. Keys never pass through WinScreen (the app is in front and
-    /// Windows gives them to it), and on a PC with an input method real key presses can end up in its composition.
-    /// </summary>
-    private static void Type(nint window, string text)
-    {
-        var info = new GuiThreadInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<GuiThreadInfo>() };
-        nint target = GetGUIThreadInfo(User32.GetWindowThreadProcessId(window, out _), ref info) && info.Focus != 0 ? info.Focus : window;
-        foreach (char c in text) { User32.PostMessage(target, 0x0102 /* WM_CHAR */, c, 1); Thread.Sleep(40); }
-        Thread.Sleep(200);
-    }
-
     /// <summary>The file as saved so far, read while the app still holds it open (Excel locks what it has open).</summary>
     private static string SavedShared(string file)
     {
@@ -143,7 +127,7 @@ public sealed partial class AppCompatibilityTests
                 Desktop.SlideMouse(at(middle)); Thread.Sleep(1000);
                 // A click puts the caret in the text; End, Z and Ctrl+S save it.
                 Click(at(middle));
-                Type(window, "qqq");
+                Desktop.TypeCharacters(window, "qqq");
                 Thread.Sleep(300);
                 Desktop.Press(Keys.S, Keys.ControlKey);
                 Thread.Sleep(1000);
@@ -158,7 +142,7 @@ public sealed partial class AppCompatibilityTests
                 int before = Words(RtfText(file));
                 Click(at(middle + new Size(0, -60)), times: 2);
                 log.AppendLine("after the double-click: " + Others());
-                Type(window, "yyy");
+                Desktop.TypeCharacters(window, "yyy");
                 Thread.Sleep(300);
                 Desktop.Press(Keys.S, Keys.ControlKey);
                 bool selected = Desktop.WaitFor(() => RtfText(file) is var text && text.Contains("yyy") && Words(text) == before - 4, 4000);
@@ -201,7 +185,7 @@ public sealed partial class AppCompatibilityTests
                 Point middle = Middle(window);
                 // A click picks the cell under the pointer; typing replaces it; Enter keeps it.
                 Click(at(middle));
-                Type(window, "qqq");
+                Desktop.TypeCharacters(window, "qqq");
                 Desktop.Press(Keys.Enter);
                 Thread.Sleep(300);
                 Desktop.Press(Keys.S, Keys.ControlKey);
@@ -211,7 +195,7 @@ public sealed partial class AppCompatibilityTests
                 Click(at(middle + new Size(0, 60)), times: 2);
                 Thread.Sleep(300);
                 Desktop.Press(Keys.End);
-                Type(window, "yyy");
+                Desktop.TypeCharacters(window, "yyy");
                 Desktop.Press(Keys.Enter);
                 Thread.Sleep(300);
                 Desktop.Press(Keys.S, Keys.ControlKey);

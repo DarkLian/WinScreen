@@ -101,6 +101,7 @@ public sealed class LocalizationTests : IDisposable
     private static readonly string[] Languages = ["en", "zh-Hans", "zh-Hant"];
     private static readonly Regex KeyPattern = new(@"\A[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)+\z");
     private static readonly Regex Lookup = new("""\bT\s*\(\s*"(?<key>[^"\\]*)"\s*\)""");
+    private static readonly Regex XamlLookup = new("""\{local:T\s+Key=(?<key>[A-Za-z0-9_.]+)""");
 
     private static Stream Resource(string language) => typeof(UiText).Assembly
         .GetManifestResourceStream($"WinScreen.Localization.{language}.json")!;
@@ -123,6 +124,12 @@ public sealed class LocalizationTests : IDisposable
                 "(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/
                 """,
                 match => match.Value.StartsWith('"') ? match.Value : new string(' ', match.Length));
+            // The Settings program's XAML looks texts up with {local:T Key=...}.
+            foreach (Match markup in XamlLookup.Matches(code))
+            {
+                Assert.True(english.ContainsKey(markup.Groups["key"].Value), $"{source}: missing English key {markup.Groups["key"].Value}.");
+                referenced.Add(markup.Groups["key"].Value);
+            }
             Match[] lookups = Lookup.Matches(code).Cast<Match>().ToArray();
             Assert.True(lookups.Length == Regex.Matches(code, @"\bT\s*\(").Count,
                 $"{source}: use T(\"stable.key\") at each label's producer; helpers should accept translated text.");

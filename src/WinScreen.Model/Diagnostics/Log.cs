@@ -117,6 +117,7 @@ internal sealed class DiagnosticLog : IDisposable
     internal const string FileName = "winscreen.log";
     internal const string OlderFileName = "winscreen.1.log";
     internal const string HelperFileName = "winscreen-administrator.log";
+    internal const string SettingsFileName = "winscreen-settings.log";
     private const int LongestLine = 2000;
     private const int GiveUpAfterFailures = 5;
 

@@ -380,6 +380,25 @@ internal static partial class Desktop
         Click(point);
     }
 
+    /// <summary>
+    /// Characters straight to the window's focused control. Keys never pass through WinScreen (the app is in front and
+    /// Windows gives them to it), and on a PC with an input method real key presses can end up in its composition.
+    /// </summary>
+    public static void TypeCharacters(nint window, string text)
+    {
+        var info = new GuiThreadInfo { Size = Marshal.SizeOf<GuiThreadInfo>() };
+        nint target = GetGUIThreadInfo(User32.GetWindowThreadProcessId(window, out _), ref info) && info.Focus != 0 ? info.Focus : window;
+        foreach (char c in text) { PostMessage(target, 0x0102 /* WM_CHAR */, c, 1); Thread.Sleep(40); }
+        Thread.Sleep(200);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThreadInfo { public int Size, Flags; public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret; public NativeRect CaretRect; }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
+
     public static void Wheel(Point point, int notches, nint window)
     {
         RequireWindowAt(point, window);

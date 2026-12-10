@@ -83,6 +83,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/program/x64'
           Copy-Item 'dist/win-x64/WinScreen.exe', 'dist/win-x64/WinScreen.dll', 'dist/win-x64/WinScreen.Model.dll', 'dist/win-x64/WinScreen.Hover.dll' $folder
+          $settings = New-Item -ItemType Directory -Force 'signing/program/x64/Settings'
+          Copy-Item 'dist/win-x64/Settings/WinScreen.Settings.exe', 'dist/win-x64/Settings/WinScreen.Settings.dll', 'dist/win-x64/Settings/WinScreen.Model.dll' $settings
       - name: Upload the program for signing
         id: program-upload
         if: env.SIGNED == 'true'
@@ -112,6 +114,7 @@ jobs:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Model.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
+          Copy-Item 'signing/program-signed/x64/Settings/WinScreen.Settings.exe', 'signing/program-signed/x64/Settings/WinScreen.Settings.dll', 'signing/program-signed/x64/Settings/WinScreen.Model.dll' 'dist/win-x64/Settings' -Force
           ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/installers'
@@ -146,7 +149,7 @@ jobs:
         run: |
           Copy-Item 'signing/installers-signed/WinScreen-win-Setup.exe' 'dist/release' -Force
           $files = @('dist/release/WinScreen-win-Setup.exe') +
-            (Get-ChildItem dist/win-x64 -Filter 'WinScreen.*' -File | Where-Object Extension -in '.exe', '.dll').FullName
+            (Get-ChildItem dist/win-x64, dist/win-x64/Settings -Filter 'WinScreen.*' -File | Where-Object Extension -in '.exe', '.dll').FullName
           foreach ($file in $files) {
             $signature = Get-AuthenticodeSignature $file
             if ($signature.Status -ne 'Valid') { throw "Not properly signed: $file ($($signature.Status))" }

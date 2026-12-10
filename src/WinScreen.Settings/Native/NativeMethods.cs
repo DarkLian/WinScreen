@@ -1,0 +1,63 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+namespace WinScreen.SettingsApp;
+
+internal static partial class NativeMethods
+{
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint process);
+
+    internal static uint ServerOf(SafePipeHandle pipe) => GetNamedPipeServerProcessId(pipe, out uint process) ? process : 0;
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetDpiForWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetForegroundWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindowVisible(nint window);
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetWindowThreadProcessId(nint window, out uint process);
+
+    [LibraryImport("user32.dll")]
+    internal static partial nint GetWindow(nint window, uint command);
+
+    [LibraryImport("user32.dll")]
+    internal static partial nint GetDesktopWindow();
+
+    private const uint GW_HWNDLAST = 1, GW_HWNDPREV = 3, GW_CHILD = 5;
+
+    // This process's shown top-level windows, lowest first.
+    internal static long[] OwnWindowsLowestFirst()
+    {
+        var windows = new List<long>();
+        uint self = (uint)Environment.ProcessId;
+        nint window = GetWindow(GetWindow(GetDesktopWindow(), GW_CHILD), GW_HWNDLAST);
+        for (int seen = 0; window != 0 && seen < 8192; seen++, window = GetWindow(window, GW_HWNDPREV))
+            if (GetWindowThreadProcessId(window, out uint process) != 0 && process == self && IsWindowVisible(window))
+                windows.Add(window);
+        return [.. windows];
+    }
+
+    // Windows' Personalization > Colors > Transparency effects, read as WinScreen's menus read it (Translucency).
+    internal static bool TransparencyOn()
+    {
+        try
+        {
+            using Microsoft.Win32.RegistryKey? key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("EnableTransparency") is int value && value != 0;
+        }
+        catch (Exception failure) when (failure is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            Diagnostics.Log.Swallowed(failure);
+            return false;
+        }
+    }
+}

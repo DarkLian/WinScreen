@@ -20,7 +20,9 @@ internal static class DiagnosticsFile
         StartupFacts.LogNow(); // The facts again, in case the start of this session has rolled out of the log.
         Log.Flush(TimeSpan.FromSeconds(2));
         logFiles ??= [.. Log.Files, .. new[] { DiagnosticLog.OlderOf(DiagnosticLog.HelperFileName), DiagnosticLog.HelperFileName }
-            .Select(name => Path.Combine(helperFolder ?? dataFolder, name)).Where(file => File.Exists(file) && !Log.Files.Contains(file, StringComparer.OrdinalIgnoreCase))];
+            .Select(name => Path.Combine(helperFolder ?? dataFolder, name))
+            .Concat(new[] { DiagnosticLog.OlderOf(DiagnosticLog.SettingsFileName), DiagnosticLog.SettingsFileName }.Select(name => Path.Combine(dataFolder, name)))
+            .Where(file => File.Exists(file) && !Log.Files.Contains(file, StringComparer.OrdinalIgnoreCase))];
 
         string folder = Path.Combine(dataFolder, FolderName);
         Directory.CreateDirectory(folder);

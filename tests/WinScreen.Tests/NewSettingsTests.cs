@@ -1,0 +1,259 @@
+using System.Diagnostics;
+using WinScreen.Hotkeys;
+using WinScreen.Native;
+using WinScreen.Settings;
+using WinScreen.Tests.Support;
+using Xunit;
+
+namespace WinScreen.Tests;
+
+/// <summary>
+/// The WinUI Settings program (P2-15), in the published app with WINSCREEN_NEW_SETTINGS=1: WinScreen starts it, it
+/// applies what is changed in it through WinScreen, and it goes with WinScreen. A test returns early when the
+/// published program has no Settings folder.
+/// </summary>
+[Trait("Category", "Interactive")]
+public sealed class NewSettingsTests : IDisposable
+{
+    private readonly string _data = Path.Combine(Path.GetTempPath(), "WinScreenTest-" + Path.GetRandomFileName());
+    private readonly Point _cursor = Desktop.CursorPosition();
+    private Process? _app;
+    private nint _appWindow;
+
+    private static string Program =>
+        Environment.GetEnvironmentVariable("WINSCREEN_EXE") ?? Path.Combine(AppContext.BaseDirectory, "WinScreen.exe");
+
+    private static string SettingsProgram => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Program))!, "Settings", "WinScreen.Settings.exe");
+
+    private static string Title => Localization.UiText.Translate("settings.window.title", Localization.UiText.GetCatalog("en"),
+        Localization.UiText.GetCatalog("en"));
+
+    private string SettingsFile => Path.Combine(_data, "settings.json");
+
+    private static string English(string key) =>
+        Localization.UiText.Translate(key, Localization.UiText.GetCatalog("en"), Localization.UiText.GetCatalog("en")).TrimEnd(':');
+
+    private bool Started(AppSettings? settings = null)
+    {
+        if (!File.Exists(SettingsProgram))
+        {
+            Skipped.Because("The published program has no Settings program.");
+            return false;
+        }
+        Assert.True(Desktop.FindWindow(null, HotkeyHost.WindowTitle) == 0, "Close the running WinScreen before these tests.");
+        settings ??= new AppSettings();
+        settings.WelcomeShown = true;
+        settings.Save(SettingsFile);
+        _app = Start();
+        Assert.True(Desktop.WaitFor(() => (_appWindow = Desktop.FindWindow(null, HotkeyHost.WindowTitle)) != 0, 8000), "WinScreen.exe didn't start.");
+        Assert.True(_app.WaitForInputIdle(10000), "WinScreen did not finish initializing its UI.");
+        Thread.Sleep(1500);
+        return true;
+    }
+
+    private Process Start()
+    {
+        Setup.QuietNotices(_data);
+        var start = new ProcessStartInfo(Program) { UseShellExecute = false };
+        start.Environment["WINSCREEN_DATA"] = _data;
+        start.Environment["WINSCREEN_NEW_SETTINGS"] = "1";
+        return Process.Start(start)!;
+    }
+
+    // As a second start does (a pinned taskbar button): the running copy opens Settings, as from the tray.
+    private (Process Settings, nint Window) OpenSettings()
+    {
+        using (Process second = Start())
+            Assert.True(second.WaitForExit(8000), "The second copy stayed.");
+        Process? settings = null;
+        nint window = 0;
+        Assert.True(Desktop.WaitFor(() =>
+        {
+            // This test's WinScreen started it: one from an earlier test may still be closing.
+            settings ??= Process.GetProcessesByName("WinScreen.Settings")
+                .FirstOrDefault(process => SameFile(process, SettingsProgram) && StartedAfter(process, _app!.StartTime));
+            return settings is not null && (window = Desktop.FindProcessWindow(settings.Id, text => text == Title)) != 0 &&
+                   Desktop.IsWindowVisible(window);
+        }, 10000), $"The new Settings didn't open. WinScreen started {_app!.StartTime:HH:mm:ss.fff}; Settings: " + string.Join(", ",
+            Process.GetProcessesByName("WinScreen.Settings").Select(process => $"{process.Id} new {StartedAfter(process, _app.StartTime)} " +
+                $"window {Desktop.FindProcessWindow(process.Id, _ => true)} \"{Windows.WindowInfo.Title(Desktop.FindProcessWindow(process.Id, _ => true))}\"")));
+        return (settings!, window);
+    }
+
+    private static bool StartedAfter(Process process, DateTime time)
+    {
+        try { return process.StartTime > time; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; } // Ended meanwhile.
+    }
+
+    private static bool SameFile(Process process, string path)
+    {
+        try { return string.Equals(process.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase); }
+        catch (System.ComponentModel.Win32Exception) { return false; }
+    }
+
+    private static Rectangle Control(nint window, string name)
+    {
+        // The card and the control in it have the same name; the control is the smaller.
+        BrowserAccessibility.Control? found = null;
+        Assert.True(Desktop.WaitFor(() => (found = BrowserAccessibility.Read(window, maxDepth: 40)
+            .Where(control => control.Name == name && !control.Bounds.IsEmpty)
+            .MinBy(control => control.Bounds.Width * control.Bounds.Height)) is not null, 5000), $"No control named \"{name}\".");
+        return found!.Bounds;
+    }
+
+    [Fact]
+    public void It_opens_from_WinScreen_and_a_General_switch_applies_at_once()
+    {
+        if (!Started()) return;
+        (Process settings, nint window) = OpenSettings();
+        Assert.True(AppSettings.Load(SettingsFile).PauseInFullScreen);
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        // Found by Settings' own search, which brings the switch into view.
+        Rectangle search = Control(window, English("settings.search"));
+        Desktop.ClickOn(new Point(search.X + search.Width / 2, search.Y + search.Height / 2), window);
+        Desktop.TypeCharacters(window, "pause");
+        Thread.Sleep(500);
+        Rectangle pause = Control(window, English("settings.fullScreen.pause"));
+        Desktop.ClickOn(new Point(pause.X + pause.Width / 2, pause.Y + pause.Height / 2), window);
+        // Settled for 300 ms, then applied and saved by WinScreen.
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PauseInFullScreen, 4000), "The switch wasn't applied.");
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SettingsWindowPlacement is not null, 3000),
+            "Where Settings was wasn't remembered.");
+        Assert.False(_app!.HasExited);
+    }
+
+    [Fact]
+    public void Settings_goes_with_WinScreen()
+    {
+        if (!Started()) return;
+        (Process settings, _) = OpenSettings();
+        Desktop.PostMessage(_appWindow, User32.WM_CLOSE, 0, 0);
+        Assert.True(_app!.WaitForExit(6000), "WinScreen didn't exit.");
+        Assert.True(settings.WaitForExit(3000), "Settings stayed after WinScreen exited.");
+    }
+
+    [Fact]
+    public void Started_again_it_brings_the_open_Settings_forward()
+    {
+        if (!Started()) return;
+        (Process settings, nint window) = OpenSettings();
+        User32.ShowWindow(window, 6); // SW_MINIMIZE
+        (Process again, nint same) = OpenSettings();
+        Assert.Equal(settings.Id, again.Id);
+        Assert.Equal(window, same);
+        Assert.True(Desktop.WaitFor(() => !User32.IsIconic(window), 3000), "Started again, WinScreen left Settings minimized.");
+    }
+
+    /// <summary>
+    /// What it looks like in each theme with and without transparency, saved as pictures for a person to look at (Mica
+    /// is only on Windows 11, so only a run there shows it). Copied from the screen: PrintWindow draws Mica black.
+    /// </summary>
+    [Theory]
+    [InlineData("light", true)]
+    [InlineData("dark", true)]
+    [InlineData("light", false)]
+    [InlineData("dark", false)]
+    public void Its_look_is_saved_for_a_person_to_check(string theme, bool transparency)
+    {
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is not { } folder)
+        {
+            Skipped.Because("Only saves pictures, with WINSCREEN_LAYOUT_EVIDENCE set.");
+            return;
+        }
+        if (!Started(new AppSettings { Theme = theme, MenuTransparency = transparency })) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Thread.Sleep(1500);
+        Assert.True(User32.GetWindowRect(window, out Rect rect));
+        var area = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        Directory.CreateDirectory(folder);
+        using var picture = new Bitmap(area.Width, area.Height);
+        using (Graphics graphics = Graphics.FromImage(picture))
+            graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+        picture.Save(Path.Combine(folder, $"new-settings-{theme}-{(transparency ? "transparent" : "solid")}.png"));
+    }
+
+    /// <summary>
+    /// Moved to a display at another scale, Settings takes that display's scale: its frame and a card both change by
+    /// the ratio of the two, and moved back they are the size they were. Only in the test VM's two-display setup, the
+    /// only place a scale is ever changed; the larger display goes to 150% (the smaller one tops out at 125%).
+    /// </summary>
+    [MultiDisplayFact]
+    public void Moved_to_a_display_at_another_scale_it_takes_that_scale()
+    {
+        if (!DisplayScale.Allowed) { Skipped.Because("Changes the display scale, which only the test VM allows."); return; } // Never on someone's own screen.
+        Screen large = Screen.AllScreens.OrderByDescending(screen => screen.Bounds.Width * screen.Bounds.Height).First();
+        Screen small = Screen.AllScreens.First(screen => screen.DeviceName != large.DeviceName);
+        int largeScale = DisplayScale.CurrentOf(large.DeviceName), smallScale = DisplayScale.CurrentOf(small.DeviceName);
+        try
+        {
+            DisplayScale.Set(150, large.DeviceName);
+            DisplayScale.Set(100, small.DeviceName);
+            large = Screen.AllScreens.First(screen => screen.DeviceName == large.DeviceName);
+            small = Screen.AllScreens.First(screen => screen.DeviceName == small.DeviceName);
+            if (!Started()) return;
+            (_, nint window) = OpenSettings();
+            // The first card's list: always in view.
+            string language = English("settings.language");
+            MoveTo(window, large);
+            Assert.True(Desktop.WaitFor(() => User32.GetDpiForWindow(window) == 144, 3000), $"On the 150% display the window has {User32.GetDpiForWindow(window)} DPI.");
+            Thread.Sleep(500);
+            Size frame = FrameOf(window);
+            Size card = Control(window, language).Size;
+            MoveTo(window, small);
+            Assert.True(Desktop.WaitFor(() => User32.GetDpiForWindow(window) == 96, 3000), $"On the 100% display the window has {User32.GetDpiForWindow(window)} DPI.");
+            Thread.Sleep(500);
+            Size movedFrame = FrameOf(window);
+            Size movedCard = Control(window, language).Size;
+            Assert.True(Near(movedFrame.Width * 1.5, frame.Width) && Near(movedFrame.Height * 1.5, frame.Height),
+                $"The window went from {frame} to {movedFrame}, not by 150% to 100%.");
+            Assert.True(Near(movedCard.Width * 1.5, card.Width) && Near(movedCard.Height * 1.5, card.Height),
+                $"A card went from {card} to {movedCard}, not by 150% to 100%.");
+            MoveTo(window, large);
+            Assert.True(Desktop.WaitFor(() => User32.GetDpiForWindow(window) == 144, 3000), "Moved back, the window kept 96 DPI.");
+            Thread.Sleep(500);
+            Size back = FrameOf(window);
+            Assert.True(Near(back.Width, frame.Width) && Near(back.Height, frame.Height), $"Moved back, the window is {back}, not {frame}.");
+        }
+        finally
+        {
+            DisplayScale.Set(largeScale, large.DeviceName);
+            DisplayScale.Set(smallScale, small.DeviceName);
+        }
+    }
+
+    private static void MoveTo(nint window, Screen screen)
+    {
+        const uint noSize = 0x1, noZOrder = 0x4, noActivate = 0x10;
+        User32.SetWindowPos(window, 0, screen.WorkingArea.Left + 20, screen.WorkingArea.Top + 20, 0, 0, noSize | noZOrder | noActivate);
+    }
+
+    private static Size FrameOf(nint window)
+    {
+        Assert.True(User32.GetWindowRect(window, out Rect rect));
+        return new Size(rect.Right - rect.Left, rect.Bottom - rect.Top);
+    }
+
+    // Within 2% or 3 pixels: sizes are rounded at each scale.
+    private static bool Near(double value, double expected) => Math.Abs(value - expected) <= Math.Max(3, expected * 0.02);
+
+    public void Dispose()
+    {
+        Desktop.MoveMouse(_cursor);
+        if (_app is { HasExited: false })
+        {
+            Desktop.PostMessage(_appWindow, User32.WM_CLOSE, 0, 0);
+            if (!_app.WaitForExit(5000)) _app.Kill();
+        }
+        _app?.Dispose();
+        foreach (Process left in Process.GetProcessesByName("WinScreen.Settings"))
+            using (left)
+                if (SameFile(left, SettingsProgram) && !left.WaitForExit(3000)) left.Kill();
+        if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);
+    }
+}

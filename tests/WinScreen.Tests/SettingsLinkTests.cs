@@ -145,6 +145,33 @@ public sealed class SettingsLinkTests : IDisposable
         Assert.Equal("taken", Assert.Single(JsonSerializer.Deserialize<HotkeyProblem[]>(applied.Json!)!).Message);
     }
 
+    // Settings sends the whole settings back; Start with Windows as WinScreen sent it, with Run as administrator as it
+    // was, is left alone (a copy with another data folder once tried to remove the person's own sign-in task).
+    [Fact]
+    public void Start_with_Windows_is_only_applied_when_it_or_Run_as_administrator_changed()
+    {
+        Hello();
+        AppSettings same = _settings.Clone();
+        same.StartWithWindows = true;
+        same.DefaultOpacityPercent = 30;
+        _client!.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(same), Id: 1));
+        Next(SettingsKind.Applied);
+        Assert.Null(Assert.Single(_applied).StartWithWindows);
+
+        AppSettings off = _settings.Clone();
+        off.StartWithWindows = false;
+        _client.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(off), Id: 2));
+        Next(SettingsKind.Applied);
+        Assert.False(_applied[1].StartWithWindows);
+
+        AppSettings elevated = _settings.Clone();
+        elevated.StartWithWindows = true;
+        elevated.RunAsAdministrator = !_settings.RunAsAdministrator;
+        _client.Send(new SettingsMessage(SettingsKind.Apply, Json: JsonSerializer.Serialize(elevated), Id: 3));
+        Next(SettingsKind.Applied);
+        Assert.True(_applied[2].StartWithWindows);
+    }
+
     [Fact]
     public void An_unreadable_change_is_not_applied()
     {

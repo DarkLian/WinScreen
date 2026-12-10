@@ -39,6 +39,7 @@
     <EmbeddedResource Include="Updates\whats-new.json" LogicalName="WinScreen.WhatsNew" />
     <InternalsVisibleTo Include="WinScreen.Tests" />
     <None Include="..\..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WinScreen.Model\WinScreen.Model.csproj" />
@@ -49,6 +50,15 @@
     <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
     <PackageReference Include="Vortice.MediaFoundation" Version="3.8.3" />
   </ItemGroup>
+  <!-- The Settings program (WinUI) goes into Settings\ beside WinScreen.exe with its own runtime: two self-contained
+       programs in one folder would overwrite each other's files. Every publish (build.ps1, the test runners) gets it. -->
+  <Target Name="PublishSettingsProgram" AfterTargets="Publish" Condition="'$(WinScreenSettingsProgram)' != 'false'">
+    <!-- Restore in an evaluation of its own (the extra property), as a restore must be. -->
+    <MSBuild Projects="..\WinScreen.Settings\WinScreen.Settings.csproj" Targets="Restore"
+             Properties="Configuration=$(Configuration);_WinScreenSettingsRestore=true" />
+    <MSBuild Projects="..\WinScreen.Settings\WinScreen.Settings.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$([MSBuild]::NormalizeDirectory('$(PublishDir)', 'Settings'));DebugType=$(DebugType)" />
+  </Target>
   <!-- Visual Studio designer support and a debugger helper: installed apps use neither. -->
   <Target Name="DropUnusedRuntimeFiles" AfterTargets="ResolveRuntimePackAssets">
     <ItemGroup>

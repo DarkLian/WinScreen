@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinScreen.SettingsApp.Pages.GeneralPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.startupAndUpdates}" />
+        <tk:SettingsCard x:Name="LanguageCard" Header="{local:T Key=settings.language, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="LanguageChoice" MinWidth="240" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="ThemeCard" Header="{local:T Key=settings.theme, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="ThemeChoice" MinWidth="150" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="TransparencyCard" Header="{local:T Key=settings.menus.transparency}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Transparency" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="StartCard" Header="{local:T Key=settings.startWithWindows}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7E8;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="StartWithWindows" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="AdminCard" Header="{local:T Key=settings.admin}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7EF;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="RunAsAdministrator" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="NotificationsCard" Header="{local:T Key=settings.notifications, Label=True}" Description="{local:T Key=settings.notifications.help}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEA8F;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="Notifications" MinWidth="240" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="UpdatesCard" Header="{local:T Key=updates.mode.label, Label=True}" Description="{local:T Key=updates.mode.help}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE896;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="UpdateMode" MinWidth="240" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="CheckCard" Header="{local:T Key=updates.check}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></tk:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="CheckNow" Content="{local:T Key=updates.checkNow}" />
+                <Button x:Name="RestartToUpdate" Content="{local:T Key=updates.restart}" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" />
+            </StackPanel>
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.windows}" />
+        <tk:SettingsCard x:Name="PauseCard" Header="{local:T Key=settings.fullScreen.pause}" Description="{local:T Key=settings.fullScreen.pauseHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="PauseInFullScreen" />
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.experimental}" />
+        <tk:SettingsCard x:Name="ExperimentalCard" Header="{local:T Key=settings.experimental.enable}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE945;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Experimental" />
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.transfer.title}" />
+        <tk:SettingsCard x:Name="TransferCard" Header="{local:T Key=settings.transfer.title}" Description="{local:T Key=settings.transfer.paths}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="Export" Content="{local:T Key=settings.transfer.export}" />
+                <Button x:Name="Import" Content="{local:T Key=settings.transfer.import}" />
+            </StackPanel>
+        </tk:SettingsCard>
+
+        <TextBlock x:Name="Version" Margin="1,24,0,0" Style="{StaticResource PageNote}" />
+        <Button x:Name="WhatsNew" Margin="0,6,0,0" Content="{local:T Key=whatsNew.open}" />
+    </StackPanel>
+</UserControl>

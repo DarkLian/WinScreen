@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/WinScreen/WinScreen.csproj" />
     <Project Path="src/WinScreen.Model/WinScreen.Model.csproj" />
+    <Project Path="src/WinScreen.Settings/WinScreen.Settings.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinScreen.Tests/WinScreen.Tests.csproj" />

@@ -18,7 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Validate the exact sources built with this test assembly, including on packaged test runs. -->
-    <EmbeddedResource Include="..\..\src\WinScreen\**\*.cs;..\..\src\WinScreen.Model\**\*.cs"
+    <EmbeddedResource Include="..\..\src\WinScreen\**\*.cs;..\..\src\WinScreen.Model\**\*.cs;..\..\src\WinScreen.Settings\**\*.cs;..\..\src\WinScreen.Settings\**\*.xaml"
                       WithCulture="false" LogicalName="LocalizationSource.%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The tests' own sources, so SkippedTests can find a test that returns early without saying so. -->
     <EmbeddedResource Include="**\*.cs" Exclude="bin\**;obj\**" WithCulture="false" LogicalName="TestSource.%(RecursiveDir)%(Filename)%(Extension)" />
