@@ -34,6 +34,7 @@ public sealed partial class SettingsWindow : Window
         (3, () => UiText.T("anchors.settings.title"), "", session => new AnchorsPage(session)),
         (4, () => UiText.T("settings.customization"), "", session => new AppearancePage(session)),
         (5, () => UiText.T("gestures.title"), "", session => new GesturesPage(session)),
+        (6, () => UiText.T("toolbar.settings.title"), "", session => new ToolbarPage(session)),
     ];
 
     private const int EffectsPageIndex = 2;
