@@ -178,6 +178,8 @@ public sealed class UpdateSecurityTests
         byte[] releases = Feed(full);
         bool withDeltas = true;
         var requested = new List<string>();
+        // This machine's channel, as the source accepts only it: "win-arm64" on ARM64.
+        string channel = UpdateChannel.Current;
         var handler = new Handler(request =>
         {
             string path = request.RequestUri!.AbsolutePath;
@@ -188,10 +190,10 @@ public sealed class UpdateSecurityTests
                 redirect.Headers.Location = new Uri("https://github.com/owner/repo/releases/tag/v0.4.2");
                 return redirect;
             }
-            byte[]? body = path.EndsWith("/updates.win.json") ? (withDeltas ? updates : null)
-                : path.EndsWith("/updates.win.json.sig") ? key.SignData(updates, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
-                : path.EndsWith("/releases.win.json") ? releases
-                : path.EndsWith("/releases.win.json.sig") ? key.SignData(releases, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
+            byte[]? body = path.EndsWith($"/updates.{channel}.json") ? (withDeltas ? updates : null)
+                : path.EndsWith($"/updates.{channel}.json.sig") ? key.SignData(updates, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
+                : path.EndsWith($"/releases.{channel}.json") ? releases
+                : path.EndsWith($"/releases.{channel}.json.sig") ? key.SignData(releases, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
                 : path.EndsWith("-delta.nupkg") ? [4]
                 : path.Contains("/releases/tag/") ? [] : null;
             return body is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
@@ -199,8 +201,7 @@ public sealed class UpdateSecurityTests
         using var transport = new UpdateTransport("owner/repo", handler);
         var source = new SignedUpdateSource("owner/repo", key.ExportSubjectPublicKeyInfoPem(), transport, CancellationToken.None);
 
-        // The released channel, whatever this machine is: on ARM64 Current is "win-arm64", which nothing here serves.
-        var feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.For(System.Runtime.InteropServices.Architecture.X64));
+        var feed = await source.GetReleaseFeed(null!, "WinScreen", channel);
         Assert.Equal([VelopackAssetType.Full, VelopackAssetType.Delta], feed.Assets.Select(asset => asset.Type));
         Assert.Equal(contents, source.ContentsOf(feed.Assets[0]));
         string path = Path.GetTempFileName();
@@ -213,13 +214,13 @@ public sealed class UpdateSecurityTests
         {
             File.Delete(path);
         }
-        Assert.DoesNotContain(requested, path => path.EndsWith("/releases.win.json"));
+        Assert.DoesNotContain(requested, path => path.EndsWith($"/releases.{channel}.json"));
 
         withDeltas = false;
-        feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.For(System.Runtime.InteropServices.Architecture.X64));
+        feed = await source.GetReleaseFeed(null!, "WinScreen", channel);
         Assert.Equal(VelopackAssetType.Full, Assert.Single(feed.Assets).Type);
         Assert.Null(source.ContentsOf(feed.Assets[0]));
-        Assert.Contains(requested, path => path.EndsWith("/releases.win.json.sig"));
+        Assert.Contains(requested, path => path.EndsWith($"/releases.{channel}.json.sig"));
     }
 
     [Theory]
