@@ -16,6 +16,7 @@ public sealed partial class ProgramList : StackPanel
     private readonly AutoSuggestBox _box = new() { MinWidth = 120, PlaceholderText = UiText.T("programs.nameHint") };
     private readonly Button _add = new() { IsEnabled = false, Content = PageParts.ButtonText(UiText.T("common.add")) };
     private readonly Button _remove = new() { IsEnabled = false, Content = PageParts.ButtonText(UiText.T("common.remove")) };
+    private string[] _shown = [];
     private Func<IReadOnlyList<string>> _read = () => [];
     private Action<List<string>> _write = _ => { };
     private string[]? _running;
@@ -71,10 +72,30 @@ public sealed partial class ProgramList : StackPanel
     internal void Show()
     {
         string[] names = [.. _read()];
-        if (_list.ItemsSource is not string[] listed || !listed.SequenceEqual(names)) _list.ItemsSource = names;
+        if (!_shown.SequenceEqual(names))
+        {
+            _shown = names;
+            _list.Items.Clear();
+            foreach (string name in names) _list.Items.Add(Item(name));
+        }
         _list.Visibility = names.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _empty.Visibility = names.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         _remove.IsEnabled = _list.SelectedIndex >= 0;
+    }
+
+    // Each app with its icon, as the old list showed it.
+    internal static ListViewItem Item(string name, string? text = null, object? tag = null)
+    {
+        var line = new Grid { ColumnSpacing = 10 };
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AppIcons.Size) });
+        line.ColumnDefinitions.Add(new ColumnDefinition());
+        line.Children.Add(AppIcons.For(name));
+        var words = new TextBlock { Text = text ?? name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(words, 1);
+        line.Children.Add(words);
+        var item = new ListViewItem { Content = line, Tag = tag ?? name, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        AutomationProperties.SetName(item, text ?? name);
+        return item;
     }
 
     private void Add(string typed)

@@ -30,6 +30,12 @@
             PaneDisplayMode="Left"
             OpenPaneLength="280"
             SelectionChanged="PageChosen">
+            <!-- As Windows 11 Settings: the pages sit on the window's own colour, with no layer of their own (two
+                 colours, not three). -->
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+            </NavigationView.Resources>
             <NavigationView.AutoSuggestBox>
                 <AutoSuggestBox
                     x:Name="Search"
@@ -40,27 +46,26 @@
                     SuggestionChosen="SearchChosen"
                     QuerySubmitted="SearchSubmitted" />
             </NavigationView.AutoSuggestBox>
-            <Grid>
+            <Grid x:Name="PageArea" SizeChanged="FitColumn">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+                <!-- The title, the page and the status share one column (FitColumn). -->
                 <TextBlock
                     x:Name="PageTitle"
-                    MaxWidth="{StaticResource PageColumnWidth}"
-                    Margin="36,24,36,4"
-                    HorizontalAlignment="Stretch"
+                    Margin="36,24,0,4"
+                    HorizontalAlignment="Left"
                     Style="{StaticResource TitleTextBlockStyle}" />
-                <ScrollViewer x:Name="PageScroll" Grid.Row="1" Padding="36,0,36,36" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="PageScroll" Grid.Row="1" Padding="36,0,0,36" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <ContentControl
                         x:Name="PageHost"
-                        MaxWidth="{StaticResource PageColumnWidth}"
-                        HorizontalAlignment="Stretch"
+                        HorizontalAlignment="Left"
                         HorizontalContentAlignment="Stretch"
                         IsTabStop="False" />
                 </ScrollViewer>
-                <InfoBar x:Name="Status" Grid.Row="2" Margin="36,0,36,12" IsClosable="True" IsOpen="False" />
+                <InfoBar x:Name="Status" Grid.Row="2" Margin="36,0,0,12" HorizontalAlignment="Left" IsClosable="True" IsOpen="False" />
             </Grid>
         </NavigationView>
     </Grid>

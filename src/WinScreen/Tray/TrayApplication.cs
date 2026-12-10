@@ -1662,6 +1662,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         if (_settingsHost is { IsRunning: true } host)
             foreach (nint window in host.Windows) yield return window;
+        if (Pip.PipSourcePreview.Shown is not 0 and var preview) yield return preview;
         foreach (Form dialog in Application.OpenForms.Cast<Form>().ToArray())
             if (dialog is ThemedDialog { IsDisposed: false, Visible: true, IsHandleCreated: true })
                 yield return dialog.Handle;
@@ -1707,6 +1708,7 @@ public sealed partial class TrayApplication : ApplicationContext
         CheckForUpdates = () => _ = CheckForUpdates(),
         RestartToUpdate = RestartToUpdate,
         CountMatches = SetupMatches.OpenWindows,
+        Icon = SettingsIcons.Make,
     }, Path.GetDirectoryName(_settingsPath)!, action => _toolbar.BeginInvoke(action));
 
     // Buttons in Settings that do something of WinScreen's.

@@ -2,6 +2,7 @@
 using WinScreen.Link;
 using WinScreen.Settings;
 using WinScreen.Tray;
+using WinScreen.Windows;
 using static WinScreen.Localization.UiText;
 
 namespace WinScreen.Pip;
@@ -73,6 +74,21 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
         return Convert.ToBase64String(stream.ToArray());
     }
 
+    // Listed, a window is only observed; chosen, it is still the one listed and is marked, as the old picker did when a
+    // row was selected. The administrator helper marks the windows it opens.
+    private PipChoice? Confirmed(int row, PipChoice choice)
+    {
+        if (choice.Device is not null || Helped(choice)) return choice;
+        if (choice.Identity?.IsSameWindow() != true) return null;
+        try
+        {
+            var marked = choice with { Identity = WindowIdentity.Capture(choice.Window) };
+            _rows[row] = marked;
+            return marked;
+        }
+        catch (WindowOperationException) { return null; }
+    }
+
     public string? Check(PickerChoice choice)
     {
         string gone = T("errors.window.targetUnavailable");
@@ -80,7 +96,7 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
         if (source is PipSourceBookmark) return choice.How == PickerHow.Open ? null : gone;
         var picked = (PipChoice)source;
         if (choice.How != PickerHow.Open && picked.Device is null) return gone;
-        if (!PipSourcePreview.StillValid(picked, allowed, Helped(picked))) return gone;
+        if (Confirmed(choice.Row, picked) is not { } confirmed || !PipSourcePreview.StillValid(confirmed, allowed, Helped(confirmed))) return gone;
         if (choice.How == PickerHow.Area && (choice.Area is not [_, _, > 0, > 0] ||
             new ScreenPipSource(picked.Device!, null).Screen.Bounds.Size != _listed.GetValueOrDefault(choice.Row)))
             return gone;
@@ -119,8 +135,8 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
             case PipSourceBookmark bookmark:
                 OpenBookmark(bookmark, true);
                 return null;
-            case PipChoice choice:
-                return PipSourcePreview.StillValid(choice, allowed, Helped(choice))
+            case PipChoice listed:
+                return Confirmed(row, listed) is { } choice && PipSourcePreview.StillValid(choice, allowed, Helped(choice))
                     ? PipSourcePreview.Show(null, choice, Helped(choice))
                     : T("errors.window.targetUnavailable");
             default:

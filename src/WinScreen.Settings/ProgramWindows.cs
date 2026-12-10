@@ -26,6 +26,7 @@ internal sealed class ProgramWindows
     {
         _session = session;
         session.Received += Received;
+        AppIcons.Start(session, ui);
         _report = ui.CreateTimer();
         _report.Interval = TimeSpan.FromMilliseconds(250);
         _report.Tick += (_, _) => ReportWindows();
@@ -133,6 +134,9 @@ internal sealed class ProgramWindows
             case SettingsKind.PickerClose:
                 Picker?.Window.Close();
                 break;
+            case SettingsKind.Icons when Read<AppIcon[]>(message.Json) is { } icons:
+                AppIcons.Took(icons, message.Id, message.Flag);
+                break;
             case SettingsKind.Close:
                 CloseAll();
                 break;
@@ -149,6 +153,7 @@ internal sealed class ProgramWindows
         bool yes;
         try { yes = over is not null && await Dialogs.Ask(over, "WinScreen", question); }
         finally { putBack(); }
+        if (yes) NativeMethods.AllowSetForegroundWindow(App.Options.Parent); // A yes can restart WinScreen.
         _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: yes));
     }
 
@@ -185,9 +190,11 @@ internal sealed class ProgramWindows
     }
 
     // Maximized, Settings is an ordinary window (UI_ELEMENTS "What stays above what"): only its lists and dialogs go up.
+    // WinScreen lifted it while it wasn't, so it comes down here (the old Settings did the same).
     private void ReportWindows()
     {
         nint below = Settings is { Maximized: true } settings ? settings.Handle : 0;
+        if (below != 0) NativeMethods.NotOnTop(below);
         long[] now = [.. NativeMethods.OwnWindowsLowestFirst().Where(window => window != below)];
         if (now.SequenceEqual(_reported)) return;
         _reported = now;

@@ -19,11 +19,7 @@ internal sealed class RuleDialog
         _borderless = Check(CommandCatalog.Name(AppCommand.ToggleBorderless)), _anchor = Check(CommandCatalog.Name(AppCommand.ToggleAnchor)),
         _noToolbar = Check(UiText.T("rule.noToolbar")), _byPosition = Check(UiText.T("rule.toolbarByPosition")),
         _everyTime = Check(UiText.T("rule.everyTime")), _off = Check(UiText.T("rule.off"));
-    private readonly NumberBox _opacity = new()
-    {
-        Header = UiText.T("rule.opacity"), Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, MinWidth = 120, HorizontalAlignment = HorizontalAlignment.Left,
-        SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
-    };
+    private readonly Level _opacity = new() { Minimum = AppSettings.LowestOpacityPercent, Maximum = 100 };
     private readonly ComboBox _place = Choice(UiText.T("rule.place")), _display = Choice(UiText.T("rule.display"));
     private readonly TextBlock _matches = new() { TextWrapping = TextWrapping.Wrap };
     private readonly string[] _displays;
@@ -37,7 +33,7 @@ internal sealed class RuleDialog
         _class.Text = rule.WindowClass ?? "";
         _pinned.IsChecked = rule.Pinned;
         _opacity.Value = Math.Max(AppSettings.LowestOpacityPercent, WindowOpacity.PercentOf(rule.Alpha));
-        AutomationProperties.SetName(_opacity, UiText.T("rule.opacity"));
+        AutomationProperties.SetName(_opacity.Slider, UiText.T("rule.opacity").TrimEnd(':', '：'));
         _dark.IsChecked = rule.Dark;
         _place.Items.Add(UiText.T("rule.asItIs"));
         foreach (AppCommand command in Enum.GetValues<AppCommand>().Where(command => CommandCatalog.AnchorOf(command) is not null))
@@ -81,7 +77,9 @@ internal sealed class RuleDialog
         foreach (UIElement part in new UIElement[]
                  {
                      dialog._title, new TextBlock { Text = UiText.T("rule.titleHint"), Style = (Style)Application.Current.Resources["CardNote"] },
-                     dialog._class, dialog._matches, dialog._pinned, dialog._opacity, dialog._dark, dialog._place, dialog._display,
+                     dialog._class, dialog._matches, dialog._pinned,
+                     new StackPanel { Spacing = 4, Children = { new TextBlock { Text = UiText.T("rule.opacity").TrimEnd(':', '：') }, dialog._opacity } },
+                     dialog._dark, dialog._place, dialog._display,
                      dialog._borderless, dialog._anchor, dialog._noToolbar, dialog._byPosition, dialog._everyTime, dialog._off,
                  })
             content.Children.Add(part);
@@ -104,8 +102,8 @@ internal sealed class RuleDialog
         _rule.TitleContains = Blank(_title.Text);
         _rule.WindowClass = Blank(_class.Text);
         _rule.Pinned = _pinned.IsChecked == true;
-        double percent = double.IsNaN(_opacity.Value) ? 100 : Math.Clamp(_opacity.Value, AppSettings.LowestOpacityPercent, 100);
-        _rule.Alpha = (byte)Math.Round(Math.Round(percent) * 255 / 100.0);
+        int percent = Math.Clamp(_opacity.Value, AppSettings.LowestOpacityPercent, 100);
+        _rule.Alpha = (byte)Math.Round(percent * 255 / 100.0);
         _rule.Dark = _dark.IsChecked == true;
         _rule.Place = _place.SelectedIndex > 0 ? (WindowAnchor)(_place.SelectedIndex - 1) : null;
         _rule.Display = _display.SelectedIndex > 0 ? _displays[_display.SelectedIndex - 1] : null;

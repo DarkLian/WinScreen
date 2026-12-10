@@ -262,31 +262,39 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
             (UiText.T("settings.backgrounds.everyApp"), _editor.DetailOf(null), _editor.ChoiceOf(null).File),
             .. apps.Select(app => (app, _editor.DetailOf(app), _editor.ChoiceOf(app).File)),
         ];
+        bool first = true;
         string shown = string.Join("\n", rows.Select(row => row.Name + "\t" + row.Detail + "\t" + row.File));
         if (shown != _appsShown)
         {
             _appsShown = shown;
             AppList.Items.Clear();
-            foreach ((string name, string detail, string file) in rows) AppList.Items.Add(AppRow(name, detail, file));
+            foreach ((string name, string detail, string file) in rows)
+            {
+                AppList.Items.Add(AppRow(name, detail, file, every: first));
+                first = false;
+            }
         }
         int at = _editor.App is null ? 0 : 1 + apps.ToList().FindIndex(app => EffectsEditor.SameApp(app, _editor.App));
         if (AppList.SelectedIndex != at) AppList.SelectedIndex = at;
         RemoveApp.IsEnabled = _editor.App is not null;
     }
 
-    // Whose it is and its file, with a small picture of it.
-    private ListViewItem AppRow(string name, string detail, string file)
+    // Whose it is, with its icon (Every app: a sign for all of them), and its file, with a small picture of it.
+    private ListViewItem AppRow(string name, string detail, string file, bool every)
     {
         var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 6, 0, 6) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AppIcons.Size) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(every ? new FontIcon { Glyph = "\uE71D", FontSize = 16, VerticalAlignment = VerticalAlignment.Center } : AppIcons.For(name));
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
         words.Children.Add(new TextBlock { Text = detail, Style = (Style)Application.Current.Resources["CardNote"], TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
+        Grid.SetColumn(words, 1);
         row.Children.Add(words);
         var image = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var thumbnail = new Border { Style = (Style)Application.Current.Resources["Thumbnail"], Child = image };
-        Grid.SetColumn(thumbnail, 1);
+        Grid.SetColumn(thumbnail, 2);
         row.Children.Add(thumbnail);
         if (file.Length > 0 && !_editor.Gone.Contains(file)) _ = Thumbnail(image, file);
         var item = new ListViewItem { Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch };

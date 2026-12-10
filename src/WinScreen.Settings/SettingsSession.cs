@@ -141,6 +141,8 @@ internal sealed class SettingsSession : IDisposable
         _settle?.Stop();
         int parts = Draft.Touched.Count;
         if (Draft.Take() is not { } json) return false;
+        // A new language or administrator restarts WinScreen, whose new Settings has to be able to come in front.
+        NativeMethods.AllowSetForegroundWindow(App.Options.Parent);
         _client.Send(new SettingsMessage(SettingsKind.Apply, Json: json, Flag: imported, Id: ++_nextApply));
         Diagnostics.Log.Event("settings.apply", ("id", _nextApply), ("parts", parts));
         return true;

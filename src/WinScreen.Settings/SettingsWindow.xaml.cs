@@ -79,6 +79,7 @@ public sealed partial class SettingsWindow : Window
         }
         Place();
         Root.ActualThemeChanged += (_, _) => FollowTheme();
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FitColumn(PageArea, null!); // Another display's scale.
         foreach ((int index, Func<string> title, string glyph, _) in PageKinds)
             PageList.MenuItems.Add(new NavigationViewItem { Content = title(), Tag = index, Icon = new FontIcon { Glyph = glyph } });
         ShowPage(page);
@@ -230,6 +231,24 @@ public sealed partial class SettingsWindow : Window
         PageTitle.Text = PageKinds.First(kind => kind.Index == index).Title();
         PageScroll.ChangeView(null, 0, null, disableAnimation: true);
         _session.Send(new SettingsMessage(SettingsKind.Page, Number: index));
+    }
+
+    // Windows 11 Settings: the title and every card start at one left edge, the column at most PageColumnWidth wide and
+    // centred, at least Side from either edge, starting on a whole pixel at any scale. Set as widths, not left to
+    // alignment: a page wider than the column then can't move off it.
+    private const double Side = 36;
+
+    private void FitColumn(object sender, SizeChangedEventArgs args)
+    {
+        double room = PageArea.ActualWidth;
+        double width = Math.Max(0, Math.Min((double)Application.Current.Resources["PageColumnWidth"], room - 2 * Side));
+        double scale = Root.XamlRoot?.RasterizationScale ?? 1;
+        width = Math.Floor(width * scale) / scale;
+        double left = Math.Round((room - width) / 2 * scale) / scale;
+        PageTitle.Width = PageHost.Width = Status.Width = width;
+        PageTitle.Margin = new Thickness(left, 24, 0, 4);
+        PageScroll.Padding = new Thickness(left, 0, 0, 36);
+        Status.Margin = new Thickness(left, 0, 0, 12);
     }
 
     private void ApplyLook() => Look.Apply(this, Root, Backing, _session.Draft.Current);

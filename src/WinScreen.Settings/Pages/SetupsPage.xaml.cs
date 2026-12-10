@@ -38,22 +38,30 @@ public sealed partial class SetupsPage : UserControl, ISettingsPage
     }
 
     // A row is a whole rule, as written: two rules for one app can read the same.
-    private sealed class Row(string written, string text)
+    private sealed class Row(string written, string text, string program)
     {
         internal string Written { get; } = written;
 
+        internal string Program { get; } = program;
+
         public override string ToString() => text;
     }
+
+    private Row[] _rows = [];
+
+    private Row? Chosen => (List.SelectedItem as ListViewItem)?.Tag as Row;
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable => [(UiText.T("settings.savedSetups"), List)];
 
     public void Load()
     {
-        Row[] shown = [.. _session.Draft.Current.SavedSetups.Select(setup => new Row(JsonSerializer.Serialize(setup), setup.ToString()))];
+        Row[] shown = [.. _session.Draft.Current.SavedSetups.Select(setup => new Row(JsonSerializer.Serialize(setup), setup.ToString(), setup.Program))];
         int at = List.SelectedIndex;
-        if (List.ItemsSource is not Row[] listed || !listed.Select(row => row.Written).SequenceEqual(shown.Select(row => row.Written)))
+        if (!_rows.Select(row => row.Written).SequenceEqual(shown.Select(row => row.Written)))
         {
-            List.ItemsSource = shown;
+            _rows = shown;
+            List.Items.Clear();
+            foreach (Row row in shown) List.Items.Add(ProgramList.Item(row.Program, row.ToString(), row));
             if (at >= 0 && shown.Length > 0) List.SelectedIndex = Math.Min(at, shown.Length - 1);
         }
         List.Visibility = shown.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -65,7 +73,7 @@ public sealed partial class SetupsPage : UserControl, ISettingsPage
     // it said, and is left alone.
     private async Task ChangeChosen()
     {
-        if (List.SelectedItem is not Row chosen || JsonSerializer.Deserialize<ProgramSetup>(chosen.Written) is not { } copy) return;
+        if (Chosen is not { } chosen || JsonSerializer.Deserialize<ProgramSetup>(chosen.Written) is not { } copy) return;
         if (await RuleDialog.Change(this, _session, copy) is not { } changed) return;
         int index = _session.Draft.Current.SavedSetups.FindIndex(setup => JsonSerializer.Serialize(setup) == chosen.Written);
         if (index < 0) return;
@@ -77,7 +85,7 @@ public sealed partial class SetupsPage : UserControl, ISettingsPage
     private void Remove()
     {
         int at = List.SelectedIndex;
-        if (List.SelectedItem is not Row chosen) return;
+        if (Chosen is not { } chosen) return;
         bool hadKeyboard = RemoveButton.FocusState != FocusState.Unfocused;
         _session.Change(settings =>
         {

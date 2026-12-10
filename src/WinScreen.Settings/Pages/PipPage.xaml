@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:pages="using:WinScreen.SettingsApp.Pages"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <StackPanel Spacing="4">
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=pip.open}" />
@@ -21,7 +22,7 @@
         </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=pip.opacityPercent, Label=True}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
-            <NumberBox x:Name="ViewOpacity" Minimum="0" Maximum="100" SmallChange="5" SpinButtonPlacementMode="Inline" MinWidth="120" />
+            <pages:Level x:Name="ViewOpacity" Minimum="0" Maximum="100" />
         </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=pip.captureBorder.hide}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7A8;" /></tk:SettingsCard.HeaderIcon>
@@ -39,18 +40,15 @@
         </tk:SettingsCard>
 
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.pip.apps}" />
+        <TextBlock Margin="1,0,0,8" Style="{StaticResource PageNote}" Text="{local:T Key=settings.pip.interactive.about}" />
+        <!-- Its own card, as every other switch: the apps' table below follows it. -->
+        <tk:SettingsCard Header="{local:T Key=settings.pip.hover.automatic}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE945;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="HoverAutomatic" />
+        </tk:SettingsCard>
         <Border Style="{StaticResource PlainCard}">
             <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.interactive.about}" />
                 <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.apps.help}" />
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Text="{local:T Key=settings.pip.hover.automatic}" />
-                    <ToggleSwitch x:Name="HoverAutomatic" Grid.Column="1" />
-                </Grid>
                 <StackPanel x:Name="AppRows" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <AutoSuggestBox x:Name="NewApp" Width="300" PlaceholderText="{local:T Key=programs.nameHint}" />

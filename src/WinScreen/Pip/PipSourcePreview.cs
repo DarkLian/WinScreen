@@ -12,6 +12,10 @@ internal static class PipSourcePreview
             ? new ScreenPipSource(device, null).IsAvailable
             : (helped ? choice.Identity?.IsSameWindow() == true : choice.Identity?.Matches() == true) && allowed(choice.Window);
 
+    // Kept over the picker, which is in the Settings program: read by the tray's list of windows kept on top.
+    private static volatile nint _shown;
+    internal static nint Shown => _shown;
+
     // Null once shown and closed; else why it couldn't be.
     internal static string? Show(IWin32Window? owner, PipChoice choice, bool helped)
     {
@@ -19,6 +23,8 @@ internal static class PipSourcePreview
         {
             using var preview = new Form { Text = T("pip.sources.preview") + " - " + choice.Title,
                 Size = new Size(640, 420), StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, TopMost = true };
+            preview.Shown += (_, _) => _shown = preview.Handle;
+            preview.FormClosed += (_, _) => _shown = 0;
             if (choice.Device is { } device)
             {
                 var source = new ScreenPipSource(device, null);

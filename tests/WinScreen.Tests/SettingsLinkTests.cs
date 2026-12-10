@@ -616,3 +616,61 @@ public sealed class PipPickerOfferTests
         Assert.Empty(offer.Icons()());
     }
 }
+
+/// <summary>
+/// A window from the picker's list opens (1.7.0-beta.2 said every window was unavailable: listed windows were only
+/// observed, and the check wanted them marked), and once closed it is unavailable.
+/// </summary>
+[Trait("Category", "RealWindows")]
+public sealed class PipPickerWindowTests
+{
+    [Fact]
+    public void A_listed_window_opens_and_a_closed_one_is_unavailable()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var window = new Form { Text = "Picker window " + Guid.NewGuid().ToString("N"), StartPosition = FormStartPosition.Manual,
+                Location = new Point(120, 120), Size = new Size(320, 240) };
+            window.Show();
+            Application.DoEvents();
+            var opened = new List<nint>();
+            var offer = new Pip.PipPickerOffer(candidate => candidate == window.Handle, _ => false, () => [])
+            {
+                OpenWindow = opened.Add, OpenDisplay = _ => { }, SelectRegion = _ => { }, OpenRegion = (_, _) => { },
+                OpenBookmark = (_, _) => { }, Forget = _ => { },
+            };
+            PickerRow row = Assert.Single(offer.Sources().Windows);
+            Assert.Equal(window.Text, row.Name);
+            Assert.Null(offer.Check(new PickerChoice(row.Row, PickerHow.Open)));
+            Assert.NotNull(offer.Check(new PickerChoice(row.Row, PickerHow.Region))); // Not a display.
+            offer.Run(new PickerChoice(row.Row, PickerHow.Open));
+            Assert.Equal([window.Handle], opened);
+
+            PickerRow again = Assert.Single(offer.Sources().Windows);
+            window.Close();
+            Application.DoEvents();
+            Assert.NotNull(offer.Check(new PickerChoice(again.Row, PickerHow.Open)));
+            Assert.NotNull(offer.Preview(again.Row));
+        });
+    }
+}
+
+/// <summary>
+/// What the Settings program asks icons for is only names: one too long for a registry key, or with a path in it, gets
+/// nothing (a 260-character app name ended WinScreen before), and a command gets its menu icon.
+/// </summary>
+public sealed class SettingsIconsTests
+{
+    [Fact]
+    public void A_name_no_app_can_have_gets_nothing_and_a_command_gets_its_icon()
+    {
+        Assert.Null(Tray.SettingsIcons.Make(new string('a', 300), 20));
+        Assert.Null(Tray.SettingsIcons.Make(@"..\..\Windows\notepad", 20));
+        Assert.Null(Tray.SettingsIcons.Make("", 20));
+        AppIcon? pin = Tray.SettingsIcons.Make(AppIcon.Command(AppCommand.TogglePin), 20);
+        Assert.NotNull(pin);
+        Assert.True(Convert.FromBase64String(pin!.Png).Length > 0);
+        Assert.Equal(AppCommand.TogglePin, AppIcon.CommandOf(pin.Name));
+        Assert.Null(AppIcon.CommandOf("command:NoSuchCommand"));
+    }
+}

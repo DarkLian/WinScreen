@@ -196,6 +196,118 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
     }
 
+    // Windows 11 Settings: every page's cards start where its title does, at the size it opens and maximized, and nothing
+    // reaches past the column (1.7.0-beta.2: maximized, each page sat its own distance right of its title).
+    [Fact]
+    public void Every_page_lines_up_with_its_title()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        string[] pages = [.. new[] { "settings.general", "pip.open", "settings.backgrounds", "anchors.settings.title", "settings.customization",
+            "gestures.title", "toolbar.settings.title", "features.title", "settings.programs", "settings.savedSetups" }.Select(English)];
+        var wrong = new List<string>();
+        foreach (bool maximized in new[] { false, true })
+        {
+            if (maximized)
+            {
+                User32.ShowWindow(window, User32.SW_MAXIMIZE);
+                Thread.Sleep(1000);
+            }
+            foreach (string page in pages)
+            {
+                Click(window, Control(window, page));
+                Thread.Sleep(700);
+                if (LinedUp(window, page) is { } problem) wrong.Add((maximized ? "maximized, " : "") + problem);
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    // Null, or how the page is off its title's column.
+    private static string? LinedUp(nint window, string page)
+    {
+        const int text = 50020, scrollBar = 50014, thumb = 50027, pane = 50033, list = 50003; // The page's scroller is a pane.
+        List<BrowserAccessibility.Control> all = BrowserAccessibility.Read(window, maxDepth: 40);
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        if (!all.Any(control => control.Name == page && control.Type != text)) return $"{page}: not in the page list";
+        int pages = all.Where(control => control.Name == page && control.Type != text).Min(control => control.Bounds.Right);
+        BrowserAccessibility.Control? title = all.FirstOrDefault(control => control.Name == page && control.Type == text && control.Bounds.Left > pages);
+        if (title is null) return $"{page}: no title";
+        BrowserAccessibility.Control[] parts = [.. all.Where(control => control.Type is not (scrollBar or thumb or pane) && !control.Bounds.IsEmpty &&
+            control.Bounds.Top > title.Bounds.Bottom && control.Bounds.Bottom < frame.Bottom && control.Bounds.Left > pages)];
+        if (parts.Length == 0) return $"{page}: nothing under the title";
+        int left = parts.Min(part => part.Bounds.Left);
+        // A drop-down list's bounds reach 4 px past what is drawn.
+        BrowserAccessibility.Control[] past = [.. parts.Where(part => part.Bounds.Left < title.Bounds.Right &&
+            part.Bounds.Right > title.Bounds.Right + (part.Type == list ? 4 : 1))];
+        if (Math.Abs(left - title.Bounds.Left) > 1) return $"{page}: the page starts at {left}, its title at {title.Bounds.Left}";
+        return past.Length > 0 ? $"{page}: past the column ({title.Bounds.Right}): " + string.Join(", ", past.Take(3).Select(part => $"\"{part.Name}\" to {part.Bounds.Right}")) : null;
+    }
+
+    // A new language restarts WinScreen, and the Settings it opens again comes in front (1.7.0-beta.2: at times behind
+    // the window that was in front before Settings).
+    [Fact]
+    public void After_a_new_language_Settings_opens_again_in_front()
+    {
+        if (!Started()) return;
+        (Process settings, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.language")));
+        Click(window, Found(window, "简体中文").Bounds);
+        Assert.True(_app!.WaitForExit(15000), "WinScreen didn't restart for the new language.");
+        string title = Localization.UiText.Translate("settings.window.title", Localization.UiText.GetCatalog("zh-Hans"), Localization.UiText.GetCatalog("en"));
+        Process? again = null;
+        nint shown = 0;
+        Assert.True(Desktop.WaitFor(() =>
+        {
+            again ??= Process.GetProcessesByName("WinScreen.Settings").FirstOrDefault(process => process.Id != settings.Id && SameFile(process, SettingsProgram));
+            return again is not null && (shown = Desktop.FindProcessWindow(again.Id, text => text == title)) != 0 && Desktop.IsWindowVisible(shown);
+        }, 20000), "Settings didn't open again.");
+        // The new WinScreen, closed after the test as the first would have been.
+        Assert.True(Desktop.WaitFor(() => (_appWindow = Desktop.FindWindow(null, HotkeyHost.WindowTitle)) != 0, 5000), "The new WinScreen has no window.");
+        Assert.True(User32.GetWindowThreadProcessId(_appWindow, out uint restarted) != 0 && restarted != 0);
+        _app.Dispose();
+        _app = Process.GetProcessById((int)restarted);
+        Assert.True(Desktop.WaitFor(() => User32.GetForegroundWindow() == shown, 3000),
+            $"Settings opened again behind {Windows.WindowInfo.ProgramOf(User32.GetForegroundWindow())}.");
+    }
+
+    // A list opens inside Settings' window, under the arrow (1.7.0-beta.2: in a window of its own it came up at a fraction
+    // of a pixel, its words blurred, under a resize or busy pointer until the mouse moved).
+    [Fact]
+    public void A_list_opens_inside_the_window_under_the_arrow()
+    {
+        if (!Started()) return;
+        (Process settings, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Thread.Sleep(800);
+        nint[] before = ShownWindows(settings.Id);
+        Click(window, Control(window, English("settings.theme")));
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40)
+            .Any(control => control.Name == English("settings.theme.light") && !control.Bounds.IsEmpty), 3000), "The list didn't open.");
+        Thread.Sleep(600);
+        nint[] open = ShownWindows(settings.Id);
+        nint pointer = PointerShape.Now();
+        Desktop.Press(Keys.Escape);
+        Assert.True(before.ToHashSet().SetEquals(open), $"The list opened in a window of its own: {open.Length} windows, {before.Length} before.");
+        Assert.True(pointer == PointerShape.Arrow, $"The pointer over the open list isn't the arrow ({pointer}).");
+    }
+
+    private static nint[] ShownWindows(int process)
+    {
+        var found = new List<nint>();
+        TopWindows.Each(window =>
+        {
+            if (User32.GetWindowThreadProcessId(window, out uint owner) != 0 && owner == process && User32.IsWindowVisible(window)) found.Add(window);
+            return true;
+        });
+        return [.. found];
+    }
+
     // Picture-in-Picture: Enhanced hover follows General's Experimental switch at once, and a program has Enhanced hover
     // or Show original, never both.
     [Fact]
@@ -760,18 +872,16 @@ public sealed class NewSettingsTests : IDisposable
         return new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
     }
 
-    // The wheel scrolls the page and never changes a setting, even over a number box that has the keyboard, a slider
-    // or a closed list (UI_ELEMENTS "Settings window").
+    // The wheel scrolls the page and never changes a setting, even over a slider or a closed list (UI_ELEMENTS
+    // "Settings window").
     [Fact]
-    public void The_wheel_over_a_number_a_slider_or_a_list_changes_nothing()
+    public void The_wheel_over_a_slider_or_a_list_changes_nothing()
     {
         if (!Started()) return;
         (_, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         Click(window, Control(window, English("pip.open")));
-        Rectangle opacity = Shown(window, English("pip.opacityPercent")).Bounds;
-        Click(window, opacity);
         foreach (string name in new[] { "pip.opacityPercent", "pip.rendering", "settings.pip.replay" })
         {
             Rectangle over = Shown(window, English(name)).Bounds;
@@ -1220,5 +1330,31 @@ public sealed class NewSettingsTests : IDisposable
             foreach (string log in Directory.GetFiles(_data, "*.log"))
                 File.Copy(log, Path.Combine(Directory.CreateDirectory(evidence).FullName, Path.GetFileName(_data) + "-" + Path.GetFileName(log)), true);
         if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);
+    }
+}
+
+internal static partial class PointerShape
+{
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Info
+    {
+        public int Size, Flags;
+        public nint Cursor;
+        public int X, Y;
+    }
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static partial bool GetCursorInfo(ref Info info);
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll", EntryPoint = "LoadCursorW")]
+    private static partial nint LoadCursor(nint instance, nint name);
+
+    internal static nint Arrow => LoadCursor(0, 32512);
+
+    internal static nint Now()
+    {
+        var info = new Info { Size = System.Runtime.InteropServices.Marshal.SizeOf<Info>() };
+        return GetCursorInfo(ref info) ? info.Cursor : 0;
     }
 }

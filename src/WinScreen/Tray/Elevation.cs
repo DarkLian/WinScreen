@@ -163,7 +163,9 @@ internal static class Elevation
             foreach (string argument in new[] { ElevatedArgument, AfterArgument, Environment.ProcessId.ToString(),
                          SettingsPageArgument, settingsPage.ToString() })
                 start.ArgumentList.Add(argument);
-            Process.Start(start)?.Dispose();
+            using Process? copy = Process.Start(start);
+            // The Settings it reopens comes in front, as this one was.
+            if (copy is not null) Native.User32.AllowSetForegroundWindow((uint)copy.Id);
             return true;
         }
         catch (Win32Exception failure)

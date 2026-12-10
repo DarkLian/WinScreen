@@ -65,6 +65,9 @@ internal static class SettingsKind
     // Number: the saved source's row. WinScreen forgets it and answers with PickerSources.
     public const string PickerForget = "picker.forget";
     public const string PickerClosed = "picker.closed";
+    // List: apps' names, or AppIcon.Command names; Number: their size in pixels; Id: to answer with. WinScreen answers
+    // with Icons.
+    public const string IconsWanted = "icons?";
 
     // From WinScreen.
 
@@ -111,6 +114,19 @@ internal static class SettingsKind
     public const string PickerSay = "picker.say";
     // The choice went ahead: the picker closes.
     public const string PickerClose = "picker.close";
+    // Json: AppIcon list for part of an IconsWanted (Id), without the names it has no picture for; Flag: the last part.
+    public const string Icons = "icons";
+}
+
+// Png: base64. An app's picture is its own icon; a command's is the one WinScreen's menus and toolbar show.
+internal sealed record AppIcon(string Name, string Png)
+{
+    private const string CommandPrefix = "command:";
+
+    internal static string Command(AppCommand command) => CommandPrefix + command;
+
+    internal static AppCommand? CommandOf(string name) =>
+        name.StartsWith(CommandPrefix, StringComparison.Ordinal) && Enum.TryParse(name[CommandPrefix.Length..], out AppCommand command) ? command : null;
 }
 
 // What "Choose what to show" offers. Row: WinScreen's own number for each; the picker sends back only that, so no

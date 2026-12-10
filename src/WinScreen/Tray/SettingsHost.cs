@@ -20,6 +20,7 @@ internal sealed class SettingsHooks
     public Action CheckForUpdates { get; init; } = () => { };
     public Action RestartToUpdate { get; init; } = () => { };
     public Func<ProgramSetup, int> CountMatches { get; init; } = _ => 0;
+    public Func<string, int, AppIcon?> Icon { get; init; } = (_, _) => null;
 }
 
 // WinScreen's side of the Settings program's picker ("Choose what to show"), one at a time.
@@ -276,6 +277,9 @@ internal sealed class SettingsHost : IDisposable
                 if (Read<ProgramSetup>(json) is { } setup)
                     Send(new SettingsMessage(SettingsKind.Matches, Number: _hooks.CountMatches(setup), Id: message.Id));
                 break;
+            case SettingsKind.IconsWanted when message.List is { Length: > 0 } names:
+                SendIcons(_server, [.. names.Take(SettingsIcons.MostNames)], 0, message.Number, message.Id);
+                break;
         }
     }
 
@@ -429,6 +433,18 @@ internal sealed class SettingsHost : IDisposable
             string icons = JsonSerializer.Serialize(make());
             _post(() => { if (_picker == picker) Deliver(new SettingsMessage(SettingsKind.PickerIcons, Json: icons)); });
         });
+    }
+
+    // A few at a time, each turn on the UI thread its own message: a file's icon can take a while to read. The last
+    // says so (Flag), and Settings asks again later for the names it got nothing for.
+    private void SendIcons(SettingsServer? server, string[] names, int from, int pixels, int id)
+    {
+        if (server is null || server != _server) return;
+        string[] turn = names[from..Math.Min(names.Length, from + SettingsIcons.ByTurn)];
+        AppIcon[] made = [.. turn.Select(name => _hooks.Icon(name, pixels)).OfType<AppIcon>()];
+        bool last = from + turn.Length >= names.Length;
+        Send(new SettingsMessage(SettingsKind.Icons, Json: JsonSerializer.Serialize(made), Flag: last, Id: id));
+        if (!last) _post(() => SendIcons(server, names, from + turn.Length, pixels, id));
     }
 
     // A shortcut pressed while a box listens.

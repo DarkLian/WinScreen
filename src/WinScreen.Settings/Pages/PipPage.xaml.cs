@@ -51,10 +51,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         };
         FrameRate.SelectionChanged += (_, _) => Change(settings => settings.Pip.FrameRate = _rates[Math.Max(0, FrameRate.SelectedIndex)]);
         Scaling.SelectionChanged += (_, _) => Change(settings => settings.Pip.Scaling = (PipScaling)Math.Max(0, Scaling.SelectedIndex));
-        ViewOpacity.ValueChanged += (_, args) =>
-        {
-            if (!double.IsNaN(args.NewValue)) Change(settings => settings.Pip.OpacityPercent = (int)Math.Round(args.NewValue));
-        };
+        ViewOpacity.Changed += value => Change(settings => settings.Pip.OpacityPercent = value);
         CaptureBorder.Toggled += (_, _) => Change(settings => settings.HideCaptureBorder = CaptureBorder.IsOn);
         Diagnostics.Toggled += (_, _) => Change(settings => settings.Pip.ShowDiagnostics = Diagnostics.IsOn);
         AutoMove.Toggled += (_, _) => Change(settings => settings.PipAutoMove = AutoMove.IsOn);
@@ -245,17 +242,18 @@ public sealed partial class PipPage : UserControl, ISettingsPage
             new TextBlock { Text = hoverText, Style = (Style)Application.Current.Resources["ColumnHeading"], HorizontalAlignment = HorizontalAlignment.Center },
             new TextBlock { Text = originalText, Style = (Style)Application.Current.Resources["ColumnHeading"], HorizontalAlignment = HorizontalAlignment.Center },
             null));
-        foreach ((string text, bool on, Func<PipHoverPreferences, bool, PipHoverPreferences> set) in new (string, bool, Func<PipHoverPreferences, bool, PipHoverPreferences>)[]
+        // Each kind with the icon of the app that stands for it.
+        foreach ((string text, string app, bool on, Func<PipHoverPreferences, bool, PipHoverPreferences> set) in new (string, string, bool, Func<PipHoverPreferences, bool, PipHoverPreferences>)[]
                  {
-                     (UiText.T("settings.pip.hover.browsers"), shown.Browsers, (hover, value) => hover with { Browsers = value }),
-                     (UiText.T("settings.pip.hover.firefox"), shown.Firefox, (hover, value) => hover with { Firefox = value }),
-                     (UiText.T("settings.pip.hover.electron"), shown.Electron, (hover, value) => hover with { Electron = value }),
-                     (UiText.T("settings.pip.hover.explorer"), shown.FileExplorer, (hover, value) => hover with { FileExplorer = value }),
+                     (UiText.T("settings.pip.hover.browsers"), "chrome", shown.Browsers, (hover, value) => hover with { Browsers = value }),
+                     (UiText.T("settings.pip.hover.firefox"), "firefox", shown.Firefox, (hover, value) => hover with { Firefox = value }),
+                     (UiText.T("settings.pip.hover.electron"), "Code", shown.Electron, (hover, value) => hover with { Electron = value }),
+                     (UiText.T("settings.pip.hover.explorer"), "explorer", shown.FileExplorer, (hover, value) => hover with { FileExplorer = value }),
                  })
         {
             ToggleSwitch kind = Switch(text + ": " + hoverText, on, own && hoverAllowed);
             kind.Toggled += (_, _) => Change(changed => changed.PipHover = set(changed.PipHover, kind.IsOn));
-            AppRows.Children.Add(Row(text, heading: false, kind, null, null));
+            AppRows.Children.Add(Row(text, heading: false, kind, null, null, app));
         }
         string[] programs = [.. settings.PipHover.Programs.Concat(settings.PipOriginalPrograms).Concat(_added).Distinct(StringComparer.OrdinalIgnoreCase)];
         var removes = new List<Button>();
@@ -300,7 +298,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
                 DispatcherQueue.TryEnqueue(() => RebuildApps(place));
             };
             removes.Add(remove);
-            AppRows.Children.Add(Row(program, heading: false, hover, original, remove));
+            AppRows.Children.Add(Row(program, heading: false, hover, original, remove, program));
         }
         // The keyboard goes to the next remove button, or the name box when none is left.
         if (focusRemoveAt >= 0)
@@ -317,14 +315,21 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         return toggle;
     }
 
-    private static Grid Row(string name, bool heading, FrameworkElement? hover, FrameworkElement? original, FrameworkElement? remove)
+    // program: whose icon goes beside the name; the heading keeps that room empty, so the names line up under it.
+    private static Grid Row(string name, bool heading, FrameworkElement? hover, FrameworkElement? original, FrameworkElement? remove, string? program = null)
     {
         var row = new Grid { MinHeight = heading ? 28 : 40, ColumnSpacing = 12 };
         foreach (GridLength width in new[] { new GridLength(1, GridUnitType.Star), new GridLength(120), new GridLength(120), new GridLength(44) })
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
         var label = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         if (heading) label.Style = (Style)Application.Current.Resources["ColumnHeading"];
-        row.Children.Add(label);
+        var named = new Grid { ColumnSpacing = 10 };
+        named.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AppIcons.Size) });
+        named.ColumnDefinitions.Add(new ColumnDefinition());
+        if (program is not null) named.Children.Add(AppIcons.For(program));
+        Grid.SetColumn(label, 1);
+        named.Children.Add(label);
+        row.Children.Add(named);
         foreach ((FrameworkElement? part, int column) in new[] { (hover, 1), (original, 2), (remove, 3) })
         {
             if (part is null) continue;

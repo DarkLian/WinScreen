@@ -43,6 +43,24 @@ internal static partial class NativeMethods
 
     private const uint GW_HWNDLAST = 1, GW_HWNDPREV = 3, GW_CHILD = 5;
 
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint window, int index);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    private const int GWL_EXSTYLE = -20;
+    private const long WS_EX_TOPMOST = 0x8;
+    private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
+
+    // WinScreen keeps the program's windows on top; one that leaves that layer has to come down itself.
+    internal static void NotOnTop(nint window)
+    {
+        if ((GetWindowLongPtr(window, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)
+            SetWindowPos(window, -2, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+    }
+
     // This process's shown top-level windows, lowest first.
     internal static long[] OwnWindowsLowestFirst()
     {
