@@ -322,6 +322,47 @@ public sealed class NewSettingsTests : IDisposable
         SaveLook(window, "new-settings-effects-narrow");
     }
 
+    // Anchors: a switch applies; a program list adds the name typed, without ".exe", with Enter, and Delete takes the chosen
+    // one away. Ported from SettingsTests.A_name_typed_but_not_added_waits_for_Add: a name left in its box isn't saved.
+    [Fact]
+    public void Anchors_apply_and_a_program_list_adds_and_removes()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("anchors.settings.title")));
+        Click(window, Shown(window, English("anchors.auto.enable")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Anchors.Automatic, 3000), "Automatic Anchors weren't turned on.");
+
+        // A box takes the keyboard a moment after the click: typed sooner, the first letter is lost.
+        Click(window, Shown(window, English("anchors.auto.only") + ": " + English("programs.nameHint")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "Typed");
+        string never = English("anchors.auto.excluded");
+        Click(window, Shown(window, never + ": " + English("programs.nameHint")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "notepad.exe"); // No running program is named so: no suggestions to choose from.
+        Thread.Sleep(300);
+        SaveLook(window, "new-settings-anchors-typed");
+        Desktop.Press(Keys.Enter);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Anchors.ExcludedPrograms is ["notepad"], 3000),
+            "notepad.exe wasn't added as notepad. Saved: only [" + string.Join(", ", AppSettings.Load(SettingsFile).Anchors.OnlyPrograms) +
+            "], never [" + string.Join(", ", AppSettings.Load(SettingsFile).Anchors.ExcludedPrograms) + "]; focused: " +
+            string.Join(", ", BrowserAccessibility.Read(window, maxDepth: 40).Where(control => control.Focused).Select(control => $"{control.Type} \"{control.Name}\"")));
+        Assert.Empty(AppSettings.Load(SettingsFile).Anchors.OnlyPrograms); // Typed, never added.
+
+        BrowserAccessibility.Control chosen = Shown(window, "notepad");
+        Click(window, chosen.Bounds);
+        Thread.Sleep(400);
+        SaveLook(window, "new-settings-anchors-chosen");
+        Desktop.Press(Keys.Delete);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Anchors.ExcludedPrograms.Count == 0, 3000),
+            $"Delete didn't remove notepad. Clicked {chosen.Type} at {chosen.Bounds}; focused: " +
+            string.Join(", ", BrowserAccessibility.Read(window, maxDepth: 40).Where(control => control.Focused).Select(control => $"{control.Type} \"{control.Name}\"")) +
+            "; remove enabled: " + Found(window, never + ": " + English("common.remove").Replace("&", "")).Enabled);
+    }
+
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
     // none are left.
     [Fact]

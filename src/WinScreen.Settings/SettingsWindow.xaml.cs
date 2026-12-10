@@ -31,6 +31,7 @@ public sealed partial class SettingsWindow : Window
         (0, () => UiText.T("settings.general"), "", session => new GeneralPage(session)),
         (1, () => UiText.T("pip.open"), "", session => new PipPage(session)),
         (2, () => UiText.T("settings.backgrounds"), "", session => new EffectsPage(session)),
+        (3, () => UiText.T("anchors.settings.title"), "", session => new AnchorsPage(session)),
     ];
 
     private const int EffectsPageIndex = 2;
