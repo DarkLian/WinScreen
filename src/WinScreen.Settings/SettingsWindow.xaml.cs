@@ -149,8 +149,7 @@ public sealed partial class SettingsWindow : Window
     private void Place()
     {
         double scale = NativeMethods.GetDpiForWindow(Handle) / 96.0;
-        SettingsPlacement? last = _session.Draft.Current.SettingsWindowPlacement?.OnScreen(
-            DisplayArea.FindAll().Select(area => new Rectangle(area.WorkArea.X, area.WorkArea.Y, area.WorkArea.Width, area.WorkArea.Height)));
+        SettingsPlacement? last = _session.Draft.Current.SettingsWindowPlacement?.OnScreen(WorkAreas());
         if (last is null)
         {
             RectInt32 area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
@@ -162,6 +161,19 @@ public sealed partial class SettingsWindow : Window
         AppWindow.MoveAndResize(_normal.Value);
         _openMaximized = last.Maximized;
         if (last.Maximized && AppWindow.Presenter is OverlappedPresenter presenter) presenter.Maximize();
+    }
+
+    // FindAll's list can't be enumerated (InvalidCastException, then the program ends); by index it works.
+    private static List<Rectangle> WorkAreas()
+    {
+        IReadOnlyList<DisplayArea> areas = DisplayArea.FindAll();
+        var found = new List<Rectangle>(areas.Count);
+        for (int i = 0; i < areas.Count; i++)
+        {
+            RectInt32 area = areas[i].WorkArea;
+            found.Add(new Rectangle(area.X, area.Y, area.Width, area.Height));
+        }
+        return found;
     }
 
     private RectInt32? _normal;

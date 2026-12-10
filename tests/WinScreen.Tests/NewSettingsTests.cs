@@ -182,6 +182,20 @@ public sealed class NewSettingsTests : IDisposable
         Assert.False(_app!.HasExited);
     }
 
+    // 1.7.0-beta.1: Settings ended at once whenever a place was remembered (the screens list broke when enumerated).
+    [Fact]
+    public void It_opens_again_where_it_was_left()
+    {
+        if (!Started(new AppSettings { SettingsWindowPlacement = new SettingsPlacement(140, 90, 1000, 660, false) })) return;
+        (Process settings, nint window) = OpenSettings();
+        Thread.Sleep(1500);
+        Assert.False(settings.HasExited, "Settings ended right after opening.");
+        Rectangle bounds = Desktop.BoundsOf(window);
+        Assert.True(Math.Abs(bounds.X - 140) <= 16 && Math.Abs(bounds.Y - 90) <= 16, $"Settings opened at {bounds}, not where it was left.");
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
+    }
+
     // Picture-in-Picture: Enhanced hover follows General's Experimental switch at once, and a program has Enhanced hover
     // or Show original, never both.
     [Fact]
