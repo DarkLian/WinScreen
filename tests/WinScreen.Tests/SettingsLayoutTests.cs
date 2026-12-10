@@ -386,6 +386,42 @@ public sealed class SettingsLayoutTests
         static Button Button(Control window, string key) => Descendants(window).OfType<Button>().Single(button => button.Text == UiText.T(key));
     }
 
+    // Effect settings, for Glass and for Dark mode, in WinScreen's dark look: pictures only, with WINSCREEN_LAYOUT_EVIDENCE.
+    [Fact]
+    public void Effect_settings_in_the_dark_look_are_saved_for_a_person_to_check()
+    {
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is not { } folder)
+        {
+            Skipped.Because("Only saves pictures, with WINSCREEN_LAYOUT_EVIDENCE set.");
+            return;
+        }
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            MenuStyle.UseTheme("dark");
+            try
+            {
+                Directory.CreateDirectory(folder);
+                foreach (bool dark in new[] { false, true })
+                {
+                    var set = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4" }]);
+                    using var panel = new GlassLevelsWindow("claude", new AppGlassLevels { Program = "claude", BackgroundPercent = 66, DarkPagePercent = 12 },
+                        dark ? new BackgroundChoice() : set, new GlassPanelActions(_ => { }, _ => { })
+                        {
+                            Save = (_, _) => { }, StillOn = () => true, Showing = () => 0, Show = _ => { },
+                            Reset = () => (new AppGlassLevels { Program = "claude" }, new BackgroundChoice()),
+                        }, dark: dark);
+                    panel.ShowAt(new Point(100, 100));
+                    Application.DoEvents();
+                    using var image = new Bitmap(panel.Width, panel.Height);
+                    panel.DrawToBitmap(image, new Rectangle(Point.Empty, panel.Size));
+                    image.Save(Path.Combine(folder, dark ? "dark-panel-dark-look.png" : "glass-panel-dark-look.png"));
+                }
+            }
+            finally { MenuStyle.UseTheme("system"); }
+        });
+    }
+
     // The owner, 26 Nov: Dark mode gets levels as Glass has. The same panel shows only Dark's for a window with Dark,
     // and saving keeps the app's Glass levels as they were.
     [Theory]
