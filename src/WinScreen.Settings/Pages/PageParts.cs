@@ -43,6 +43,7 @@ internal static class PageParts
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
         string text = box.Text.Trim();
         if (text.Length > 0) running ??= RunningPrograms();
+        box.ItemTemplate ??= (DataTemplate)Application.Current.Resources["AppSuggestion"];
         box.ItemsSource = text.Length == 0 ? null : running!.Where(name => name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
     }
 

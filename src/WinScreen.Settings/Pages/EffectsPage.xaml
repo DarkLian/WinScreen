@@ -51,22 +51,12 @@
                         BorderThickness="1"
                         CornerRadius="8">
                         <Canvas x:Name="PreviewPicture" />
-                        <!-- A window as Glass would show it: a solid title bar and lines of text, each with a thin edge of page colour. -->
+                        <!-- A window over its background, shown by its title bar. -->
                         <Canvas x:Name="PreviewWindow">
                             <Rectangle Width="480" Height="26" Fill="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" />
                             <Ellipse Canvas.Left="455" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
                             <Ellipse Canvas.Left="439" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
                             <Ellipse Canvas.Left="423" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
-                            <Rectangle Canvas.Left="19" Canvas.Top="45" Width="208" Height="17" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-                            <Rectangle Canvas.Left="22" Canvas.Top="48" Width="202" Height="11" RadiusX="5.5" RadiusY="5.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
-                            <Rectangle Canvas.Left="19" Canvas.Top="67" Width="361" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-                            <Rectangle Canvas.Left="22" Canvas.Top="70" Width="355" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
-                            <Rectangle Canvas.Left="19" Canvas.Top="89" Width="323" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-                            <Rectangle Canvas.Left="22" Canvas.Top="92" Width="317" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
-                            <Rectangle Canvas.Left="19" Canvas.Top="111" Width="342" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-                            <Rectangle Canvas.Left="22" Canvas.Top="114" Width="336" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
-                            <Rectangle Canvas.Left="19" Canvas.Top="133" Width="256" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
-                            <Rectangle Canvas.Left="22" Canvas.Top="136" Width="250" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
                         </Canvas>
                         <Rectangle
                             x:Name="PreviewDash"
@@ -87,27 +77,27 @@
                         </StackPanel>
                     </Grid>
                 </Viewbox>
-                <!-- Words over buttons, and the buttons in two groups, so a narrow window still has room for them. -->
+                <!-- The app's pictures and videos as one framed list under its name, the buttons for it under the list. -->
                 <StackPanel Spacing="8">
                     <StackPanel>
                         <TextBlock Text="{local:T Key=settings.backgrounds.file}" />
                         <TextBlock x:Name="FileDetail" Style="{StaticResource CardNote}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border x:Name="ItemFrame" Style="{StaticResource ListFrame}">
+                        <ListView
+                            x:Name="ItemList"
+                            MaxHeight="200"
+                            AutomationProperties.Name="{local:T Key=settings.backgrounds.items}"
+                            SelectionMode="Single" />
+                    </Border>
+                    <pages:ButtonRow>
                         <Button x:Name="ChooseFile" />
                         <Button x:Name="AddLink" Content="{local:T Key=settings.backgrounds.addLink}" />
                         <Button x:Name="RemoveItem" />
-                    </StackPanel>
-                    <StackPanel x:Name="MoveButtons" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="ItemUp" Content="{local:T Key=settings.backgrounds.moveUp}" />
                         <Button x:Name="ItemDown" Content="{local:T Key=settings.backgrounds.moveDown}" />
-                    </StackPanel>
+                    </pages:ButtonRow>
                 </StackPanel>
-                <ListView
-                    x:Name="ItemList"
-                    MaxHeight="200"
-                    AutomationProperties.Name="{local:T Key=settings.backgrounds.items}"
-                    SelectionMode="Single" />
             </StackPanel>
         </Border>
         <tk:SettingsCard x:Name="OrderCard" Header="{local:T Key=settings.backgrounds.order, Label=True}">

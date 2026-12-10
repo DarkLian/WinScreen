@@ -430,7 +430,10 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         ShowHostedMenu(window, point, AppCommand.ShowWindowMenu, (menu, builder) =>
         {
-            menu.Items.Add(new ToolStripMenuItem(MenuText(WindowInfo.Title(window))) { Enabled = false, Name = MenuRenderer.TitleName });
+            Bitmap? icon = WindowIcons.Of(window, MenuParts.Scale(16));
+            menu.Items.Add(new ToolStripMenuItem(MenuText(WindowInfo.Title(window)), icon ?? MenuParts.Icon(MenuParts.Page))
+                { Enabled = false, Name = MenuRenderer.TitleName });
+            if (icon is not null) menu.Disposed += (_, _) => icon.Dispose();
             menu.Items.Add(new ToolStripSeparator());
             builder.Populate(menu.Items);
         });

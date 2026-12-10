@@ -673,4 +673,26 @@ public sealed class SettingsIconsTests
         Assert.Equal(AppCommand.TogglePin, AppIcon.CommandOf(pin.Name));
         Assert.Null(AppIcon.CommandOf("command:NoSuchCommand"));
     }
+
+    // The side list's pages show their glyphs in colour; Window menu has the toolbar's picture, not none; an app that
+    // can't be found shows a stand-in, marked so Settings asks for its own picture again later.
+    [Fact]
+    public void A_page_glyph_and_the_window_menu_get_pictures_and_an_unknown_app_a_stand_in()
+    {
+        AppIcon? home = Tray.SettingsIcons.Make(AppIcon.Glyph(MenuParts.Home), 16);
+        Assert.NotNull(home);
+        Assert.False(home!.StandIn);
+        Assert.Equal(MenuParts.Home, AppIcon.GlyphOf(home.Name));
+        Assert.Null(AppIcon.GlyphOf("glyph:XYZW"));
+        Assert.Null(AppIcon.GlyphOf("glyph:E80F0"));
+
+        AppIcon? menu = Tray.SettingsIcons.Make(AppIcon.Command(AppCommand.ShowWindowMenu), 20);
+        Assert.NotNull(menu);
+        Assert.False(menu!.StandIn);
+
+        AppIcon? unknown = Tray.SettingsIcons.Make("NoAppIsCalledThis" + Guid.NewGuid().ToString("N"), 20);
+        Assert.NotNull(unknown);
+        Assert.True(unknown!.StandIn);
+        Assert.True(Convert.FromBase64String(unknown.Png).Length > 0);
+    }
 }

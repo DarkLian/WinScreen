@@ -245,9 +245,9 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         // Each kind with the icon of the app that stands for it.
         foreach ((string text, string app, bool on, Func<PipHoverPreferences, bool, PipHoverPreferences> set) in new (string, string, bool, Func<PipHoverPreferences, bool, PipHoverPreferences>)[]
                  {
-                     (UiText.T("settings.pip.hover.browsers"), "chrome", shown.Browsers, (hover, value) => hover with { Browsers = value }),
+                     (UiText.T("settings.pip.hover.browsers"), "chrome|msedge|brave|vivaldi", shown.Browsers, (hover, value) => hover with { Browsers = value }),
                      (UiText.T("settings.pip.hover.firefox"), "firefox", shown.Firefox, (hover, value) => hover with { Firefox = value }),
-                     (UiText.T("settings.pip.hover.electron"), "Code", shown.Electron, (hover, value) => hover with { Electron = value }),
+                     (UiText.T("settings.pip.hover.electron"), "Code|Discord", shown.Electron, (hover, value) => hover with { Electron = value }),
                      (UiText.T("settings.pip.hover.explorer"), "explorer", shown.FileExplorer, (hover, value) => hover with { FileExplorer = value }),
                  })
         {

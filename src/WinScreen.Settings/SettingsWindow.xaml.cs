@@ -81,7 +81,7 @@ public sealed partial class SettingsWindow : Window
         Root.ActualThemeChanged += (_, _) => FollowTheme();
         Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FitColumn(PageArea, null!); // Another display's scale.
         foreach ((int index, Func<string> title, string glyph, _) in PageKinds)
-            PageList.MenuItems.Add(new NavigationViewItem { Content = title(), Tag = index, Icon = new FontIcon { Glyph = glyph } });
+            PageList.MenuItems.Add(new NavigationViewItem { Content = title(), Tag = index, Icon = AppIcons.Glyph(glyph, 16) }); // In colour, as the old window's list.
         ShowPage(page);
         ApplyLook();
         FollowTheme();

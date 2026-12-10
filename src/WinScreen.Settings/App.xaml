@@ -16,6 +16,13 @@
             <Style TargetType="AutoSuggestBox" BasedOn="{StaticResource DefaultAutoSuggestBoxStyle}">
                 <Setter Property="local:InWindow.Lists" Value="True" />
             </Style>
+            <!-- A running app a name box suggests, with its picture. -->
+            <DataTemplate x:Key="AppSuggestion">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Image Width="20" Height="20" VerticalAlignment="Center" local:AppPicture.Program="{Binding}" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding}" />
+                </StackPanel>
+            </DataTemplate>
             <!-- Windows 11 Settings: a 1000 px column, cards 4 apart, section headings Semibold 14 px. -->
             <x:Double x:Key="PageColumnWidth">1000</x:Double>
             <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
@@ -34,6 +41,14 @@
                 <Setter Property="Padding" Value="16" />
             </Style>
             <Style x:Key="CardNote" TargetType="TextBlock" BasedOn="{StaticResource PageNote}" />
+            <!-- A list inside a card, framed so its rows read as one list: a line only, no third colour. -->
+            <Style x:Key="ListFrame" TargetType="Border">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="Padding" Value="0,4" />
+            </Style>
             <!-- A small picture of a background, in a list row. -->
             <Style x:Key="Thumbnail" TargetType="Border">
                 <Setter Property="Width" Value="78" />

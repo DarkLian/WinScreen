@@ -473,7 +473,43 @@ internal static class ProgramIcons
             using Microsoft.Win32.RegistryKey? key = root.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\App Paths\{name}.exe");
             if (key?.GetValue(null) is string path && System.IO.File.Exists(path = path.Trim('"'))) return path;
         }
-        return null;
+        return Installed().TryGetValue(name, out string? installed) && System.IO.File.Exists(installed) ? installed : null;
+    }
+
+    private static Dictionary<string, string> _installed = new(StringComparer.OrdinalIgnoreCase);
+    private static long _installedAt = -1_000_000;
+
+    // Apps installed for one user, as VS Code is, have no App Paths entry: their uninstall entry's icon is their file.
+    private static Dictionary<string, string> Installed()
+    {
+        if (Environment.TickCount64 - _installedAt < 300_000) return _installed;
+        _installedAt = Environment.TickCount64;
+        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((Microsoft.Win32.RegistryKey root, string path) in new[]
+                 {
+                     (Microsoft.Win32.Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+                     (Microsoft.Win32.Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+                     (Microsoft.Win32.Registry.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                 })
+        {
+            try
+            {
+                using Microsoft.Win32.RegistryKey? entries = root.OpenSubKey(path);
+                foreach (string entry in entries?.GetSubKeyNames() ?? [])
+                {
+                    using Microsoft.Win32.RegistryKey? app = entries!.OpenSubKey(entry);
+                    if (app?.GetValue("DisplayIcon") is not string icon) continue;
+                    int comma = icon.LastIndexOf(',');
+                    string file = (comma > 0 && !icon.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? icon[..comma] : icon).Trim().Trim('"');
+                    if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) found.TryAdd(Path.GetFileNameWithoutExtension(file), file);
+                }
+            }
+            catch (Exception e) when (e is System.Security.SecurityException or IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                Diagnostics.Log.Swallowed(e);
+            }
+        }
+        return _installed = found;
     }
 
     internal static Image? Of(string name, int size)

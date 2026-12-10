@@ -383,7 +383,7 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
         if (e.Image is null || e.Item is null) { base.OnRenderItemImage(e); return; }
         Rectangle r = Centred(e.ImageRectangle, e.Item);
         Image image = MenuParts.ForCurrentTheme(e.Image);
-        if (e.Item.Enabled) { e.Graphics.DrawImage(image, r); return; }
+        if (e.Item.Enabled || e.Item.Name == TitleName) { e.Graphics.DrawImage(image, r); return; } // A title's app in its colours.
         using Image faded = CreateDisabledImage(image);
         e.Graphics.DrawImage(faded, r);
     }

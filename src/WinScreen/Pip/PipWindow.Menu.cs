@@ -148,9 +148,22 @@ public sealed partial class PipWindow
         ContextMenuStrip = _menu;
     }
 
+    private Bitmap? _titleIcon;
+
+    // The shown window's app, or a display for a display or an area.
+    private void ShowTitleIcon(ToolStripItem title)
+    {
+        Bitmap? icon = _origin.IsWindow && User32.IsWindow(_source) ? WindowIcons.Of(_source, MenuParts.Scale(16)) : null;
+        title.Image = icon ?? MenuParts.Icon(_origin.IsWindow ? MenuParts.Page : MenuParts.Monitor);
+        _titleIcon?.Dispose();
+        _titleIcon = icon;
+    }
+
     private void RefreshMenuItems()
     {
-        _menu.Items["inputStatus"]!.Text = MenuTitle;
+        ToolStripItem title = _menu.Items["inputStatus"]!;
+        title.Text = MenuTitle;
+        ShowTitleIcon(title);
         FillHelp();
         _retryItem.Available = CanRetryCapture;
         bool canInteract = CanInteract;

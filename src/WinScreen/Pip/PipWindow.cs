@@ -1259,6 +1259,8 @@ public sealed partial class PipWindow : Form
         ClaimEscape(false);
         EndLive();
         _growing?.Dispose();
+        _titleIcon?.Dispose();
+        _titleIcon = null;
         AreaPicker?.Close();
         CoverEditor?.Close();
         AreaEditor?.Close();

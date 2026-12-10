@@ -31,4 +31,21 @@
     <Content Include="..\WinScreen\Assets\WinScreen.ico" Link="WinScreen.ico" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WinScreen.Tests" />
   </ItemGroup>
+  <!-- The Windows App SDK brings its controls' words in 80-odd languages (.mui folders); SatelliteResourceLanguages
+       leaves them in. Only WinScreen's own languages are kept: a language left out falls back to English. -->
+  <PropertyGroup>
+    <WinScreenMuiLanguages>(?i)^(en-US|zh-CN|zh-TW|zh-HK)[\\/]</WinScreenMuiLanguages>
+  </PropertyGroup>
+  <Target Name="LeaveOutOtherLanguagesOnBuild" AfterTargets="ResolveAssemblyReferences;ResolvePackageAssets">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
+                               Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.mui' and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(ReferenceCopyLocalPaths.DestinationSubDirectory)', '$(WinScreenMuiLanguages)'))" />
+    </ItemGroup>
+  </Target>
+  <Target Name="LeaveOutOtherLanguagesOnPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.Extension)' == '.mui' and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '$(WinScreenMuiLanguages)'))" />
+    </ItemGroup>
+  </Target>
 </Project>

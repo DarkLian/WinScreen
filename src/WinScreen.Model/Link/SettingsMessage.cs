@@ -115,18 +115,27 @@ internal static class SettingsKind
     // The choice went ahead: the picker closes.
     public const string PickerClose = "picker.close";
     // Json: AppIcon list for part of an IconsWanted (Id), without the names it has no picture for; Flag: the last part.
+    // An app not found gets a stand-in (AppIcon.StandIn), and may be asked for again later.
     public const string Icons = "icons";
 }
 
-// Png: base64. An app's picture is its own icon; a command's is the one WinScreen's menus and toolbar show.
-internal sealed record AppIcon(string Name, string Png)
+// Png: base64. An app's picture is its own icon; a command's is the one WinScreen's menus and toolbar show; a glyph's
+// is that glyph as the menus colour it.
+internal sealed record AppIcon(string Name, string Png, bool StandIn = false)
 {
-    private const string CommandPrefix = "command:";
+    private const string CommandPrefix = "command:", GlyphPrefix = "glyph:";
 
     internal static string Command(AppCommand command) => CommandPrefix + command;
 
     internal static AppCommand? CommandOf(string name) =>
         name.StartsWith(CommandPrefix, StringComparison.Ordinal) && Enum.TryParse(name[CommandPrefix.Length..], out AppCommand command) ? command : null;
+
+    internal static string Glyph(char glyph) => GlyphPrefix + ((int)glyph).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
+
+    internal static char? GlyphOf(string name) =>
+        name.StartsWith(GlyphPrefix, StringComparison.Ordinal) && name.Length == GlyphPrefix.Length + 4 &&
+        int.TryParse(name.AsSpan(GlyphPrefix.Length), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int code)
+            ? (char)code : null;
 }
 
 // What "Choose what to show" offers. Row: WinScreen's own number for each; the picker sends back only that, so no

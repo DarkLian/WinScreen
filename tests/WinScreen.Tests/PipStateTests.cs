@@ -73,6 +73,10 @@ public sealed class PipOpenTests
                     pump(30);
                     Assert.True(menu.Visible);
                     Assert.True(Item("menu.view.interactive").Checked);
+                    // The title has the shown app's icon, not the stand-in a display or a closed window gets.
+                    Image? title = menu.Items["inputStatus"]!.Image;
+                    Assert.NotNull(title);
+                    Assert.NotSame(Tray.MenuParts.Icon(Tray.MenuParts.Page), title);
                     Assert.True(Item("menu.view.middleScroll").Visible, "Middle-click scrolling must appear in the open menu.");
                     Assert.True(Item("menu.view.hover").Visible, "Enhanced hover must appear in the open menu.");
                     menu.Close();

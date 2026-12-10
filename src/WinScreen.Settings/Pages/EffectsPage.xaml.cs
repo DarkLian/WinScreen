@@ -324,14 +324,14 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         bool video = chosen && BackdropText.IsVideoText(item!.File);
         ChooseFile.IsEnabled = own;
         RemoveItem.IsEnabled = own && chosen;
-        MoveButtons.Visibility = Shown(several);
+        ItemUp.Visibility = ItemDown.Visibility = Shown(several);
         ItemUp.IsEnabled = own && _editor.ItemAt > 0;
         ItemDown.IsEnabled = own && _editor.ItemAt < items.Count - 1;
         FileDetail.Text = _editor.DetailOf(_editor.App);
         string[] texts = [.. items.Select(_editor.ItemText)];
         if (ItemList.ItemsSource is not string[] listed || !listed.SequenceEqual(texts)) ItemList.ItemsSource = texts;
         if (items.Count > 0 && ItemList.SelectedIndex != _editor.ItemAt) ItemList.SelectedIndex = _editor.ItemAt;
-        ItemList.Visibility = Shown(several);
+        ItemFrame.Visibility = Shown(several);
         ItemList.IsEnabled = own;
         foreach (SettingsCard card in new[] { OrderCard, SwitchCard, MinutesCard, ApplyAllCard })
         {

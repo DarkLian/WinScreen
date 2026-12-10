@@ -364,6 +364,49 @@ public sealed class NewSettingsTests : IDisposable
         Assert.Single(changes, control => !control.Enabled); // Pictures' folder; recordings still have theirs.
     }
 
+    // As the old window: the side list's pages have coloured pictures, and a name box's suggestions show each running
+    // app's own. Explorer always runs, and its folder is yellow.
+    [Fact]
+    public void The_side_list_and_a_name_boxs_suggestions_show_pictures()
+    {
+        if (!Started(new AppSettings())) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        double scale = User32.GetDpiForWindow(window) / 96.0;
+        Rectangle Picture(Rectangle row) => new(row.Left, row.Top, Math.Min(row.Width, (int)(48 * scale)), row.Height);
+        Rectangle apps = Control(window, English("settings.programs"));
+        Assert.True(Desktop.WaitFor(() => Coloured(Picture(apps)) > 20, 5000), "The side list's Apps page has no picture in colour.");
+
+        Click(window, apps);
+        Click(window, Shown(window, English("programs.exclusions") + ": " + English("programs.nameHint")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "explore");
+        BrowserAccessibility.Control suggestion = null!;
+        Assert.True(Desktop.WaitFor(() => (suggestion = BrowserAccessibility.Read(window, maxDepth: 40)
+            .FirstOrDefault(control => control.Type == 50007 && control.Name == "explorer" && !control.Bounds.IsEmpty)!) is not null, 5000),
+            "explorer wasn't suggested.");
+        Assert.True(Desktop.WaitFor(() => Coloured(Picture(suggestion.Bounds)) > 20, 5000), "explorer's suggestion has no picture.");
+        SaveLook(window, "new-settings-suggestion");
+        Desktop.Press(Keys.Escape);
+    }
+
+    // How many pixels on screen in the area are clearly coloured, not grey.
+    private static int Coloured(Rectangle area)
+    {
+        using var picture = new Bitmap(area.Width, area.Height);
+        using (Graphics graphics = Graphics.FromImage(picture))
+            graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+        int found = 0;
+        for (int y = 0; y < picture.Height; y++)
+            for (int x = 0; x < picture.Width; x++)
+            {
+                Color pixel = picture.GetPixel(x, y);
+                if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) - Math.Min(pixel.R, Math.Min(pixel.G, pixel.B)) > 60) found++;
+            }
+        return found;
+    }
+
     // Choose for me shows the recommended choices without forgetting the person's own: turned off again, theirs are
     // back.
     [Fact]
@@ -430,6 +473,13 @@ public sealed class NewSettingsTests : IDisposable
         Shown(window, English("settings.backgrounds.file"));
         Thread.Sleep(500);
         SaveLook(window, "new-settings-effects-preview");
+        // The files are listed under their name, and their five buttons are one row under the list.
+        Rectangle down = Shown(window, English("settings.backgrounds.moveDown")).Bounds;
+        Rectangle link = Control(window, English("settings.backgrounds.addLink")), up = Control(window, English("settings.backgrounds.moveUp"));
+        Assert.True(Math.Abs(up.Top - link.Top) <= 1 && Math.Abs(down.Top - link.Top) <= 1, $"Move up {up} and Move down {down} aren't on Add a link's row {link}.");
+        Assert.True(Control(window, English("settings.backgrounds.items")).Bottom <= link.Top, "The files aren't listed above their buttons.");
+        Thread.Sleep(300);
+        SaveLook(window, "new-settings-effects-list");
         string[] notShown = [English("settings.backgrounds.drop"), string.Format(English("settings.backgrounds.missingPreview"), "sky.png")];
         Assert.DoesNotContain(BrowserAccessibility.Read(window, maxDepth: 40), control => notShown.Contains(control.Name));
         // The button is named after its card, as every card's control is; the card itself has the button's words.
