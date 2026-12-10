@@ -97,6 +97,18 @@ internal static partial class NativeMethods
         finally { t_monitors = null; }
     }
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out CursorPoint point);
+
+    private struct CursorPoint
+    {
+        public int X, Y;
+    }
+
+    internal static global::Windows.Graphics.PointInt32 CursorPosition() =>
+        GetCursorPos(out CursorPoint point) ? new global::Windows.Graphics.PointInt32(point.X, point.Y) : default;
+
     // Windows' Personalization > Colors > Transparency effects, read as WinScreen's menus read it (Translucency).
     internal static bool TransparencyOn()
     {

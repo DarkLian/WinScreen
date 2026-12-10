@@ -56,9 +56,10 @@ public sealed class SettingsLinkTests : IDisposable
         return (uint)Environment.ProcessId;
     }
 
-    private void Connect()
+    // Started by Open, or by what start says (an info or update window).
+    private void Connect(Func<bool>? start = null)
     {
-        Assert.True(_host.Open(page: 3));
+        Assert.True((start ?? (() => _host.Open(page: 3)))());
         string pipe = Argument("--link");
         _client = new SettingsClient(pipe, (uint)Environment.ProcessId, Native.PipePeers.Server);
         _client.Received += _toSettings.Enqueue;
@@ -325,7 +326,7 @@ public sealed class SettingsLinkTests : IDisposable
         closing.Join();
         Assert.Equal(42, _settings.DefaultOpacityPercent);
         Assert.True(ended);
-        Assert.False(_host.IsOpen);
+        Assert.False(_host.IsRunning);
         Assert.Equal(0u, SettingsHost.RunningProcess);
     }
 
@@ -333,17 +334,91 @@ public sealed class SettingsLinkTests : IDisposable
     public void A_dropped_link_leaves_nothing_behind()
     {
         Hello();
+        IUpdateView update = _host.ShowUpdate()!;
         _client!.Send(new SettingsMessage(SettingsKind.CaptureBegin));
         Pump(() => _host.Capturing);
         bool ended = false;
         _host.Ended += () => ended = true;
         _client.Dispose();
         Pump(() => ended);
-        Assert.False(_host.IsOpen);
+        Assert.False(_host.IsRunning);
         Assert.False(_host.Capturing);
+        Assert.False(_host.IsShown);
+        Assert.True(update.IsDisposed);
         Assert.Empty(_host.Windows);
         Assert.Equal(0u, SettingsHost.RunningProcess);
         Assert.False(_host.Ask("Restart now?", _ => { }));
+    }
+
+    // Started for an info window, the program has no Settings window. What is sent before it says hello waits for it.
+    // A button runs what WinScreen keeps for that window, and nothing once it closed.
+    [Fact]
+    public void An_info_window_starts_the_program_without_Settings_and_its_buttons_run_in_WinScreen()
+    {
+        int pressed = -1;
+        Connect(() => _host.ShowInfo("Window information", "Title: Notes", [("Open file location", false), ("Copy", true)], index => pressed = index));
+        Assert.Contains("--no-settings", _arguments);
+        Assert.True(_host.IsRunning);
+        Assert.False(_host.IsShown);
+        _client!.Send(new SettingsMessage(SettingsKind.Hello));
+        Next(SettingsKind.Settings);
+        SettingsMessage info = Next(SettingsKind.ShowInfo);
+        InfoContent content = JsonSerializer.Deserialize<InfoContent>(info.Json!)!;
+        Assert.Equal(("Window information", "Title: Notes"), (content.Title, content.Text));
+        Assert.Equal(["Open file location", "Copy"], content.Buttons);
+        Assert.Equal([false, true], content.Enabled);
+        _client.Send(new SettingsMessage(SettingsKind.InfoButton, Number: 1, Id: info.Id));
+        Pump(() => pressed == 1);
+        pressed = -1;
+        _client.Send(new SettingsMessage(SettingsKind.InfoClosed, Id: info.Id));
+        _client.Send(new SettingsMessage(SettingsKind.InfoButton, Number: 1, Id: info.Id));
+        _client.Send(new SettingsMessage(SettingsKind.Page, Number: 7)); // After them, to know they were handled.
+        Pump(() => _host.Page == 7);
+        Assert.Equal(-1, pressed);
+    }
+
+    // Settings closed while an info or update window is open: the program stays, no box records any more, and Settings
+    // opens again in it.
+    [Fact]
+    public void Settings_closed_with_another_window_open_leaves_the_program_running()
+    {
+        Hello();
+        Assert.True(_host.IsShown);
+        _client!.Send(new SettingsMessage(SettingsKind.CaptureBegin));
+        Pump(() => _host.Capturing);
+        _client.Send(new SettingsMessage(SettingsKind.SettingsClosed));
+        Pump(() => !_host.IsShown);
+        Assert.False(_host.Capturing);
+        Assert.True(_host.IsRunning);
+        Assert.True(_host.Open(page: 4));
+        Assert.True(_host.IsShown);
+        Assert.Equal(4, Next(SettingsKind.ShowPage).Number);
+        Next(SettingsKind.Activate);
+    }
+
+    // A check's steps go to the program's update window, one at a time; its button runs WinScreen's; closed, the check
+    // sees it gone (CheckForUpdates looks after each wait).
+    [Fact]
+    public void The_update_window_shows_what_WinScreen_says_and_runs_its_button()
+    {
+        Hello();
+        IUpdateView view = _host.ShowUpdate()!;
+        Next(SettingsKind.UpdateShow);
+        view.Say("Checking", UpdateWindow.Busy);
+        SettingsMessage say = Next(SettingsKind.UpdateSay);
+        Assert.Equal(("Checking", true, UpdateWindow.Busy), (say.Text, say.Flag, say.Number));
+        view.Say("Up to date");
+        Assert.False(Next(SettingsKind.UpdateSay).Flag);
+        int restarts = 0;
+        view.Offer("9.9.9 is ready", "Restart now", () => restarts++);
+        SettingsMessage offer = Next(SettingsKind.UpdateOffer);
+        Assert.Equal(("9.9.9 is ready", "Restart now"), (offer.Text, offer.List!.Single()));
+        _client!.Send(new SettingsMessage(SettingsKind.UpdateAction));
+        Pump(() => restarts == 1);
+        Assert.Same(view, _host.ShowUpdate());
+        _client.Send(new SettingsMessage(SettingsKind.UpdateClosed));
+        Pump(() => view.IsDisposed);
+        Assert.NotSame(view, _host.ShowUpdate());
     }
 
     [Fact]
@@ -373,7 +448,7 @@ public sealed class SettingsLinkTests : IDisposable
             HotkeyFree = _ => true, Capabilities = () => new SettingsCapabilities(),
         }, @"C:\Data", _uiThread.Add, (_, _) => 0);
         Assert.False(host.Open());
-        Assert.False(host.IsOpen);
+        Assert.False(host.IsRunning);
         Assert.Equal(0u, SettingsHost.RunningProcess);
         host.Dispose();
     }

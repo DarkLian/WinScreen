@@ -90,7 +90,7 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
     {
         if (_loading) return;
         _session.Change(change, this);
-        if (look) App.Window?.LookChanged();
+        if (look) App.Windows?.LookChanged();
     }
 
     private async Task ExportFile()

@@ -49,6 +49,13 @@ internal static class SettingsKind
     public const string RestartToUpdate = "update.restart";
     // Json: a saved setup; Id: to answer with. WinScreen answers with Matches.
     public const string CountMatches = "rule.matches?";
+    // The Settings window closed; the program goes on while an info or update window is open.
+    public const string SettingsClosed = "settings.closed";
+    // Id: the info window; Number: which of its buttons, from the left of those WinScreen sent.
+    public const string InfoButton = "info.button";
+    public const string InfoClosed = "info.closed";
+    public const string UpdateAction = "update.action";
+    public const string UpdateClosed = "update.closed";
 
     // From WinScreen.
 
@@ -77,12 +84,24 @@ internal static class SettingsKind
     public const string UpdateState = "update.state";
     // Id: the CountMatches it answers; Number: the open windows that setup applies to.
     public const string Matches = "rule.matches";
+    // Id: a new info window; Json: InfoContent.
+    public const string ShowInfo = "show.info";
+    // The update window opens, or comes forward.
+    public const string UpdateShow = "update.show";
+    // Text: what the update is doing; Flag: a bar is shown, Number its percent (-1 while how far is unknown).
+    public const string UpdateSay = "update.say";
+    // Text: what is ready; List: the button that does it.
+    public const string UpdateOffer = "update.offer";
 }
 
 // What only WinScreen can tell, for the pages that depend on it.
 internal sealed record SettingsCapabilities(bool EnhancedHover = false, int RefreshRate = 0, bool UpdatesConfigured = false,
     bool UpdatesInstalled = false, bool CanElevate = false, string? DefaultPictureFolder = null, bool UpdateReady = false,
     string? DefaultRecordingFolder = null, PipHoverPreferences? RecommendedHover = null);
+
+// Facts in a window of their own (window information, What's new, a view's diagnostics). Buttons: their words, left to
+// right before Close; what they do stays in WinScreen.
+internal sealed record InfoContent(string Title, string Text, string[] Buttons, bool[] Enabled);
 
 // Buttons in Settings that run something of WinScreen's.
 internal static class SettingsAction

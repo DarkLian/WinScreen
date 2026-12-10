@@ -626,14 +626,23 @@ public sealed partial class PipWindow : Form
     internal PipSessionState BackendState => _thumbnail?.State ?? PipSessionState.Stopped;
     internal string DiagnosticSnapshot => (_thumbnail?.Snapshot() ?? "Stopped") + $"\nEnhanced hover: {_live?.HoverStatus ?? (HoverOn ? "inactive" : "off")}";
 
+    // Where a window of facts opens (WinScreen's, or the new Settings program's while it is tried).
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<string, string, (string Text, Action Click, bool Enabled)[]>? ShowInfo { get; set; }
+
     private void ShowDiagnostics()
     {
         string text = DiagnosticSnapshot;
-        new Settings.InfoWindow(T("pip.diagnostics.title"), text, (T("pip.diagnostics.copy"), () =>
-        {
-            try { Clipboard.SetText(text.Replace("\n", Environment.NewLine)); }
-            catch (ExternalException) { Problem?.Invoke(T("errors.clipboard.busy")); }
-        }, true)).ShowInFront();
+        (string, Action, bool)[] copy =
+        [
+            (T("pip.diagnostics.copy"), () =>
+            {
+                try { Clipboard.SetText(text.Replace("\n", Environment.NewLine)); }
+                catch (ExternalException) { Problem?.Invoke(T("errors.clipboard.busy")); }
+            }, true),
+        ];
+        if (ShowInfo is { } show) show(T("pip.diagnostics.title"), text, copy);
+        else new Settings.InfoWindow(T("pip.diagnostics.title"), text, copy).ShowInFront();
     }
 
     // A view of the screen starts out of screen capture: over the area it shows, it would show itself without end.

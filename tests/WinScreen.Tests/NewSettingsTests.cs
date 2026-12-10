@@ -604,6 +604,10 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(Desktop.WaitFor(() => (hex = BrowserAccessibility.Read(window, maxDepth: 40).FirstOrDefault(control =>
             control.Type == edit && control.Value.Contains("10893E", StringComparison.OrdinalIgnoreCase) && control.Name != English("settings.pin.color"))) is not null, 5000),
             "The picker didn't start at the colour in use.");
+        // Over the spectrum, WinUI's picker would name the colour in hover text; WinScreen has none (no hover tooltips).
+        Rectangle picker = Found(window, English("settings.pin.colors.pick")).Bounds;
+        Desktop.MoveMouse(new Point(picker.Left + picker.Width / 4, picker.Top + picker.Height / 4));
+        Thread.Sleep(1500);
         SaveLook(window, "new-settings-picker");
         Click(window, hex!.Bounds);
         Thread.Sleep(400);
@@ -634,6 +638,51 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SavedSetups is
             [{ Program: "notepad", Pinned: true, TitleContains: null }, { Program: "WinScreen.Settings", Pinned: true, TitleContains: "no such window" }], 3000),
             "The change wasn't saved in its place.");
+    }
+
+    // Info windows are the Settings program's (Stage 5). Ported from MenuStayOpenTests.Facts_open_in_front_without_blocking:
+    // two open at once, both in front of everything, either closes alone. Settings closed with one open only hides, and a
+    // second start shows it again; the program ends with its last window.
+    [Fact]
+    public void Whats_new_opens_in_the_Settings_program_and_outlives_Settings()
+    {
+        if (!Started()) return;
+        (Process settings, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        string heading = string.Format(English("whatsNew.title"), "").Trim();
+        nint[] Infos() => [.. Desktop.ProcessWindows(settings.Id).Where(found => Windows.WindowInfo.Title(found).StartsWith(heading, StringComparison.Ordinal))];
+        Rectangle whatsNew = Shown(window, English("whatsNew.open")).Bounds;
+        Click(window, whatsNew);
+        Assert.True(Desktop.WaitFor(() => Infos().Length == 1, 5000), "What's new didn't open in the Settings program.");
+        nint first = Infos()[0];
+        const uint noSize = 0x1, noZOrder = 0x4;
+        User32.SetWindowPos(first, 0, 0, 0, 0, 0, noSize | noZOrder); // Off the button.
+        Desktop.Activate(window);
+        Click(window, whatsNew);
+        Assert.True(Desktop.WaitFor(() => Infos().Length == 2, 5000), "A second What's new didn't open beside the first.");
+        nint second = Infos().Single(found => found != first);
+        Thread.Sleep(1000); // Drawn once it has faded in.
+        SaveLook(second, "new-settings-whats-new");
+        Assert.All(Infos(), info => Assert.True((Desktop.ExStyle(info) & User32.WS_EX_TOPMOST) != 0, "An info window isn't in front of views."));
+
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(window), 3000), "Settings didn't close.");
+        Thread.Sleep(500);
+        Assert.False(settings.HasExited, "The program ended with What's new still open.");
+        Assert.Equal(2, Infos().Length);
+        Desktop.PostMessage(first, User32.WM_CLOSE, 0, 0);
+        Assert.True(Desktop.WaitFor(() => Infos() is [var left] && left == second, 3000), "Closing one info window took the other.");
+
+        (Process again, nint shown) = OpenSettings();
+        Assert.Equal(settings.Id, again.Id);
+        Assert.Equal(window, shown); // The same window, shown again.
+        Desktop.PostMessage(second, User32.WM_CLOSE, 0, 0);
+        Thread.Sleep(500);
+        Assert.False(settings.HasExited, "The program ended with Settings open.");
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(settings.WaitForExit(5000), "The program stayed after its last window closed.");
+        Assert.False(_app!.HasExited);
     }
 
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when

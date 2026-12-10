@@ -23,8 +23,9 @@ internal sealed class SettingsHooks
 }
 
 // WinScreen's end of its Settings program (WinScreen.Settings.exe in the Settings folder beside WinScreen.exe): one at
-// a time, started on open, gone when its window closes, the link breaks, or WinScreen ends. Settings never reads the
-// settings file; it gets the settings from here and sends back what it changed.
+// a time, started for Settings or for an info or update window, gone when its last window closes, the link breaks,
+// or WinScreen ends. Settings never reads the settings file; it gets the settings from here and sends back what it
+// changed.
 internal sealed class SettingsHost : IDisposable
 {
     internal const string Folder = "Settings";
@@ -48,6 +49,12 @@ internal sealed class SettingsHost : IDisposable
     private volatile bool _closingImported;
     private bool _applying;
     private volatile bool _closing;
+    // What is sent before Settings said hello waits for it: the link isn't there yet.
+    private bool _greeted;
+    private readonly List<SettingsMessage> _waiting = [];
+    private int _nextInfo;
+    private readonly Dictionary<int, Action<int>> _infoButtons = [];
+    private RemoteUpdateView? _update;
 
     // start: the program and its arguments; returns the process started, or 0. post: runs on WinScreen's UI thread.
     internal SettingsHost(SettingsHooks hooks, string dataFolder, Action<Action> post, Func<string, string, uint>? start = null)
@@ -64,7 +71,10 @@ internal sealed class SettingsHost : IDisposable
 
     internal static bool Available => File.Exists(ProgramPath);
 
-    internal bool IsOpen => _child != 0;
+    internal bool IsRunning => _child != 0;
+
+    // The Settings window is shown, not only an info or update window.
+    internal bool IsShown { get; private set; }
 
     // A shortcut box in Settings is listening: WinScreen's own shortcuts go to it instead of running.
     internal bool Capturing { get; private set; }
@@ -86,17 +96,26 @@ internal sealed class SettingsHost : IDisposable
         if (_child != 0)
         {
             User32.AllowSetForegroundWindow(_child);
-            Send(new SettingsMessage(SettingsKind.ShowPage, Number: page));
-            Send(new SettingsMessage(SettingsKind.Activate));
+            Deliver(new SettingsMessage(SettingsKind.ShowPage, Number: page));
+            Deliver(new SettingsMessage(SettingsKind.Activate));
+            IsShown = true;
             return true;
         }
+        if (!Start(page, quietly, settings: true)) return false;
+        IsShown = true;
+        return true;
+    }
+
+    // settings: with the Settings window; without, the program waits for the window it is started for.
+    private bool Start(int page, bool quietly, bool settings)
+    {
         string pipe = "WinScreen.Settings." + Guid.NewGuid().ToString("N");
         var server = new SettingsServer(pipe, PipePeers.Client);
         server.Received += message => Receive(server, message);
         server.ConnectionChanged += connected => { if (!connected) _post(() => End(server)); };
         server.Start();
         string arguments = $"--link {pipe} --parent {Environment.ProcessId} --data-folder \"{_dataFolder}\" --page {page}" +
-                           (quietly ? " --quiet" : "");
+                           (quietly ? " --quiet" : "") + (settings ? "" : " --no-settings");
         uint child = _start(ProgramPath, arguments);
         if (child == 0)
         {
@@ -109,6 +128,7 @@ internal sealed class SettingsHost : IDisposable
         s_running = child;
         _closed.Reset();
         _sent = "";
+        _greeted = false;
         Page = page;
         server.Expect(child);
         if (!quietly) User32.AllowSetForegroundWindow(child);
@@ -148,6 +168,9 @@ internal sealed class SettingsHost : IDisposable
         {
             case SettingsKind.Hello:
                 SendSettings();
+                _greeted = true;
+                foreach (SettingsMessage waiting in _waiting) Send(waiting);
+                _waiting.Clear();
                 break;
             case SettingsKind.Apply when !_closing && message.Json is { } json:
                 IReadOnlyList<HotkeyProblem> problems = ApplyFrom(json, message.Flag, out string? failed);
@@ -182,6 +205,23 @@ internal sealed class SettingsHost : IDisposable
                 break;
             case SettingsKind.RestartToUpdate:
                 _hooks.RestartToUpdate();
+                break;
+            case SettingsKind.SettingsClosed:
+                IsShown = false;
+                Capturing = false;
+                break;
+            case SettingsKind.InfoButton:
+                if (_infoButtons.TryGetValue(message.Id, out Action<int>? pressed)) pressed(message.Number);
+                break;
+            case SettingsKind.InfoClosed:
+                _infoButtons.Remove(message.Id);
+                break;
+            case SettingsKind.UpdateAction:
+                _update?.Run();
+                break;
+            case SettingsKind.UpdateClosed:
+                if (_update is { } closed) closed.IsDisposed = true;
+                _update = null;
                 break;
             case SettingsKind.CountMatches when message.Json is { } json:
                 if (Read<ProgramSetup>(json) is { } setup)
@@ -251,11 +291,58 @@ internal sealed class SettingsHost : IDisposable
     }
 
     internal void Theme(bool dark, bool highContrast) =>
-        Send(new SettingsMessage(SettingsKind.Theme, Text: dark ? "dark" : "light", Flag: highContrast));
+        Deliver(new SettingsMessage(SettingsKind.Theme, Text: dark ? "dark" : "light", Flag: highContrast));
 
-    internal void ShowBackgroundOf(string program) => Send(new SettingsMessage(SettingsKind.ShowBackground, Text: program));
+    internal void ShowBackgroundOf(string program) => Deliver(new SettingsMessage(SettingsKind.ShowBackground, Text: program));
 
-    internal void UpdateState(bool ready) => Send(new SettingsMessage(SettingsKind.UpdateState, Text: ready ? "ready" : ""));
+    internal void UpdateState(bool ready) => Deliver(new SettingsMessage(SettingsKind.UpdateState, Text: ready ? "ready" : ""));
+
+    // Facts in a window of the Settings program, started for it if it isn't running. pressed: the button's index.
+    internal bool ShowInfo(string title, string text, IReadOnlyList<(string Text, bool Enabled)> buttons, Action<int> pressed)
+    {
+        if (_child == 0 && !Start(0, quietly: false, settings: false)) return false;
+        User32.AllowSetForegroundWindow(_child);
+        int id = ++_nextInfo;
+        _infoButtons[id] = pressed;
+        var content = new InfoContent(title, text, [.. buttons.Select(button => button.Text)], [.. buttons.Select(button => button.Enabled)]);
+        Deliver(new SettingsMessage(SettingsKind.ShowInfo, Json: JsonSerializer.Serialize(content), Id: id));
+        return true;
+    }
+
+    // The update window of the Settings program, one at a time; null when the program couldn't start.
+    internal IUpdateView? ShowUpdate()
+    {
+        if (_update is null && _child == 0 && !Start(0, quietly: false, settings: false)) return null;
+        User32.AllowSetForegroundWindow(_child);
+        Deliver(new SettingsMessage(SettingsKind.UpdateShow));
+        return _update ??= new RemoteUpdateView(this);
+    }
+
+    private sealed class RemoteUpdateView(SettingsHost host) : IUpdateView
+    {
+        private Action? _run;
+
+        public bool IsDisposed { get; set; }
+
+        public void Say(string text, int? percent = null)
+        {
+            _run = null;
+            if (!IsDisposed) host.Deliver(new SettingsMessage(SettingsKind.UpdateSay, Text: text, Number: percent ?? 0, Flag: percent is not null));
+        }
+
+        public void Offer(string text, string action, Action run)
+        {
+            _run = run;
+            if (!IsDisposed) host.Deliver(new SettingsMessage(SettingsKind.UpdateOffer, Text: text, List: [action]));
+        }
+
+        public void BringForward()
+        {
+            if (!IsDisposed) host.ShowUpdate();
+        }
+
+        internal void Run() => _run?.Invoke();
+    }
 
     // A shortcut pressed while a box listens.
     internal void Captured(string shortcut) => Send(new SettingsMessage(SettingsKind.CaptureKey, Text: shortcut));
@@ -263,11 +350,11 @@ internal sealed class SettingsHost : IDisposable
     // Over Settings; never answered when Settings closes first.
     internal bool Ask(string question, Action<bool> answer)
     {
+        if (_child == 0) return false;
         int id = ++_nextQuestion;
         _questions[id] = answer;
-        if (Send(new SettingsMessage(SettingsKind.Ask, Text: question, Id: id))) return true;
-        _questions.Remove(id);
-        return false;
+        Deliver(new SettingsMessage(SettingsKind.Ask, Text: question, Id: id));
+        return true;
     }
 
     // On exit, restart and session end: Settings applies a change still settling and closes. The change it sends is
@@ -284,6 +371,13 @@ internal sealed class SettingsHost : IDisposable
     }
 
     private bool Send(SettingsMessage message) => _server?.Send(message) == true;
+
+    private void Deliver(SettingsMessage message)
+    {
+        if (_child == 0) return;
+        if (_greeted) Send(message);
+        else _waiting.Add(message);
+    }
 
     // Before an update or uninstall replaces the program folder: a Settings left by a WinScreen that ended without it
     // (it follows its WinScreen out on its own, but may still be on its way) must not hold its files.
@@ -314,6 +408,12 @@ internal sealed class SettingsHost : IDisposable
         _child = 0;
         s_running = 0;
         Capturing = false;
+        IsShown = false;
+        _greeted = false;
+        _waiting.Clear();
+        _infoButtons.Clear();
+        if (_update is { } update) update.IsDisposed = true;
+        _update = null;
         Windows = [];
         _questions.Clear();
         _closed.Set();

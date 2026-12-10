@@ -148,12 +148,20 @@ internal sealed class SettingsSession : IDisposable
 
     internal void Send(SettingsMessage message) => _client.Send(message);
 
-    // A change still settling goes first, then where the window was, then the end. Waits up to a second for it to go.
-    internal void Finish(SettingsPlacement? placement)
+    // The Settings window closed or was hidden: a change still settling goes first, then where the window was.
+    internal void SettingsClosed(SettingsPlacement? placement)
     {
         if (_finished) return;
         Apply();
         if (placement is not null) _client.Send(new SettingsMessage(SettingsKind.Placement, Json: JsonSerializer.Serialize(placement)));
+        _client.Send(new SettingsMessage(SettingsKind.SettingsClosed));
+    }
+
+    // The program's last window closed. Waits up to a second for what is still to go.
+    internal void Finish()
+    {
+        if (_finished) return;
+        Apply();
         _client.Send(new SettingsMessage(SettingsKind.Closed));
         _finished = true;
         _client.Dispose();

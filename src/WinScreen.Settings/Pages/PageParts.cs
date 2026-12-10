@@ -46,6 +46,19 @@ internal static class PageParts
         box.ItemsSource = text.Length == 0 ? null : running!.Where(name => name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
     }
 
+    // Hover text is left out of WinScreen: a control that brings its own (the colour picker's colour names) has it
+    // unseen. Taken away, the picker's own code fails on it.
+    internal static void WithoutToolTips(DependencyObject root)
+    {
+        if (ToolTipService.GetToolTip(root) is ToolTip tip)
+        {
+            tip.Opacity = 0;
+            tip.IsHitTestVisible = false;
+        }
+        for (int i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            WithoutToolTips(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i));
+    }
+
     // A button's text from the old window's catalog, without its access key's mark.
     internal static string ButtonText(string text) => text.Replace("&", "");
 }

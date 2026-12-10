@@ -29,6 +29,14 @@ internal static class Dialogs
         finally { done.SetResult(); }
     }
 
+    // A window hidden with a dialog open: the dialog goes as Cancel.
+    internal static void HideIn(XamlRoot? root)
+    {
+        if (root is null) return;
+        foreach (Microsoft.UI.Xaml.Controls.Primitives.Popup popup in Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(root))
+            if (popup.Child is ContentDialog dialog) dialog.Hide();
+    }
+
     // A link to a picture or video for Glass, or null. One that isn't a web link is said so and the dialog stays.
     internal static async Task<string?> Link(FrameworkElement over)
     {
@@ -68,6 +76,7 @@ internal static class Dialogs
             IsColorChannelTextInputVisible = false, IsHexInputVisible = true,
         };
         AutomationProperties.SetName(picker, UiText.T("settings.pin.colors.pick"));
+        picker.Loaded += (_, _) => Pages.PageParts.WithoutToolTips(picker);
         var dialog = new ContentDialog
         {
             Title = UiText.T("settings.pin.colors.pick"), Content = picker,

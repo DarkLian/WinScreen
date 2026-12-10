@@ -30,10 +30,16 @@ internal static class WhatsNew
 
     internal static void Show()
     {
+        (string title, string text) = Content();
+        new Settings.InfoWindow(title, text).Show();
+    }
+
+    internal static (string Title, string Text) Content()
+    {
         string version = AppInfo.Version;
         string[]? lines = For(version, Localization.UiText.Language);
-        string text = lines is null ? Localization.UiText.T("whatsNew.none") : Text(lines);
-        new Settings.InfoWindow(string.Format(Localization.UiText.T("whatsNew.title"), Core(version)), text).Show();
+        return (string.Format(Localization.UiText.T("whatsNew.title"), Core(version)),
+            lines is null ? Localization.UiText.T("whatsNew.none") : Text(lines));
     }
 
     // A line starting "# " heads a group (New features, Bug fixes); the others are its points.

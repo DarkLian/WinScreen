@@ -93,12 +93,15 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
             _problems = problems.GroupBy(problem => problem.Command).ToDictionary(same => same.Key, same => same.First().Message);
             ShowStates();
         };
-        Unloaded += (_, _) =>
-        {
-            _editing = null;
-            StopListening();
-            Capture();
-        };
+        Unloaded += (_, _) => Leave();
+    }
+
+    // Left for another page, or Settings closed or hidden: no box records.
+    internal void Leave()
+    {
+        _editing = null;
+        StopListening();
+        Capture();
     }
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>

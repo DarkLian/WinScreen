@@ -2,9 +2,22 @@ using static WinScreen.Localization.UiText;
 
 namespace WinScreen.Settings;
 
+// Where a check the person asked for shows its steps: this window, or the new Settings program's (P2-15).
+internal interface IUpdateView
+{
+    bool IsDisposed { get; }
+
+    // Percent from 0 to 100, UpdateWindow.Busy while how far is unknown, or null for no bar.
+    void Say(string text, int? percent = null);
+
+    void Offer(string text, string action, Action run);
+
+    void BringForward();
+}
+
 // What a check the person asked for is doing, from the first look to Restart now, in place of notifications. Checks
 // WinScreen makes by itself never open it, but one under way shows here while it is open.
-internal sealed class UpdateWindow : ThemedDialog
+internal sealed class UpdateWindow : ThemedDialog, IUpdateView
 {
     internal const int Busy = -1;
     private readonly SoftLabel _says = new() { AutoSize = true, UseMnemonic = false, MinimumSize = new Size(420, 0), MaximumSize = new Size(420, 0) };
@@ -26,6 +39,12 @@ internal sealed class UpdateWindow : ThemedDialog
     internal string? Offered => _action.Visible ? _action.Text : null;
 
     internal int? Percent => _progress.Visible ? _progress.Percent : null;
+
+    void IUpdateView.Say(string text, int? percent) => Say(text, percent);
+
+    void IUpdateView.Offer(string text, string action, Action run) => Offer(text, action, run);
+
+    void IUpdateView.BringForward() => Activate();
 
     // Percent from 0 to 100, Busy while how far is unknown, or null for no bar.
     internal void Say(string text, int? percent = null)

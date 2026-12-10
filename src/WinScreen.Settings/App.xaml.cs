@@ -5,14 +5,15 @@ using WinScreen.Localization;
 
 namespace WinScreen.SettingsApp;
 
-internal sealed record Options(string? Link, uint Parent, string? DataFolder, int Page, bool Quiet)
+// --no-settings: started for an info or update window, which WinScreen sends once linked.
+internal sealed record Options(string? Link, uint Parent, string? DataFolder, int Page, bool Quiet, bool Settings = true)
 {
     internal static Options Parse(string[] args)
     {
         string? link = null, data = null;
         uint parent = 0;
         int page = 0;
-        bool quiet = false;
+        bool quiet = false, settings = true;
         for (int i = 0; i < args.Length; i++)
         {
             string Next() => i + 1 < args.Length ? args[++i] : "";
@@ -23,9 +24,10 @@ internal sealed record Options(string? Link, uint Parent, string? DataFolder, in
                 case "--data-folder": data = Next(); break;
                 case "--page": page = int.TryParse(Next(), out int number) ? number : 0; break;
                 case "--quiet": quiet = true; break;
+                case "--no-settings": settings = false; break;
             }
         }
-        return new(link, parent, data, page, quiet);
+        return new(link, parent, data, page, quiet, settings);
     }
 }
 
@@ -35,7 +37,9 @@ public partial class App : Application
 
     internal static SettingsSession Session { get; private set; } = null!;
 
-    internal static SettingsWindow? Window { get; private set; }
+    internal static ProgramWindows? Windows { get; private set; }
+
+    internal static SettingsWindow? Window => Windows?.Settings;
 
     // WinScreen starts it; started any other way there is nothing to show.
     [STAThread]
@@ -90,7 +94,10 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Window = new SettingsWindow(Session, Options.Page, Options.Quiet);
-        Window.Show();
+        DispatcherQueue ui = DispatcherQueue.GetForCurrentThread();
+        Windows = new ProgramWindows(Session, ui);
+        if (Options.Settings) Windows.OpenSettings(Options.Page, Options.Quiet);
+        // After every handler is in place: what came before the windows is handed over now.
+        Session.Attach(ui);
     }
 }

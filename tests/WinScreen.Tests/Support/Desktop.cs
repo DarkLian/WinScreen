@@ -271,6 +271,18 @@ internal static partial class Desktop
         }, 0);
     }
 
+    public static nint[] ProcessWindows(int processId)
+    {
+        var found = new List<nint>();
+        EnumWindows((window, _) =>
+        {
+            User32.GetWindowThreadProcessId(window, out uint owner);
+            if (owner == processId && IsWindowVisible(window)) found.Add(window);
+            return true;
+        }, 0);
+        return [.. found];
+    }
+
     public static nint FindProcessWindow(int processId, Func<string, bool> titleMatches)
     {
         nint found = 0;

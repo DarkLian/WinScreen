@@ -47,11 +47,17 @@ public sealed partial class SettingsWindow : Window
     private readonly bool _quiet;
     private readonly Dictionary<int, UIElement> _pages = [];
     private readonly HashSet<int> _stale = [];
-    private readonly DispatcherQueueTimer _windows;
-    private long[] _reported = [];
-    private bool _closing;
 
     internal nint Handle { get; }
+
+    // Closed while the program has another window open, it is only hidden.
+    internal Func<bool> Hides { get; init; } = () => false;
+
+    internal bool IsShown { get; private set; }
+
+    internal bool Maximized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
+
+    internal FrameworkElement Over => Root;
 
     internal SettingsWindow(SettingsSession session, int page, bool quiet)
     {
@@ -94,15 +100,15 @@ public sealed partial class SettingsWindow : Window
         };
         session.Applied += (problems, failed) =>
             ShowStatus(failed ?? (problems.Count == 0 ? null : string.Join(Environment.NewLine, problems.Select(problem => problem.Message))));
-        // After every handler is in place: what came before the window is handed over now.
-        session.Attach(DispatcherQueue);
-        AppWindow.Closing += (_, _) => Finish();
-        // Closed by WinScreen (close) or by Windows too, not only from its title bar.
-        Closed += (_, _) =>
+        AppWindow.Closing += (_, args) =>
         {
-            Finish();
-            Application.Current.Exit();
+            Leave();
+            if (!Hides()) return;
+            args.Cancel = true;
+            AppWindow.Hide();
         };
+        // Closed by WinScreen (close) or by Windows too, not only from its title bar.
+        Closed += (_, _) => Leave();
         Activated += (_, args) =>
         {
             if (args.WindowActivationState != WindowActivationState.Deactivated)
@@ -110,22 +116,33 @@ public sealed partial class SettingsWindow : Window
         };
         AppWindow.Changed += (_, _) => RememberNormal();
         RememberNormal();
-        // WinScreen keeps Settings and its open lists and dialogs over its views (TopLayer), so it needs their windows.
-        _windows = DispatcherQueue.CreateTimer();
-        _windows.Interval = TimeSpan.FromMilliseconds(250);
-        _windows.Tick += (_, _) => ReportWindows();
-        _windows.Start();
     }
 
     internal void Show()
     {
+        IsShown = true;
         if (_quiet) AppWindow.Show(activateWindow: false);
         else Activate();
         // Its first showing can come out maximized (Windows 11 build 26300, placed and restored before); a second
         // restore holds.
         if (!_openMaximized && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } presenter)
             presenter.Restore(activateWindow: !_quiet);
-        ReportWindows();
+    }
+
+    // Opened again while hidden: as it was left, on the page asked for. WinScreen's activate follows.
+    internal void ShowAgain(int page)
+    {
+        ShowPage(page);
+        if (IsShown) return;
+        IsShown = true;
+        AppWindow.Show();
+    }
+
+    internal void BringForward()
+    {
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
+        Activate();
+        NativeMethods.SetForegroundWindow(Handle);
     }
 
     // Where it was last, if that is still on a screen; otherwise 1000 x 660 centred on its display.
@@ -163,12 +180,16 @@ public sealed partial class SettingsWindow : Window
                 AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized })
             : null;
 
-    private void Finish()
+    // Closed or hidden: a change still settling goes, then where it was. Shortcut capture ends, and a dialog open in it
+    // goes as Cancel (hidden, nobody could answer it, and the next would wait for it).
+    private void Leave()
     {
-        if (_closing) return;
-        _closing = true;
-        _windows.Stop();
-        _session.Finish(Placement());
+        if (!IsShown) return;
+        IsShown = false;
+        foreach (ActionsPage actions in _pages.Values.OfType<ActionsPage>()) actions.Leave();
+        Dialogs.HideIn(Root.XamlRoot);
+        Search.Text = "";
+        _session.SettingsClosed(Placement());
     }
 
     private void ShowPage(int index)
@@ -199,20 +220,9 @@ public sealed partial class SettingsWindow : Window
         _session.Send(new SettingsMessage(SettingsKind.Page, Number: index));
     }
 
-    // Theme as Settings says; Windows 11's Mica behind it while transparency effects are on (WinScreen's and Windows').
-    private void ApplyLook()
-    {
-        AppSettings settings = _session.Draft.Current;
-        Root.RequestedTheme = settings.Theme switch { "light" => ElementTheme.Light, "dark" => ElementTheme.Dark, _ => ElementTheme.Default };
-        bool mica = settings.MenuTransparency && Environment.OSVersion.Version.Build >= 22000 && NativeMethods.TransparencyOn();
-        if (mica && SystemBackdrop is not MicaBackdrop) SystemBackdrop = new MicaBackdrop();
-        else if (!mica && SystemBackdrop is not null) SystemBackdrop = null;
-        Backing.Visibility = mica ? Visibility.Collapsed : Visibility.Visible;
-    }
+    private void ApplyLook() => Look.Apply(this, Root, Backing, _session.Draft.Current);
 
-    // The caption buttons are Windows': told which theme, or they stay in Windows' own.
-    private void FollowTheme() =>
-        AppWindow.TitleBar.PreferredTheme = Root.ActualTheme == ElementTheme.Dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+    private void FollowTheme() => Look.FollowTheme(this, Root);
 
     internal void LookChanged() => ApplyLook();
 
@@ -227,45 +237,14 @@ public sealed partial class SettingsWindow : Window
     {
         switch (message.Kind)
         {
-            case SettingsKind.ShowPage:
-                ShowPage(message.Number);
-                break;
-            case SettingsKind.Activate:
-                if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
-                Activate();
-                NativeMethods.SetForegroundWindow(Handle);
-                break;
             case SettingsKind.Theme:
-                if (_session.Draft.Current.Theme == "system")
-                    Root.RequestedTheme = message.Text == "dark" ? ElementTheme.Dark : ElementTheme.Light;
-                break;
-            case SettingsKind.Ask when message.Text is { } question:
-                _ = Ask(message.Id, question);
+                Look.Theme(Root, _session.Draft.Current, message);
                 break;
             case SettingsKind.ShowBackground when message.Text is { Length: > 0 } program:
                 ShowPage(EffectsPageIndex);
                 if (_pages.TryGetValue(EffectsPageIndex, out UIElement? page) && page is EffectsPage effects) ScrollTo(effects.ShowBackgroundOf(program), focus: false);
                 break;
-            case SettingsKind.Close:
-                Close();
-                break;
         }
-    }
-
-    private async Task Ask(int id, string question)
-    {
-        bool yes = await Dialogs.Ask(Root, "WinScreen", question);
-        _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: yes));
-    }
-
-    // Maximized it is an ordinary window (UI_ELEMENTS "What stays above what"): only its lists and dialogs go up then.
-    private void ReportWindows()
-    {
-        bool maximized = AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
-        long[] now = [.. NativeMethods.OwnWindowsLowestFirst().Where(window => !maximized || window != Handle)];
-        if (now.SequenceEqual(_reported)) return;
-        _reported = now;
-        _session.Send(new SettingsMessage(SettingsKind.Windows, Windows: now));
     }
 
     private readonly List<(string Text, int Page, FrameworkElement Target)> _found = [];

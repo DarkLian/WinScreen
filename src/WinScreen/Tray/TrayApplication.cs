@@ -331,7 +331,7 @@ public sealed partial class TrayApplication : ApplicationContext
         menu.Opening += (_, _) => { restart.Visible = _updates.Ready; check.Visible = !restart.Visible; };
         menu.Items.Add(check);
         menu.Items.Add(restart);
-        menu.Items.Add(new ToolStripMenuItem(T("whatsNew.open"), MenuParts.Icon(MenuParts.News), (_, _) => WhatsNew.Show()));
+        menu.Items.Add(new ToolStripMenuItem(T("whatsNew.open"), MenuParts.Icon(MenuParts.News), (_, _) => ShowWhatsNew()));
         menu.Items.Add(new ToolStripMenuItem(T("app.saveDiagnostics"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveDiagnostics()));
         menu.Items.Add(new ToolStripMenuItem(T("app.about"), MenuParts.Icon(MenuParts.Info), (_, _) => ThemedMessage.Show(null,
             string.Format(T("app.version"), AppInfo.Version), "WinScreen")));
@@ -689,7 +689,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private bool AskInSettings(string question, int views, int changed, Action yes)
     {
         string text = string.Format(question, views, changed);
-        if (_settingsHost is { IsOpen: true } host && host.Ask(text, agreed => { if (agreed) yes(); })) return false;
+        if (_settingsHost is { IsRunning: true } host && host.Ask(text, agreed => { if (agreed) yes(); })) return false;
         return ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null, text, "WinScreen", okCancel: true) == DialogResult.OK;
     }
 
@@ -701,7 +701,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // first; if one can't be, WinScreen stays running and says so.
     private void RestartForLanguage(bool asked = false)
     {
-        int page = _settingsHost is { IsOpen: true } host ? host.Page : _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
+        int page = _settingsHost is { IsShown: true } host ? host.Page : _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
         if (!asked && views + changed > 0 && !AskToRestart(views, changed))
             return;
@@ -1652,7 +1652,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         OpenSettings();
         if (program.Length == 0) return;
-        if (_settingsHost is { IsOpen: true } host) host.ShowBackgroundOf(program);
+        if (_settingsHost is { IsShown: true } host) host.ShowBackgroundOf(program);
         else _settingsWindow?.ShowBackgroundOf(program);
     }
 
@@ -1719,7 +1719,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // Lowest first.
     private IEnumerable<nint> AppWindowsAbove()
     {
-        if (_settingsHost is { IsOpen: true } host)
+        if (_settingsHost is { IsRunning: true } host)
             foreach (nint window in host.Windows) yield return window;
         // Maximized it fills the screen, so it stays with ordinary windows instead of over every view.
         if (_settingsWindow is { IsDisposed: false, Visible: true, IsHandleCreated: true, FillsScreen: false } settings)
@@ -1776,7 +1776,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         switch (action)
         {
-            case SettingsAction.WhatsNew: WhatsNew.Show(); break;
+            case SettingsAction.WhatsNew: ShowWhatsNew(); break;
             case SettingsAction.SaveDiagnostics: SaveDiagnostics(); break;
             case SettingsAction.RestartAsAdministrator: RestartAsAdministrator(); break;
             case SettingsAction.OpenPictureFolder when argument is { Length: > 0 } folder: Pip.PictureShelf.OpenFolder(folder); break;
@@ -1798,9 +1798,9 @@ public sealed partial class TrayApplication : ApplicationContext
             _ordinary?.Send(new HelperLink.Message(HelperLink.OpenSettings)); // Settings are the ordinary copy's.
             return;
         }
-        if (_settingsHost is { IsOpen: true } || NewSettings && _settingsWindow is not { IsDisposed: false })
+        if (_settingsHost is { IsRunning: true } || NewSettings && _settingsWindow is not { IsDisposed: false })
         {
-            if (_settingsHost is not { IsOpen: true } && !reopening) EndVisits();
+            if (_settingsHost is not { IsShown: true } && !reopening) EndVisits();
             SettingsHostNow().Open(page, quietly);
             return;
         }
@@ -1852,25 +1852,31 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    private UpdateWindow? _updateWindow;
+    private IUpdateView? _updateWindow;
 
-    private UpdateWindow ShowUpdateWindow()
+    private IUpdateView ShowUpdateWindow()
     {
         if (_updateWindow is not { IsDisposed: false } window)
         {
-            _updateWindow = window = new UpdateWindow();
-            window.FormClosed += (_, _) => { if (_updateWindow == window) _updateWindow = null; };
+            if (NewSettings && SettingsHostNow().ShowUpdate() is { } inSettings) window = inSettings;
+            else
+            {
+                var form = new UpdateWindow();
+                form.FormClosed += (_, _) => { if (_updateWindow == form) _updateWindow = null; };
+                form.Show();
+                window = form;
+            }
+            _updateWindow = window;
             window.Say(T("updates.checking"), UpdateWindow.Busy);
-            window.Show();
         }
-        window.Activate();
+        window.BringForward();
         return window;
     }
 
     // A check the person asked for shows in its own window, step by step, rather than in notifications.
     private async Task CheckForUpdates()
     {
-        UpdateWindow window = ShowUpdateWindow();
+        IUpdateView window = ShowUpdateWindow();
         if (!VelopackUpdateSession.IsConfigured)
         {
             window.Say(T("updates.repositoryRequired"));
@@ -1899,7 +1905,7 @@ public sealed partial class TrayApplication : ApplicationContext
         OfferRestart(window);
     }
 
-    private void OfferRestart(UpdateWindow window) =>
+    private void OfferRestart(IUpdateView window) =>
         window.Offer(string.Format(T("updates.readyNamed"), _updates.ReadyVersion ?? ""), T("updates.restartNow"), RestartToUpdate);
 
     private void ShowUpdateProgress(UpdateProgress step)
@@ -1926,7 +1932,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         string version = AppInfo.Version;
         if (WhatsNew.ShouldOffer(version, _settings.LastSeenVersion, firstRun, WhatsNew.Published) && _settings.Notifications == NotificationMode.All)
-            Balloon(T("updates.title"), string.Format(T("whatsNew.offer"), version), ToolTipIcon.Info, WhatsNew.Show);
+            Balloon(T("updates.title"), string.Format(T("whatsNew.offer"), version), ToolTipIcon.Info, ShowWhatsNew);
         string? remembered = WhatsNew.Remember(version, _settings.LastSeenVersion, WhatsNew.Published);
         if (_settings.LastSeenVersion == remembered) return;
         _settings.LastSeenVersion = remembered;
@@ -2295,13 +2301,28 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    private static void ShowWindowInfo(nint window)
+    private void ShowWindowInfo(nint window)
     {
         string text = WindowUtilities.Information(window);
         string path = WindowInfo.ExecutablePath(window);
-        new InfoWindow(CommandCatalog.Name(AppCommand.ShowWindowInfo), text,
+        ShowInfo(CommandCatalog.Name(AppCommand.ShowWindowInfo), text,
             (T("window.openLocation"), () => WindowUtilities.OpenLocation(window), path.Length > 0),
-            (T("common.copy"), () => WindowUtilities.CopyText(text), true)).ShowInFront();
+            (T("common.copy"), () => WindowUtilities.CopyText(text), true));
+    }
+
+    // Facts in a window of their own, which nothing waits on: the new Settings program's while it is tried.
+    private void ShowInfo(string title, string text, params (string Text, Action Click, bool Enabled)[] actions)
+    {
+        if (NewSettings && SettingsHostNow().ShowInfo(title, text, [.. actions.Select(action => (action.Text, action.Enabled))],
+                index => { if (index >= 0 && index < actions.Length && actions[index].Enabled) actions[index].Click(); }))
+            return;
+        new InfoWindow(title, text, actions).ShowInFront();
+    }
+
+    private void ShowWhatsNew()
+    {
+        (string title, string text) = WhatsNew.Content();
+        ShowInfo(title, text);
     }
 
     private PipWindow? OpenViewOf(nint window, bool hideOriginal = true)
@@ -2353,6 +2374,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _viewsInOrder.Add(pip);
         pip.FormClosed += (_, _) => _viewsInOrder.Remove(pip);
         pip.Problem += text => Alert(T("errors.operation.title"), text);
+        pip.ShowInfo = ShowInfo;
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);
         // Asked for on the view itself, so said even with notifications off.
         pip.ChangeSeen += text => { Remember(T("pip.open"), text); Balloon(T("pip.open"), text, ToolTipIcon.Info); };
