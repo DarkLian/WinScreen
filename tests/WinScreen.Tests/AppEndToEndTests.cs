@@ -140,34 +140,44 @@ public sealed class AppEndToEndTests : IDisposable
         Focus(target);
         Hotkey(Keys.F21, target);
         nint picker = 0;
-        Assert.True(Desktop.WaitFor(() => (picker = Desktop.FindProcessWindow(_app.Id,
-            title => title == Localization.UiText.T("pip.chooseSource"))) != 0));
+        Assert.True(Desktop.WaitFor(() => (picker = ProgramWindow(_app,
+            title => title == Localization.UiText.T("pip.chooseSource"))) != 0, 15000), "The picker didn't open.");
         Desktop.Activate(picker);
-        Desktop.Press(Keys.Tab, Keys.ShiftKey); // Search -> source type.
-        Desktop.Press(Keys.Home);
-        Desktop.Press(Keys.Down);
-        Desktop.Press(Keys.Down); // Region.
-        Desktop.Press(Keys.Tab); // Search.
-        Desktop.Press(Keys.Down); // The first display in the list.
-        Desktop.Press(Keys.Tab); // Exact area, the first of the buttons below (the main one drags a region out).
-        Desktop.Press(Keys.Space);
-        nint bounds = 0;
-        Assert.True(Desktop.WaitFor(() => (bounds = Desktop.FindProcessWindow(_app.Id,
-            title => title == Localization.UiText.T("pip.sources.regionBounds"))) != 0));
-        Desktop.Press(Keys.Tab);
-        Desktop.Press(Keys.Tab); // Width.
-        Desktop.Press(Keys.A, Keys.ControlKey);
-        Desktop.Press(Keys.D3); Desktop.Press(Keys.D2); Desktop.Press(Keys.D0);
-        Desktop.Press(Keys.Tab); // Height.
-        Desktop.Press(Keys.A, Keys.ControlKey);
-        Desktop.Press(Keys.D2); Desktop.Press(Keys.D4); Desktop.Press(Keys.D0);
-        Desktop.Press(Keys.Enter);
+        Thread.Sleep(500); // The search box takes the focus once the picker has loaded.
+        PickerPress(Keys.Tab, Keys.ShiftKey); // Search -> source type.
+        PickerPress(Keys.Home);
+        PickerPress(Keys.Down);
+        PickerPress(Keys.Down); // Region.
+        PickerPress(Keys.Tab); // Search.
+        PickerPress(Keys.Down); // The first display in the list.
+        PickerPress(Keys.Tab); // Exact area, the first of the buttons below (the main one drags a region out).
+        PickerPress(Keys.Space);
+        // A dialog in the picker, Left first.
+        string width = Localization.UiText.T("placement.field.width");
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => control.Name == width), 5000),
+            "The exact area didn't open.");
+        PickerPress(Keys.Tab);
+        PickerPress(Keys.Tab); // Width.
+        PickerPress(Keys.A, Keys.ControlKey);
+        PickerPress(Keys.D3); PickerPress(Keys.D2); PickerPress(Keys.D0);
+        PickerPress(Keys.Tab); // Height.
+        PickerPress(Keys.A, Keys.ControlKey);
+        PickerPress(Keys.D2); PickerPress(Keys.D4); PickerPress(Keys.D0);
+        PickerPress(Keys.Tab); // Apply.
+        PickerPress(Keys.Enter);
         nint view = WaitForPip();
         Assert.Contains("region", WindowTitle(view), StringComparison.OrdinalIgnoreCase);
         Assert.InRange(Desktop.BoundsOf(view).Width / (double)Desktop.BoundsOf(view).Height, 1.30, 1.36);
         Focus(target);
         Hotkey(Keys.R, target);
         Assert.True(Desktop.WaitFor(() => !User32.IsWindow(view)));
+    }
+
+    // The picker fills its list and moves the focus a moment after each key, so keys come at a person's pace.
+    private static void PickerPress(Keys key, params Keys[] modifiers)
+    {
+        Desktop.Press(key, modifiers);
+        Thread.Sleep(300);
     }
 
     private static string WindowTitle(nint window) => WinScreen.Windows.WindowInfo.Title(window);
@@ -189,15 +199,16 @@ public sealed class AppEndToEndTests : IDisposable
         Focus(target);
         Hotkey(Keys.F21, target);
         nint picker = 0;
-        Assert.True(Desktop.WaitFor(() => (picker = Desktop.FindProcessWindow(_app.Id,
-            title => title == Localization.UiText.T("pip.chooseSource"))) != 0));
+        Assert.True(Desktop.WaitFor(() => (picker = ProgramWindow(_app,
+            title => title == Localization.UiText.T("pip.chooseSource"))) != 0, 15000), "The picker didn't open.");
         Desktop.Activate(picker);
-        Desktop.Press(Keys.Tab, Keys.ShiftKey);
-        Desktop.Press(Keys.Home);
-        Desktop.Press(Keys.Down); Desktop.Press(Keys.Down); Desktop.Press(Keys.Down); // Saved.
-        Desktop.Press(Keys.Tab); // Search.
-        Desktop.Press(Keys.Down); // The first saved source in the list.
-        Desktop.Press(Keys.Enter);
+        Thread.Sleep(500); // The search box takes the focus once the picker has loaded.
+        PickerPress(Keys.Tab, Keys.ShiftKey);
+        PickerPress(Keys.Home);
+        PickerPress(Keys.Down); PickerPress(Keys.Down); PickerPress(Keys.Down); // Saved.
+        PickerPress(Keys.Tab); // Search.
+        PickerPress(Keys.Down); // The first saved source in the list.
+        PickerPress(Keys.Enter);
         nint view = WaitForPip();
         Assert.Equal(320, Desktop.BoundsOf(view).Width);
         Assert.Contains("region", WindowTitle(view), StringComparison.OrdinalIgnoreCase);
@@ -577,13 +588,43 @@ public sealed class AppEndToEndTests : IDisposable
 
         string title = WinScreen.Localization.UiText.Translate("settings.window.title",
             WinScreen.Localization.UiText.GetCatalog("zh-Hans"), WinScreen.Localization.UiText.GetCatalog("en"));
-        Assert.True(Desktop.WaitFor(() => Desktop.FindProcessWindow(_app.Id, text => text.Contains(title, StringComparison.Ordinal)) != 0, 8000),
+        Assert.True(Desktop.WaitFor(() => ProgramWindow(_app, text => text.Contains(title, StringComparison.Ordinal)) != 0, 15000),
             $"The new copy didn't open Settings in the new language (\"{title}\").");
         Assert.False(_app.HasExited, "The new copy closed.");
     }
 
+    // Settings and Choose what to show are a program of their own, which the copy given starts.
+    private static nint ProgramWindow(Process app, Func<string, bool> titleMatches)
+    {
+        nint window = Desktop.FindProcessWindow(app.Id, titleMatches);
+        if (window != 0) return window;
+        nint snapshot = CreateToolhelp32Snapshot(2 /* TH32CS_SNAPPROCESS */, 0);
+        if (snapshot == -1) return 0;
+        try
+        {
+            var entry = new ProcessEntry { Size = System.Runtime.InteropServices.Marshal.SizeOf<ProcessEntry>() };
+            for (bool more = Process32First(snapshot, ref entry); more && window == 0; more = Process32Next(snapshot, ref entry))
+                if (entry.ParentProcessId == app.Id && entry.ExeFile.Equals("WinScreen.Settings.exe", StringComparison.OrdinalIgnoreCase))
+                    window = Desktop.FindProcessWindow((int)entry.ProcessId, titleMatches);
+        }
+        finally { CloseHandle(snapshot); }
+        return window;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ProcessEntry
+    {
+        public int Size; public uint Usage, ProcessId; public nint DefaultHeap; public uint ModuleId, Threads, ParentProcessId;
+        public int PriorityClassBase; public uint Flags;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 260)] public string ExeFile;
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern nint CreateToolhelp32Snapshot(uint flags, uint process);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "Process32FirstW")] private static extern bool Process32First(nint snapshot, ref ProcessEntry entry);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "Process32NextW")] private static extern bool Process32Next(nint snapshot, ref ProcessEntry entry);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
+
     private static nint SettingsOf(Process app) =>
-        Desktop.FindProcessWindow(app.Id, text => text.Contains(
+        ProgramWindow(app, text => text.Contains(
             WinScreen.Localization.UiText.Translate("settings.window.title", WinScreen.Localization.UiText.GetCatalog("en"),
                 WinScreen.Localization.UiText.GetCatalog("en")), StringComparison.Ordinal));
 
@@ -616,7 +657,7 @@ public sealed class AppEndToEndTests : IDisposable
         _appWindow = WaitForAppWindow();
         User32.GetWindowThreadProcessId(_appWindow, out uint id);
         _app = Process.GetProcessById((int)id);
-        Assert.True(Desktop.WaitFor(() => SettingsOf(_app) != 0, 8000), "Started from a shortcut, WinScreen didn't open Settings.");
+        Assert.True(Desktop.WaitFor(() => SettingsOf(_app) != 0, 15000), "Started from a shortcut, WinScreen didn't open Settings.");
     }
 
     /// <summary>
@@ -633,7 +674,7 @@ public sealed class AppEndToEndTests : IDisposable
             using (Process second = Process.Start(start)!)
                 Assert.True(second.WaitForExit(8000), $"Round {round}: the second copy stayed (a box saying WinScreen is running?).");
             nint settings = 0;
-            Assert.True(Desktop.WaitFor(() => (settings = SettingsOf(_app)) != 0, 8000), $"Round {round}: Settings didn't open.");
+            Assert.True(Desktop.WaitFor(() => (settings = SettingsOf(_app)) != 0, 15000), $"Round {round}: Settings didn't open.");
             if (round == 0) User32.ShowWindow(settings, 6); // SW_MINIMIZE
             Assert.True(round == 1 || Desktop.WaitFor(() => IsIconic(settings), 3000), "Settings didn't minimize.");
             if (round == 1) Assert.False(IsIconic(settings), "Started again, WinScreen left Settings minimized.");
@@ -652,7 +693,7 @@ public sealed class AppEndToEndTests : IDisposable
     {
         if (!ProcessInfo.SelfElevated) { Skipped.Because("Only a run as administrator has an administrator copy to reach."); return; }
         Assert.True(UnelevatedStart.Run(Program), "The copy without administrator rights didn't start.");
-        Assert.True(Desktop.WaitFor(() => SettingsOf(_app) != 0, 10000), "The administrator copy didn't open Settings.");
+        Assert.True(Desktop.WaitFor(() => SettingsOf(_app) != 0, 15000), "The administrator copy didn't open Settings.");
     }
 
     /// <summary>
