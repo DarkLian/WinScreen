@@ -354,6 +354,18 @@ internal static partial class Desktop
         Click(point);
     }
 
+    /// <summary>
+    /// A click straight after the test's own keys, which <see cref="ClickOn"/> would wait out as someone typing: for a
+    /// click that must land within a moment of them. The window must already be the one at the point.
+    /// </summary>
+    public static void ClickRightAfterKeys(Point point, nint window)
+    {
+        nint found = User32.GetAncestor(TopWindowAt(point), User32.GA_ROOT);
+        if (found != window)
+            throw new InvalidOperationException($"Refusing to use the mouse: \"{Windows.WindowInfo.Title(found)}\" is at {point}.");
+        Click(point);
+    }
+
     public static void RightClickOn(Point point, nint window)
     {
         RequireWindowAt(point, window);

@@ -406,6 +406,13 @@ public sealed class NewSettingsTests : IDisposable
         SaveLook(window, "new-settings-appearance-colors");
     }
 
+    private static string ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     // An action's shortcut box: the card around it has the same name.
     private static BrowserAccessibility.Control ShortcutBox(nint window, string action)
     {
@@ -445,13 +452,24 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.Press(Keys.Delete);
         Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Hotkeys.GetValueOrDefault(AppCommand.TogglePin) == "", 3000), "Delete didn't take the shortcut away.");
 
-        // Ctrl+Alt+C is Click-through's: WinScreen hands it over, then refuses it for a second action.
+        // Ctrl+Alt+C is Click-through's: WinScreen hands it over, then refuses it for a second action. The switch changed
+        // in the same moment goes in the same apply: it goes again on its own, and the refusal stays shown.
+        Rectangle sheet = Control(window, English("actions.sheet"));
+        var onSheet = new Point(sheet.X + sheet.Width / 2, sheet.Y + sheet.Height / 2);
+        Desktop.RequireWindowAt(onSheet, window);
         Desktop.Press(Keys.C, Keys.ControlKey, Keys.Menu);
+        Thread.Sleep(100);
+        Desktop.ClickRightAfterKeys(onSheet, window);
         string refused = string.Format(English("errors.hotkeys.duplicate"), pin, through, "Ctrl+Alt+C");
         Found(window, refused);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).ShortcutSheet, 3000), "The switch changed with the refused shortcut wasn't saved.");
         SaveLook(window, "new-settings-actions-refused");
         Assert.True(Desktop.WaitFor(() => ShortcutBox(window, pin).Value == "", 3000), $"The refused shortcut stayed: \"{ShortcutBox(window, pin).Value}\".");
         Thread.Sleep(SettleAndSave);
+        Found(window, refused); // Still said once the rest went again.
+        string log = Path.Combine(_data, "winscreen-settings.log");
+        Assert.True(Desktop.WaitFor(() => File.Exists(log) && ReadShared(log).Contains("settings.refused", StringComparison.Ordinal), 3000), "No refusal was logged.");
+        Assert.Contains("again=yes", ReadShared(log).Split('\n').Last(line => line.Contains("settings.refused", StringComparison.Ordinal)));
         Assert.Equal("", AppSettings.Load(SettingsFile).Hotkeys.GetValueOrDefault(AppCommand.TogglePin));
         Assert.Equal("Ctrl+Alt+C", AppSettings.Load(SettingsFile).Hotkeys[AppCommand.ToggleClickThrough]);
 

@@ -116,7 +116,9 @@ internal sealed class SettingsSession : IDisposable
                     Draft.ShortcutsRefused();
                     _refused = problems;
                     Merged?.Invoke();
-                    if (Apply()) _retry = _nextApply;
+                    bool again = Apply();
+                    if (again) _retry = _nextApply;
+                    Diagnostics.Log.Event("settings.refused", ("id", message.Id), ("problems", problems.Count), ("again", again));
                 }
                 Applied?.Invoke(problems, message.Text);
                 break;

@@ -99,7 +99,12 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
             _problems = problems.GroupBy(problem => problem.Command).ToDictionary(same => same.Key, same => same.First().Message);
             ShowStates();
         };
-        Unloaded += (_, _) => StopListening();
+        Unloaded += (_, _) =>
+        {
+            _editing = null;
+            StopListening();
+            Capture();
+        };
     }
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>

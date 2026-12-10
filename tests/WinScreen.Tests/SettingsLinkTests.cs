@@ -216,6 +216,24 @@ public sealed class SettingsLinkTests : IDisposable
         Pump(() => !_host.Capturing);
     }
 
+    // A box keeps the keyboard when another app comes forward: WinScreen's shortcuts run there as usual.
+    [Fact]
+    public void Shortcuts_go_to_a_listening_box_only_while_Settings_is_in_front()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.CaptureBegin));
+        Pump(() => _host.Capturing);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var settingsWindow = new Form(); // This process stands in for Settings.
+            Assert.True(_host.TakesShortcutsFrom(settingsWindow.Handle));
+        });
+        Assert.False(_host.TakesShortcutsFrom(0));
+        Assert.False(_host.TakesShortcutsFrom(Native.User32.GetShellWindow())); // Another program's window.
+        _client.Send(new SettingsMessage(SettingsKind.CaptureEnd));
+        Pump(() => !_host.Capturing);
+    }
+
     [Fact]
     public void Whether_a_shortcut_is_free_is_WinScreens_to_say()
     {

@@ -180,7 +180,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _hotkeys.Pressed += id =>
         {
             // Pressed in one of Settings' shortcut boxes, it is the shortcut being typed there, not a command.
-            if (_settingsHost is { Capturing: true } host)
+            if (_settingsHost is { } host && host.TakesShortcutsFrom(User32.GetForegroundWindow()))
             {
                 host.Captured(_settings.Hotkeys.GetValueOrDefault((AppCommand)id, ""));
                 return;

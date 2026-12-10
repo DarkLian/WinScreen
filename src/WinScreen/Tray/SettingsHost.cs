@@ -68,6 +68,10 @@ internal sealed class SettingsHost : IDisposable
     // A shortcut box in Settings is listening: WinScreen's own shortcuts go to it instead of running.
     internal bool Capturing { get; private set; }
 
+    // Only while Settings is in front: a box keeps the keyboard when another app comes forward, and that app's shortcuts
+    // must still work there (the old window took them only while it had the keyboard).
+    internal bool TakesShortcutsFrom(nint foreground) => Capturing && BelongsToSettings(foreground);
+
     // Settings' windows that are shown, lowest first.
     internal IReadOnlyList<nint> Windows { get; private set; } = [];
 
