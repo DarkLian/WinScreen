@@ -7,7 +7,7 @@
   -Installer is the older release's Setup.exe. -Feed is a release folder for WINSCREEN_UPDATE_FOLDER (local builds
   only): update-public-key.pem (a test key, never the release key) and v<version>\ with the newer release's signed
   feeds and packages. Results go to TestResults\vm\<Name>-update-<time>: result.json, update-run.log, the WinScreen and
-  Velopack logs, packages.json and exitcode.txt (0 when the newer version was installed).
+  Velopack logs, packages.json and exitcode.txt (0 when the newer version was downloaded as a delta and installed).
 
 .EXAMPLE
   .\Invoke-TestVmUpdate.ps1 -Installer dist\local\9.0.0\x64\WinScreen-9.0.0-local-x64-Setup.exe -Feed <folder>

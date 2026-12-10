@@ -418,41 +418,6 @@ internal class SoftLabel : Label
     }
 }
 
-internal class CardPanel : Panel
-{
-    public CardPanel()
-    {
-        BackColor = SettingsStyle.Card;
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-    }
-
-    protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics, this, drawRows: false);
-
-    internal static void Draw(Graphics g, Control card, bool drawRows)
-    {
-        g.Clear(card.Parent?.BackColor ?? SettingsStyle.Page);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        var area = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
-        using (GraphicsPath path = SettingsStyle.Rounded(area, SettingsStyle.Unit(card, 6)))
-        using (var fill = new SolidBrush(SettingsStyle.Card))
-        using (var edge = new Pen(SettingsStyle.CardStroke))
-        {
-            g.FillPath(fill, path);
-            g.DrawPath(edge, path);
-        }
-        if (!drawRows) return;
-        g.SmoothingMode = SmoothingMode.None;
-        using var line = new Pen(SettingsStyle.Divider);
-        Control? previous = null;
-        foreach (Control child in card.Controls.Cast<Control>().Where(child => child.Visible).OrderBy(child => child.Top))
-        {
-            if (previous is not null && child is not Label)
-                g.DrawLine(line, 1, (previous.Bottom + child.Top) / 2, card.Width - 2, (previous.Bottom + child.Top) / 2);
-            previous = child;
-        }
-    }
-}
-
 internal static class SettingGroups
 {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, object> Joined = new();

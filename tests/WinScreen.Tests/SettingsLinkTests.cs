@@ -350,6 +350,27 @@ public sealed class SettingsLinkTests : IDisposable
         Assert.False(_host.Ask("Restart now?", _ => { }));
     }
 
+    // Ended before it ever said hello, and not closed by WinScreen: WinScreen says Settings couldn't open (there is no
+    // other Settings to fall back on). Once it has answered, an end is not a failure to start.
+    [Fact]
+    public void A_program_that_ends_before_it_answers_could_not_open()
+    {
+        int failed = 0;
+        _host.FailedToStart += () => failed++;
+        Connect();
+        bool ended = false;
+        _host.Ended += () => ended = true;
+        _client!.Dispose();
+        Pump(() => ended);
+        Assert.Equal(1, failed);
+
+        ended = false;
+        Hello();
+        _client!.Dispose();
+        Pump(() => ended);
+        Assert.Equal(1, failed);
+    }
+
     // Started for an info window, the program has no Settings window. What is sent before it says hello waits for it.
     // A button runs what WinScreen keeps for that window, and nothing once it closed.
     [Fact]

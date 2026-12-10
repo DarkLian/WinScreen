@@ -38,6 +38,9 @@ internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> 
     // Raised on whatever thread the download reports from.
     internal event Action<UpdateProgress>? Progress;
 
+    // A downloaded update became ready, or was discarded.
+    internal event Action? ReadyChanged;
+
     // The version downloaded and waiting to install, when it is known.
     internal string? ReadyVersion => Ready ? _downloading : null;
 
@@ -69,8 +72,10 @@ internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> 
         _generation?.Cancel();
         _generation?.Dispose();
         _generation = null;
+        bool wasReady = _pending is not null;
         _pending?.Dispose();
         _pending = null;
+        if (wasReady) ReadyChanged?.Invoke();
     }
 
     // Also what a copy that can't install (a portable one) does with Install for me.
@@ -139,6 +144,7 @@ internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> 
             {
                 _pending = session;
                 session = null;
+                ReadyChanged?.Invoke();
                 if (!quiet) status(UiText.T("updates.ready"));
             }
         }

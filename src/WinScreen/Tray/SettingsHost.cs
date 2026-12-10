@@ -85,8 +85,6 @@ internal sealed class SettingsHost : IDisposable
 
     internal static string ProgramPath => Path.Combine(AppContext.BaseDirectory, Folder, ProgramName);
 
-    internal static bool Available => File.Exists(ProgramPath);
-
     internal bool IsRunning => _child != 0;
 
     // The Settings window is shown, not only an info or update window.
@@ -106,6 +104,9 @@ internal sealed class SettingsHost : IDisposable
     internal int Page { get; private set; }
 
     internal event Action? Ended;
+
+    // The program ended before it ever answered, and nobody closed it: it couldn't open.
+    internal event Action? FailedToStart;
 
     internal bool Open(int page = 0, bool quietly = false)
     {
@@ -487,6 +488,7 @@ internal sealed class SettingsHost : IDisposable
     private void End(SettingsServer? server, bool endProcess = false)
     {
         if (server is null || server != _server) return;
+        bool failed = !_greeted && !endProcess && !_closing;
         uint child = _child;
         Process? process = _process;
         _server = null;
@@ -515,8 +517,9 @@ internal sealed class SettingsHost : IDisposable
             }
         }
         process?.Dispose();
-        Diagnostics.Log.Event("settings.ended", ("process", (int)child));
+        Diagnostics.Log.Event("settings.ended", ("process", (int)child), ("answered", !failed));
         Ended?.Invoke();
+        if (failed) FailedToStart?.Invoke();
     }
 
     private string[] Registered() =>

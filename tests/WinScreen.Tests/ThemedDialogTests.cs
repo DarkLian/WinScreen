@@ -14,6 +14,39 @@ public sealed class ThemedDialogTests
     private static IEnumerable<Control> All(Control control) =>
         control.Controls.Cast<Control>().SelectMany(child => All(child).Prepend(child));
 
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_dialogs_use_the_settings_colours_buttons_and_boxes(string theme)
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            MenuStyle.UseTheme(theme);
+            try
+            {
+                Form[] dialogs =
+                [
+                    new PlacementDialog("Exact", new Rectangle(10, 20, 300, 200)),
+                ];
+                foreach (Form dialog in dialogs)
+                    using (dialog)
+                    {
+                        Assert.Equal(SettingsStyle.Page, dialog.BackColor);
+                        Assert.Equal(SettingsStyle.Text, dialog.ForeColor);
+                        Control[] controls = All(dialog).ToArray();
+                        Assert.All(controls.OfType<Button>(), button => Assert.IsType<PlainButton>(button));
+                        Assert.All(controls.OfType<ComboBox>(), box => Assert.IsType<ThemedCombo>(box));
+                        // A typed-into box is inside Settings' frame, not drawn by Windows with its own border.
+                        Assert.All(controls.Where(control => control is TextBox or NumericUpDown && control.Parent is not NumericUpDown),
+                            box => Assert.True(box.Parent is InputFrame || box.Parent?.Parent is InputFrame, $"{box.GetType().Name} has no frame."));
+                        Assert.NotNull(dialog.AcceptButton);
+                        Assert.NotNull(dialog.CancelButton);
+                    }
+            }
+            finally { MenuStyle.UseTheme("system"); }
+        });
+    }
+
     /// <summary>In a high-contrast theme, Settings, dialogs and menus take Windows' own colours (roadmap P2-4).</summary>
     [Fact]
     public void A_high_contrast_theme_gives_settings_and_menus_windows_own_colours()

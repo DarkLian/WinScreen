@@ -73,5 +73,5 @@ finally {
     Get-ChildItem (Join-Path $env:LOCALAPPDATA 'WinScreen\packages') -ErrorAction SilentlyContinue |
         Select-Object Name, Length | ConvertTo-Json | Set-Content (Join-Path $out 'packages.json')
     $result | ConvertTo-Json | Set-Content (Join-Path $out 'result.json')
-    $(if ($result.updatedTo -and -not $result.error) { 0 } else { 1 }) | Set-Content (Join-Path $out 'exitcode.txt')
+    $(if ($result.updatedTo -and $result.delta -and -not $result.error) { 0 } else { 1 }) | Set-Content (Join-Path $out 'exitcode.txt')
 }

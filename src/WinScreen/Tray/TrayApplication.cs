@@ -108,6 +108,12 @@ public sealed partial class TrayApplication : ApplicationContext
         }, TellAboutVersion);
         _toolbar = new WindowToolbar(CanUseToolbar, IsOn, IsAvailable, Run) { OpenMenu = ShowToolbarMenu, ByPosition = ToolbarByPosition };
         _ = _toolbar.Handle;
+        _updates.ReadyChanged += () =>
+        {
+            if (!_toolbar.IsHandleCreated || _toolbar.IsDisposed) return;
+            try { _toolbar.BeginInvoke(() => _settingsHost?.UpdateState(_updates.Ready)); }
+            catch (InvalidOperationException closing) { Diagnostics.Log.Swallowed(closing); }
+        };
         _updates.Progress += step =>
         {
             if (!_toolbar.IsHandleCreated || _toolbar.IsDisposed) return;
@@ -718,8 +724,7 @@ public sealed partial class TrayApplication : ApplicationContext
         ExitThread();
     }
 
-    // Settings sets its colours as it is made, so it is opened again on the same page, once the save that changed the
-    // look is done.
+    // The Settings program changes its colours in place when told.
     private void ChangeTheme()
     {
         MenuStyle.UseTheme(_settings.Theme);
@@ -1674,7 +1679,15 @@ public sealed partial class TrayApplication : ApplicationContext
             yield return window;
     }
 
-    private SettingsHost SettingsHostNow() => _settingsHost ??= new SettingsHost(new SettingsHooks
+    private SettingsHost SettingsHostNow()
+    {
+        if (_settingsHost is { } host) return host;
+        host = MakeSettingsHost();
+        host.FailedToStart += SettingsFailed;
+        return _settingsHost = host;
+    }
+
+    private SettingsHost MakeSettingsHost() => new(new SettingsHooks
     {
         Settings = () => _settings,
         Apply = Apply,
@@ -1715,7 +1728,7 @@ public sealed partial class TrayApplication : ApplicationContext
     }
 
     // Settings is its own program (WinScreen.Settings in the Settings folder).
-    private void OpenSettings(int page = 0, bool quietly = false)
+    private void OpenSettings(int page = 0)
     {
         if (_role == AppRole.Helper)
         {
@@ -1723,7 +1736,7 @@ public sealed partial class TrayApplication : ApplicationContext
             return;
         }
         if (_settingsHost is not { IsShown: true }) EndVisits();
-        if (!SettingsHostNow().Open(page, quietly) && !quietly) SettingsFailed();
+        if (!SettingsHostNow().Open(page)) SettingsFailed();
     }
 
     private void SettingsFailed() => Alert(T("errors.operation.title"), T("errors.settings.openFailed"));
