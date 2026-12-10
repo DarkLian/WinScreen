@@ -47,6 +47,10 @@ public sealed partial class AppearancePage : UserControl, ISettingsPage
         {
             if (!_loading && WindowsColorGrid.SelectedItem is GridViewItem { Tag: string hex }) ColorBox.Text = hex;
         };
+        ViewColors.Click += async (_, _) =>
+        {
+            if (await Dialogs.PickColor(this, ColorText.Parse(ColorBox.Text) ?? DrawingColor.Black) is { } picked) ColorBox.Text = ColorText.Hex(picked);
+        };
         PinOpacity.Changed += value => Change(settings => settings.PinBorder = settings.PinBorder with { OpacityPercent = value });
         PinThickness.Changed += value => Change(settings => settings.PinBorder = settings.PinBorder with { Thickness = value });
     }

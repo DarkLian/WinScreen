@@ -136,6 +136,10 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
             if (items is [{ Path: { Length: > 0 } file }] && BackdropText.Takes(file)) Edit(() => _editor.AddItem(file));
         };
         ChooseFile.Click += (_, _) => _ = ChooseFiles();
+        AddLink.Click += async (_, _) =>
+        {
+            if (await Dialogs.Link(this) is { } link) Edit(() => _editor.AddItem(link));
+        };
         RemoveItem.Click += (_, _) => Edit(_editor.RemoveItem);
         ItemUp.Click += (_, _) => Edit(() => _editor.MoveItem(-1));
         ItemDown.Click += (_, _) => Edit(() => _editor.MoveItem(1));

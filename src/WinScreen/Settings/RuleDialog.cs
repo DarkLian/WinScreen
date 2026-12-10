@@ -99,9 +99,15 @@ internal sealed class RuleDialog : ThemedDialog
 
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private void CountMatches()
+    private void CountMatches() =>
+        _matches.Text = string.Format(T("rule.matchesNow"), OpenWindowsMatching(new ProgramSetup
+        {
+            Program = _rule.Program, ExecutablePath = _rule.ExecutablePath, TitleContains = Blank(_title.Text), WindowClass = Blank(_class.Text),
+        }));
+
+    // The shown main windows a setup's program, title and class fit now.
+    internal static int OpenWindowsMatching(ProgramSetup probe)
     {
-        var probe = new ProgramSetup { Program = _rule.Program, ExecutablePath = _rule.ExecutablePath, TitleContains = Blank(_title.Text), WindowClass = Blank(_class.Text) };
         int count = 0;
         for (nint window = User32.GetWindow(User32.GetDesktopWindow(), 5); window != 0; window = User32.GetWindow(window, 2))
         {
@@ -111,6 +117,6 @@ internal sealed class RuleDialog : ThemedDialog
                 : string.Equals(WindowInfo.ExecutablePath(window), probe.ExecutablePath, StringComparison.OrdinalIgnoreCase);
             if (sameProgram && probe.MatchesWindow(WindowInfo.Title(window), WindowInfo.ClassName(window))) count++;
         }
-        _matches.Text = string.Format(T("rule.matchesNow"), count);
+        return count;
     }
 }

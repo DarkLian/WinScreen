@@ -559,6 +559,83 @@ public sealed class NewSettingsTests : IDisposable
         Assert.Null(AppSettings.Load(SettingsFile).SavedSetups[0].WindowClass); // The second went, not the first.
     }
 
+    // Stage 5's dialogs, opened with a click (UIA's Invoke would leave Settings unanswering while one is open). Add a link
+    // says when a link isn't one and stays; View colors starts at the colour in use and Done takes the one picked; a saved
+    // setup's Change counts the open windows it fits (WinScreen counts them: here Settings' own window) and saves what is
+    // changed in its place. Ported from ThemedDialogTests' RuleDialog and SettingsLayoutTests' picker.
+    [Fact]
+    public void Add_a_link_View_colors_and_Change_open_as_dialogs()
+    {
+        Localization.UiText.Initialize("en");
+        var settings = new AppSettings();
+        settings.Backgrounds = settings.Backgrounds with { Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4" }]) };
+        settings.PinBorder = settings.PinBorder with { ColorHex = "#10893E" };
+        settings.SavedSetups.Add(new ProgramSetup { Program = "notepad", Pinned = true });
+        settings.SavedSetups.Add(new ProgramSetup { Program = "WinScreen.Settings", TitleContains = Title });
+        if (!Started(settings)) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+
+        Click(window, Control(window, English("settings.backgrounds")));
+        Click(window, Shown(window, English("settings.backgrounds.addLink")).Bounds);
+        Click(window, Found(window, English("settings.backgrounds.link.label")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "sky.jpg");
+        Desktop.Press(Keys.Enter);
+        Found(window, English("settings.backgrounds.link.invalid"));
+        SaveLook(window, "new-settings-link-invalid");
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "https://example.com/sky.jpg");
+        Desktop.Press(Keys.Enter);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Backgrounds.Everywhere.Items.Any(item => item.File == "https://example.com/sky.jpg"), 3000),
+            "The link wasn't added.");
+
+        Click(window, Control(window, English("settings.customization")));
+        Shown(window, English("settings.pin.thickness"));
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        Rectangle box = Found(window, English("settings.pin.color")).Bounds;
+        Desktop.ClickOn(new Point(frame.Left + (box.Left - frame.Left) / 2, box.Top + box.Height / 2), window); // Opens the row.
+        Thread.Sleep(500);
+        Click(window, Shown(window, English("settings.pin.colors.view")).Bounds);
+        const int edit = 50004; // UIA_EditControlTypeId
+        BrowserAccessibility.Control? hex = null;
+        Assert.True(Desktop.WaitFor(() => (hex = BrowserAccessibility.Read(window, maxDepth: 40).FirstOrDefault(control =>
+            control.Type == edit && control.Value.Contains("10893E", StringComparison.OrdinalIgnoreCase) && control.Name != English("settings.pin.color"))) is not null, 5000),
+            "The picker didn't start at the colour in use.");
+        SaveLook(window, "new-settings-picker");
+        Click(window, hex!.Bounds);
+        Thread.Sleep(400);
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "C81E1E");
+        Desktop.Press(Keys.Tab); // Taken when the box is left.
+        Thread.Sleep(400);
+        Click(window, Found(window, English("settings.pin.colors.done")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PinBorder.ColorHex == "#C81E1E", 3000),
+            $"The colour picked wasn't taken: saved {AppSettings.Load(SettingsFile).PinBorder.ColorHex}.");
+
+        Click(window, Control(window, English("settings.savedSetups")));
+        Click(window, Shown(window, settings.SavedSetups[1].ToString()).Bounds);
+        Thread.Sleep(400);
+        Click(window, Found(window, English("settings.savedSetups") + ": " + English("common.change")).Bounds);
+        Found(window, string.Format(English("rule.matchesNow"), 1));
+        Thread.Sleep(500); // The dialog fades in.
+        SaveLook(window, "new-settings-rule");
+        Click(window, Found(window, English("rule.titleContains")).Bounds);
+        Thread.Sleep(400);
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "no such window");
+        Found(window, string.Format(English("rule.matchesNow"), 0));
+        Click(window, Found(window, CommandCatalog.Name(AppCommand.TogglePin)).Bounds);
+        Click(window, Found(window, English("common.apply")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SavedSetups is
+            [{ Program: "notepad", Pinned: true, TitleContains: null }, { Program: "WinScreen.Settings", Pinned: true, TitleContains: "no such window" }], 3000),
+            "The change wasn't saved in its place.");
+    }
+
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
     // none are left.
     [Fact]

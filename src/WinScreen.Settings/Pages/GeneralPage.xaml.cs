@@ -124,17 +124,9 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
             window.ShowStatus(failure.Message);
             return;
         }
-        if (imported.Backgrounds.RemoteCount is var remote and > 0)
-        {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = XamlRoot, Title = UiText.T("settings.transfer.title"),
-                Content = string.Format(UiText.T("settings.transfer.remoteBackgrounds"), remote),
-                PrimaryButtonText = UiText.T("common.ok"), CloseButtonText = UiText.T("common.cancel"),
-                DefaultButton = ContentDialogButton.Primary, RequestedTheme = ActualTheme,
-            };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) imported.Backgrounds = imported.Backgrounds.WithoutRemote();
-        }
+        if (imported.Backgrounds.RemoteCount is var remote and > 0 &&
+            !await Dialogs.Ask(this, UiText.T("settings.transfer.title"), string.Format(UiText.T("settings.transfer.remoteBackgrounds"), remote)))
+            imported.Backgrounds = imported.Backgrounds.WithoutRemote();
         _session.Change(settings => settings.CopyFrom(imported));
         _session.Apply(imported: true);
         Load();

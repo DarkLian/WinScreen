@@ -90,8 +90,9 @@ public sealed partial class TrayApplication : ApplicationContext
         _role = role ?? (ProcessInfo.SelfElevated ? AppRole.Elevated : AppRole.Ordinary);
         _hotkeys = new HotkeyHost(AppRoles.HostTitle(_role));
         _recoveryWatcher = _role == AppRole.Helper ? new RecoveryWatcher([AppRoles.HelperArgument]) : new RecoveryWatcher();
-        AskToRestart = (views, changed) => AskInSettings(T("settings.language.restart"), views, changed);
-        AskToRestartAsAdministrator = (views, changed) => AskInSettings(T("settings.admin.restart"), views, changed);
+        AskToRestart = (views, changed) => AskInSettings(T("settings.language.restart"), views, changed, () => RestartForLanguage(asked: true));
+        AskToRestartAsAdministrator = (views, changed) =>
+            AskInSettings(T("settings.admin.restart"), views, changed, () => RestartAsAdministrator(asked: true));
         _windows = windows;
         _sound = sound ?? new ProgramSound(Native.AudioSessions.Instance, null);
         _placer = new WindowPlacer(windows);
@@ -641,18 +642,18 @@ public sealed partial class TrayApplication : ApplicationContext
         if (adminChanged && HelperWanted)
             _toolbar.BeginInvoke(StartHelper);
         else if (adminChanged && _settings.RunAsAdministrator && !ProcessInfo.SelfElevated)
-            _toolbar.BeginInvoke(RestartAsAdministrator); // After Settings has finished saving.
+            _toolbar.BeginInvoke(() => RestartAsAdministrator()); // After Settings has finished saving.
         else if (_settings.Language != before.Language)
-            _toolbar.BeginInvoke(RestartForLanguage);
+            _toolbar.BeginInvoke(() => RestartForLanguage());
         return [];
     }
 
     // As RestartForLanguage: the elevated copy can't be called back once started, so the windows go back first, once
     // the person agrees to it. Later leaves the setting on for the next start.
-    private void RestartAsAdministrator()
+    private void RestartAsAdministrator(bool asked = false)
     {
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
-        if (views + changed > 0 && !AskToRestartAsAdministrator(views, changed))
+        if (!asked && views + changed > 0 && !AskToRestartAsAdministrator(views, changed))
             return;
         CloseSettings();
         if (!TakeEverythingAwayForExit())
@@ -684,9 +685,13 @@ public sealed partial class TrayApplication : ApplicationContext
 
     internal Func<int, int, bool> AskToRestartAsAdministrator { get; init; }
 
-    private bool AskInSettings(string question, int views, int changed) =>
-        ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null,
-            string.Format(question, views, changed), "WinScreen", okCancel: true) == DialogResult.OK;
+    // The new Settings answers later: the restart goes on then (yes), and false is returned now.
+    private bool AskInSettings(string question, int views, int changed, Action yes)
+    {
+        string text = string.Format(question, views, changed);
+        if (_settingsHost is { IsOpen: true } host && host.Ask(text, agreed => { if (agreed) yes(); })) return false;
+        return ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null, text, "WinScreen", okCancel: true) == DialogResult.OK;
+    }
 
     private bool _restarting;
 
@@ -694,11 +699,11 @@ public sealed partial class TrayApplication : ApplicationContext
 
     // A new language needs a new start, which goes the way exit does: every view closes and every window is put back
     // first; if one can't be, WinScreen stays running and says so.
-    private void RestartForLanguage()
+    private void RestartForLanguage(bool asked = false)
     {
         int page = _settingsHost is { IsOpen: true } host ? host.Page : _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
-        if (views + changed > 0 && !AskToRestart(views, changed))
+        if (!asked && views + changed > 0 && !AskToRestart(views, changed))
             return;
         Diagnostics.Log.Event("app.restarting", ("views", views), ("windows", changed));
         CloseSettings();
@@ -1763,6 +1768,7 @@ public sealed partial class TrayApplication : ApplicationContext
         Placement = RememberPlacement,
         CheckForUpdates = () => _ = CheckForUpdates(),
         RestartToUpdate = RestartToUpdate,
+        CountMatches = RuleDialog.OpenWindowsMatching,
     }, Path.GetDirectoryName(_settingsPath)!, action => _toolbar.BeginInvoke(action));
 
     // Buttons in Settings that do something of WinScreen's.
@@ -1930,12 +1936,13 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private bool _restartForUpdate;
 
-    internal void RestartToUpdate()
+    internal void RestartToUpdate() => RestartToUpdate(asked: false);
+
+    private void RestartToUpdate(bool asked)
     {
         if (!_updates.Ready) return;
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
-        if (views + changed > 0 && ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null,
-                string.Format(T("updates.restart.ask"), views, changed), "WinScreen", okCancel: true) != DialogResult.OK)
+        if (!asked && views + changed > 0 && !AskInSettings(T("updates.restart.ask"), views, changed, () => RestartToUpdate(asked: true)))
             return;
         Diagnostics.Log.Event("app.restartingToUpdate", ("views", views), ("windows", changed));
         _restartForUpdate = true;

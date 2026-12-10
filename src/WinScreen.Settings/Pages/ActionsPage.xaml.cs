@@ -84,13 +84,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
         Filter.SelectionChanged += (_, _) => ShowFound();
         ResetAll.Click += async (_, _) =>
         {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = XamlRoot, Title = UiText.T("actions.resetAll"), Content = UiText.T("actions.resetAll.ask"),
-                PrimaryButtonText = UiText.T("common.ok"), CloseButtonText = UiText.T("common.cancel"),
-                DefaultButton = ContentDialogButton.Primary, RequestedTheme = ActualTheme,
-            };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+            if (!await Dialogs.Ask(this, UiText.T("actions.resetAll"), UiText.T("actions.resetAll.ask"))) return;
             foreach (ActionCard action in _actions) SetShortcut(action, DefaultHotkeys.GetValueOrDefault(action.Command, ""));
         };
         _session.Received += Received;

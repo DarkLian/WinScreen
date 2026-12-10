@@ -45,6 +45,7 @@ public sealed class SettingsLinkTests : IDisposable
             Capabilities = () => new SettingsCapabilities(EnhancedHover: true, RefreshRate: 144),
             Run = (action, json) => _runs.Add((action, json)),
             Placement = _placements.Add,
+            CountMatches = setup => setup.TitleContains == "Notes" ? 2 : 0,
         };
         _host = new SettingsHost(hooks, @"C:\Data", _uiThread.Add, StartFake);
     }
@@ -273,6 +274,19 @@ public sealed class SettingsLinkTests : IDisposable
         Assert.True(answer);
         Assert.Equal(placement, Assert.Single(_placements));
         Assert.Equal(SettingsAction.SaveDiagnostics, Assert.Single(_runs).Action);
+    }
+
+    // The rule dialog asks on every key typed: each answer names the question it answers.
+    [Fact]
+    public void A_saved_setup_is_counted_against_the_open_windows_by_WinScreen()
+    {
+        Hello();
+        _client!.Send(new SettingsMessage(SettingsKind.CountMatches, Json: JsonSerializer.Serialize(new ProgramSetup { Program = "notepad", TitleContains = "Notes" }), Id: 7));
+        SettingsMessage answer = Next(SettingsKind.Matches);
+        Assert.Equal((7, 2), (answer.Id, answer.Number));
+        _client.Send(new SettingsMessage(SettingsKind.CountMatches, Json: JsonSerializer.Serialize(new ProgramSetup { Program = "notepad" }), Id: 8));
+        answer = Next(SettingsKind.Matches);
+        Assert.Equal((8, 0), (answer.Id, answer.Number));
     }
 
     [Fact]

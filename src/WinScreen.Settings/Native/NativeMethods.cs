@@ -51,6 +51,52 @@ internal static partial class NativeMethods
         return [.. windows];
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private unsafe struct MonitorInfo
+    {
+        public int Size;
+        public int Left, Top, Right, Bottom;
+        public int WorkLeft, WorkTop, WorkRight, WorkBottom;
+        public uint Flags;
+        public fixed char Device[32];
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool GetMonitorInfo(nint monitor, MonitorInfo* info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool EnumDisplayMonitors(nint dc, nint clip, delegate* unmanaged<nint, nint, nint, nint, int> each, nint data);
+
+    [ThreadStatic] private static List<nint>? t_monitors;
+
+    [UnmanagedCallersOnly]
+    private static int OneMonitor(nint monitor, nint dc, nint bounds, nint data)
+    {
+        t_monitors?.Add(monitor);
+        return 1;
+    }
+
+    // The displays as WinForms' Screen.AllScreens lists them (the old Settings numbered them so): device name and size.
+    internal static unsafe (string Device, int Width, int Height)[] Displays()
+    {
+        t_monitors = [];
+        try
+        {
+            EnumDisplayMonitors(0, 0, &OneMonitor, 0);
+            var displays = new List<(string, int, int)>();
+            foreach (nint monitor in t_monitors)
+            {
+                MonitorInfo info = new() { Size = sizeof(MonitorInfo) };
+                if (GetMonitorInfo(monitor, &info))
+                    displays.Add((new string(info.Device), info.Right - info.Left, info.Bottom - info.Top));
+            }
+            return [.. displays];
+        }
+        finally { t_monitors = null; }
+    }
+
     // Windows' Personalization > Colors > Transparency effects, read as WinScreen's menus read it (Translucency).
     internal static bool TransparencyOn()
     {

@@ -60,7 +60,7 @@
                     </GridView>
                 </tk:SettingsCard>
                 <tk:SettingsCard Header="{local:T Key=settings.pin.colors.custom}">
-                    <Button x:Name="ViewColors" Content="{local:T Key=settings.pin.colors.view}" IsEnabled="False" />
+                    <Button x:Name="ViewColors" Content="{local:T Key=settings.pin.colors.view}" />
                 </tk:SettingsCard>
             </tk:SettingsExpander.Items>
         </tk:SettingsExpander>

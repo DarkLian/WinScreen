@@ -47,6 +47,8 @@ internal static class SettingsKind
     public const string Answer = "answer";
     public const string CheckForUpdates = "update.check";
     public const string RestartToUpdate = "update.restart";
+    // Json: a saved setup; Id: to answer with. WinScreen answers with Matches.
+    public const string CountMatches = "rule.matches?";
 
     // From WinScreen.
 
@@ -73,6 +75,8 @@ internal static class SettingsKind
     public const string Close = "close";
     // Text: UpdateReady's state ("ready" or "").
     public const string UpdateState = "update.state";
+    // Id: the CountMatches it answers; Number: the open windows that setup applies to.
+    public const string Matches = "rule.matches";
 }
 
 // What only WinScreen can tell, for the pages that depend on it.

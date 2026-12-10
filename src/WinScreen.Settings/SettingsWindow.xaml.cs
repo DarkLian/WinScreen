@@ -254,13 +254,8 @@ public sealed partial class SettingsWindow : Window
 
     private async Task Ask(int id, string question)
     {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot, Title = "WinScreen", Content = question, PrimaryButtonText = UiText.T("common.ok"),
-            CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary, RequestedTheme = Root.RequestedTheme,
-        };
-        ContentDialogResult answer = await dialog.ShowAsync();
-        _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: answer == ContentDialogResult.Primary));
+        bool yes = await Dialogs.Ask(Root, "WinScreen", question);
+        _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: yes));
     }
 
     // Maximized it is an ordinary window (UI_ELEMENTS "What stays above what"): only its lists and dialogs go up then.

@@ -1,0 +1,91 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using WinScreen.Glass;
+using WinScreen.Localization;
+using DrawingColor = System.Drawing.Color;
+
+namespace WinScreen.SettingsApp;
+
+// WinUI shows one ContentDialog at a time and throws on a second: a question from WinScreen can come while the person
+// has one open, so each waits for the one before it.
+internal static class Dialogs
+{
+    private static Task _last = Task.CompletedTask;
+
+    internal static async Task<ContentDialogResult> Show(ContentDialog dialog, FrameworkElement over)
+    {
+        Task before = _last;
+        var done = new TaskCompletionSource();
+        _last = done.Task;
+        try
+        {
+            await before;
+            dialog.XamlRoot = over.XamlRoot;
+            dialog.RequestedTheme = over.ActualTheme;
+            dialog.Style ??= (Style)Application.Current.Resources["DefaultContentDialogStyle"];
+            return await dialog.ShowAsync();
+        }
+        finally { done.SetResult(); }
+    }
+
+    // A link to a picture or video for Glass, or null. One that isn't a web link is said so and the dialog stays.
+    internal static async Task<string?> Link(FrameworkElement over)
+    {
+        var box = new TextBox { Header = UiText.T("settings.backgrounds.link.label"), MinWidth = 420 };
+        AutomationProperties.SetName(box, UiText.T("settings.backgrounds.link.label"));
+        var problem = new TextBlock { Style = Note("ProblemNote"), Visibility = Visibility.Collapsed };
+        var dialog = new ContentDialog
+        {
+            Title = UiText.T("settings.backgrounds.link.title"),
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Children = { box, new TextBlock { Text = UiText.T("settings.backgrounds.link.help"), Style = Note("CardNote") }, problem },
+            },
+            PrimaryButtonText = Pages.PageParts.ButtonText(UiText.T("common.add")), CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary,
+        };
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            string typed = box.Text.Trim();
+            if (typed.Length == 0 || BackdropText.IsLinkText(typed)) return;
+            args.Cancel = true;
+            problem.Text = UiText.T("settings.backgrounds.link.invalid");
+            problem.Visibility = Visibility.Visible;
+            box.Focus(FocusState.Programmatic);
+        };
+        if (await Show(dialog, over) != ContentDialogResult.Primary) return null;
+        string link = box.Text.Trim();
+        return link.Length > 0 ? link : null;
+    }
+
+    // Done gives the colour shown; Cancel gives null.
+    internal static async Task<DrawingColor?> PickColor(FrameworkElement over, DrawingColor start)
+    {
+        var picker = new ColorPicker
+        {
+            Color = global::Windows.UI.Color.FromArgb(255, start.R, start.G, start.B), IsAlphaEnabled = false,
+            IsColorChannelTextInputVisible = false, IsHexInputVisible = true,
+        };
+        AutomationProperties.SetName(picker, UiText.T("settings.pin.colors.pick"));
+        var dialog = new ContentDialog
+        {
+            Title = UiText.T("settings.pin.colors.pick"), Content = picker,
+            PrimaryButtonText = UiText.T("settings.pin.colors.done"), CloseButtonText = UiText.T("common.cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        if (await Show(dialog, over) != ContentDialogResult.Primary) return null;
+        global::Windows.UI.Color chosen = picker.Color;
+        return DrawingColor.FromArgb(chosen.R, chosen.G, chosen.B);
+    }
+
+    private static Style Note(string name) => (Style)Application.Current.Resources[name];
+
+    // OK and Cancel; true for OK.
+    internal static async Task<bool> Ask(FrameworkElement over, string title, string question) =>
+        await Show(new ContentDialog
+        {
+            Title = title, Content = new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = UiText.T("common.ok"), CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary,
+        }, over) == ContentDialogResult.Primary;
+}

@@ -9,7 +9,7 @@ using WinScreen.Settings;
 namespace WinScreen.SettingsApp.Pages;
 
 // The setups saved from windows' menus. Remove or Delete takes the chosen one away and chooses the next; Change opens
-// the rule dialog, which comes with the dialogs (Stage 5).
+// its details.
 public sealed partial class SetupsPage : UserControl, ISettingsPage
 {
     private readonly SettingsSession _session;
@@ -26,8 +26,9 @@ public sealed partial class SetupsPage : UserControl, ISettingsPage
         AutomationProperties.SetName(RemoveButton, title + ": " + PageParts.ButtonText(UiText.T("common.remove")));
         Load();
 
-        List.SelectionChanged += (_, _) => RemoveButton.IsEnabled = List.SelectedIndex >= 0;
+        List.SelectionChanged += (_, _) => RemoveButton.IsEnabled = ChangeButton.IsEnabled = List.SelectedIndex >= 0;
         RemoveButton.Click += (_, _) => Remove();
+        ChangeButton.Click += async (_, _) => await ChangeChosen();
         List.KeyDown += (_, args) =>
         {
             if (args.Key != VirtualKey.Delete || List.SelectedIndex < 0) return;
@@ -57,7 +58,20 @@ public sealed partial class SetupsPage : UserControl, ISettingsPage
         }
         List.Visibility = shown.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = shown.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-        RemoveButton.IsEnabled = List.SelectedIndex >= 0;
+        RemoveButton.IsEnabled = ChangeButton.IsEnabled = List.SelectedIndex >= 0;
+    }
+
+    // Kept in the same place in the list. A setup WinScreen changed while the dialog was open isn't found again by what
+    // it said, and is left alone.
+    private async Task ChangeChosen()
+    {
+        if (List.SelectedItem is not Row chosen || JsonSerializer.Deserialize<ProgramSetup>(chosen.Written) is not { } copy) return;
+        if (await RuleDialog.Change(this, _session, copy) is not { } changed) return;
+        int index = _session.Draft.Current.SavedSetups.FindIndex(setup => JsonSerializer.Serialize(setup) == chosen.Written);
+        if (index < 0) return;
+        _session.Change(settings => settings.SavedSetups[index] = changed, this);
+        Load();
+        List.SelectedIndex = index;
     }
 
     private void Remove()

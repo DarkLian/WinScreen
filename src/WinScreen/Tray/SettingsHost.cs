@@ -19,6 +19,7 @@ internal sealed class SettingsHooks
     public Action<SettingsPlacement> Placement { get; init; } = _ => { };
     public Action CheckForUpdates { get; init; } = () => { };
     public Action RestartToUpdate { get; init; } = () => { };
+    public Func<ProgramSetup, int> CountMatches { get; init; } = _ => 0;
 }
 
 // WinScreen's end of its Settings program (WinScreen.Settings.exe in the Settings folder beside WinScreen.exe): one at
@@ -181,6 +182,10 @@ internal sealed class SettingsHost : IDisposable
                 break;
             case SettingsKind.RestartToUpdate:
                 _hooks.RestartToUpdate();
+                break;
+            case SettingsKind.CountMatches when message.Json is { } json:
+                if (Read<ProgramSetup>(json) is { } setup)
+                    Send(new SettingsMessage(SettingsKind.Matches, Number: _hooks.CountMatches(setup), Id: message.Id));
                 break;
         }
     }
