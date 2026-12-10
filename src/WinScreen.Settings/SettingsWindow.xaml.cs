@@ -35,6 +35,7 @@ public sealed partial class SettingsWindow : Window
         (4, () => UiText.T("settings.customization"), "", session => new AppearancePage(session)),
         (5, () => UiText.T("gestures.title"), "", session => new GesturesPage(session)),
         (6, () => UiText.T("toolbar.settings.title"), "", session => new ToolbarPage(session)),
+        (7, () => UiText.T("features.title"), "", session => new ActionsPage(session)),
     ];
 
     private const int EffectsPageIndex = 2;
@@ -184,7 +185,10 @@ public sealed partial class SettingsWindow : Window
     private void Open(int index)
     {
         if (!_pages.TryGetValue(index, out UIElement? page))
+        {
             _pages[index] = page = PageKinds.First(kind => kind.Index == index).Make(_session);
+            if (page is ActionsPage actions) actions.GoTo += ShowPage;
+        }
         if (_stale.Remove(index)) (page as ISettingsPage)?.Load();
         if (ReferenceEquals(PageHost.Content, page)) return;
         PageHost.Content = page;

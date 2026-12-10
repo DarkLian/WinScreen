@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinScreen.SettingsApp.Pages.ActionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Spacing="4">
+        <TextBlock Margin="0,0,0,8" Style="{StaticResource CardNote}" Text="{local:T Key=features.help}" />
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" />
+            <Button x:Name="PressKeys" Grid.Column="1" Content="{local:T Key=actions.pressKeys}" />
+            <ComboBox x:Name="Filter" Grid.Column="2" MinWidth="190" />
+        </Grid>
+        <TextBlock x:Name="Note" Margin="0,4,0,0" Style="{StaticResource CardNote}" Visibility="Collapsed" />
+        <tk:SettingsCard Margin="0,8,0,0" Header="{local:T Key=actions.sheet}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE765;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Sheet" />
+        </tk:SettingsCard>
+        <StackPanel x:Name="Groups" Spacing="4" />
+        <Grid Margin="0,16,0,0" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource CardNote}" Text="{local:T Key=settings.hotkeys.captureHelp}" />
+            <Button x:Name="ResetAll" Grid.Column="1" Content="{local:T Key=actions.resetAll}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

@@ -406,6 +406,84 @@ public sealed class NewSettingsTests : IDisposable
         SaveLook(window, "new-settings-appearance-colors");
     }
 
+    // An action's shortcut box: the card around it has the same name.
+    private static BrowserAccessibility.Control ShortcutBox(nint window, string action)
+    {
+        const int edit = 50004; // UIA_EditControlTypeId
+        Shown(window, action);
+        BrowserAccessibility.Control? box = null;
+        Assert.True(Desktop.WaitFor(() => (box = BrowserAccessibility.Read(window, maxDepth: 40)
+            .FirstOrDefault(control => control.Type == edit && control.Name == action && !control.Bounds.IsEmpty)) is not null, 5000),
+            $"No shortcut box for {action}.");
+        return box!;
+    }
+
+    // Ported from ActionsPageTests and SettingsTests' shortcut capture: keys pressed in a box are its shortcut, Esc puts
+    // back the one it had, Delete takes it away. One of WinScreen's own combinations is handed over by WinScreen (Windows
+    // gives it to WinScreen, not the box); given to a second action, WinScreen refuses it, the box goes back, and the
+    // card says why. Press keys finds an action by its keys; keys no action has are said to be free.
+    [Fact]
+    public void A_shortcut_is_pressed_into_its_box_and_one_WinScreen_refuses_goes_back()
+    {
+        if (!Started()) return;
+        Localization.UiText.Initialize("en");
+        string pin = CommandCatalog.Name(AppCommand.TogglePin).Replace("&", "");
+        string through = CommandCatalog.Name(AppCommand.ToggleClickThrough).Replace("&", "");
+        string pinWas = new AppSettings().Hotkeys[AppCommand.TogglePin];
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("features.title")));
+
+        Click(window, ShortcutBox(window, pin).Bounds);
+        Thread.Sleep(400);
+        Desktop.Press(Keys.F11, Keys.ControlKey, Keys.Menu, Keys.ShiftKey);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Hotkeys[AppCommand.TogglePin] == "Ctrl+Alt+Shift+F11", 3000),
+            $"The keys pressed weren't saved: the box has \"{ShortcutBox(window, pin).Value}\".");
+        Desktop.Press(Keys.Escape);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Hotkeys[AppCommand.TogglePin] == pinWas, 3000), "Esc didn't put the shortcut back.");
+        Desktop.Press(Keys.Delete);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Hotkeys.GetValueOrDefault(AppCommand.TogglePin) == "", 3000), "Delete didn't take the shortcut away.");
+
+        // Ctrl+Alt+C is Click-through's: WinScreen hands it over, then refuses it for a second action.
+        Desktop.Press(Keys.C, Keys.ControlKey, Keys.Menu);
+        string refused = string.Format(English("errors.hotkeys.duplicate"), pin, through, "Ctrl+Alt+C");
+        Found(window, refused);
+        SaveLook(window, "new-settings-actions-refused");
+        Assert.True(Desktop.WaitFor(() => ShortcutBox(window, pin).Value == "", 3000), $"The refused shortcut stayed: \"{ShortcutBox(window, pin).Value}\".");
+        Thread.Sleep(SettleAndSave);
+        Assert.Equal("", AppSettings.Load(SettingsFile).Hotkeys.GetValueOrDefault(AppCommand.TogglePin));
+        Assert.Equal("Ctrl+Alt+C", AppSettings.Load(SettingsFile).Hotkeys[AppCommand.ToggleClickThrough]);
+
+        Desktop.Wheel(PageMiddle(window), 80, window); // Back to the top.
+        Thread.Sleep(500);
+        Click(window, Control(window, English("actions.pressKeys")));
+        Thread.Sleep(400);
+        SaveLook(window, "new-settings-actions-listening");
+        Desktop.Press(Keys.C, Keys.ControlKey, Keys.Menu);
+        Assert.True(Desktop.WaitFor(() => Found(window, English("actions.search")).Value == "Ctrl+Alt+C", 3000),
+            $"Press keys didn't take Ctrl+Alt+C: \"{Found(window, English("actions.search")).Value}\".");
+        Thread.Sleep(300);
+        Assert.True(Desktop.WaitFor(() => !BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Type == 50004 && control.Name == pin && !control.Bounds.IsEmpty), 3000),
+            "Searching by Click-through's keys still shows Pin.");
+        ShortcutBox(window, through);
+        SaveLook(window, "new-settings-actions-by-keys");
+
+        Click(window, Control(window, English("actions.search")));
+        Thread.Sleep(400);
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "Ctrl+Alt+Shift+F12");
+        Found(window, string.Format(English("actions.keys.free"), "Ctrl+Alt+Shift+F12"));
+
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.Press(Keys.Back);
+        Thread.Sleep(400);
+        Click(window, Shown(window, English("features.moveResize") + ": " + English("actions.goToSetting")).Bounds);
+        Found(window, English("gestures.moveResize.enable"));
+    }
+
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
     // none are left.
     [Fact]

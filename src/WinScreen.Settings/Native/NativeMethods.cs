@@ -15,6 +15,12 @@ internal static partial class NativeMethods
     internal static partial uint GetDpiForWindow(nint window);
 
     [LibraryImport("user32.dll")]
+    private static partial short GetKeyState(int key);
+
+    // As the keyboard stood for the key just read, Windows key included.
+    internal static bool KeyDown(int key) => (GetKeyState(key) & 0x8000) != 0;
+
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool SetForegroundWindow(nint window);
 
