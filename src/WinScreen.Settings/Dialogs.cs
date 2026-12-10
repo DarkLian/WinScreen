@@ -40,7 +40,7 @@ internal static class Dialogs
     // A link to a picture or video for Glass, or null. One that isn't a web link is said so and the dialog stays.
     internal static async Task<string?> Link(FrameworkElement over)
     {
-        var box = new TextBox { Header = UiText.T("settings.backgrounds.link.label"), MinWidth = 420 };
+        var box = new TextBox { Header = UiText.T("settings.backgrounds.link.label"), HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(box, UiText.T("settings.backgrounds.link.label"));
         var problem = new TextBlock { Style = Note("ProblemNote"), Visibility = Visibility.Collapsed };
         var dialog = new ContentDialog

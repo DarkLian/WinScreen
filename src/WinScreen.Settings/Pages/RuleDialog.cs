@@ -21,7 +21,7 @@ internal sealed class RuleDialog
         _everyTime = Check(UiText.T("rule.everyTime")), _off = Check(UiText.T("rule.off"));
     private readonly NumberBox _opacity = new()
     {
-        Header = UiText.T("rule.opacity"), Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, Width = 160, HorizontalAlignment = HorizontalAlignment.Left,
+        Header = UiText.T("rule.opacity"), Minimum = AppSettings.LowestOpacityPercent, Maximum = 100, MinWidth = 120, HorizontalAlignment = HorizontalAlignment.Left,
         SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
     };
     private readonly ComboBox _place = Choice(UiText.T("rule.place")), _display = Choice(UiText.T("rule.display"));
@@ -138,7 +138,7 @@ internal sealed class RuleDialog
 
     private static TextBox Box(string label)
     {
-        var box = new TextBox { Header = label, Width = 360, HorizontalAlignment = HorizontalAlignment.Left };
+        var box = new TextBox { Header = label, MinWidth = 280, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(box, label);
         return box;
     }
@@ -147,7 +147,7 @@ internal sealed class RuleDialog
 
     private static ComboBox Choice(string label)
     {
-        var box = new ComboBox { Header = label, Width = 360 };
+        var box = new ComboBox { Header = label, MinWidth = 280, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(box, label);
         return box;
     }
