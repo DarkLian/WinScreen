@@ -59,6 +59,22 @@ internal class ThemedDialog : Form
         _body.Controls.SetChildIndex(_buttons, _body.Controls.Count - 1);
     }
 
+    // Left of the buttons, in all the room they leave under the columns, which it never makes wider. After the buttons:
+    // they are laid out from the right.
+    protected void BesideButtons(string text)
+    {
+        var note = new SoftLabel { Text = text, AutoSize = true, UseMnemonic = false, ForeColor = SettingsStyle.Secondary,
+            Anchor = AnchorStyles.Left, Margin = new Padding(3, 0, 24, 0), MaximumSize = new Size(100, 0) };
+        _buttons.Controls.Add(note);
+        _buttons.Layout += (_, _) =>
+        {
+            int room = _columns.Width + _columns.Margin.Horizontal - _buttons.Padding.Horizontal - note.Margin.Horizontal -
+                       _buttons.Controls.Cast<Control>().Where(part => part != note).Sum(part => part.Width + part.Margin.Horizontal);
+            var size = new Size(Math.Max(100, room), 0);
+            if (note.MaximumSize != size) (note.MinimumSize, note.MaximumSize) = (size, size);
+        };
+    }
+
     protected void Row(string label, Control control)
     {
         _table.Controls.Add(new SoftLabel { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false,

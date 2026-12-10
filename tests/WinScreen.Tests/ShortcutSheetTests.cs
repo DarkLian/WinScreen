@@ -120,6 +120,13 @@ public sealed class ShortcutSheetTests
             Pump();
             Assert.True(sheet.Visible);
             Assert.Equal(target.Handle, User32.GetForegroundWindow());
+            if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } folder)
+            {
+                using var picture = new Bitmap(sheet.Width, sheet.Height);
+                using (Graphics graphics = Graphics.FromImage(picture))
+                    graphics.CopyFromScreen(sheet.Location, Point.Empty, sheet.Size);
+                picture.Save(Path.Combine(Directory.CreateDirectory(folder).FullName, "shortcut-sheet.png"));
+            }
             Rectangle area = Screen.FromPoint(center).WorkingArea;
             Assert.True(area.Contains(sheet.Bounds), $"{sheet.Bounds} is not all on {area}.");
             Point middle = new(sheet.Left + sheet.Width / 2, sheet.Top + sheet.Height / 2);

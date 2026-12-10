@@ -77,6 +77,8 @@ internal static class SettingsStyle
     internal static readonly Font CaptionFont = new(MenuStyle.SmallFace, 9f);
     internal static readonly Font HeadingFont = new(Face("Segoe UI Variable Text Semib", "Segoe UI Semibold"), 10.5f);
     internal static readonly Font PageTitleFont = new(Face("Segoe UI Variable Display Semib", "Segoe UI Semibold"), 21f);
+    // 20 pixels, as WinUI's subtitle: the shortcut sheet's title.
+    internal static readonly Font SubtitleFont = new(Face("Segoe UI Variable Display Semib", "Segoe UI Semibold"), 15f);
 
     internal static GraphicsPath Rounded(Rectangle area, int radius)
     {

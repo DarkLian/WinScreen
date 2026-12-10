@@ -66,11 +66,9 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 
         if (dark)
         {
-            Heading(T("window.dark"));
-            Slider(T("settings.dark.page"), _darkPage);
-            Slider(T("settings.dark.text"), _darkText);
-            Slider(T("settings.dark.colors"), _darkColors);
-            Note(T("settings.dark.colorsHelp"));
+            SettingRowPanel colors = CardRow(T("settings.dark.colors"), _darkColors);
+            colors.Description = T("settings.dark.colorsHelp");
+            Section(T("window.dark"), CardRow(T("settings.dark.page"), _darkPage), CardRow(T("settings.dark.text"), _darkText), colors);
         }
         else
             BuildGlass();
@@ -89,7 +87,6 @@ internal sealed class GlassLevelsWindow : ThemedDialog
             }
         };
 
-        Below(string.Format(T("glassLevels.help"), program));
         CancelButton = AddAction(T("common.close"), false, Close);
         AddAction(T("glassLevels.reset"), false, () =>
         {
@@ -105,6 +102,9 @@ internal sealed class GlassLevelsWindow : ThemedDialog
             _actions.Save(_levelsChanged || !_backgroundChanged ? Current() : null, _backgroundChanged ? _choice : null);
             Close();
         });
+        // Two columns leave room for it beside the buttons, where the window stays short enough for a small screen.
+        if (dark) Below(string.Format(T("glassLevels.help"), program));
+        else BesideButtons(string.Format(T("glassLevels.help"), program));
         _watch.Tick += (_, _) =>
         {
             // Closes with the window or its effect.
@@ -118,30 +118,23 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 
     private void BuildGlass()
     {
-        Heading(T("glassLevels.glass"));
-        Slider(T("settings.effects.background"), _background);
-        Slider(T("settings.effects.text"), _text);
-        Slider(T("settings.effects.fade"), _fade);
-        Row(T("settings.effects.textColor"), _textColor);
-        Slider(T("settings.effects.shadow"), _shadow);
-        Slider(T("settings.effects.shadowWidth"), _shadowWidth);
-        Row(T("glassLevels.itemOwn"), _itemOwn);
+        Section(T("glassLevels.glass"),
+            CardRow(T("settings.effects.background"), _background), CardRow(T("settings.effects.text"), _text),
+            CardRow(T("settings.effects.fade"), _fade), CardRow(T("settings.effects.textColor"), _textColor),
+            CardRow(T("settings.effects.shadow"), _shadow), CardRow(T("settings.effects.shadowWidth"), _shadowWidth),
+            CardRow(T("glassLevels.itemOwn"), _itemOwn));
 
         Column();
-        Heading(T("settings.backgrounds.file"));
         _items.AccessibleName = T("settings.backgrounds.items");
-        Whole(_items);
         PlainButton add = Small(T("common.add")), link = Small(T("settings.backgrounds.addLink"));
-        var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = SettingsStyle.Page };
+        var buttons = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = SettingsStyle.Card };
         buttons.Controls.AddRange([add, link, _remove, _applyAll]);
-        Whole(buttons);
-        Row(T("settings.backgrounds.fit"), _fit);
-        Slider(T("settings.backgrounds.sound"), _volume);
-        Slider(T("settings.backgrounds.speed"), _speed);
-        Slider(T("settings.backgrounds.brightness"), _brightness);
-        Row(T("settings.backgrounds.order"), _order);
-        Row(T("settings.backgrounds.switch"), _switch);
-        Row(T("settings.backgrounds.pictureMinutes"), _minutes);
+        Section(T("settings.backgrounds.file"),
+            CardRow(T("settings.backgrounds.items"), _items), CardRow("", buttons),
+            CardRow(T("settings.backgrounds.fit"), _fit), CardRow(T("settings.backgrounds.sound"), _volume),
+            CardRow(T("settings.backgrounds.speed"), _speed), CardRow(T("settings.backgrounds.brightness"), _brightness),
+            CardRow(T("settings.backgrounds.order"), _order), CardRow(T("settings.backgrounds.switch"), _switch),
+            CardRow(T("settings.backgrounds.pictureMinutes"), _minutes));
 
         _items.SelectedIndexChanged += (_, _) =>
         {
@@ -169,7 +162,23 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 
     private static PlainButton Small(string text) => new() { Text = text, AutoSize = true, Margin = new Padding(0, 0, 8, 0) };
 
-    private void Slider(string label, NumericUpDown box) => Row(label, new NumberSlider(box) { AccessibleName = label.TrimEnd(':', '：', ' ') });
+    // As the new Settings' pages: a heading over one card whose rows have their words left and what changes them right.
+    private const int RowWide = 440;
+
+    private static SettingRowPanel CardRow(string label, Control control)
+    {
+        string name = label.TrimEnd(':', '：', ' ');
+        if (control is NumericUpDown box) control = new NumberSlider(box) { AccessibleName = name };
+        return new SettingRowPanel(name, control) { Width = RowWide };
+    }
+
+    private void Section(string title, params Control[] rows)
+    {
+        foreach (Control row in rows.Skip(1)) SettingGroups.JoinAbove(row);
+        var card = new SettingsCard(title, false, RowWide + 22, rows);
+        Whole(card);
+        card.Margin = Padding.Empty;
+    }
 
     // Where it was opened, kept on that screen.
     internal void ShowAt(Point point)

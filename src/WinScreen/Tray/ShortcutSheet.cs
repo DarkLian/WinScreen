@@ -226,7 +226,8 @@ internal sealed class ShortcutSheet : IDisposable
     }
 }
 
-// Never active and never in the way: clicks pass through it to whatever is under it.
+// Never active and never in the way: clicks pass through it to whatever is under it. In the new Settings' look: its
+// colours and type, each key of a shortcut on a key of its own.
 internal sealed class ShortcutSheetWindow : Form
 {
     private readonly IReadOnlyList<ShortcutSheetGroup> _groups;
@@ -240,7 +241,7 @@ internal sealed class ShortcutSheetWindow : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         Text = T("actions.sheet.title");
-        BackColor = MenuStyle.Back;
+        BackColor = Settings.SettingsStyle.Page;
         DoubleBuffered = true;
         Opacity = 0.97;
     }
@@ -258,6 +259,11 @@ internal sealed class ShortcutSheetWindow : Form
     }
 
     internal IReadOnlyList<string> Lines => _parts.Select(part => part.Text).ToList();
+
+    private const int KeyPad = 8, KeyGap = 4;
+
+    // Ctrl+Alt+T as three keys; a mouse gesture's words ("Ctrl + right click") stay together.
+    private static string[] Caps(string keys) => keys.Contains(' ') || keys.Length < 2 ? [keys] : keys.Split('+', StringSplitOptions.RemoveEmptyEntries);
 
     private int Scale(int value) => Dpi.Scale(value, _dpi);
 
@@ -280,13 +286,14 @@ internal sealed class ShortcutSheetWindow : Form
     // Groups go down a column and on into the next, as few columns as fit the display's height.
     private Size Arrange(Rectangle area)
     {
-        Font title = MenuStyle.ForDpi(MenuStyle.MenuTitleFont, _dpi);
-        Font heading = MenuStyle.ForDpi(MenuStyle.MenuHeaderFont, _dpi);
-        Font text = MenuStyle.ForDpi(MenuStyle.MenuFont, _dpi);
+        Font title = MenuStyle.ForDpi(Settings.SettingsStyle.SubtitleFont, _dpi);
+        Font heading = MenuStyle.ForDpi(Settings.SettingsStyle.HeadingFont, _dpi);
+        Font text = MenuStyle.ForDpi(Settings.SettingsStyle.BodyFont, _dpi);
         const TextFormatFlags Measure = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
         Size Of(string words, Font font) => DirectText.MeasureText(words, font, Size.Empty, Measure);
         int pad = Scale(20), row = Math.Max(Of("Ag", text).Height + Scale(12), Scale(30)), headingRow = Of("Ag", heading).Height + Scale(22);
-        int keyPad = Scale(8), gap = Scale(32), columnGap = Scale(36);
+        int gap = Scale(32), columnGap = Scale(36);
+        int KeysWidth(string keys) => Caps(keys).Sum(cap => Of(cap, text).Width + Scale(KeyPad) * 2) + Scale(KeyGap) * (Caps(keys).Length - 1);
 
         var entries = new List<(ShortcutSheetGroup Group, int Row)>(); // Row -1 is the group's heading.
         foreach (ShortcutSheetGroup group in _groups)
@@ -300,7 +307,7 @@ internal sealed class ShortcutSheetWindow : Form
             foreach ((string name, string keys) in group.Rows)
             {
                 nameWidth = Math.Max(nameWidth, Of(name, text).Width);
-                keysWidth = Math.Max(keysWidth, Of(keys, text).Width + keyPad * 2);
+                keysWidth = Math.Max(keysWidth, KeysWidth(keys));
             }
         int columnWidth = Math.Max(nameWidth + gap + keysWidth, _groups.Max(group => Of(group.Title, heading).Width));
         Size titleSize = Of(T("actions.sheet.title"), title);
@@ -328,7 +335,7 @@ internal sealed class ShortcutSheetWindow : Form
 
         _parts.Clear();
         int top = pad;
-        _parts.Add((new Rectangle(pad, top, Math.Max(titleSize.Width, columnWidth), titleSize.Height), T("actions.sheet.title"), title, MenuStyle.Text, false));
+        _parts.Add((new Rectangle(pad, top, Math.Max(titleSize.Width, columnWidth), titleSize.Height), T("actions.sheet.title"), title, Settings.SettingsStyle.Text, false));
         top += titleSize.Height + Scale(14);
         int left = pad, tallest = 0;
         foreach (List<(ShortcutSheetGroup Group, int Row)> column in Split(columns))
@@ -339,14 +346,14 @@ internal sealed class ShortcutSheetWindow : Form
                 if (index < 0)
                 {
                     // Space above a group that follows another; the words sit at the bottom of the room.
-                    _parts.Add((new Rectangle(left, y + Scale(10), columnWidth, headingRow - Scale(12)), group.Title, heading, MenuStyle.Muted, false));
+                    _parts.Add((new Rectangle(left, y + Scale(10), columnWidth, headingRow - Scale(12)), group.Title, heading, Settings.SettingsStyle.Text, false));
                     y += headingRow;
                     continue;
                 }
                 (string name, string keys) = group.Rows[index];
-                _parts.Add((new Rectangle(left, y, nameWidth, row), name, text, MenuStyle.Text, false));
-                int keysAt = left + columnWidth - (Of(keys, text).Width + keyPad * 2);
-                _parts.Add((new Rectangle(keysAt, y + Scale(4), Of(keys, text).Width + keyPad * 2, row - Scale(8)), keys, text, MenuStyle.Text, true));
+                _parts.Add((new Rectangle(left, y, nameWidth, row), name, text, Settings.SettingsStyle.Text, false));
+                int keysAt = left + columnWidth - KeysWidth(keys);
+                _parts.Add((new Rectangle(keysAt, y + Scale(4), KeysWidth(keys), row - Scale(8)), keys, text, Settings.SettingsStyle.Text, true));
                 y += row;
             }
             tallest = Math.Max(tallest, y - top);
@@ -360,17 +367,26 @@ internal sealed class ShortcutSheetWindow : Form
     {
         Graphics g = e.Graphics;
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using (var line = new Pen(MenuStyle.Line)) g.DrawRectangle(line, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+        using (var line = new Pen(Settings.SettingsStyle.CardStroke)) g.DrawRectangle(line, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         const TextFormatFlags Flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding |
                                       TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
         foreach ((Rectangle place, string words, Font font, Color color, bool keys) in _parts)
         {
             if (keys)
             {
-                using var path = Settings.SettingsStyle.Rounded(place, Scale(4));
-                using var fill = new SolidBrush(MenuStyle.Hover);
-                g.FillPath(fill, path);
-                DirectText.DrawText(g, words, font, place, color, Flags | TextFormatFlags.HorizontalCenter);
+                Color face = Settings.SettingsStyle.FillOn(BackColor);
+                using var fill = new SolidBrush(face);
+                using var edge = new Pen(Settings.SettingsStyle.StrokeOn(face));
+                int x = place.Left;
+                foreach (string cap in Caps(words))
+                {
+                    var key = new Rectangle(x, place.Top, DirectText.MeasureText(cap, font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width + Scale(KeyPad) * 2, place.Height);
+                    using var path = Settings.SettingsStyle.Rounded(key, Scale(4));
+                    g.FillPath(fill, path);
+                    g.DrawPath(edge, path);
+                    DirectText.DrawText(g, cap, font, key, color, Flags | TextFormatFlags.HorizontalCenter);
+                    x = key.Right + Scale(KeyGap);
+                }
             }
             else DirectText.DrawText(g, words, font, place, color, Flags);
         }

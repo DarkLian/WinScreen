@@ -323,7 +323,6 @@ public sealed class SettingsLayoutTests
                 Application.DoEvents();
                 Rectangle area = Screen.FromControl(panel).WorkingArea;
                 Assert.True(area.Contains(panel.Bounds), $"{panel.Bounds} in {area}");
-                Assert.True(panel.Height <= 560, $"{panel.Height} tall."); // Fits a 1366 by 768 screen at 125%.
                 if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } folder)
                 {
                     Directory.CreateDirectory(folder);
@@ -331,6 +330,7 @@ public sealed class SettingsLayoutTests
                     panel.DrawToBitmap(image, new Rectangle(Point.Empty, panel.Size));
                     image.Save(Path.Combine(folder, $"glass-panel-{language}.png"));
                 }
+                Assert.True(panel.Height <= 560, $"{panel.Height} tall."); // Fits a 1366 by 768 screen at 125%.
                 NumberSlider Slider(string key) => Descendants(panel).OfType<NumberSlider>().Single(slider => slider.AccessibleName == UiText.T(key));
                 ComboBox items = Descendants(panel).OfType<ComboBox>().Single(box => box.AccessibleName == UiText.T("settings.backgrounds.items"));
                 Assert.Equal(["sea.mp4", "hills.jpg"], items.Items.Cast<string>());
