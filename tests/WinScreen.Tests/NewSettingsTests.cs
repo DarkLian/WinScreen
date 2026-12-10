@@ -16,6 +16,7 @@ namespace WinScreen.Tests;
 public sealed class NewSettingsTests : IDisposable
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), "WinScreenTest-" + Path.GetRandomFileName());
+    private readonly Dictionary<string, string> _environment = [];
     private readonly Point _cursor = Desktop.CursorPosition();
     private Process? _app;
     private nint _appWindow;
@@ -60,6 +61,7 @@ public sealed class NewSettingsTests : IDisposable
         var start = new ProcessStartInfo(Program) { UseShellExecute = false };
         start.Environment["WINSCREEN_DATA"] = _data;
         start.Environment["WINSCREEN_NEW_SETTINGS"] = "1";
+        foreach ((string name, string value) in _environment) start.Environment[name] = value;
         return Process.Start(start)!;
     }
 
@@ -959,6 +961,65 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(again), 3000), "Esc didn't close the picker.");
         Thread.Sleep(500);
         Assert.False(settings.HasExited, "Settings went with the picker.");
+    }
+
+    // An update ready (rehearsed, no network) and a view open: Restart now asks in the update window, which grows to hold
+    // the question while it is open. Cancel keeps everything; OK ends WinScreen as for the update.
+    [Fact]
+    public void Restart_now_with_a_view_open_asks_in_the_update_window()
+    {
+        _environment["WINSCREEN_REHEARSE_UPDATE"] = "9.9.9";
+        if (!Started(PickerSettings())) return;
+        (_, nint picker) = OpenPicker("for a view");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Desktop.Press(Keys.Tab, Keys.ShiftKey); // Search -> source type.
+        Desktop.Press(Keys.Home);
+        Desktop.Press(Keys.Down); // Displays.
+        Desktop.Press(Keys.Tab); // Search.
+        Desktop.Press(Keys.Down); // The first display in the list.
+        Thread.Sleep(300);
+        Desktop.Press(Keys.Enter);
+        nint view = WaitForView();
+
+        (Process settings, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Shown(window, English("updates.checkNow")).Bounds);
+        string title = English("updates.title"), restartNow = English("updates.restartNow");
+        nint update = 0;
+        Assert.True(Desktop.WaitFor(() => (update = Desktop.FindProcessWindow(settings.Id, text => text == title)) != 0 && Desktop.IsWindowVisible(update), 5000),
+            "The update window didn't open.");
+        Found(update, restartNow);
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(window), 3000), "Settings didn't close.");
+        Thread.Sleep(500);
+        Assert.True(Desktop.IsWindowVisible(update), "The update window went with Settings.");
+
+        Rectangle before = Desktop.BoundsOf(update);
+        Desktop.GainForegroundRights();
+        Desktop.Activate(update);
+        Click(update, Settled(update, restartNow));
+        Rectangle ok = Found(update, English("common.ok")).Bounds, cancel = Found(update, English("common.cancel")).Bounds;
+        Thread.Sleep(500); // Drawn once it has faded in.
+        SaveLook(update, "new-update-question");
+        Rectangle grown = Desktop.BoundsOf(update);
+        Assert.True(grown.Width > before.Width && grown.Height > before.Height, $"The update window kept its size ({before} -> {grown}).");
+        Assert.True(grown.Contains(ok) && grown.Contains(cancel), $"The question's buttons ({ok}, {cancel}) aren't inside the window ({grown}).");
+        Assert.False(_app!.HasExited);
+
+        Click(update, cancel);
+        Assert.True(Desktop.WaitFor(() => Desktop.BoundsOf(update) == before, 3000), $"The update window didn't go back ({Desktop.BoundsOf(update)}, was {before}).");
+        Thread.Sleep(500);
+        Assert.False(_app.HasExited, "Cancel ended WinScreen.");
+        Assert.True(Desktop.IsWindowVisible(view), "Cancel closed the view.");
+
+        Desktop.GainForegroundRights();
+        Desktop.Activate(update);
+        Click(update, Settled(update, restartNow));
+        Click(update, Found(update, English("common.ok")).Bounds);
+        Assert.True(_app.WaitForExit(10000), "OK didn't end WinScreen for the update.");
+        Assert.True(settings.WaitForExit(5000), "The Settings program stayed after WinScreen ended.");
     }
 
     // A saved source: its cross forgets it (WinScreen saves the list without it) and Enter opens one with its layout.

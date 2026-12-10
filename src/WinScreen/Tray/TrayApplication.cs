@@ -103,7 +103,7 @@ public sealed partial class TrayApplication : ApplicationContext
         Pip.PipOriginalApps.Programs = settings.PipOriginalPrograms;
         _settingsPath = settingsPath;
         // Update news stays out of Last result, where it could replace a failure someone needs to read.
-        _updates = new AutomaticUpdates(VelopackUpdateSession.Create, message =>
+        _updates = new AutomaticUpdates(RehearsedUpdate.Version is { } rehearsed ? _ => new RehearsedUpdate(rehearsed) : VelopackUpdateSession.Create, message =>
         {
             if (_settings.Notifications == NotificationMode.All)
                 Balloon(T("updates.title"), message, ToolTipIcon.None);
@@ -1877,12 +1877,13 @@ public sealed partial class TrayApplication : ApplicationContext
     private async Task CheckForUpdates()
     {
         IUpdateView window = ShowUpdateWindow();
-        if (!VelopackUpdateSession.IsConfigured)
+        bool rehearsed = RehearsedUpdate.Version is not null;
+        if (!rehearsed && !VelopackUpdateSession.IsConfigured)
         {
             window.Say(T("updates.repositoryRequired"));
             return;
         }
-        if (!VelopackUpdateSession.IsInstalled)
+        if (!rehearsed && !VelopackUpdateSession.IsInstalled)
         {
             window.Say(T("updates.checking"), UpdateWindow.Busy);
             (string? version, bool failed) = await _updates.LookNow();
