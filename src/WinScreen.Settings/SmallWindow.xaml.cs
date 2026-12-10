@@ -17,7 +17,8 @@ public sealed partial class SmallWindow : Window
 
     internal FrameworkElement Over => Root;
 
-    internal SmallWindow(SettingsSession session, string title, (int Width, int Height) size, (int Width, int Height) least, bool resizable)
+    internal SmallWindow(SettingsSession session, string title, (int Width, int Height) size, (int Width, int Height) least, bool resizable,
+        bool maximizable = true)
     {
         _session = session;
         InitializeComponent();
@@ -32,7 +33,7 @@ public sealed partial class SmallWindow : Window
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.IsMinimizable = false;
-            presenter.IsMaximizable = resizable;
+            presenter.IsMaximizable = resizable && maximizable;
             presenter.IsResizable = resizable;
             // In front of views and pinned windows, which are on top too.
             presenter.IsAlwaysOnTop = true;
@@ -79,6 +80,9 @@ public sealed partial class SmallWindow : Window
     }
 
     internal void SetBody(UIElement body) => Body.Content = body;
+
+    // Left of the buttons.
+    internal void SetNote(string text) => Note.Text = text;
 
     internal Button AddButton(string text, bool accent = false)
     {

@@ -98,10 +98,15 @@ internal sealed class PipSourceRows : ThemedList
     private Image? Program(PipChoice window, int size)
     {
         if (_programs.TryGetValue((window.Program, size), out Image? made)) return made;
+        return _programs[(window.Program, size)] = ProgramIcon(window.Window, size);
+    }
+
+    internal static Image? ProgramIcon(nint window, int size)
+    {
         Image? picture = null;
         try
         {
-            string path = WindowInfo.ExecutablePath(window.Window);
+            string path = WindowInfo.ExecutablePath(window);
             if (path.Length > 0 && Icon.ExtractAssociatedIcon(path) is { } icon)
                 using (icon)
                 using (var sized = new Icon(icon, size, size))
@@ -112,7 +117,7 @@ internal sealed class PipSourceRows : ThemedList
         {
             Diagnostics.Log.Swallowed(e);
         }
-        return _programs[(window.Program, size)] = picture;
+        return picture;
     }
 
     protected override void Dispose(bool disposing)

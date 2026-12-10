@@ -907,6 +907,213 @@ public sealed class NewSettingsTests : IDisposable
         }
     }
 
+    // Stage 6: "Choose what to show" opens in the Settings program from its shortcut. WinScreen lists what can be shown and
+    // checks the choice; the picker closes once a view opens. How long it takes to show is written beside the pictures
+    // (Q7's target: 300 ms on the owner's PC). Ported from AppEndToEndTests' keyboard-only region.
+    [Fact]
+    public void The_picker_opens_in_the_Settings_program_and_a_region_opens_from_the_keyboard()
+    {
+        if (!Started(PickerSettings())) return;
+        (Process program, nint picker) = OpenPicker("started");
+        SaveLook(picker, "new-picker-windows");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Desktop.Press(Keys.Tab, Keys.ShiftKey); // Search -> source type.
+        Desktop.Press(Keys.Home);
+        Desktop.Press(Keys.Down);
+        Desktop.Press(Keys.Down); // Region.
+        Desktop.Press(Keys.Tab); // Search.
+        Desktop.Press(Keys.Down); // The first display in the list.
+        Thread.Sleep(300);
+        Assert.Equal(English("pip.sources.selectRegion"), Found(picker, English("pip.sources.selectRegion")).Name);
+        SaveLook(picker, "new-picker-region");
+        Click(picker, Control(picker, English("pip.sources.exactArea")));
+        Found(picker, English("placement.field.left"));
+        Thread.Sleep(500);
+        SaveLook(picker, "new-picker-exact-area");
+        ClickText(picker, Control(picker, English("placement.field.width")));
+        Thread.Sleep(300); // The typing goes to the box with the keyboard, once the click has moved it.
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(200); // Typed characters are posted, ahead of keys still queued.
+        Desktop.TypeCharacters(picker, "320");
+        ClickText(picker, Control(picker, English("placement.field.height")));
+        Thread.Sleep(300);
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(200); // Typed characters are posted, ahead of keys still queued.
+        Desktop.TypeCharacters(picker, "240");
+        Desktop.Press(Keys.Tab);
+        SaveLook(picker, "new-picker-exact-typed");
+        Click(picker, Control(picker, English("common.apply")));
+        nint view = WaitForView();
+        Assert.Contains("region", Windows.WindowInfo.Title(view), StringComparison.OrdinalIgnoreCase);
+        Assert.InRange(Desktop.BoundsOf(view).Width / (double)Desktop.BoundsOf(view).Height, 1.30, 1.36);
+        Assert.True(program.WaitForExit(5000), "The picker stayed after the view opened.");
+
+        // With Settings open the program is running already.
+        (Process settings, _) = OpenSettings();
+        (Process same, nint again) = OpenPicker("with Settings open");
+        Assert.Equal(settings.Id, same.Id);
+        Desktop.GainForegroundRights();
+        Desktop.Activate(again);
+        Desktop.Press(Keys.Escape);
+        Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(again), 3000), "Esc didn't close the picker.");
+        Thread.Sleep(500);
+        Assert.False(settings.HasExited, "Settings went with the picker.");
+    }
+
+    // A saved source: its cross forgets it (WinScreen saves the list without it) and Enter opens one with its layout.
+    // Ported from SourcePickerTests' cross and AppEndToEndTests' saved region.
+    [Fact]
+    public void A_saved_source_is_forgotten_with_its_cross_and_another_opens_with_its_layout()
+    {
+        Screen display = Screen.PrimaryScreen!;
+        PipSourceBookmark Saved(string name) => new()
+        {
+            Name = name, Device = display.DeviceName, DisplayX = display.Bounds.X, DisplayY = display.Bounds.Y,
+            DisplayWidth = display.Bounds.Width, DisplayHeight = display.Bounds.Height,
+            Region = new PipCropShares(0, 0, 320.0 / display.Bounds.Width, 240.0 / display.Bounds.Height),
+            View = new PipPreset { Name = "Layout", LongSide = 320, PositionLocked = false },
+        };
+        AppSettings settings = PickerSettings();
+        settings.PipBookmarks = [Saved("Saved reference"), Saved("Forget me")];
+        if (!Started(settings)) return;
+        (Process program, nint picker) = OpenPicker("started, saved sources");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Desktop.Press(Keys.Tab, Keys.ShiftKey);
+        Desktop.Press(Keys.End); // Saved sources.
+        Thread.Sleep(300);
+        Rectangle row = Control(picker, "Forget me, " + display.DeviceName);
+        SaveLook(picker, "new-picker-saved");
+        BrowserAccessibility.Control cross = BrowserAccessibility.Read(picker, maxDepth: 40)
+            .Single(control => control.Name == English("common.remove").Replace("&", "") && row.Contains(Center(control.Bounds)));
+        Click(picker, cross.Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PipBookmarks is [{ Name: "Saved reference" }], 3000), "The saved source wasn't forgotten.");
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => control.Name == English("pip.sources.count.oneSaved")), 3000),
+            "The picker still lists two saved sources.");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Click(picker, Control(picker, "Saved reference, " + display.DeviceName));
+        Thread.Sleep(300);
+        SaveLook(picker, "new-picker-saved-chosen");
+        Desktop.Press(Keys.Enter);
+        nint view = WaitForView();
+        Assert.Equal(320, Desktop.BoundsOf(view).Width);
+        Assert.True(program.WaitForExit(5000), "The picker stayed after the view opened.");
+    }
+
+    // A window gone between listing and choosing: WinScreen says so in the picker, which stays open with a fresh list.
+    // Select a region hands the foreground to WinScreen's region overlay, and the picker goes (PipScreenViewTests' port).
+    [Fact]
+    public void A_window_gone_is_said_in_the_picker_and_a_region_is_dragged_out_in_front()
+    {
+        if (!Started(PickerSettings())) return;
+        const string gone = "WinScreen picker target";
+        nint picker;
+        Process program;
+        using (var target = new TargetProcess(new Rectangle(160, 160, 400, 300), title: gone))
+        {
+            (program, picker) = OpenPicker("started, window list");
+            Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => control.Name.StartsWith(gone + ",", StringComparison.Ordinal)), 3000),
+                "The test window isn't listed.");
+            Desktop.GainForegroundRights();
+            Desktop.Activate(picker);
+            Click(picker, BrowserAccessibility.Read(picker, maxDepth: 40).First(control => control.Name.StartsWith(gone + ",", StringComparison.Ordinal)).Bounds);
+        }
+        Thread.Sleep(500);
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Click(picker, Control(picker, English("common.open")));
+        Found(picker, English("errors.window.targetUnavailable"));
+        Thread.Sleep(400);
+        SaveLook(picker, "new-picker-gone");
+        Desktop.Press(Keys.Enter); // OK.
+        Assert.True(Desktop.WaitFor(() => !BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => control.Name.StartsWith(gone + ",", StringComparison.Ordinal)), 3000),
+            "The window that went is still listed.");
+        Assert.False(program.HasExited);
+        Assert.Equal(0, Desktop.FindProcessWindow(_app!.Id, title => title.StartsWith("PiP - ", StringComparison.Ordinal)));
+
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Click(picker, Control(picker, English("pip.sources.kind")));
+        Thread.Sleep(400);
+        Desktop.Press(Keys.Down);
+        Desktop.Press(Keys.Down);
+        Desktop.Press(Keys.Enter); // Region.
+        Thread.Sleep(300);
+        Click(picker, BrowserAccessibility.Read(picker, maxDepth: 40).Where(control => control.Type == 50007 && !control.Bounds.IsEmpty) // The first display.
+            .OrderBy(control => control.Bounds.Top).First().Bounds);
+        Click(picker, Control(picker, English("pip.sources.selectRegion")));
+        Assert.True(Desktop.WaitFor(() => User32.GetWindowThreadProcessId(User32.GetForegroundWindow(), out uint owner) != 0 && owner == _app.Id, 3000),
+            $"The region overlay isn't in front: {Windows.WindowInfo.Title(User32.GetForegroundWindow())}.");
+        Assert.True(program.WaitForExit(5000), "The picker stayed with the region overlay open.");
+        Desktop.Press(Keys.Escape);
+    }
+
+    private static AppSettings PickerSettings()
+    {
+        var settings = new AppSettings { ShowToolbar = false };
+        settings.Hotkeys[AppCommand.PickPipSource] = "Ctrl+Alt+F21";
+        return settings;
+    }
+
+    // In a box's text, clear of the buttons at its right.
+    private static void ClickText(nint window, Rectangle bounds) =>
+        Desktop.ClickOn(new Point(bounds.X + 16, bounds.Y + bounds.Height / 2), window);
+
+    private static Point Center(Rectangle bounds) => new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+
+    // The shortcut, then how long until the picker is shown and until its list is (written beside the pictures).
+    private (Process Program, nint Picker) OpenPicker(string when)
+    {
+        string title = English("pip.chooseSource");
+        var clock = Stopwatch.StartNew();
+        Desktop.Press(Keys.F21, Keys.ControlKey, Keys.Menu);
+        Process? program = null;
+        nint picker = 0;
+        long shown = -1;
+        while (clock.ElapsedMilliseconds < 10000)
+        {
+            program ??= Process.GetProcessesByName("WinScreen.Settings").FirstOrDefault(process => SameFile(process, SettingsProgram) && StartedAfter(process, _app!.StartTime));
+            if (program is not null && (picker = Desktop.FindProcessWindow(program.Id, text => text == title)) != 0 && Desktop.IsWindowVisible(picker))
+            {
+                shown = clock.ElapsedMilliseconds;
+                break;
+            }
+            Thread.Sleep(5);
+        }
+        Assert.True(shown >= 0, "The picker didn't open in the Settings program.");
+        long listed = -1;
+        while (clock.ElapsedMilliseconds < 10000)
+        {
+            if (BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => IsCount(control.Name)))
+            {
+                listed = clock.ElapsedMilliseconds;
+                break;
+            }
+            Thread.Sleep(5);
+        }
+        Assert.True(listed >= 0, "The picker never showed its list.");
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } folder)
+            File.AppendAllText(Path.Combine(Directory.CreateDirectory(folder).FullName, "picker-times.txt"),
+                $"{DateTime.Now:HH:mm:ss} {when}: shown {shown} ms, listed {listed} ms{Environment.NewLine}");
+        return (program!, picker);
+    }
+
+    // The count under the list ("3 windows"): there once the list is.
+    private static bool IsCount(string name) =>
+        name == English("pip.sources.count.oneWindow") ||
+        System.Text.RegularExpressions.Regex.IsMatch(name, "^" + System.Text.RegularExpressions.Regex.Escape(English("pip.sources.count.windows")).Replace(@"\{0}", @"\d+") + "$");
+
+    private nint WaitForView()
+    {
+        nint view = 0;
+        Assert.True(Desktop.WaitFor(() => (view = Desktop.FindProcessWindow(_app!.Id, title => title.StartsWith("PiP - ", StringComparison.Ordinal))) != 0, 5000),
+            "No view opened.");
+        Thread.Sleep(300);
+        return view;
+    }
+
     private static void MoveTo(nint window, Screen screen)
     {
         const uint noSize = 0x1, noZOrder = 0x4, noActivate = 0x10;

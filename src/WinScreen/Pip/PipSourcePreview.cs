@@ -1,0 +1,57 @@
+﻿using static WinScreen.Localization.UiText;
+using WinScreen.Windows;
+
+namespace WinScreen.Pip;
+
+// What a window or display shows now, before choosing it; shared by both pickers.
+internal static class PipSourcePreview
+{
+    // Still there and still allowed, as it was when listed. helped: an administrator app's window the helper opens.
+    internal static bool StillValid(PipChoice choice, Func<nint, bool> allowed, bool helped) =>
+        choice.Device is { } device
+            ? new ScreenPipSource(device, null).IsAvailable
+            : (helped ? choice.Identity?.IsSameWindow() == true : choice.Identity?.Matches() == true) && allowed(choice.Window);
+
+    // Null once shown and closed; else why it couldn't be.
+    internal static string? Show(IWin32Window? owner, PipChoice choice, bool helped)
+    {
+        try
+        {
+            using var preview = new Form { Text = T("pip.sources.preview") + " - " + choice.Title,
+                Size = new Size(640, 420), StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, TopMost = true };
+            if (choice.Device is { } device)
+            {
+                var source = new ScreenPipSource(device, null);
+                source.Require();
+                Rectangle bounds = source.Screen.Bounds;
+                using var picture = new Bitmap(bounds.Width, bounds.Height);
+                using (Graphics graphics = Graphics.FromImage(picture))
+                    graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+                preview.Controls.Add(new PictureBox { Dock = DockStyle.Fill, Image = picture, SizeMode = PictureBoxSizeMode.Zoom });
+                preview.ShowDialog(owner);
+                return null;
+            }
+            if (Native.User32.IsIconic(choice.Window)) return T("pip.sources.previewMinimized");
+            if (!helped) WindowIdentity.Capture(choice.Window).Require();
+            else if (choice.Identity?.IsSameWindow() != true) throw new WindowOperationException(T("errors.identity.windowGone"));
+            using var thumbnail = DwmThumbnail.TryCreate(preview.Handle, choice.Window);
+            if (thumbnail is null) return null;
+            void Update() => thumbnail.Show(preview.ClientRectangle, WindowInfo.VisiblePart(choice.Window, thumbnail.SourceSize));
+            preview.Resize += (_, _) =>
+            {
+                // Minimized, the preview has no area to show anything in.
+                if (preview.WindowState == FormWindowState.Minimized || preview.ClientSize.IsEmpty) return;
+                try { Update(); }
+                catch (WindowOperationException gone) { Diagnostics.Log.Swallowed(gone); }
+            };
+            Update();
+            preview.ShowDialog(owner);
+            return null;
+        }
+        catch (Exception failure) when (failure is WindowOperationException or System.ComponentModel.Win32Exception or
+            System.Runtime.InteropServices.ExternalException)
+        {
+            return failure.Message;
+        }
+    }
+}

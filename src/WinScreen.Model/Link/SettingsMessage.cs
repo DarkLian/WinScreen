@@ -56,6 +56,15 @@ internal static class SettingsKind
     public const string InfoClosed = "info.closed";
     public const string UpdateAction = "update.action";
     public const string UpdateClosed = "update.closed";
+    // The picker wants WinScreen's list again (F5, the refresh button).
+    public const string PickerRefresh = "picker.refresh";
+    // Json: PickerChoice. WinScreen answers with PickerClose, or PickerSources and why not.
+    public const string PickerChoose = "picker.choose";
+    // Number: the row. WinScreen shows it; PickerSay when it can't.
+    public const string PickerPreview = "picker.preview";
+    // Number: the saved source's row. WinScreen forgets it and answers with PickerSources.
+    public const string PickerForget = "picker.forget";
+    public const string PickerClosed = "picker.closed";
 
     // From WinScreen.
 
@@ -92,6 +101,37 @@ internal static class SettingsKind
     public const string UpdateSay = "update.say";
     // Text: what is ready; List: the button that does it.
     public const string UpdateOffer = "update.offer";
+    // Json: PickerContent. The picker opens, or comes forward with this list.
+    public const string PickerShow = "picker.show";
+    // Json: PickerContent; Text: why the last choice couldn't go ahead, or null.
+    public const string PickerSources = "picker.sources";
+    // Json: PickerIcon list, after the rows.
+    public const string PickerIcons = "picker.icons";
+    // Text: why a preview couldn't be shown.
+    public const string PickerSay = "picker.say";
+    // The choice went ahead: the picker closes.
+    public const string PickerClose = "picker.close";
+}
+
+// What "Choose what to show" offers. Row: WinScreen's own number for each; the picker sends back only that, so no
+// window handle from the link ever names what WinScreen opens.
+internal sealed record PickerContent(PickerRow[] Windows, PickerRow[] Displays, PickerRow[] Saved);
+
+// Width and Height: a display's size, for its exact area.
+internal sealed record PickerRow(int Row, string Name, string Detail, int Width = 0, int Height = 0);
+
+// Png: base64.
+internal sealed record PickerIcon(int Row, string Png);
+
+// Area: left, top, width, height on the display, for PickerHow.Area.
+internal sealed record PickerChoice(int Row, string How, int[]? Area = null);
+
+internal static class PickerHow
+{
+    public const string Open = "open";
+    // Drag out part of the display.
+    public const string Region = "region";
+    public const string Area = "area";
 }
 
 // What only WinScreen can tell, for the pages that depend on it.

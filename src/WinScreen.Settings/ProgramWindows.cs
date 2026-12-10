@@ -5,7 +5,7 @@ using WinScreen.Link;
 
 namespace WinScreen.SettingsApp;
 
-// The program's windows: Settings, info windows and the update window. It runs while one of them is open: Settings
+// The program's windows: Settings, info windows, the update window and the picker. It runs while one of them is open: Settings
 // closed with another still open is only hidden (its pages hold handlers on the session), and shown again as it was.
 // WinScreen is told which are shown, for its top layer.
 internal sealed class ProgramWindows
@@ -20,6 +20,8 @@ internal sealed class ProgramWindows
 
     internal UpdateWindow? Update { get; private set; }
 
+    internal PickerWindow? Picker { get; private set; }
+
     internal ProgramWindows(SettingsSession session, DispatcherQueue ui)
     {
         _session = session;
@@ -32,11 +34,11 @@ internal sealed class ProgramWindows
         DispatcherQueueTimer nothing = ui.CreateTimer();
         nothing.Interval = TimeSpan.FromSeconds(10);
         nothing.IsRepeating = false;
-        nothing.Tick += (_, _) => { if (Settings is null && Update is null && _infos.Count == 0) End(); };
+        nothing.Tick += (_, _) => { if (Settings is null && !OthersOpen) End(); };
         nothing.Start();
     }
 
-    private bool OthersOpen => Update is not null || _infos.Count > 0;
+    private bool OthersOpen => Update is not null || Picker is not null || _infos.Count > 0;
 
     internal void OpenSettings(int page, bool quiet)
     {
@@ -60,6 +62,7 @@ internal sealed class ProgramWindows
     {
         Settings?.LookChanged();
         Update?.Window.LookChanged();
+        Picker?.Window.LookChanged();
         foreach (InfoWindow info in _infos) info.Window.LookChanged();
     }
 
@@ -107,6 +110,29 @@ internal sealed class ProgramWindows
             case SettingsKind.UpdateOffer when message.Text is { } text && message.List is [var action, ..]:
                 Update?.Offer(text, action);
                 break;
+            case SettingsKind.PickerShow:
+                if (Picker is null && Read<PickerContent>(message.Json) is { } offered)
+                {
+                    var picker = new PickerWindow(_session, offered);
+                    Picker = picker;
+                    picker.Window.Closed += (_, _) =>
+                    {
+                        if (Picker == picker) Picker = null;
+                        Gone();
+                    };
+                    ReportWindows();
+                }
+                Picker?.BringForward();
+                break;
+            case SettingsKind.PickerSources when Read<PickerContent>(message.Json) is { } sources:
+                Picker?.Sources(sources, message.Text);
+                break;
+            case SettingsKind.PickerIcons when Read<PickerIcon[]>(message.Json) is { } icons:
+                Picker?.Icons(icons);
+                break;
+            case SettingsKind.PickerClose:
+                Picker?.Window.Close();
+                break;
             case SettingsKind.Close:
                 CloseAll();
                 break;
@@ -143,6 +169,7 @@ internal sealed class ProgramWindows
         _ending = true;
         Settings?.Close();
         Update?.Window.Close();
+        Picker?.Window.Close();
         foreach (InfoWindow info in _infos.ToArray()) info.Window.Close();
         End();
     }

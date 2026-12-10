@@ -90,6 +90,13 @@ internal static class Dialogs
 
     private static Style Note(string name) => (Style)Application.Current.Resources[name];
 
+    internal static async Task Tell(FrameworkElement over, string title, string text) =>
+        await Show(new ContentDialog
+        {
+            Title = title, Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = UiText.T("common.ok"), DefaultButton = ContentDialogButton.Close,
+        }, over);
+
     // OK and Cancel; true for OK.
     internal static async Task<bool> Ask(FrameworkElement over, string title, string question) =>
         await Show(new ContentDialog

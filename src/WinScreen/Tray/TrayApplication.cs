@@ -2438,7 +2438,7 @@ public sealed partial class TrayApplication : ApplicationContext
         draft.PipOriginalPrograms.Add(program);
         // One or the other, as in Settings: nothing is sent to a program whose original is shown.
         draft.PipHover.Programs.RemoveAll(name => name.Equals(program, StringComparison.OrdinalIgnoreCase));
-        try { SaveSettings(draft); _settings.CopyFrom(draft); }
+        try { SaveSettings(draft); _settings.CopyFrom(draft); _settingsHost?.SettingsChanged(); }
         catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.settings.saveFailed"), failure.Message); return; }
         Pip.PipOriginalApps.Programs = _settings.PipOriginalPrograms;
         Pip.PipHoverApps.Preferences = _settings.PipHover;
@@ -2450,7 +2450,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         var draft = _settings.Clone();
         change(draft.PipBookmarks);
-        try { SaveSettings(draft); _settings.CopyFrom(draft); }
+        try { SaveSettings(draft); _settings.CopyFrom(draft); _settingsHost?.SettingsChanged(); }
         catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.settings.saveFailed"), failure.Message); }
     }
 
@@ -2486,6 +2486,11 @@ public sealed partial class TrayApplication : ApplicationContext
         });
     }
 
+    private bool Pickable(nint window) => _windows.CanControl(window) && !_pips.ContainsKey(window) &&
+                                          !HelperViews.Any(view => view.Source == window);
+
+    private bool PickedThroughHelper(nint window) => !CanReach(window) && _helper is { Connected: true };
+
     private void ShowPicker()
     {
         if (_picker is { IsDisposed: false })
@@ -2493,10 +2498,19 @@ public sealed partial class TrayApplication : ApplicationContext
             _picker.Activate();
             return;
         }
+        if (NewSettings && SettingsHostNow().ShowPicker(() => new PipPickerOffer(Pickable, PickedThroughHelper, () => _settings.PipBookmarks)
+            {
+                OpenWindow = window => Run(AppCommand.OpenPip, window),
+                OpenDisplay = device => OpenScreenView(new ScreenPipSource(device, null)),
+                SelectRegion = device => Attempt(() => SelectRegion(device)),
+                OpenRegion = (device, bounds) => OpenScreenView(new ScreenPipSource(device, bounds)),
+                OpenBookmark = (bookmark, previewOnly) => OpenBookmark(bookmark, previewOnly),
+                Forget = name => ChangeBookmarks(bookmarks =>
+                    bookmarks.RemoveAll(bookmark => string.Equals(bookmark.Name, name, StringComparison.CurrentCultureIgnoreCase))),
+            }))
+            return;
 
-        var picker = new PipSourcePicker(window => _windows.CanControl(window) && !_pips.ContainsKey(window) &&
-                                                   !HelperViews.Any(view => view.Source == window))
-            { Bookmarks = () => _settings.PipBookmarks, ThroughHelper = window => !CanReach(window) && _helper is { Connected: true } };
+        var picker = new PipSourcePicker(Pickable) { Bookmarks = () => _settings.PipBookmarks, ThroughHelper = PickedThroughHelper };
         picker.WindowChosen += window =>
         {
             if (picker.ChosenWindowMatches) Run(AppCommand.OpenPip, window);

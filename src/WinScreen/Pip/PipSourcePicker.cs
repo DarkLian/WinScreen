@@ -256,10 +256,7 @@ internal sealed class PipSourcePicker : Form
 
     private bool Validate(PipChoice choice)
     {
-        bool valid = choice.Device is { } device
-            ? new ScreenPipSource(device, null).IsAvailable
-            : (Helped(choice) ? choice.Identity?.IsSameWindow() == true : choice.Identity?.Matches() == true) && _allowed(choice.Window);
-        if (valid) return true;
+        if (PipSourcePreview.StillValid(choice, _allowed, Helped(choice))) return true;
         Settings.ThemedMessage.Show(this, T("errors.window.targetUnavailable"), Text);
         RefreshSources();
         return false;
@@ -269,49 +266,7 @@ internal sealed class PipSourcePicker : Form
     {
         if (SelectedBookmark is { } bookmark) { BookmarkPreviewRequested?.Invoke(bookmark); return; }
         if (Selected is not { } choice || !Validate(choice)) return;
-        try
-        {
-            using var preview = new Form { Text = T("pip.sources.preview") + " - " + choice.Title,
-                Size = new Size(640, 420), StartPosition = FormStartPosition.CenterParent, TopMost = true };
-            if (choice.Device is { } device)
-            {
-                var source = new ScreenPipSource(device, null);
-                source.Require();
-                Rectangle bounds = source.Screen.Bounds;
-                using var picture = new Bitmap(bounds.Width, bounds.Height);
-                using (Graphics graphics = Graphics.FromImage(picture))
-                    graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
-                preview.Controls.Add(new PictureBox { Dock = DockStyle.Fill, Image = picture, SizeMode = PictureBoxSizeMode.Zoom });
-                preview.ShowDialog(this);
-            }
-            else
-            {
-                if (Native.User32.IsIconic(choice.Window))
-                {
-                    Settings.ThemedMessage.Show(this, T("pip.sources.previewMinimized"), Text);
-                    return;
-                }
-                if (!Helped(choice)) WindowIdentity.Capture(choice.Window).Require();
-                else if (choice.Identity?.IsSameWindow() != true) throw new WindowOperationException(T("errors.identity.windowGone"));
-                using var thumbnail = DwmThumbnail.TryCreate(preview.Handle, choice.Window);
-                if (thumbnail is null) return;
-                void Update() => thumbnail.Show(preview.ClientRectangle, WindowInfo.VisiblePart(choice.Window, thumbnail.SourceSize));
-                preview.Resize += (_, _) =>
-                {
-                    // Minimized, the preview has no area to show anything in.
-                    if (preview.WindowState == FormWindowState.Minimized || preview.ClientSize.IsEmpty) return;
-                    try { Update(); }
-                    catch (WindowOperationException gone) { Diagnostics.Log.Swallowed(gone); }
-                };
-                Update();
-                preview.ShowDialog(this);
-            }
-        }
-        catch (Exception failure) when (failure is WindowOperationException or System.ComponentModel.Win32Exception or
-            System.Runtime.InteropServices.ExternalException)
-        {
-            Settings.ThemedMessage.Show(this, failure.Message, Text);
-        }
+        if (PipSourcePreview.Show(this, choice, Helped(choice)) is { } problem) Settings.ThemedMessage.Show(this, problem, Text);
     }
 
     private void Choose()

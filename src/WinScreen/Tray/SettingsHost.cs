@@ -22,6 +22,20 @@ internal sealed class SettingsHooks
     public Func<ProgramSetup, int> CountMatches { get; init; } = _ => 0;
 }
 
+// WinScreen's side of the Settings program's picker ("Choose what to show"), one at a time.
+internal interface IPickerOwner
+{
+    PickerContent Sources();
+    // For the rows of the last Sources: what to run away from the UI thread, which answers hello meanwhile.
+    Func<IReadOnlyList<PickerIcon>> Icons();
+    // Null when the choice can go ahead; else why not.
+    string? Check(PickerChoice choice);
+    void Run(PickerChoice choice);
+    // Null once shown; else why it couldn't be.
+    string? Preview(int row);
+    void Remove(int row);
+}
+
 // WinScreen's end of its Settings program (WinScreen.Settings.exe in the Settings folder beside WinScreen.exe): one at
 // a time, started for Settings or for an info or update window, gone when its last window closes, the link breaks,
 // or WinScreen ends. Settings never reads the settings file; it gets the settings from here and sends back what it
@@ -55,6 +69,8 @@ internal sealed class SettingsHost : IDisposable
     private int _nextInfo;
     private readonly Dictionary<int, Action<int>> _infoButtons = [];
     private RemoteUpdateView? _update;
+    private IPickerOwner? _picker;
+    private bool _previewing;
 
     // start: the program and its arguments; returns the process started, or 0. post: runs on WinScreen's UI thread.
     internal SettingsHost(SettingsHooks hooks, string dataFolder, Action<Action> post, Func<string, string, uint>? start = null)
@@ -168,6 +184,7 @@ internal sealed class SettingsHost : IDisposable
         {
             case SettingsKind.Hello:
                 SendSettings();
+                Diagnostics.Log.Event("settings.greeted");
                 _greeted = true;
                 foreach (SettingsMessage waiting in _waiting) Send(waiting);
                 _waiting.Clear();
@@ -222,6 +239,37 @@ internal sealed class SettingsHost : IDisposable
             case SettingsKind.UpdateClosed:
                 if (_update is { } closed) closed.IsDisposed = true;
                 _update = null;
+                break;
+            case SettingsKind.PickerRefresh when _picker is { } picker:
+                SendSources(picker, null);
+                break;
+            case SettingsKind.PickerChoose when _picker is { } picker && message.Json is { } json:
+                if (Read<PickerChoice>(json) is not { } choice) break;
+                string? refused = picker.Check(choice);
+                Diagnostics.Log.Event("picker.choice", ("open", choice.How == PickerHow.Open), ("refused", refused is not null));
+                if (refused is not null)
+                {
+                    SendSources(picker, refused);
+                    break;
+                }
+                _picker = null;
+                Send(new SettingsMessage(SettingsKind.PickerClose));
+                picker.Run(choice);
+                break;
+            case SettingsKind.PickerPreview when _picker is { } picker && !_previewing:
+                // A preview waits for its window to close, and messages go on arriving meanwhile.
+                _previewing = true;
+                string? problem;
+                try { problem = picker.Preview(message.Number); }
+                finally { _previewing = false; }
+                if (problem is not null && _picker == picker) SendSources(picker, problem);
+                break;
+            case SettingsKind.PickerForget when _picker is { } picker:
+                picker.Remove(message.Number);
+                SendSources(picker, null);
+                break;
+            case SettingsKind.PickerClosed:
+                _picker = null;
                 break;
             case SettingsKind.CountMatches when message.Json is { } json:
                 if (Read<ProgramSetup>(json) is { } setup)
@@ -344,6 +392,44 @@ internal sealed class SettingsHost : IDisposable
         internal void Run() => _run?.Invoke();
     }
 
+    internal bool PickerOpen => _picker is not null;
+
+    // The picker in the Settings program, started for it if it isn't running; an open one comes forward as it is.
+    internal bool ShowPicker(Func<IPickerOwner> make)
+    {
+        if (_child == 0 && !Start(0, quietly: false, settings: false)) return false;
+        User32.AllowSetForegroundWindow(_child);
+        if (_picker is not null)
+        {
+            Deliver(new SettingsMessage(SettingsKind.PickerShow));
+            return true;
+        }
+        Diagnostics.Log.Event("picker.show", ("started", !_greeted));
+        IPickerOwner picker = make();
+        _picker = picker;
+        Deliver(new SettingsMessage(SettingsKind.PickerShow, Json: JsonSerializer.Serialize(picker.Sources())));
+        // Icons after the rows, which show without them; made while the program starts, if it is starting.
+        SendIcons(picker);
+        return true;
+    }
+
+    private void SendSources(IPickerOwner picker, string? problem)
+    {
+        Send(new SettingsMessage(SettingsKind.PickerSources, Text: problem, Json: JsonSerializer.Serialize(picker.Sources())));
+        SendIcons(picker);
+    }
+
+    private void SendIcons(IPickerOwner picker)
+    {
+        if (_picker != picker) return;
+        Func<IReadOnlyList<PickerIcon>> make = picker.Icons();
+        Task.Run(() =>
+        {
+            string icons = JsonSerializer.Serialize(make());
+            _post(() => { if (_picker == picker) Deliver(new SettingsMessage(SettingsKind.PickerIcons, Json: icons)); });
+        });
+    }
+
     // A shortcut pressed while a box listens.
     internal void Captured(string shortcut) => Send(new SettingsMessage(SettingsKind.CaptureKey, Text: shortcut));
 
@@ -414,6 +500,7 @@ internal sealed class SettingsHost : IDisposable
         _infoButtons.Clear();
         if (_update is { } update) update.IsDisposed = true;
         _update = null;
+        _picker = null;
         Windows = [];
         _questions.Clear();
         _closed.Set();

@@ -58,6 +58,7 @@ public partial class App : Application
             return 3;
         }
         Session = session;
+        Diagnostics.Log.Event("settings.linked");
         UiText.Initialize(session.Draft.Current.Language);
         WatchParent(Options.Parent);
         WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -94,6 +95,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Diagnostics.Log.Event("settings.launched");
         DispatcherQueue ui = DispatcherQueue.GetForCurrentThread();
         Windows = new ProgramWindows(Session, ui);
         if (Options.Settings) Windows.OpenSettings(Options.Page, Options.Quiet);

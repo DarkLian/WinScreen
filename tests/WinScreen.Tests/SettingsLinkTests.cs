@@ -453,6 +453,108 @@ public sealed class SettingsLinkTests : IDisposable
         host.Dispose();
     }
 
+    // WinScreen's side of the picker, standing in for PipPickerOffer: each list has new row numbers.
+    private sealed class FakePicker : IPickerOwner
+    {
+        internal readonly List<PickerChoice> Ran = [];
+        internal readonly List<int> Removed = [];
+        internal string? Refuse;
+        internal int Lists;
+
+        public PickerContent Sources()
+        {
+            Lists++;
+            return new([new PickerRow(Lists * 10 + 1, "Notes", "notepad")], [new PickerRow(Lists * 10 + 2, "Display 1", "1920x1080", 1920, 1080)], []);
+        }
+
+        public Func<IReadOnlyList<PickerIcon>> Icons()
+        {
+            int row = Lists * 10 + 1;
+            return () => [new PickerIcon(row, "iVBORw0KGgo=")];
+        }
+
+        public string? Check(PickerChoice choice) => Refuse;
+
+        public void Run(PickerChoice choice) => Ran.Add(choice);
+
+        public string? Preview(int row) => row == 11 ? "Restore it first." : null;
+
+        public void Remove(int row) => Removed.Add(row);
+    }
+
+    // Started for the picker, the program has no Settings window: the list goes once it says hello, the icons after it.
+    // Asked again while it is open, it only comes forward.
+    [Fact]
+    public void The_picker_starts_the_program_and_gets_its_list_then_the_icons()
+    {
+        var picker = new FakePicker();
+        int made = 0;
+        Connect(() => _host.ShowPicker(() => { made++; return picker; }));
+        Assert.Contains("--no-settings", _arguments);
+        Assert.True(_host.PickerOpen);
+        _client!.Send(new SettingsMessage(SettingsKind.Hello));
+        Next(SettingsKind.Settings);
+        PickerContent content = JsonSerializer.Deserialize<PickerContent>(Next(SettingsKind.PickerShow).Json!)!;
+        Assert.Equal("Notes", content.Windows.Single().Name);
+        Assert.Equal((1920, 1080), (content.Displays.Single().Width, content.Displays.Single().Height));
+        Assert.Equal(content.Windows[0].Row, JsonSerializer.Deserialize<PickerIcon[]>(Next(SettingsKind.PickerIcons).Json!)!.Single().Row);
+        Assert.True(_host.ShowPicker(() => { made++; return new FakePicker(); }));
+        Assert.Null(Next(SettingsKind.PickerShow).Json);
+        Assert.Equal(1, made);
+    }
+
+    // WinScreen checks a choice before anything opens: refused, the picker hears why with a fresh list and stays; allowed,
+    // it is told to close and then WinScreen runs it. A preview that couldn't be shown and a forgotten saved source
+    // come back as a fresh list too.
+    [Fact]
+    public void A_choice_is_checked_by_WinScreen_and_only_one_that_goes_ahead_closes_the_picker()
+    {
+        var picker = new FakePicker { Refuse = "That window is no longer available." };
+        Connect(() => _host.ShowPicker(() => picker));
+        _client!.Send(new SettingsMessage(SettingsKind.Hello));
+        Next(SettingsKind.PickerShow);
+        string Choice(int row, string how) => JsonSerializer.Serialize(new PickerChoice(row, how));
+        _client.Send(new SettingsMessage(SettingsKind.PickerChoose, Json: Choice(11, PickerHow.Open)));
+        SettingsMessage refused = Next(SettingsKind.PickerSources);
+        Assert.Equal(picker.Refuse, refused.Text);
+        Assert.Equal(21, JsonSerializer.Deserialize<PickerContent>(refused.Json!)!.Windows.Single().Row);
+        Assert.Empty(picker.Ran);
+        Assert.True(_host.PickerOpen);
+
+        _client.Send(new SettingsMessage(SettingsKind.PickerPreview, Number: 11));
+        Assert.Equal("Restore it first.", Next(SettingsKind.PickerSources).Text);
+        _client.Send(new SettingsMessage(SettingsKind.PickerForget, Number: 22));
+        Assert.Null(Next(SettingsKind.PickerSources).Text);
+        Assert.Equal([22], picker.Removed);
+        _client.Send(new SettingsMessage(SettingsKind.PickerRefresh));
+        Assert.Null(Next(SettingsKind.PickerSources).Text);
+
+        picker.Refuse = null;
+        _client.Send(new SettingsMessage(SettingsKind.PickerChoose, Json: JsonSerializer.Serialize(new PickerChoice(52, PickerHow.Area, [0, 0, 320, 240]))));
+        Next(SettingsKind.PickerClose);
+        Pump(() => picker.Ran.Count == 1);
+        Assert.Equal([0, 0, 320, 240], picker.Ran[0].Area!);
+        Assert.False(_host.PickerOpen);
+        _client.Send(new SettingsMessage(SettingsKind.PickerChoose, Json: Choice(52, PickerHow.Open))); // Closed: nothing to answer it.
+        _client.Send(new SettingsMessage(SettingsKind.Page, Number: 7));
+        Pump(() => _host.Page == 7);
+        Assert.Single(picker.Ran);
+    }
+
+    [Fact]
+    public void A_picker_open_when_the_link_drops_leaves_nothing_behind()
+    {
+        Connect(() => _host.ShowPicker(() => new FakePicker()));
+        _client!.Send(new SettingsMessage(SettingsKind.Hello));
+        Next(SettingsKind.PickerShow);
+        bool ended = false;
+        _host.Ended += () => ended = true;
+        _client.Dispose();
+        Pump(() => ended);
+        Assert.False(_host.PickerOpen);
+        Assert.False(_host.IsRunning);
+    }
+
     [Fact]
     public void A_message_survives_the_trip_and_nonsense_is_dropped()
     {
@@ -465,5 +567,56 @@ public sealed class SettingsLinkTests : IDisposable
         Assert.Null(SettingsMessage.Decode("not json"));
         Assert.Null(SettingsMessage.Decode("{\"Kind\":\"\"}"));
         Assert.Null(SettingsMessage.Decode("{\"Kind\":\"apply\",\"Json\":\"" + new string('x', 3 * 1024 * 1024) + "\"}"));
+    }
+}
+
+/// <summary>
+/// WinScreen's side of the Settings program's picker (P2-15 Stage 6): a choice names a row of the last list only, and
+/// is checked as the old picker checked it. Displays are this machine's; no window is offered.
+/// </summary>
+public sealed class PipPickerOfferTests
+{
+    private readonly List<string> _done = [];
+
+    private Pip.PipPickerOffer Offer(List<PipSourceBookmark> saved) => new(_ => false, _ => false, () => saved)
+    {
+        OpenWindow = _ => _done.Add("window"),
+        OpenDisplay = _ => _done.Add("display"),
+        SelectRegion = _ => _done.Add("region"),
+        OpenRegion = (_, region) => _done.Add($"area {region.X},{region.Y} {region.Width}x{region.Height}"),
+        OpenBookmark = (bookmark, preview) => _done.Add((preview ? "preview " : "saved ") + bookmark.Name),
+        Forget = name => _done.Add("forget " + name),
+    };
+
+    [Fact]
+    public void A_choice_names_a_row_of_the_last_list_and_is_checked_as_the_old_picker_did()
+    {
+        Pip.PipPickerOffer offer = Offer([new PipSourceBookmark { Name = "Reference", Device = @"\\.\DISPLAY1" }]);
+        PickerContent first = offer.Sources();
+        Assert.Empty(first.Windows);
+        PickerContent now = offer.Sources();
+        Assert.NotNull(offer.Check(new PickerChoice(first.Displays[0].Row, PickerHow.Open))); // From a list shown before.
+        PickerRow display = now.Displays[0];
+        Assert.True(display.Width > 0 && display.Height > 0);
+        Assert.Null(offer.Check(new PickerChoice(display.Row, PickerHow.Open)));
+        Assert.Null(offer.Check(new PickerChoice(display.Row, PickerHow.Region)));
+        Assert.Null(offer.Check(new PickerChoice(display.Row, PickerHow.Area, [0, 0, 320, 240])));
+        Assert.NotNull(offer.Check(new PickerChoice(display.Row, PickerHow.Area, [0, 0, 0, 240])));
+        Assert.NotNull(offer.Check(new PickerChoice(display.Row, PickerHow.Area)));
+        PickerRow saved = now.Saved.Single();
+        Assert.Equal("Reference", saved.Name);
+        Assert.Null(offer.Check(new PickerChoice(saved.Row, PickerHow.Open)));
+        Assert.NotNull(offer.Check(new PickerChoice(saved.Row, PickerHow.Region)));
+
+        offer.Run(new PickerChoice(display.Row, PickerHow.Area, [-10, 0, 320, 240])); // Kept on the display.
+        offer.Run(new PickerChoice(display.Row, PickerHow.Region));
+        offer.Run(new PickerChoice(display.Row, PickerHow.Open));
+        offer.Run(new PickerChoice(saved.Row, PickerHow.Open));
+        Assert.Null(offer.Preview(saved.Row));
+        Assert.NotNull(offer.Preview(9999));
+        offer.Remove(saved.Row);
+        offer.Remove(display.Row); // Not a saved source: nothing.
+        Assert.Equal(["area 0,0 310x240", "region", "display", "saved Reference", "preview Reference", "forget Reference"], _done);
+        Assert.Empty(offer.Icons()());
     }
 }
