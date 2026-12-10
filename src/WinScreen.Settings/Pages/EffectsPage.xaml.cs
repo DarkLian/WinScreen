@@ -59,13 +59,10 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
 
         Load();
         Wire();
-        if (App.Window is { } window)
-            window.Activated += (_, args) =>
-            {
-                // Back from File Explorer, say, where a file may have been moved or put back.
-                if (args.WindowActivationState != WindowActivationState.Deactivated) _ = LookForGone();
-            };
     }
+
+    // Back from File Explorer, say, where a file may have been moved or put back.
+    internal void CameBack() => _ = LookForGone();
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>
     [
@@ -315,7 +312,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         bool video = chosen && BackdropText.IsVideoText(item!.File);
         ChooseFile.IsEnabled = own;
         RemoveItem.IsEnabled = own && chosen;
-        ItemUp.Visibility = ItemDown.Visibility = Shown(several);
+        MoveButtons.Visibility = Shown(several);
         ItemUp.IsEnabled = own && _editor.ItemAt > 0;
         ItemDown.IsEnabled = own && _editor.ItemAt < items.Count - 1;
         FileDetail.Text = _editor.DetailOf(_editor.App);

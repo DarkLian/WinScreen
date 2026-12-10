@@ -262,21 +262,39 @@ public sealed class NewSettingsTests : IDisposable
         {
             FadeRangePercent = 137, Apps = [new AppGlassLevels { Program = "chrome", OwnGlass = false, OwnDark = true, DarkPagePercent = 25 }],
         };
+        // A real picture first, kept at its own size (Center), so the preview and the list's small picture have one to show.
+        Directory.CreateDirectory(_data);
+        string sky = Path.Combine(_data, "sky.png");
+        using (var picture = new Bitmap(320, 180))
+        {
+            using (Graphics g = Graphics.FromImage(picture))
+            {
+                g.Clear(Color.SteelBlue);
+                g.FillEllipse(Brushes.Gold, 230, 20, 60, 60);
+            }
+            picture.Save(sky);
+        }
         settings.Backgrounds = settings.Backgrounds with
         {
-            Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4", Volume = 30 }, new BackgroundItem { File = @"C:\a\waves.mp4" }]),
+            Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = sky, Fit = Glass.BackdropFit.Center },
+                new BackgroundItem { File = @"C:\a\sea.mp4", Volume = 30 }, new BackgroundItem { File = @"C:\a\waves.mp4" }]),
         };
         if (!Started(settings)) return;
         (_, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         Click(window, Control(window, English("settings.backgrounds")));
-        Thread.Sleep(500);
+        Thread.Sleep(1000);
         SaveLook(window, "new-settings-effects");
+        Shown(window, English("settings.backgrounds.file"));
+        Thread.Sleep(500);
+        SaveLook(window, "new-settings-effects-preview");
+        string[] notShown = [English("settings.backgrounds.drop"), string.Format(English("settings.backgrounds.missingPreview"), "sky.png")];
+        Assert.DoesNotContain(BrowserAccessibility.Read(window, maxDepth: 40), control => notShown.Contains(control.Name));
         // The button is named after its card, as every card's control is; the card itself has the button's words.
         Click(window, Shown(window, English("settings.backgrounds.applyAll")).Bounds);
-        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Backgrounds.Everywhere.More is [{ Volume: 30 }], 3000),
-            "Apply to all didn't give the second video the first one's sound.");
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Backgrounds.Everywhere.More is
+            [{ Fit: Glass.BackdropFit.Center, Volume: 0 }, { Fit: Glass.BackdropFit.Center }], 3000), "Apply to all didn't give the set the picture's look.");
         Shown(window, string.Format(English("settings.effects.darkFor"), English("settings.backgrounds.everyApp")));
 
         Desktop.Wheel(PageMiddle(window), 60, window); // Back up to the list.
@@ -294,6 +312,14 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(Shown(window, English("settings.dark.page")).Enabled, "chrome's own Dark mode levels can't be changed.");
         Assert.True(Shown(window, English("settings.dark.detect")).Enabled); // The same for every app, so there for each.
         Assert.Equal(137, AppSettings.Load(SettingsFile).Effects.FadeRangePercent);
+
+        // At its smallest, for a person to check that the rows still fit.
+        const uint noMove = 0x2, noZOrder = 0x4;
+        double scale = User32.GetDpiForWindow(window) / 96.0;
+        User32.SetWindowPos(window, 0, 0, 0, (int)(500 * scale), (int)(400 * scale), noMove | noZOrder);
+        Desktop.Wheel(PageMiddle(window), 60, window);
+        Thread.Sleep(800);
+        SaveLook(window, "new-settings-effects-narrow");
     }
 
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when

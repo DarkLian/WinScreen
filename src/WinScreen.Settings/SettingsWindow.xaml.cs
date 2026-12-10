@@ -96,6 +96,11 @@ public sealed partial class SettingsWindow : Window
             Finish();
             Application.Current.Exit();
         };
+        Activated += (_, args) =>
+        {
+            if (args.WindowActivationState != WindowActivationState.Deactivated)
+                foreach (EffectsPage page in _pages.Values.OfType<EffectsPage>()) page.CameBack();
+        };
         AppWindow.Changed += (_, _) => RememberNormal();
         RememberNormal();
         // WinScreen keeps Settings and its open lists and dialogs over its views (TopLayer), so it needs their windows.

@@ -17,11 +17,17 @@
                     MaxHeight="300"
                     AutomationProperties.Name="{local:T Key=settings.backgrounds.list}"
                     SelectionMode="Single" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <AutoSuggestBox x:Name="NewApp" Width="300" PlaceholderText="{local:T Key=programs.nameHint}" />
-                    <Button x:Name="AddApp" IsEnabled="False" />
-                    <Button x:Name="RemoveApp" IsEnabled="False" />
-                </StackPanel>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="300" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <AutoSuggestBox x:Name="NewApp" MinWidth="120" PlaceholderText="{local:T Key=programs.nameHint}" />
+                    <Button x:Name="AddApp" Grid.Column="1" IsEnabled="False" />
+                    <Button x:Name="RemoveApp" Grid.Column="2" IsEnabled="False" />
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -81,23 +87,22 @@
                         </StackPanel>
                     </Grid>
                 </Viewbox>
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
+                <!-- Words over buttons, and the buttons in two groups, so a narrow window still has room for them. -->
+                <StackPanel Spacing="8">
+                    <StackPanel>
                         <TextBlock Text="{local:T Key=settings.backgrounds.file}" />
                         <TextBlock x:Name="FileDetail" Style="{StaticResource CardNote}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button x:Name="ChooseFile" />
                         <Button x:Name="AddLink" Content="{local:T Key=settings.backgrounds.addLink}" IsEnabled="False" />
                         <Button x:Name="RemoveItem" />
+                    </StackPanel>
+                    <StackPanel x:Name="MoveButtons" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="ItemUp" Content="{local:T Key=settings.backgrounds.moveUp}" />
                         <Button x:Name="ItemDown" Content="{local:T Key=settings.backgrounds.moveDown}" />
                     </StackPanel>
-                </Grid>
+                </StackPanel>
                 <ListView
                     x:Name="ItemList"
                     MaxHeight="200"
