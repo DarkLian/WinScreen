@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinScreen.SettingsApp.Pages.AppearancePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:pages="using:WinScreen.SettingsApp.Pages"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.opacity.title}" />
+        <tk:SettingsCard Header="{local:T Key=settings.opacity.default, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="DefaultOpacity" Minimum="0" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.opacity.wheel}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE962;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="OpacityWheel" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.opacity.solidOnHover}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE890;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="SolidOnHover" />
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.pin.border}" />
+        <tk:SettingsCard Header="{local:T Key=settings.pin.pauseMaximized}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE718;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="PausePin" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.pin.highlight}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Highlight" />
+        </tk:SettingsCard>
+        <!-- As Windows 11's Colors page: the colour row opens to Windows' colours and Custom colors; the box stays for typing one. -->
+        <tk:SettingsExpander x:Name="ColorExpander" Header="{local:T Key=settings.pin.color, Label=True}">
+            <tk:SettingsExpander.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsExpander.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border
+                    x:Name="Swatch"
+                    Width="24"
+                    Height="24"
+                    VerticalAlignment="Center"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4" />
+                <TextBox x:Name="ColorBox" Width="120" MaxLength="7" />
+            </StackPanel>
+            <tk:SettingsExpander.Items>
+                <tk:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Vertical" Header="{local:T Key=settings.pin.colors.windows}">
+                    <GridView
+                        x:Name="WindowsColorGrid"
+                        Margin="0,8,0,0"
+                        AutomationProperties.Name="{local:T Key=settings.pin.colors.windows}"
+                        IsItemClickEnabled="True"
+                        SelectionMode="Single">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid MaximumRowsOrColumns="9" Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                </tk:SettingsCard>
+                <tk:SettingsCard Header="{local:T Key=settings.pin.colors.custom}">
+                    <Button x:Name="ViewColors" Content="{local:T Key=settings.pin.colors.view}" IsEnabled="False" />
+                </tk:SettingsCard>
+            </tk:SettingsExpander.Items>
+        </tk:SettingsExpander>
+        <tk:SettingsCard Header="{local:T Key=settings.pin.opacity, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="PinOpacity" Minimum="0" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.pin.thickness, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9E9;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="PinThickness" Minimum="1" Maximum="12" />
+        </tk:SettingsCard>
+    </StackPanel>
+</UserControl>

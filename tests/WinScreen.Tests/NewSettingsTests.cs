@@ -363,6 +363,49 @@ public sealed class NewSettingsTests : IDisposable
             "; remove enabled: " + Found(window, never + ": " + English("common.remove").Replace("&", "")).Enabled);
     }
 
+    // Ported from SettingsLayoutTests.The_pin_border_color_opens_to_Windows_colors_and_a_picker and
+    // SettingsTests' half-typed colour: the colour row opens to Windows' colours, a swatch is taken, and a colour still being
+    // typed leaves the one in effect alone.
+    [Fact]
+    public void The_pin_border_color_opens_to_Windows_colors_and_a_half_typed_one_waits()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.customization")));
+        string colorRow = English("settings.pin.color");
+        // The card under the colour row brings the row into view; a click on the row beside its box opens it.
+        Shown(window, English("settings.pin.thickness"));
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        Rectangle box = Found(window, colorRow).Bounds;
+        SaveLook(window, "new-settings-appearance-before-open");
+        Assert.True(box.Top >= frame.Top && box.Bottom <= frame.Bottom, $"The colour box is at {box}, outside the window {frame.Left},{frame.Top},{frame.Right},{frame.Bottom}.");
+        Desktop.ClickOn(new Point(frame.Left + (box.Left - frame.Left) / 2, box.Top + box.Height / 2), window);
+        Thread.Sleep(500);
+        Click(window, Shown(window, "#0078D4").Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PinBorder.ColorHex == "#0078D4", 3000), "The blue swatch wasn't taken.");
+        Assert.Equal(WindowsColors.All.Length, BrowserAccessibility.Read(window, maxDepth: 40).Count(control => control.Name.Length == 7 && control.Name[0] == '#' && control.Type != 50020));
+
+        // Back to the box through Settings' search, which gives it the keyboard.
+        Click(window, Control(window, English("settings.search")));
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "RRGGBB");
+        Thread.Sleep(500);
+        Desktop.Press(Keys.Enter);
+        Thread.Sleep(800);
+        Desktop.Press(Keys.A, Keys.ControlKey);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "#12");
+        SaveLook(window, "new-settings-appearance-typed");
+        Thread.Sleep(SettleAndSave);
+        Assert.Equal("#12", Found(window, colorRow).Value);
+        Assert.Equal("#0078D4", AppSettings.Load(SettingsFile).PinBorder.ColorHex); // Half typed: not yet.
+        Desktop.TypeCharacters(window, "3456");
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PinBorder.ColorHex == "#123456", 3000), $"The typed colour wasn't taken: the box has \"{Found(window, colorRow).Value}\", saved {AppSettings.Load(SettingsFile).PinBorder.ColorHex}.");
+        SaveLook(window, "new-settings-appearance-colors");
+    }
+
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
     // none are left.
     [Fact]
