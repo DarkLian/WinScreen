@@ -328,14 +328,7 @@ public sealed partial class SettingsWindow
     private bool NotWorking(AppCommand command, string shortcut) =>
         _shortcutProblems.ContainsKey(command) || shortcut.Length > 0 && _registered?.Invoke(command) == false;
 
-    internal static string GroupName(ActionGroup group) => group switch
-    {
-        ActionGroup.Window => T("actions.group.window"),
-        ActionGroup.Place => T("actions.group.place"),
-        ActionGroup.Effects => T("actions.group.effects"),
-        ActionGroup.Views => T("actions.group.views"),
-        _ => T("actions.group.everywhere"),
-    };
+    internal static string GroupName(ActionGroup group) => CommandCatalog.GroupName(group);
 
     private string WindowMenuGestureText() => _windowMenuGesture.SelectedIndex switch
     {

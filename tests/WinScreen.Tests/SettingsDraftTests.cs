@@ -75,4 +75,48 @@ public sealed class SettingsDraftTests
         Assert.Equal(["game"], next.ExcludedPrograms);
         Assert.Equal("notepad", Assert.Single(next.SavedSetups).Program);
     }
+    // WinScreen took none of an apply over a shortcut another app holds: the shortcut goes back to the one in effect, and
+    // the other change goes again on its own (as the old window did).
+    [Fact]
+    public void A_refused_shortcut_goes_back_and_the_rest_goes_again()
+    {
+        var draft = new SettingsDraft(Json(new AppSettings()));
+        string had = draft.Current.Hotkeys[AppCommand.TogglePin];
+        draft.Change(settings => settings.Hotkeys[AppCommand.TogglePin] = "Ctrl+Alt+F11");
+        draft.Change(settings => settings.HighlightPinned = true);
+        Assert.NotNull(draft.Take());
+        draft.ShortcutsRefused();
+        Assert.Equal(had, draft.Current.Hotkeys[AppCommand.TogglePin]);
+        Assert.True(draft.Current.HighlightPinned);
+        AppSettings again = AppSettings.Parse(draft.Take()!);
+        Assert.True(again.HighlightPinned);
+        Assert.Equal(had, again.Hotkeys[AppCommand.TogglePin]);
+    }
+
+    [Fact]
+    public void A_refused_shortcut_alone_leaves_nothing_to_apply()
+    {
+        var draft = new SettingsDraft(Json(new AppSettings()));
+        draft.Change(settings => settings.Hotkeys[AppCommand.TogglePin] = "Ctrl+Alt+F11");
+        Assert.NotNull(draft.Take());
+        draft.ShortcutsRefused();
+        Assert.Null(draft.Take());
+        draft.ShortcutsRefused(); // Answered once; a second answer changes nothing.
+        Assert.Equal(new AppSettings().Hotkeys[AppCommand.TogglePin], draft.Current.Hotkeys[AppCommand.TogglePin]);
+    }
+
+    // WinScreen saved something of its own (a setup from a window's menu) before it answered: that stays after a refusal.
+    [Fact]
+    public void What_WinScreen_merged_before_it_refused_is_kept()
+    {
+        var draft = new SettingsDraft(Json(new AppSettings()));
+        draft.Change(settings => settings.Hotkeys[AppCommand.TogglePin] = "Ctrl+Alt+F11");
+        Assert.NotNull(draft.Take());
+        var theirs = AppSettings.Parse(Json(new AppSettings()));
+        theirs.SavedSetups.Add(new ProgramSetup { Program = "notepad", Pinned = true });
+        draft.Merge(AppSettings.Changes(Json(new AppSettings()), Json(theirs)));
+        draft.ShortcutsRefused();
+        Assert.Equal(["notepad"], draft.Current.SavedSetups.Select(setup => setup.Program));
+        Assert.Null(draft.Take()); // WinScreen has the setup already: nothing is left to send.
+    }
 }

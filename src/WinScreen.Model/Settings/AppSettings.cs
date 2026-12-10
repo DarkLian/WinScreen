@@ -290,6 +290,15 @@ public static class CommandCatalog
         _ => ActionGroup.Window,
     };
 
+    public static string GroupName(ActionGroup group) => group switch
+    {
+        ActionGroup.Window => T("actions.group.window"),
+        ActionGroup.Place => T("actions.group.place"),
+        ActionGroup.Effects => T("actions.group.effects"),
+        ActionGroup.Views => T("actions.group.views"),
+        _ => T("actions.group.everywhere"),
+    };
+
     // What a window's menu has (WindowMenuBuilder.Populate); a test builds the menu to keep the two the same.
     public static bool InWindowMenu(AppCommand command) =>
         command == AppCommand.OpenPip ||

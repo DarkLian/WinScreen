@@ -18,6 +18,8 @@ internal sealed class SettingsSession : IDisposable
     private DispatcherQueue? _ui;
     private DispatcherQueueTimer? _settle;
     private int _nextApply;
+    private int _retry;
+    private IReadOnlyList<HotkeyProblem> _refused = [];
     private bool _finished;
 
     private SettingsSession(SettingsClient client) => _client = client;
@@ -102,7 +104,21 @@ internal sealed class SettingsSession : IDisposable
                 break;
             case SettingsKind.Applied:
                 if (message.List is { } now) Registered = new HashSet<string>(now);
-                Applied?.Invoke(Read<HotkeyProblem[]>(message.Json) ?? [], message.Text);
+                IReadOnlyList<HotkeyProblem> problems = Read<HotkeyProblem[]>(message.Json) ?? [];
+                if (message.Id == _retry && message.Id != 0)
+                {
+                    // The rest went again without the shortcuts: what was refused is still what to show.
+                    problems = [.. _refused, .. problems];
+                    _retry = 0;
+                }
+                else if (problems.Count > 0 && message.Id == _nextApply)
+                {
+                    Draft.ShortcutsRefused();
+                    _refused = problems;
+                    Merged?.Invoke();
+                    if (Apply()) _retry = _nextApply;
+                }
+                Applied?.Invoke(problems, message.Text);
                 break;
         }
         Received?.Invoke(message);
@@ -118,13 +134,14 @@ internal sealed class SettingsSession : IDisposable
     }
 
     // imported: the settings came from a file (WinScreen keeps the old file aside first).
-    internal void Apply(bool imported = false)
+    internal bool Apply(bool imported = false)
     {
         _settle?.Stop();
         int parts = Draft.Touched.Count;
-        if (Draft.Take() is not { } json) return;
+        if (Draft.Take() is not { } json) return false;
         _client.Send(new SettingsMessage(SettingsKind.Apply, Json: json, Flag: imported, Id: ++_nextApply));
         Diagnostics.Log.Event("settings.apply", ("id", _nextApply), ("parts", parts));
+        return true;
     }
 
     internal void Send(SettingsMessage message) => _client.Send(message);
