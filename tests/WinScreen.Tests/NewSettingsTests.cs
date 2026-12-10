@@ -8,7 +8,7 @@ using Xunit;
 namespace WinScreen.Tests;
 
 /// <summary>
-/// The WinUI Settings program (P2-15), in the published app with WINSCREEN_NEW_SETTINGS=1: WinScreen starts it, it
+/// The WinUI Settings program (P2-15), in the published app: WinScreen starts it, it
 /// applies what is changed in it through WinScreen, and it goes with WinScreen. A test returns early when the
 /// published program has no Settings folder.
 /// </summary>
@@ -60,7 +60,6 @@ public sealed class NewSettingsTests : IDisposable
         Setup.QuietNotices(_data);
         var start = new ProcessStartInfo(Program) { UseShellExecute = false };
         start.Environment["WINSCREEN_DATA"] = _data;
-        start.Environment["WINSCREEN_NEW_SETTINGS"] = "1";
         foreach ((string name, string value) in _environment) start.Environment[name] = value;
         return Process.Start(start)!;
     }

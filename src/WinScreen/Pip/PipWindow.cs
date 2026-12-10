@@ -641,8 +641,7 @@ public sealed partial class PipWindow : Form
                 catch (ExternalException) { Problem?.Invoke(T("errors.clipboard.busy")); }
             }, true),
         ];
-        if (ShowInfo is { } show) show(T("pip.diagnostics.title"), text, copy);
-        else new Settings.InfoWindow(T("pip.diagnostics.title"), text, copy).ShowInFront();
+        ShowInfo?.Invoke(T("pip.diagnostics.title"), text, copy);
     }
 
     // A view of the screen starts out of screen capture: over the area it shows, it would show itself without end.

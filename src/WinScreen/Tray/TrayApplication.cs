@@ -75,9 +75,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 30_000 };
     private readonly AutomaticUpdates _updates;
     private bool _updatesWereOn;
-    private SettingsWindow? _settingsWindow;
     private SettingsHost? _settingsHost;
-    private PipSourcePicker? _picker;
     // A crop or the areas kept as they are: one choice over a window at a time.
     private Form? _cropping;
     private WindowMenuHost? _windowMenu;
@@ -186,9 +184,6 @@ public sealed partial class TrayApplication : ApplicationContext
                 host.Captured(_settings.Hotkeys.GetValueOrDefault((AppCommand)id, ""));
                 return;
             }
-            if (_settingsWindow is { IsDisposed: false } settings &&
-                settings.TakeShortcut(_settings.Hotkeys.GetValueOrDefault((AppCommand)id, "")))
-                return;
             Run((AppCommand)id, TargetOf(User32.GetForegroundWindow()));
         };
         _hotkeys.CloseRequested += ExitThread;
@@ -673,7 +668,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _startup.AsAdministrator = false;
         try { _settings.Save(_settingsPath); }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(failure); }
-        if (_settingsWindow is { IsDisposed: false } open) open.LoadValues(_settings);
+        _settingsHost?.SettingsChanged();
         Alert(T("settings.admin"), T("settings.admin.declined"), ToolTipIcon.Info);
     }
 
@@ -690,7 +685,7 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         string text = string.Format(question, views, changed);
         if (_settingsHost is { IsRunning: true } host && host.Ask(text, agreed => { if (agreed) yes(); })) return false;
-        return ThemedMessage.Show(_settingsWindow is { IsDisposed: false } owner ? owner : null, text, "WinScreen", okCancel: true) == DialogResult.OK;
+        return ThemedMessage.Show(null, text, "WinScreen", okCancel: true) == DialogResult.OK;
     }
 
     private bool _restarting;
@@ -701,7 +696,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // first; if one can't be, WinScreen stays running and says so.
     private void RestartForLanguage(bool asked = false)
     {
-        int page = _settingsHost is { IsShown: true } host ? host.Page : _settingsWindow is { IsDisposed: false } open ? open.PageIndex : 0;
+        int page = _settingsHost is { IsShown: true } host ? host.Page : 0;
         int views = _viewsInOrder.Count, changed = _windows.PendingRestores;
         if (!asked && views + changed > 0 && !AskToRestart(views, changed))
             return;
@@ -727,61 +722,8 @@ public sealed partial class TrayApplication : ApplicationContext
     // look is done.
     private void ChangeTheme()
     {
-        bool darkBefore = MenuStyle.Dark;
         MenuStyle.UseTheme(_settings.Theme);
         _settingsHost?.Theme(MenuStyle.Dark, SystemInformation.HighContrast);
-        if (MenuStyle.Dark != darkBefore) ReopenSettings();
-    }
-
-    private void ReopenSettings()
-    {
-        if (_settingsWindow is not { IsDisposed: false, IsHandleCreated: true } old) return;
-        old.BeginInvoke(() =>
-        {
-            if (old.IsDisposed || old.MadeDark == MenuStyle.Dark) return;
-            bool active = Form.ActiveForm == old;
-            // Showing a minimized window, or a maximized one, always takes the keyboard. So one minimized, or filling
-            // the screen behind what is being used, is made again when it is next brought back instead.
-            if (old.WindowState == FormWindowState.Minimized || old.FillsScreen && !active)
-            {
-                ReopenWhenBack(old);
-                return;
-            }
-            int page = old.PageIndex;
-            FormWindowState state = old.WindowState;
-            Rectangle bounds = state == FormWindowState.Normal ? old.Bounds : old.RestoreBounds;
-            SettingsWindow.UnsavedEdits? unsaved = old.Unsaved(); // Windows can change its look while changes wait to be saved.
-            // Made again behind whatever is being used when Windows changed its look, rather than taking the keyboard.
-            old.Close();
-            OpenSettings(bounds, page, reopening: true, unsaved, quietly: !active, state);
-        });
-    }
-
-    private bool _reopenWhenBack;
-
-    private void ReopenWhenBack(SettingsWindow old)
-    {
-        if (_reopenWhenBack) return;
-        _reopenWhenBack = true;
-        void Back(object? sender, EventArgs e)
-        {
-            // Back from the taskbar or brought forward; one still in the background waits again if it fills the screen.
-            if (old.IsDisposed || old.WindowState == FormWindowState.Minimized) return;
-            old.Activated -= Back;
-            old.SizeChanged -= Back;
-            _reopenWhenBack = false;
-            ReopenSettings();
-        }
-        old.Activated += Back;
-        old.SizeChanged += Back;
-        old.FormClosed += (_, _) => _reopenWhenBack = false;
-    }
-
-    private void RememberPlacement(SettingsWindow window)
-    {
-        if (!window.IsHandleCreated) return;
-        Rectangle normal = window.WindowState == FormWindowState.Normal ? window.Bounds : window.RestoreBounds;
-        RememberPlacement(new SettingsPlacement(normal.X, normal.Y, normal.Width, normal.Height, window.FillsScreen));
     }
 
     private void RememberPlacement(SettingsPlacement placement)
@@ -821,7 +763,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || _settings.Theme is "light" or "dark") return;
         if (MenuStyle.Dark == _wasDark) return;
         _wasDark = MenuStyle.Dark;
-        ReopenSettings();
+        _settingsHost?.Theme(MenuStyle.Dark, SystemInformation.HighContrast);
     }
 
     private bool _wasDark = MenuStyle.Dark;
@@ -1395,7 +1337,6 @@ public sealed partial class TrayApplication : ApplicationContext
         _setupNone.Clear();
         _setupLeft.Remove(window);
         _setupDone[window] = WindowIdentity.Capture(window);
-        if (_settingsWindow is { IsDisposed: false } open) open.SetupsChanged();
         Confirm(setup.ChangesAnything ? T("setups.saved") : T("setups.removed"),
             setup.ChangesAnything ? setup.ToString() : program);
     }
@@ -1521,7 +1462,6 @@ public sealed partial class TrayApplication : ApplicationContext
                     _settings.KeptAreas = before.With(program, now);
                     SaveSettings(_settings);
                     _content.SetKeptAreas(_settings.KeptAreas.For);
-                    if (_settingsWindow is { IsDisposed: false } open) open.KeptAreasChanged();
                 }
                 catch (Exception failure) when (IsExpected(failure))
                 {
@@ -1562,7 +1502,6 @@ public sealed partial class TrayApplication : ApplicationContext
                 _settings.KeptAreas = before.With(program, chosen);
                 SaveSettings(_settings);
                 _content.SetKeptAreas(_settings.KeptAreas.For);
-                if (_settingsWindow is { IsDisposed: false } open) open.KeptAreasChanged();
                 User32.SetForegroundWindow(window);
                 // Areas marked before areas could follow a control are asked about too: saving again upgrades them.
                 DescribeKeptAreas(window, program, frame, chosen.Zip(areas).Where(pair => !pair.First.Follows).ToList());
@@ -1653,7 +1592,6 @@ public sealed partial class TrayApplication : ApplicationContext
         OpenSettings();
         if (program.Length == 0) return;
         if (_settingsHost is { IsShown: true } host) host.ShowBackgroundOf(program);
-        else _settingsWindow?.ShowBackgroundOf(program);
     }
 
     private bool _batterySaverUnknown;
@@ -1693,13 +1631,11 @@ public sealed partial class TrayApplication : ApplicationContext
             {
                 _content.SetLevels(_settings.Effects.LevelsFor);
                 _content.SetWindowLevels(window, null);
-                if (_settingsWindow is { IsDisposed: false } open) open.AppGlassChanged(program);
             }
             if (background is not null)
             {
                 _content.SetBackgrounds(_settings.Backgrounds.For);
                 SetWindowBackground(window, null); // The same as its app's now, so nothing is opened again.
-                if (_settingsWindow is { IsDisposed: false } open) open.BackgroundsSaved(backgrounds => backgrounds.With(program, background));
             }
         }
         catch (Exception failure) when (IsExpected(failure))
@@ -1721,15 +1657,8 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         if (_settingsHost is { IsRunning: true } host)
             foreach (nint window in host.Windows) yield return window;
-        // Maximized it fills the screen, so it stays with ordinary windows instead of over every view.
-        if (_settingsWindow is { IsDisposed: false, Visible: true, IsHandleCreated: true, FillsScreen: false } settings)
-        {
-            yield return settings.Handle;
-            foreach (Form owned in settings.OwnedForms)
-                if (owned.Visible && owned.IsHandleCreated) yield return owned.Handle;
-        }
         foreach (Form dialog in Application.OpenForms.Cast<Form>().ToArray())
-            if (dialog is ThemedDialog or InfoWindow && dialog is { IsDisposed: false, Visible: true, IsHandleCreated: true })
+            if (dialog is ThemedDialog { IsDisposed: false, Visible: true, IsHandleCreated: true })
                 yield return dialog.Handle;
         foreach (PipWindow view in _viewsInOrder)
             if (!view.IsDisposed)
@@ -1744,10 +1673,6 @@ public sealed partial class TrayApplication : ApplicationContext
         foreach (nint window in WinScreen.Windows.TopLayer.OpenDropDowns(_tray.ContextMenuStrip))
             yield return window;
     }
-
-    // The WinUI Settings (P2-15) until it is the default: with WINSCREEN_NEW_SETTINGS=1 and its program installed.
-    private static bool NewSettings =>
-        Environment.GetEnvironmentVariable("WINSCREEN_NEW_SETTINGS") == "1" && SettingsHost.Available;
 
     private SettingsHost SettingsHostNow() => _settingsHost ??= new SettingsHost(new SettingsHooks
     {
@@ -1768,7 +1693,7 @@ public sealed partial class TrayApplication : ApplicationContext
         Placement = RememberPlacement,
         CheckForUpdates = () => _ = CheckForUpdates(),
         RestartToUpdate = RestartToUpdate,
-        CountMatches = RuleDialog.OpenWindowsMatching,
+        CountMatches = SetupMatches.OpenWindows,
     }, Path.GetDirectoryName(_settingsPath)!, action => _toolbar.BeginInvoke(action));
 
     // Buttons in Settings that do something of WinScreen's.
@@ -1787,55 +1712,21 @@ public sealed partial class TrayApplication : ApplicationContext
     private void CloseSettings()
     {
         _settingsHost?.Close(TimeSpan.FromSeconds(1));
-        if (_settingsWindow is { IsDisposed: false } settings) settings.Close();
     }
 
-    private void OpenSettings(Rectangle? bounds = null, int page = 0, bool reopening = false, SettingsWindow.UnsavedEdits? unsaved = null,
-        bool quietly = false, FormWindowState state = FormWindowState.Normal)
+    // Settings is its own program (WinScreen.Settings in the Settings folder).
+    private void OpenSettings(int page = 0, bool quietly = false)
     {
         if (_role == AppRole.Helper)
         {
             _ordinary?.Send(new HelperLink.Message(HelperLink.OpenSettings)); // Settings are the ordinary copy's.
             return;
         }
-        if (_settingsHost is { IsRunning: true } || NewSettings && _settingsWindow is not { IsDisposed: false })
-        {
-            if (_settingsHost is not { IsShown: true } && !reopening) EndVisits();
-            SettingsHostNow().Open(page, quietly);
-            return;
-        }
-        if (_settingsWindow is { IsDisposed: false })
-        {
-            if (_settingsWindow.IsHandleCreated && _settingsWindow.WindowState == FormWindowState.Minimized)
-                User32.ShowWindow(_settingsWindow.Handle, User32.SW_RESTORE);
-            _settingsWindow.Activate();
-            return;
-        }
-
-        if (bounds is null && !reopening &&
-            _settings.SettingsWindowPlacement?.OnScreen(Screen.AllScreens.Select(screen => screen.WorkingArea)) is { } last)
-        {
-            bounds = last.Bounds;
-            if (last.Maximized) state = FormWindowState.Maximized;
-        }
-
-        // A view being used is put back to watching when Settings opens, but not when Settings is only made again in
-        // the other colours: nothing was asked of the view.
-        if (!reopening) EndVisits();
-        _settingsWindow = new SettingsWindow(_settings, _startup, Apply, command => _hotkeys.IsRegistered((int)command))
-            {
-                TopMost = !quietly, PageIndex = page, Quiet = quietly, UpdateReady = () => _updates.Ready, RestartToUpdate = RestartToUpdate,
-                CheckForUpdates = () => _ = CheckForUpdates(),
-            };
-        _settingsWindow.TakeUnsaved(unsaved);
-        if (bounds is { } where) { _settingsWindow.StartPosition = FormStartPosition.Manual; _settingsWindow.Bounds = where; }
-        SettingsWindow opened = _settingsWindow;
-        opened.FormClosing += (_, _) => RememberPlacement(opened);
-        _settingsWindow.Show();
-        // Only once shown: a state set before is lost as Settings is shown. Never reached quietly (see ReopenSettings).
-        if (state == FormWindowState.Maximized) _settingsWindow.WindowState = FormWindowState.Maximized;
-        if (!quietly) _settingsWindow.Activate();
+        if (_settingsHost is not { IsShown: true }) EndVisits();
+        if (!SettingsHostNow().Open(page, quietly) && !quietly) SettingsFailed();
     }
+
+    private void SettingsFailed() => Alert(T("errors.operation.title"), T("errors.settings.openFailed"));
 
     private void SaveDiagnostics()
     {
@@ -1854,20 +1745,17 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private IUpdateView? _updateWindow;
 
-    private IUpdateView ShowUpdateWindow()
+    private IUpdateView? ShowUpdateWindow()
     {
         if (_updateWindow is not { IsDisposed: false } window)
         {
-            if (NewSettings && SettingsHostNow().ShowUpdate() is { } inSettings) window = inSettings;
-            else
+            if (SettingsHostNow().ShowUpdate() is not { } inSettings)
             {
-                var form = new UpdateWindow();
-                form.FormClosed += (_, _) => { if (_updateWindow == form) _updateWindow = null; };
-                form.Show();
-                window = form;
+                SettingsFailed();
+                return null;
             }
-            _updateWindow = window;
-            window.Say(T("updates.checking"), UpdateWindow.Busy);
+            _updateWindow = window = inSettings;
+            window.Say(T("updates.checking"), IUpdateView.Busy);
         }
         window.BringForward();
         return window;
@@ -1876,7 +1764,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // A check the person asked for shows in its own window, step by step, rather than in notifications.
     private async Task CheckForUpdates()
     {
-        IUpdateView window = ShowUpdateWindow();
+        if (ShowUpdateWindow() is not { } window) return;
         bool rehearsed = RehearsedUpdate.Version is not null;
         if (!rehearsed && !VelopackUpdateSession.IsConfigured)
         {
@@ -1885,7 +1773,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         if (!rehearsed && !VelopackUpdateSession.IsInstalled)
         {
-            window.Say(T("updates.checking"), UpdateWindow.Busy);
+            window.Say(T("updates.checking"), IUpdateView.Busy);
             (string? version, bool failed) = await _updates.LookNow();
             if (window.IsDisposed) return;
             if (version is null) window.Say(failed ? T("updates.checkFailed") : T("updates.upToDate"));
@@ -1894,7 +1782,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         if (!_updates.Ready)
         {
-            window.Say(T("updates.checking"), UpdateWindow.Busy);
+            window.Say(T("updates.checking"), IUpdateView.Busy);
             string result = await _updates.CheckNow();
             if (window.IsDisposed) return;
             if (!_updates.Ready)
@@ -1914,9 +1802,9 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_updateWindow is not { IsDisposed: false } window || _updates.Ready) return;
         switch (step.Stage)
         {
-            case UpdateStage.Checking: window.Say(T("updates.checking"), UpdateWindow.Busy); break;
+            case UpdateStage.Checking: window.Say(T("updates.checking"), IUpdateView.Busy); break;
             case UpdateStage.Downloading: window.Say(string.Format(T("updates.downloading"), step.Version, step.Percent), step.Percent); break;
-            case UpdateStage.Verifying: window.Say(string.Format(T("updates.verifying"), step.Version), UpdateWindow.Busy); break;
+            case UpdateStage.Verifying: window.Say(string.Format(T("updates.verifying"), step.Version), IUpdateView.Busy); break;
         }
     }
 
@@ -2314,10 +2202,9 @@ public sealed partial class TrayApplication : ApplicationContext
     // Facts in a window of their own, which nothing waits on: the new Settings program's while it is tried.
     private void ShowInfo(string title, string text, params (string Text, Action Click, bool Enabled)[] actions)
     {
-        if (NewSettings && SettingsHostNow().ShowInfo(title, text, [.. actions.Select(action => (action.Text, action.Enabled))],
+        if (!SettingsHostNow().ShowInfo(title, text, [.. actions.Select(action => (action.Text, action.Enabled))],
                 index => { if (index >= 0 && index < actions.Length && actions[index].Enabled) actions[index].Click(); }))
-            return;
-        new InfoWindow(title, text, actions).ShowInFront();
+            SettingsFailed();
     }
 
     private void ShowWhatsNew()
@@ -2443,8 +2330,6 @@ public sealed partial class TrayApplication : ApplicationContext
         catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.settings.saveFailed"), failure.Message); return; }
         Pip.PipOriginalApps.Programs = _settings.PipOriginalPrograms;
         Pip.PipHoverApps.Preferences = _settings.PipHover;
-        // An open Settings window saves its own list with its next change, so it must show this one too.
-        if (_settingsWindow is { IsDisposed: false } open) open.AddOriginalProgram(program);
     }
 
     private void ChangeBookmarks(Action<List<PipSourceBookmark>> change)
@@ -2494,12 +2379,7 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private void ShowPicker()
     {
-        if (_picker is { IsDisposed: false })
-        {
-            _picker.Activate();
-            return;
-        }
-        if (NewSettings && SettingsHostNow().ShowPicker(() => new PipPickerOffer(Pickable, PickedThroughHelper, () => _settings.PipBookmarks)
+        if (!SettingsHostNow().ShowPicker(() => new PipPickerOffer(Pickable, PickedThroughHelper, () => _settings.PipBookmarks)
             {
                 OpenWindow = window => Run(AppCommand.OpenPip, window),
                 OpenDisplay = device => OpenScreenView(new ScreenPipSource(device, null)),
@@ -2509,25 +2389,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 Forget = name => ChangeBookmarks(bookmarks =>
                     bookmarks.RemoveAll(bookmark => string.Equals(bookmark.Name, name, StringComparison.CurrentCultureIgnoreCase))),
             }))
-            return;
-
-        var picker = new PipSourcePicker(Pickable) { Bookmarks = () => _settings.PipBookmarks, ThroughHelper = PickedThroughHelper };
-        picker.WindowChosen += window =>
-        {
-            if (picker.ChosenWindowMatches) Run(AppCommand.OpenPip, window);
-            else Alert(T("errors.operation.title"), T("errors.window.targetUnavailable"));
-        };
-        picker.ScreenChosen += device => OpenScreenView(new ScreenPipSource(device, null));
-        picker.RegionWanted += device => Attempt(() => SelectRegion(device));
-        picker.RegionChosen += (device, bounds) => OpenScreenView(new ScreenPipSource(device, bounds));
-        picker.BookmarkChosen += bookmark => OpenBookmark(bookmark);
-        picker.BookmarkPreviewRequested += bookmark => OpenBookmark(bookmark, previewOnly: true);
-        picker.BookmarkRemoved += name => ChangeBookmarks(bookmarks =>
-            bookmarks.RemoveAll(bookmark => string.Equals(bookmark.Name, name, StringComparison.CurrentCultureIgnoreCase)));
-        _picker = picker;
-        picker.FormClosed += (_, _) => _picker = null;
-        picker.Show();
-        picker.Activate();
+            SettingsFailed();
     }
 
     private void SelectRegion(string device)

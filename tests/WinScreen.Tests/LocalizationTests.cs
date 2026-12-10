@@ -339,11 +339,15 @@ public sealed class LocalizationTests : IDisposable
 [Trait("Category", "RealWindows")]
 public sealed class LocalizationSurfaceTests
 {
+
+    private static IEnumerable<Control> Descendants(Control control) => control.Controls.Cast<Control>()
+        .SelectMany(child => new[] { child }.Concat(Descendants(child)));
+
     [Theory]
     [InlineData("en")]
     [InlineData("zh-Hans")]
     [InlineData("zh-Hant")]
-    public void Settings_window_menus_PiP_Anchors_and_errors_use_the_selected_catalog(string language)
+    public void Menus_PiP_Anchors_and_errors_use_the_selected_catalog(string language)
     {
         using var target = new Support.TargetProcess(new Rectangle(240, 180, 400, 300), title: "Localization & test target");
         WindowMenuBuilderTests.OnUiThread(() =>
@@ -352,14 +356,6 @@ public sealed class LocalizationSurfaceTests
             {
                 UiText.Initialize(language);
                 var catalog = UiText.GetCatalog(language);
-                using var settings = new SettingsWindow(new AppSettings { Language = language },
-                    new Tray.StartWithWindows(@"Software\WinScreenTests\Localization", NoTasks.Instance), _ => []);
-                Assert.Equal(catalog["settings.window.title"], settings.Text);
-                var controls = Descendants(settings).ToArray();
-                Assert.Contains(controls, control => control.Text == catalog["settings.transfer.export"]);
-                foreach (string key in new[] { "settings.general", "features.title", "settings.programs", "gestures.title", "pip.rendering", "pip.frameRate" })
-                    Assert.Contains(controls, control => control.Text == catalog[key]);
-
                 using var menu = new ContextMenuStrip();
                 var builder = new Tray.WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true,
                     (_, _) => true, (_, _) => false, () => { });
@@ -391,7 +387,4 @@ public sealed class LocalizationSurfaceTests
             finally { UiText.Initialize("en"); }
         });
     }
-
-    private static IEnumerable<Control> Descendants(Control control) => control.Controls.Cast<Control>()
-        .SelectMany(child => new[] { child }.Concat(Descendants(child)));
 }

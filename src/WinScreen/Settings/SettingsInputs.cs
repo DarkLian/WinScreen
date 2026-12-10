@@ -86,11 +86,6 @@ internal sealed class InputFrame : Panel
             _bar = new ThinScrollBar(names, row => names.TopIndex = row, () => SettingsStyle.Card);
             names.Moved += _bar.Sync;
         }
-        else if (inner is ThemedTable table)
-        {
-            _bar = new ThinScrollBar(table, table.ScrollToRow, () => SettingsStyle.Card);
-            table.Moved += _bar.Sync;
-        }
         if (_bar is not null) { Controls.Add(_bar); _bar.BringToFront(); }
         Restyle();
         Place();
@@ -100,7 +95,7 @@ internal sealed class InputFrame : Panel
 
     private readonly Panel _clip = new() { Margin = Padding.Empty };
     private ThinScrollBar? _bar;
-    private static bool Scrolls(Control control) => control is ThemedList or ThemedTable;
+    private static bool Scrolls(Control control) => control is ThemedList;
 
     private Color Surface => Parent?.BackColor ?? SettingsStyle.Card;
 
@@ -156,7 +151,7 @@ internal sealed class InputFrame : Panel
         int height = _inner.Height;
         int width = Math.Max(10, Width - StartRoom - EndRoom);
         // A text box writes at its top and keeps room below for descenders; centring the box left its words low.
-        int top = Math.Clamp(Height / 2 - ThemedPicker.CapitalsMiddle(_inner.Font), 0, Math.Max(0, Height - height));
+        int top = Math.Clamp(Height / 2 - CapitalsMiddle(_inner.Font), 0, Math.Max(0, Height - height));
         if (_inner is NumericUpDown)
         {
             _clip.SetBounds(StartRoom, top, width, height);
@@ -167,6 +162,31 @@ internal sealed class InputFrame : Panel
     }
 
     protected override void OnResize(EventArgs eventargs) { base.OnResize(eventargs); Place(); }
+
+    private static readonly Dictionary<(string, float, FontStyle), int> Capitals = [];
+
+    internal static int CapitalsMiddle(Font font)
+    {
+        if (Capitals.TryGetValue((font.Name, font.Size, font.Style), out int middle)) return middle;
+        Size cell = Native.DirectText.MeasureText("H", font, Size.Empty, TextFormatFlags.NoPadding);
+        using var picture = new Bitmap(Math.Max(1, cell.Width), Math.Max(1, cell.Height));
+        using (Graphics g = Graphics.FromImage(picture))
+        {
+            g.Clear(Color.White);
+            Native.DirectText.DrawText(g, "H", font, Point.Empty, Color.Black, Color.White, TextFormatFlags.NoPadding);
+        }
+        int top = -1, bottom = -1;
+        for (int y = 0; y < picture.Height; y++)
+            for (int x = 0; x < picture.Width; x++)
+                if (picture.GetPixel(x, y).R < 128)
+                {
+                    if (top < 0) top = y;
+                    bottom = y;
+                    break;
+                }
+        middle = top < 0 ? cell.Height / 2 : (top + bottom + 1) / 2;
+        return Capitals[(font.Name, font.Size, font.Style)] = middle;
+    }
     // Also after the window scales what's in it, which moves the control inside after the box placed it.
     protected override void OnLayout(LayoutEventArgs levent) { base.OnLayout(levent); Place(); }
     protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); Place(); }
@@ -249,73 +269,6 @@ internal sealed class InputFrame : Panel
                 }
                 SettingsStyle.Chevron(g, new Point(spin.Left + spin.Width / 2, spin.Top + spin.Height / 2), glyphColor, this, up: index == 0);
             }
-        }
-    }
-}
-
-// WinForms' own placeholder goes when the box is clicked, and Windows' isn't drawn in a box with no border, so the hint
-// is drawn here, also while focused.
-internal sealed class HintTextBox : TextBox
-{
-    private const int WM_PAINT = 0x000F, EM_GETMARGINS = 0x00D4;
-    private bool _wasEmpty = true;
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal string Hint { get; set { field = value; Invalidate(); } } = "";
-
-    private const int WM_ERASEBKGND = 0x0014;
-
-    // An empty box is drawn whole, background and hint in one go: Windows wiping it first and the hint following made
-    // it blink.
-    protected override void WndProc(ref Message m)
-    {
-        // Asked only for these two: asking how long the text is sends a message of its own.
-        bool hinting = m.Msg is WM_ERASEBKGND or WM_PAINT && Hint.Length > 0 && IsHandleCreated && TextLength == 0;
-        if (hinting && m.Msg == WM_ERASEBKGND) { m.Result = 1; return; }
-        if (hinting && m.Msg == WM_PAINT)
-        {
-            Native.User32.BeginPaint(Handle, out Native.PaintStruct paint);
-            try { DrawHint(paint.Dc); }
-            finally { Native.User32.EndPaint(Handle, ref paint); }
-            m.Result = 0;
-            return;
-        }
-        base.WndProc(ref m);
-    }
-
-    // Typing writes straight onto the box, so it is drawn again when it stops or starts being empty.
-    protected override void OnTextChanged(EventArgs e)
-    {
-        base.OnTextChanged(e);
-        bool empty = TextLength == 0;
-        if (empty != _wasEmpty) Invalidate();
-        _wasEmpty = empty;
-    }
-
-    private void DrawHint(nint dc)
-    {
-        int left = (int)(Native.User32.SendMessage(Handle, EM_GETMARGINS, 0, 0) & 0xFFFF);
-        // The blinking caret is drawn by inverting what's under it, so it is taken away while the words are drawn.
-        bool caret = Native.User32.HideCaret(Handle);
-        try
-        {
-            if (ClientSize.Width <= 0 || ClientSize.Height <= 0) return;
-            using var picture = new Bitmap(ClientSize.Width, ClientSize.Height);
-            using (Graphics g = Graphics.FromImage(picture))
-            {
-                g.Clear(BackColor);
-                SettingsStyle.SoftText(g);
-                Native.DirectText.DrawText(g, Hint, Font, Rectangle.FromLTRB(left, 0, ClientSize.Width, ClientSize.Height),
-                    Enabled ? SettingsStyle.Secondary : SettingsStyle.Disabled,
-                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
-                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-            }
-            using Graphics screen = Graphics.FromHdc(dc);
-            screen.DrawImage(picture, new Rectangle(Point.Empty, picture.Size));
-        }
-        finally
-        {
-            if (caret) Native.User32.ShowCaret(Handle);
         }
     }
 }
@@ -429,393 +382,6 @@ internal sealed class ThemedCombo : ComboBox
     protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
     protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
-}
-
-// Windows draws the box's edge and arrow in the light theme's colours, so they are drawn over after it paints; the
-// typing part is its own window, and only the icon and placeholder are drawn into it.
-internal sealed class ThemedPicker : ComboBox
-{
-    private const int EM_SETMARGINS = 0x00D3, EC_LEFTMARGIN = 0x1, MostSuggestions = 12;
-    private bool _hot, _suggesting;
-    private List<string>? _choices;
-    private TypingPart? _typing;
-    private nint _listWindow;
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal string Placeholder { get; set; } = "";
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal Func<IEnumerable<string>>? Choices { get; set; }
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal Func<string, int, Image?>? IconOf { get; set; }
-
-    public ThemedPicker()
-    {
-        DropDownStyle = ComboBoxStyle.DropDown;
-        DrawMode = DrawMode.OwnerDrawFixed;
-        FlatStyle = FlatStyle.Flat;
-        ForeColor = SettingsStyle.Text;
-        FitHeight();
-    }
-
-    private int Unit(int value) => SettingsStyle.Unit(this, value);
-    private Color Surface => Parent?.BackColor ?? SettingsStyle.Card;
-    private Color Fill => !Enabled ? SettingsStyle.DisabledOn(Surface) : Focused || ContainsFocus ? SettingsStyle.ActiveOn(Surface)
-        : _hot ? SettingsStyle.HoverOn(Surface) : SettingsStyle.FillOn(Surface);
-    private int IconRoom => Unit(30);
-
-    private void FitHeight()
-    {
-        ItemHeight = Math.Max(Native.DirectText.MeasureText("Ag", Font).Height + Unit(12), Unit(26));
-        BoxHeight.Fit(this);
-    }
-
-    private void Restyle()
-    {
-        if (BackColor != Fill) BackColor = Fill;
-        Invalidate();
-        _typing?.Redraw();
-    }
-
-    protected override void OnHandleCreated(EventArgs e)
-    {
-        base.OnHandleCreated(e);
-        BoxHeight.Fit(this);
-        var info = new Native.ComboInfo { Size = Marshal.SizeOf<Native.ComboInfo>() };
-        _listWindow = Native.User32.GetComboBoxInfo(Handle, ref info) ? info.List : 0;
-        nint typing = Native.User32.FindWindowEx(Handle, 0, "Edit", null);
-        if (typing == 0) return;
-        _typing = new TypingPart(this);
-        _typing.AssignHandle(typing);
-        SetMargin();
-        PlaceTyping(); // Placed before it was watched.
-    }
-
-    // Windows opens the list at its full height whatever it holds. Kept against the box when it opened upward for want
-    // of room below.
-    private void FitList()
-    {
-        if (!DroppedDown || _listWindow == 0 || !Native.User32.GetWindowRect(_listWindow, out Native.Rect r)) return;
-        int height = Math.Clamp(Items.Count, 1, MaxDropDownItems) * ItemHeight + 2;
-        if (r.Bottom - r.Top == height) return;
-        int top = r.Top < RectangleToScreen(ClientRectangle).Top ? r.Bottom - height : r.Top;
-        Native.User32.SetWindowPos(_listWindow, 0, r.Left, top, r.Right - r.Left, height,
-            Native.User32.SWP_NOZORDER | Native.User32.SWP_NOACTIVATE);
-    }
-
-    protected override void OnHandleDestroyed(EventArgs e)
-    {
-        _typing = null; // It lets go of the typing part by itself as that goes, after WinForms' own hold on it.
-        _listWindow = 0;
-        base.OnHandleDestroyed(e);
-    }
-
-    private void PlaceTyping()
-    {
-        if (_typing is not { Handle: not 0 } typing || !Native.User32.GetWindowRect(typing.Handle, out Native.Rect r)) return;
-        Rectangle at = RectangleToClient(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
-        Native.User32.SetWindowPos(typing.Handle, 0, at.X, 0, at.Width, Math.Max(at.Height, ClientSize.Height),
-            Native.User32.SWP_NOZORDER | Native.User32.SWP_NOACTIVATE);
-    }
-
-    protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); PlaceTyping(); }
-
-    private void SetMargin()
-    {
-        if (_typing is { Handle: not 0 } typing) Native.User32.SendMessage(typing.Handle, EM_SETMARGINS, EC_LEFTMARGIN, IconRoom);
-    }
-
-    protected override void WndProc(ref Message m)
-    {
-        // The box is painted here alone, in one go: Windows' own box, painted first and covered after, showed as a
-        // blink.
-        if (m.Msg == ListRows.WM_ERASEBKGND && IsHandleCreated) { m.Result = 1; return; }
-        if (m.Msg == ListRows.WM_PAINT && IsHandleCreated)
-        {
-            DrawBox();
-            Native.User32.ValidateRect(Handle, 0);
-            m.Result = 0;
-            return;
-        }
-        base.WndProc(ref m);
-    }
-
-    private void DrawBox()
-    {
-        if (ClientSize.Width <= 0 || ClientSize.Height <= 0) return;
-        using var picture = new Bitmap(ClientSize.Width, ClientSize.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
-        using (Graphics g = Graphics.FromImage(picture)) DrawBox(g);
-        using Graphics screen = CreateGraphics();
-        if (_typing is { Handle: not 0 } typing && Native.User32.GetWindowRect(typing.Handle, out Native.Rect r))
-            screen.ExcludeClip(RectangleToClient(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom)));
-        screen.DrawImage(picture, new Rectangle(Point.Empty, picture.Size));
-    }
-
-    private void DrawBox(Graphics g)
-    {
-        g.Clear(Surface);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        var area = new Rectangle(0, 0, Width - 1, Height - 1);
-        Color fill = Fill;
-        using (GraphicsPath path = SettingsStyle.Rounded(area, Unit(4)))
-        using (var brush = new SolidBrush(fill))
-        using (var pen = new Pen(SettingsStyle.StrokeOn(fill)))
-        {
-            g.FillPath(brush, path);
-            g.DrawPath(pen, path);
-            g.SetClip(path, CombineMode.Intersect);
-            int thick = ContainsFocus ? Unit(2) : 1;
-            using var line = new SolidBrush(!Enabled ? fill : ContainsFocus ? SettingsStyle.Accent : SettingsStyle.Underline);
-            g.FillRectangle(line, 0, Height - thick, Width, thick);
-        }
-        SettingsStyle.Chevron(g, new Point(Width - Unit(14), Height / 2), Enabled ? SettingsStyle.Secondary : SettingsStyle.Disabled, this);
-    }
-
-    // Painted off screen and put up whole: painted in steps on the screen, the icon and words blinked.
-    private void PaintTyping(nint typing)
-    {
-        const int WM_PRINTCLIENT = 0x0318, PRF_CLIENT = 0x4, WM_GETTEXTLENGTH = 0x000E;
-        if (!Native.User32.GetClientRect(typing, out Native.Rect r) || r.Right <= 0 || r.Bottom <= 0)
-        {
-            Native.User32.ValidateRect(typing, 0);
-            return;
-        }
-        // The blinking caret is drawn by inverting what's under it, so it is taken away while anything is drawn there.
-        bool caret = Native.User32.HideCaret(typing);
-        try
-        {
-            using var picture = new Bitmap(r.Right, r.Bottom, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); // Text blends over it as drawn.
-            using (Graphics g = Graphics.FromImage(picture))
-            {
-                g.Clear(BackColor);
-                nint dc = g.GetHdc();
-                try { Native.User32.SendMessage(typing, WM_PRINTCLIENT, dc, PRF_CLIENT); }
-                finally { g.ReleaseHdc(dc); }
-                // Read from the typing part itself: the box's own words can point at a row of a list just emptied.
-                bool typed = Native.User32.SendMessage(typing, WM_GETTEXTLENGTH, 0, 0) > 0;
-                DrawInTyping(g, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom), typed);
-            }
-            using Graphics screen = Graphics.FromHwnd(typing);
-            screen.DrawImage(picture, new Rectangle(Point.Empty, picture.Size));
-        }
-        finally
-        {
-            Native.User32.ValidateRect(typing, 0);
-            if (caret) Native.User32.ShowCaret(typing);
-        }
-    }
-
-    private void DrawInTyping(Graphics g, Rectangle area, bool typed)
-    {
-        Color quiet = Enabled ? SettingsStyle.Secondary : SettingsStyle.Disabled;
-        if (MenuParts.Icon(MenuParts.Search, quiet) is { } icon)
-        {
-            int size = Math.Min(icon.Height, area.Height);
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.DrawImage(icon, new Rectangle(Unit(6), area.Top + (area.Height - size) / 2, size, size));
-        }
-        // Where typed words start, so they take the waiting words' place; gone while a character is being composed.
-        if (typed || Placeholder.Length == 0 || _typing?.Composing == true) return;
-        Native.DirectText.DrawText(g, Placeholder, Font, Rectangle.FromLTRB(IconRoom, area.Top, area.Right, area.Bottom), quiet, BackColor,
-            TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
-            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct WindowPos
-    {
-        public nint Window, InsertAfter;
-        public int X, Y, Width, Height;
-        public uint Flags;
-    }
-
-    // Windows puts the typing part near the top and writes at its top, which leaves the words high.
-    private void CenterTyping(nint place)
-    {
-        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2;
-        WindowPos position = Marshal.PtrToStructure<WindowPos>(place);
-        if ((position.Flags & SWP_NOSIZE) != 0 || !Native.User32.GetClientRect(Handle, out Native.Rect box)) return;
-        int line = Math.Min(position.Height, Native.DirectText.MeasureText("Ag", Font, Size.Empty, TextFormatFlags.NoPadding).Height);
-        if ((position.Flags & SWP_NOMOVE) != 0)
-        {
-            if (_typing is not { Handle: not 0 } typing || !Native.User32.GetWindowRect(typing.Handle, out Native.Rect now)) return;
-            position.X = PointToClient(new Point(now.Left, now.Top)).X;
-            position.Flags &= ~SWP_NOMOVE;
-        }
-        // Placed so its capitals sit in the middle of the box, as the words in the other boxes do; a line's capitals
-        // sit
-        // high in it, above the room kept for descenders.
-        position.Y = Math.Clamp((box.Bottom - box.Top) / 2 - CapitalsMiddle(Font), 0, Math.Max(0, box.Bottom - box.Top - line));
-        position.Height = line;
-        Marshal.StructureToPtr(position, place, false);
-    }
-
-    private static readonly Dictionary<(string, float, FontStyle), int> Capitals = [];
-
-    internal static int CapitalsMiddle(Font font)
-    {
-        if (Capitals.TryGetValue((font.Name, font.Size, font.Style), out int middle)) return middle;
-        Size cell = Native.DirectText.MeasureText("H", font, Size.Empty, TextFormatFlags.NoPadding);
-        using var picture = new Bitmap(Math.Max(1, cell.Width), Math.Max(1, cell.Height));
-        using (Graphics g = Graphics.FromImage(picture))
-        {
-            g.Clear(Color.White);
-            Native.DirectText.DrawText(g, "H", font, Point.Empty, Color.Black, Color.White, TextFormatFlags.NoPadding);
-        }
-        int top = -1, bottom = -1;
-        for (int y = 0; y < picture.Height; y++)
-            for (int x = 0; x < picture.Width; x++)
-                if (picture.GetPixel(x, y).R < 128)
-                {
-                    if (top < 0) top = y;
-                    bottom = y;
-                    break;
-                }
-        middle = top < 0 ? cell.Height / 2 : (top + bottom + 1) / 2;
-        return Capitals[(font.Name, font.Size, font.Style)] = middle;
-    }
-
-    private sealed class TypingPart(ThemedPicker owner) : NativeWindow
-    {
-        private const int WM_IME_STARTCOMPOSITION = 0x010D, WM_IME_ENDCOMPOSITION = 0x010E, WM_WINDOWPOSCHANGING = 0x0046;
-
-        internal bool Composing { get; private set; }
-
-        internal void Redraw()
-        {
-            if (Handle != 0) Native.User32.InvalidateRect(Handle, 0, true);
-        }
-
-        protected override void WndProc(ref Message m)
-        {
-            if (m.Msg is WM_IME_STARTCOMPOSITION or WM_IME_ENDCOMPOSITION)
-            {
-                Composing = m.Msg == WM_IME_STARTCOMPOSITION;
-                Redraw();
-            }
-            else if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0) owner.CenterTyping(m.LParam);
-            else if (m.Msg == ListRows.WM_ERASEBKGND) { m.Result = 1; return; } // Painted whole below.
-            else if (m.Msg == ListRows.WM_PAINT) { owner.PaintTyping(Handle); m.Result = 0; return; }
-            base.WndProc(ref m);
-        }
-    }
-
-    protected override void OnTextChanged(EventArgs e)
-    {
-        base.OnTextChanged(e);
-        _typing?.Redraw();
-    }
-
-    protected override void OnDropDown(EventArgs e)
-    {
-        // Opened with the arrow: every program. Opened by typing: what matches, already in the list.
-        if (!_suggesting) Offer(_choices = Choices?.Invoke().ToList() ?? []);
-        base.OnDropDown(e);
-    }
-
-    protected override void OnTextUpdate(EventArgs e)
-    {
-        base.OnTextUpdate(e);
-        if (Choices is null) return;
-        string typed = Text;
-        int caret = SelectionStart;
-        _choices ??= Choices().ToList();
-        string wanted = typed.Trim();
-        List<string> matches = wanted.Length == 0 ? [] : _choices
-            .Where(name => name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(name => !name.StartsWith(wanted, StringComparison.CurrentCultureIgnoreCase))
-            .Take(MostSuggestions).ToList();
-        _suggesting = true;
-        try
-        {
-            // Changing the list wipes the box's words, so it is left alone when it would stay empty.
-            if (matches.Count > 0 || Items.Count > 0) Offer(matches);
-            if (matches.Count > 0 && !DroppedDown)
-            {
-                DroppedDown = true;
-                Cursor.Current = Cursors.Default; // Opening the list hides the pointer otherwise.
-            }
-            else if (matches.Count == 0 && DroppedDown) DroppedDown = false;
-            // Closing a list just emptied can leave the box pointing at a row no longer there; reading its words then
-            // fails.
-            if (SelectedIndex >= Items.Count) SelectedIndex = -1;
-            FitList();
-            // Changing the list and opening it both take over the box's words; what was typed is put back.
-            if (Text != typed) Text = typed;
-            Select(Math.Min(caret, typed.Length), 0);
-        }
-        finally { _suggesting = false; }
-    }
-
-    private void Offer(List<string> names)
-    {
-        BeginUpdate();
-        Items.Clear();
-        Items.AddRange(names.Cast<object>().ToArray());
-        EndUpdate();
-    }
-
-    protected override void OnEnter(EventArgs e)
-    {
-        base.OnEnter(e);
-        _choices = null; // Programs started since last time are offered too.
-        Restyle();
-    }
-
-    protected override void OnDrawItem(DrawItemEventArgs e)
-    {
-        SettingsStyle.SoftText(e.Graphics);
-        if (e.Index < 0 || e.Index >= Items.Count) return;
-        Graphics g = e.Graphics;
-        using (var back = new SolidBrush(SettingsStyle.Flyout)) g.FillRectangle(back, e.Bounds);
-        var row = Rectangle.Inflate(e.Bounds, -Unit(3), -Unit(1));
-        if ((e.State & DrawItemState.Selected) != 0)
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using GraphicsPath path = SettingsStyle.Rounded(row, Unit(3));
-            using var brush = new SolidBrush(SettingsStyle.RowHoverOn(SettingsStyle.Flyout));
-            g.FillPath(brush, path);
-        }
-        string name = GetItemText(Items[e.Index]) ?? "";
-        int size = Unit(16), left = row.Left + Unit(8);
-        if (IconOf?.Invoke(name, size) is { } icon)
-        {
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.DrawImage(icon, new Rectangle(left, row.Top + (row.Height - size) / 2, size, size));
-        }
-        left += size + Unit(10);
-        Native.DirectText.DrawText(g, name, Font, new Rectangle(left, row.Top, row.Right - left - Unit(4), row.Height), SettingsStyle.Text,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
-            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-    }
-
-    protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); FitHeight(); SetMargin(); PlaceTyping(); }
-    protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); FitHeight(); SetMargin(); PlaceTyping(); }
-    protected override void OnParentChanged(EventArgs e) { base.OnParentChanged(e); Restyle(); }
-    protected override void OnParentBackColorChanged(EventArgs e) { base.OnParentBackColorChanged(e); Restyle(); }
-    // Moving between the box's edge and its typing part says the pointer came in again; it is redrawn only when that
-    // changes something.
-    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); Hover(true); }
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        if (ClientRectangle.Contains(PointToClient(Cursor.Position))) return; // Onto the typing part.
-        Hover(false);
-    }
-
-    private void Hover(bool on)
-    {
-        if (_hot == on) return;
-        _hot = on;
-        Restyle();
-    }
-    protected override void OnLeave(EventArgs e) { base.OnLeave(e); Restyle(); }
-    // Entering comes just before the keyboard arrives; the typing part's colour follows once it has.
-    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Restyle(); }
-    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Restyle(); }
-    protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Restyle(); }
-    protected override void OnDropDownClosed(EventArgs e) { base.OnDropDownClosed(e); Invalidate(); }
 }
 
 internal static class BoxHeight
@@ -1113,117 +679,6 @@ internal class ThemedList : ListBox
     }
 
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); ListRows.MoveHot(this, ref _hot, -1); }
-}
-
-internal sealed class ThemedCheckList : CheckedListBox
-{
-    private int _hot = -1;
-
-    public ThemedCheckList()
-    {
-        BorderStyle = BorderStyle.None;
-        IntegralHeight = false;
-        BackColor = SettingsStyle.Card;
-        ForeColor = SettingsStyle.Text;
-    }
-
-    // The list's own ItemHeight follows the font only.
-    internal int RowHeight => ListRows.RowHeight(this);
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal Func<object, bool>? Tagged { get; set; }
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal Func<object, int, Image?>? IconOf { get; set; }
-
-    private void ApplyRowHeight()
-    {
-        if (IsHandleCreated) Native.User32.SendMessage(Handle, ListRows.LB_SETITEMHEIGHT, 0, RowHeight);
-    }
-
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); ApplyRowHeight(); }
-    protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); ApplyRowHeight(); }
-
-    protected override void OnDrawItem(DrawItemEventArgs e)
-    {
-        if (e.Index < 0 || e.Index >= Items.Count) return;
-        ListRows.DrawBuffered(e, (g, bounds) => DrawRow(g, bounds, e));
-    }
-
-    private void DrawRow(Graphics g, Rectangle bounds, DrawItemEventArgs e)
-    {
-        Rectangle row = ListRows.Background(g, this, bounds, false, e.Index == _hot);
-        bool on = GetItemChecked(e.Index);
-        int size = SettingsStyle.Unit(this, 18);
-        var box = new Rectangle(row.Left + SettingsStyle.Unit(this, 10), row.Top + (row.Height - size) / 2, size, size);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        using (GraphicsPath path = SettingsStyle.Rounded(box, SettingsStyle.Unit(this, 4)))
-        {
-            if (on)
-            {
-                using var fill = new SolidBrush(Enabled ? SettingsStyle.Accent : SettingsStyle.Disabled);
-                g.FillPath(fill, path);
-                using var tick = new Pen(SettingsStyle.OnAccent, Math.Max(1.4f, DeviceDpi / 96f * 1.4f))
-                    { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-                g.DrawLines(tick,
-                [
-                    new PointF(box.Left + box.Width * 0.25f, box.Top + box.Height * 0.52f),
-                    new PointF(box.Left + box.Width * 0.43f, box.Top + box.Height * 0.70f),
-                    new PointF(box.Left + box.Width * 0.76f, box.Top + box.Height * 0.32f),
-                ]);
-            }
-            else
-            {
-                using var fill = new SolidBrush(SettingsStyle.FillOn(BackColor));
-                using var edge = new Pen(Enabled ? SettingsStyle.Secondary : SettingsStyle.Disabled);
-                g.FillPath(fill, path);
-                g.DrawPath(edge, path);
-            }
-        }
-        int textLeft = box.Right + SettingsStyle.Unit(this, 10);
-        if (IconOf is not null)
-        {
-            int iconSize = SettingsStyle.Unit(this, 16);
-            if (IconOf(Items[e.Index], iconSize) is { } icon)
-            {
-                var place = new Rectangle(box.Right + SettingsStyle.Unit(this, 6), row.Top + (row.Height - iconSize) / 2, iconSize, iconSize);
-                if (Enabled) g.DrawImage(icon, place);
-                else ControlPaint.DrawImageDisabled(g, icon, place.X, place.Y, BackColor);
-            }
-            textLeft = box.Right + SettingsStyle.Unit(this, 28);
-        }
-        string text = GetItemText(Items[e.Index]) ?? "";
-        const TextFormatFlags format = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
-            TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-        Native.DirectText.DrawText(g, text, Font, new Rectangle(textLeft, row.Top, row.Right - textLeft, row.Height),
-            Enabled ? SettingsStyle.Text : SettingsStyle.Disabled, format);
-        if (Tagged?.Invoke(Items[e.Index]) == true)
-            MenuParts.DrawTag(g, textLeft + Native.DirectText.MeasureText(g, text, Font, Size.Empty, format & ~TextFormatFlags.EndEllipsis).Width + SettingsStyle.Unit(this, 8),
-                row.Top + row.Height / 2, value => SettingsStyle.Unit(this, value), Enabled);
-        if ((e.State & DrawItemState.Focus) != 0 && SettingsStyle.ShowsFocus(this)) SettingsStyle.FocusRing(g, row, SettingsStyle.Unit(this, 4), this);
-    }
-
-    protected override void OnItemCheck(ItemCheckEventArgs ice)
-    {
-        base.OnItemCheck(ice);
-        int index = ice.Index;
-        if (!IsHandleCreated) return; // Drawn as it is when it first shows.
-        BeginInvoke(() => { if (index < Items.Count) Invalidate(GetItemRectangle(index)); }); // After the tick lands.
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e);
-        ListRows.MoveHot(this, ref _hot, ListRows.HotRow(this, e.Location));
-    }
-
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); ListRows.MoveHot(this, ref _hot, -1); }
-
-    protected override void WndProc(ref Message m)
-    {
-        if (m.Msg == ListRows.WM_ERASEBKGND && m.WParam != 0) { ListRows.EraseBelowRows(this, ref m); return; }
-        base.WndProc(ref m);
-    }
 }
 
 internal sealed class ProgramList : Panel

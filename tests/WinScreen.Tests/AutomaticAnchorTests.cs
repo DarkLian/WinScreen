@@ -136,32 +136,6 @@ public sealed class AnchorPolishTests
         Assert.Equal(AnchorLook.Dark, wild.Style);
     }
 
-    [Fact]
-    public void The_Settings_page_shows_and_saves_every_Anchor_choice()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            AppSettings? saved = null;
-            var settings = new AppSettings { Anchors = new()
-            {
-                Automatic = true, Side = AnchorSide.NearWindow, Style = AnchorLook.Light, MaxAutomatic = 3, Size = 60,
-                RecencyEmphasis = false, AvoidContent = true, OnlyPrograms = ["one"], ExcludedPrograms = ["two"],
-            } };
-            using var window = new SettingsWindow(settings, new StartWithWindows(@"Software\WinScreenTests\Anchors", NoTasks.Instance),
-                draft => { saved = draft; return []; });
-            Assert.True(window.SaveChanges());
-            AnchorPreferences kept = saved!.Anchors;
-            Assert.True(kept.Automatic);
-            Assert.Equal(AnchorSide.NearWindow, kept.Side);
-            Assert.Equal(AnchorLook.Light, kept.Style);
-            Assert.Equal(3, kept.MaxAutomatic);
-            Assert.Equal(60, kept.Size);
-            Assert.False(kept.RecencyEmphasis);
-            Assert.True(kept.AvoidContent);
-            Assert.Equal(["one"], kept.OnlyPrograms);
-            Assert.Equal(["two"], kept.ExcludedPrograms);
-        });
-    }
 }
 
 [Trait("Category", "RealWindows")]

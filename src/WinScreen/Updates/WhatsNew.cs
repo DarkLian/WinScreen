@@ -28,12 +28,6 @@ internal static class WhatsNew
     internal static bool Published => typeof(WhatsNew).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .Any(metadata => metadata.Key == "ReleaseType" && metadata.Value == "release");
 
-    internal static void Show()
-    {
-        (string title, string text) = Content();
-        new Settings.InfoWindow(title, text).Show();
-    }
-
     internal static (string Title, string Text) Content()
     {
         string version = AppInfo.Version;

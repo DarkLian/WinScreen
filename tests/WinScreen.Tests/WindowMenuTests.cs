@@ -342,6 +342,40 @@ public sealed class WindowMenuBuilderTests
         }
         finally { UiText.Initialize("en"); }
     }
+
+    /// <summary>What Settings says is in a window's menu is what the menu has: the menu itself is built to check.</summary>
+    [Fact]
+    public void The_catalog_knows_every_action_a_window_menu_has()
+    {
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            UiText.Initialize("en");
+            foreach (bool slider in new[] { false, true })
+            {
+                using var menu = new ContextMenuStrip();
+                int opacity = 100;
+                var builder = slider
+                    ? new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+                        { OpacityPercent = _ => opacity, SetOpacityPercent = (_, value) => opacity = value }
+                    : new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
+                builder.Populate(menu.Items);
+                var found = new HashSet<AppCommand>();
+                void Walk(ToolStripItemCollection items)
+                {
+                    foreach (ToolStripItem item in items)
+                    {
+                        if (item is PlacementRow)
+                            foreach (AppCommand place in CommandCatalog.All.Where(command => CommandCatalog.AnchorOf(command) is not null)) found.Add(place);
+                        else if (item is OpacityRow) { found.Add(AppCommand.OpacityUp); found.Add(AppCommand.OpacityDown); }
+                        else if (item.Tag is AppCommand command) found.Add(command);
+                        if (item is ToolStripMenuItem { HasDropDownItems: true } parent) Walk(parent.DropDownItems);
+                    }
+                }
+                Walk(menu.Items);
+                Assert.Equal(CommandCatalog.All.Where(CommandCatalog.InWindowMenu).OrderBy(command => command), found.OrderBy(command => command));
+            }
+        });
+    }
 }
 
 // 27 Nov: the grid of places moved into Arrange window. Open on screen, it shows there, and choosing a place closes

@@ -147,48 +147,6 @@ public sealed class ToolbarPreferencesTests
     }
 
     [Fact]
-    public void Features_show_unsaved_shortcut_and_switch_changes()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            var preferences = new AppSettings();
-            using var settings = new SettingsWindow(preferences, new StartWithWindows(@"Software\WinScreenTests\Toolbar", NoTasks.Instance), _ => []);
-            settings.CaptureHotkey(AppCommand.TogglePin, Keys.Control | Keys.F9);
-            settings.SetOption(nameof(AppSettings.OpacityWheel), true);
-            settings.SetOption(nameof(AppSettings.ShowToolbar), false);
-            settings.RefreshFeatures();
-            var table = Descendants(settings).OfType<ListView>().Single();
-            var pin = table.Items.Cast<ListViewItem>().Single(row => Equals(row.Tag, AppCommand.TogglePin));
-            Assert.Equal("Ctrl+F9", pin.SubItems[SettingsWindow.ShortcutColumn].Text); // What goes into effect, not yet saved.
-            Assert.True(settings.ShortcutChanged(AppCommand.TogglePin));
-            var dark = table.Items.Cast<ListViewItem>().Single(row => Equals(row.Tag, AppCommand.ToggleDark));
-            Assert.NotEqual(UiText.T("actions.state.experimental"), dark.SubItems[SettingsWindow.StateColumn].Text); // Not experimental since 1.5.0.
-            Assert.Contains(table.Items.Cast<ListViewItem>(), row => row.Text == UiText.T("features.opacityWheel") &&
-                row.SubItems[SettingsWindow.StateColumn].Text == UiText.T("features.enabled"));
-            Assert.DoesNotContain(table.Items.Cast<ListViewItem>(), row => Equals(row.Tag, "toolbar")); // A setting, not a way to act.
-            Assert.DoesNotContain(UiText.T("actions.place.toolbar"), settings.AlsoIn(AppCommand.TogglePin)); // The toolbar is off.
-            Assert.False(preferences.OpacityWheel);
-        });
-    }
-
-    // Dark mode was the one button that needed experimental features; since 1.5.0 its button counts without them.
-    [Fact]
-    public void Also_in_names_the_toolbar_only_for_the_buttons_it_has()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            var preferences = new AppSettings { Toolbar = new() { Buttons = [AppCommand.ToggleDark, AppCommand.Arrange] } };
-            using var settings = new SettingsWindow(preferences, new StartWithWindows(@"Software\WinScreenTests\Toolbar", NoTasks.Instance), _ => []);
-            string toolbar = UiText.T("actions.place.toolbar");
-            Assert.Contains(toolbar, settings.AlsoIn(AppCommand.ToggleDark));
-            Assert.Contains(toolbar, settings.AlsoIn(AppCommand.PlaceExactly)); // In the menu the Arrange button opens.
-            Assert.DoesNotContain(toolbar, settings.AlsoIn(AppCommand.TogglePin));
-            settings.SetOption(nameof(AppSettings.ExperimentalFeatures), true);
-            Assert.Contains(toolbar, settings.AlsoIn(AppCommand.ToggleDark));
-        });
-    }
-
-    [Fact]
     public void Buttons_save_by_name_and_read_older_numbers_while_skipping_unknown_ones()
     {
         string saved = System.Text.Json.JsonSerializer.Serialize(new ToolbarPreferences { Buttons = [AppCommand.OpenPip] });
@@ -219,58 +177,6 @@ public sealed class ToolbarPreferencesTests
             Assert.Equal([AppCommand.OpenPip], imported.Buttons);
         }
         finally { Directory.Delete(folder, true); }
-    }
-
-    [Fact]
-    public void Settings_page_shows_and_saves_the_toolbar_choices()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            AppSettings? saved = null;
-            var preferences = new AppSettings { Toolbar = new()
-            {
-                Placement = ToolbarPlacement.Right, Trigger = ToolbarTrigger.MinimizeButton,
-                HoverDelayMilliseconds = 1200, Buttons = [AppCommand.TogglePin, AppCommand.Arrange],
-            } };
-            using var settings = new SettingsWindow(preferences, new StartWithWindows(@"Software\WinScreenTests\Toolbar", NoTasks.Instance),
-                draft => { saved = draft; return []; });
-            Assert.True(settings.SaveChanges());
-            Assert.NotNull(saved);
-            Assert.Equal(ToolbarPlacement.Right, saved.Toolbar.Placement);
-            Assert.Equal(ToolbarTrigger.MinimizeButton, saved.Toolbar.Trigger);
-            Assert.Equal(1200, saved.Toolbar.HoverDelayMilliseconds);
-            Assert.Equal([AppCommand.TogglePin, AppCommand.Arrange], saved.Toolbar.Buttons);
-        });
-    }
-
-    [Fact]
-    public void Activating_a_feature_opens_the_page_that_changes_it()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            using var settings = new SettingsWindow(new AppSettings(), new StartWithWindows(@"Software\WinScreenTests\Toolbar", NoTasks.Instance), _ => []);
-            settings.RefreshFeatures();
-            TabControl tabs = Descendants(settings).OfType<TabControl>().Single();
-            ListView table = Descendants(settings).OfType<ListView>().Single();
-            void Activate(object tag)
-            {
-                ListViewItem row = table.Items.Cast<ListViewItem>().First(item => Equals(item.Tag, tag));
-                table.SelectedIndices.Clear();
-                table.SelectedIndices.Add(row.Index);
-                typeof(ListView).GetMethod("OnItemActivate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                    .Invoke(table, [EventArgs.Empty]);
-            }
-
-            settings.CreateControl();
-            _ = table.Handle;
-            Activate(AppCommand.TogglePin);
-            Assert.Equal(AppCommand.TogglePin, settings.EditingShortcut); // An action's shortcut is changed in its row.
-            settings.EndShortcutEdit(cancel: true);
-            Activate("gestures");
-            Assert.Equal(UiText.T("gestures.title"), tabs.SelectedTab!.Text);
-            Activate("appearance");
-            Assert.Equal(UiText.T("settings.customization"), tabs.SelectedTab!.Text);
-        });
     }
 
     [Fact]

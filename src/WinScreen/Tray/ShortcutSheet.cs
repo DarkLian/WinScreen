@@ -82,7 +82,7 @@ internal static class ShortcutSheetContents
                                   settings.Hotkeys.GetValueOrDefault(command) is { Length: > 0 })
                 .Select(command => (CommandCatalog.Name(command).Replace("&", ""), settings.Hotkeys[command]))
                 .ToList();
-            if (rows.Count > 0) groups.Add(new ShortcutSheetGroup(SettingsWindow.GroupName(group), rows));
+            if (rows.Count > 0) groups.Add(new ShortcutSheetGroup(CommandCatalog.GroupName(group), rows));
         }
         var mouse = new List<(string, string)>();
         if (settings.ModifierDrag)

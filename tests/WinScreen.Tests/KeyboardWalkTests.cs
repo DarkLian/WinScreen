@@ -37,55 +37,6 @@ public sealed class KeyboardWalkTests
 
     [Fact]
     [Trait("Category", "Interactive")]
-    public void Every_settings_page_and_every_control_on_it_is_reached_with_the_keyboard()
-    {
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            // Before any window of this thread: it empties the thread's messages, and a window waiting to paint keeps
-            // one there for ever.
-            Desktop.GainForegroundRights();
-            using var window = new SettingsWindow(new AppSettings { Language = "en" }, new StartWithWindows(tasks: NoTasks.Instance), _ => []);
-            window.Show();
-            Desktop.Activate(window.Handle);
-            Pump(300);
-            var nav = (Control)typeof(SettingsWindow).GetField("_nav", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-            TabControl tabs = All(window).OfType<TabControl>().First();
-            int pages = tabs.TabPages.Count;
-            var problems = new List<string>();
-            var seenPages = new HashSet<TabPage>();
-            nav.Focus();
-            Pump();
-            for (int page = 0; page < pages; page++)
-            {
-                if (page > 0)
-                {
-                    // Back to the list of pages with Shift+Tab, as far as it takes, then the next page.
-                    for (int i = 0; i < 400 && Control.FromChildHandle(GetFocus()) != nav; i++) Press(Keys.Tab, Keys.ShiftKey);
-                    if (Control.FromChildHandle(GetFocus()) != nav) { problems.Add($"The list of pages can't be reached from {tabs.SelectedTab?.Text}."); break; }
-                    Press(Keys.Down);
-                }
-                TabPage shown = tabs.SelectedTab!;
-                if (!seenPages.Add(shown)) { problems.Add($"Down in the list of pages stayed on {shown.Text}."); break; }
-                Pump(200);
-                HashSet<Control> wanted = All(shown).Where(TakesTheKeyboard).ToHashSet();
-                var reached = new HashSet<Control>();
-                for (int i = 0; i < 400 && !wanted.IsSubsetOf(reached); i++)
-                {
-                    Press(Keys.Tab);
-                    for (Control? focused = Control.FromChildHandle(GetFocus()); focused is not null; focused = focused.Parent)
-                        reached.Add(focused);
-                }
-                problems.AddRange(wanted.Except(reached).Select(control =>
-                    $"{shown.Text}: {control.GetType().Name} '{control.AccessibilityObject.Name ?? control.Name}' isn't reached by Tab."));
-            }
-            if (seenPages.Count < pages) problems.Add($"Only {seenPages.Count} of {pages} pages were reached.");
-            window.Close();
-            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
-        });
-    }
-
-    [Fact]
-    [Trait("Category", "Interactive")]
     public void Every_item_of_the_window_menu_is_reached_with_the_arrow_keys()
     {
         WindowMenuBuilderTests.OnUiThread(() =>

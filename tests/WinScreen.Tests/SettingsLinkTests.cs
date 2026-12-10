@@ -396,31 +396,6 @@ public sealed class SettingsLinkTests : IDisposable
         Next(SettingsKind.Activate);
     }
 
-    // A check's steps go to the program's update window, one at a time; its button runs WinScreen's; closed, the check
-    // sees it gone (CheckForUpdates looks after each wait).
-    [Fact]
-    public void The_update_window_shows_what_WinScreen_says_and_runs_its_button()
-    {
-        Hello();
-        IUpdateView view = _host.ShowUpdate()!;
-        Next(SettingsKind.UpdateShow);
-        view.Say("Checking", UpdateWindow.Busy);
-        SettingsMessage say = Next(SettingsKind.UpdateSay);
-        Assert.Equal(("Checking", true, UpdateWindow.Busy), (say.Text, say.Flag, say.Number));
-        view.Say("Up to date");
-        Assert.False(Next(SettingsKind.UpdateSay).Flag);
-        int restarts = 0;
-        view.Offer("9.9.9 is ready", "Restart now", () => restarts++);
-        SettingsMessage offer = Next(SettingsKind.UpdateOffer);
-        Assert.Equal(("9.9.9 is ready", "Restart now"), (offer.Text, offer.List!.Single()));
-        _client!.Send(new SettingsMessage(SettingsKind.UpdateAction));
-        Pump(() => restarts == 1);
-        Assert.Same(view, _host.ShowUpdate());
-        _client.Send(new SettingsMessage(SettingsKind.UpdateClosed));
-        Pump(() => view.IsDisposed);
-        Assert.NotSame(view, _host.ShowUpdate());
-    }
-
     [Fact]
     public void A_second_open_brings_the_running_Settings_forward_on_the_page()
     {

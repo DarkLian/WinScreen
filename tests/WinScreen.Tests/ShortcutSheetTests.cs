@@ -79,24 +79,6 @@ public sealed class ShortcutSheetTests
         Assert.True(trigger.Due(Hold * 4));
     }
 
-    [Fact]
-    public void The_sheet_lists_only_shortcuts_that_work_in_Settings_groups_then_the_mouse()
-    {
-        UiText.Initialize("en");
-        var settings = new AppSettings { ModifierDrag = true, OpacityWheel = false, WindowMenu = true };
-        settings.Hotkeys[AppCommand.ViewMute] = "Ctrl+Alt+M";
-        IReadOnlyList<ShortcutSheetGroup> groups = ShortcutSheetContents.Of(settings, command => command != AppCommand.ToggleGlass);
-        Assert.Equal(
-            [SettingsWindow.GroupName(ActionGroup.Window), SettingsWindow.GroupName(ActionGroup.Effects), SettingsWindow.GroupName(ActionGroup.Views),
-             SettingsWindow.GroupName(ActionGroup.Everywhere), UiText.T("actions.group.mouse")],
-            groups.Select(group => group.Title));
-        var rows = groups.SelectMany(group => group.Rows).ToList();
-        Assert.Contains((CommandCatalog.Name(AppCommand.TogglePin), "Ctrl+Alt+T"), rows);
-        Assert.Contains((CommandCatalog.Name(AppCommand.ViewMute), "Ctrl+Alt+M"), rows);
-        Assert.DoesNotContain(rows, row => row.Keys == "Ctrl+Alt+G"); // Another app has it.
-        Assert.Equal([UiText.T("features.moveResize"), UiText.T("features.windowMenu")], groups[^1].Rows.Select(row => row.Name));
-    }
-
     /// <summary>Shown over a window in use, it leaves that window active and lets its clicks through.</summary>
     [Fact]
     [Trait("Category", "RealWindows")]
@@ -158,5 +140,23 @@ public sealed class ShortcutSheetTests
         sheet.Hide();
         Assert.Equal([true, false], said);
         Assert.False(sheet.Showing);
+    }
+
+    [Fact]
+    public void The_sheet_lists_only_shortcuts_that_work_in_Settings_groups_then_the_mouse()
+    {
+        UiText.Initialize("en");
+        var settings = new AppSettings { ModifierDrag = true, OpacityWheel = false, WindowMenu = true };
+        settings.Hotkeys[AppCommand.ViewMute] = "Ctrl+Alt+M";
+        IReadOnlyList<ShortcutSheetGroup> groups = ShortcutSheetContents.Of(settings, command => command != AppCommand.ToggleGlass);
+        Assert.Equal(
+            [CommandCatalog.GroupName(ActionGroup.Window), CommandCatalog.GroupName(ActionGroup.Effects), CommandCatalog.GroupName(ActionGroup.Views),
+             CommandCatalog.GroupName(ActionGroup.Everywhere), UiText.T("actions.group.mouse")],
+            groups.Select(group => group.Title));
+        var rows = groups.SelectMany(group => group.Rows).ToList();
+        Assert.Contains((CommandCatalog.Name(AppCommand.TogglePin), "Ctrl+Alt+T"), rows);
+        Assert.Contains((CommandCatalog.Name(AppCommand.ViewMute), "Ctrl+Alt+M"), rows);
+        Assert.DoesNotContain(rows, row => row.Keys == "Ctrl+Alt+G"); // Another app has it.
+        Assert.Equal([UiText.T("features.moveResize"), UiText.T("features.windowMenu")], groups[^1].Rows.Select(row => row.Name));
     }
 }

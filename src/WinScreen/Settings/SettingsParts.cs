@@ -463,10 +463,8 @@ internal static class SettingGroups
         return part;
     }
 
-    internal static bool SharesCardAbove(Control part) => part is NoteLabel || Joined.TryGetValue(part, out _);
+    internal static bool SharesCardAbove(Control part) => Joined.TryGetValue(part, out _);
 }
-
-internal sealed class NoteLabel : SoftLabel;
 
 internal sealed class SettingRowPanel : Panel, IDescribed
 {
@@ -546,157 +544,6 @@ internal sealed class SettingRowPanel : Panel, IDescribed
     }
 }
 
-internal sealed class NavList : Control
-{
-    internal sealed record Entry(string Text, char Glyph, object? Page);
-    private readonly List<Entry> _entries = [];
-    private HashSet<object>? _shown;
-    private int _hot = -1;
-    private object? _selected;
-    internal event Action<object>? Chosen;
-
-    public NavList()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-            ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
-        TabStop = true;
-        AccessibleRole = AccessibleRole.List;
-    }
-
-    protected override AccessibleObject CreateAccessibilityInstance() => new Spoken(this);
-
-    private sealed class Spoken(NavList owner) : ControlAccessibleObject(owner)
-    {
-        public override AccessibleRole Role => AccessibleRole.List;
-        public override string? Value =>
-            owner._entries.FirstOrDefault(entry => entry.Page is not null && ReferenceEquals(entry.Page, owner._selected))?.Text;
-    }
-
-    private int Unit(int value) => SettingsStyle.Unit(this, value);
-
-    internal void AddHeading(string text) => _entries.Add(new Entry(text, '\0', null));
-    internal void Add(string text, char glyph, object page) => _entries.Add(new Entry(text, glyph, page));
-
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal object? Selected
-    {
-        get => _selected;
-        set { _selected = value; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1); }
-    }
-
-    internal void Filter(IEnumerable<object>? pages)
-    {
-        _shown = pages is null ? null : [.. pages];
-        Invalidate();
-    }
-
-    private IEnumerable<(Entry Entry, Rectangle Bounds)> Rows()
-    {
-        int y = Unit(4);
-        for (int index = 0; index < _entries.Count; index++)
-        {
-            Entry entry = _entries[index];
-            bool heading = entry.Page is null;
-            if (heading)
-            {
-                bool any = _entries.Skip(index + 1).TakeWhile(next => next.Page is not null).Any(next => _shown?.Contains(next.Page!) != false);
-                if (!any) continue;
-            }
-            else if (_shown?.Contains(entry.Page!) == false) continue;
-            int height = Unit(heading ? 32 : 40); // As far apart as in Windows 11's Settings, each highlight 36 tall.
-            yield return (entry, new Rectangle(Unit(2), y, Width - Unit(4), height));
-            y += height;
-        }
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        SettingsStyle.SoftText(e.Graphics);
-        Graphics g = e.Graphics;
-        g.Clear(BackColor);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        int index = 0;
-        foreach (var (entry, bounds) in Rows())
-        {
-            if (entry.Page is null)
-            {
-                Native.DirectText.DrawText(g, entry.Text, SettingsStyle.CaptionFont, new Rectangle(bounds.Left + Unit(12), bounds.Top + Unit(10), bounds.Width, bounds.Height - Unit(10)),
-                    SettingsStyle.Tertiary, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            }
-            else
-            {
-                bool selected = Equals(entry.Page, _selected);
-                Rectangle row = Rectangle.Inflate(bounds, 0, -Unit(2));
-                if (selected || index == _hot)
-                {
-                    using GraphicsPath path = SettingsStyle.Rounded(row, Unit(4));
-                    using var back = new SolidBrush(selected ? SettingsStyle.NavSelected : SettingsStyle.RowHoverOn(BackColor));
-                    g.FillPath(back, path);
-                }
-                if (selected) SettingsStyle.SelectionBar(g, row, this);
-                if (MenuParts.Icon(entry.Glyph) is { } icon)
-                    g.DrawImage(icon, bounds.Left + Unit(14), bounds.Top + (bounds.Height - icon.Height) / 2);
-                Native.DirectText.DrawText(g, entry.Text, SettingsStyle.BodyFont, new Rectangle(bounds.Left + Unit(42), bounds.Top, bounds.Width - Unit(44), bounds.Height),
-                    SettingsStyle.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-                if (selected && SettingsStyle.ShowsFocus(this)) SettingsStyle.FocusRing(g, row, Unit(4), this);
-            }
-            index++;
-        }
-    }
-
-    private int RowAt(Point point)
-    {
-        int index = 0;
-        foreach (var (entry, bounds) in Rows())
-        {
-            if (entry.Page is not null && bounds.Contains(point)) return index;
-            index++;
-        }
-        return -1;
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e);
-        int hot = RowAt(e.Location);
-        if (hot != _hot) { _hot = hot; Invalidate(); }
-    }
-
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hot = -1; Invalidate(); }
-
-    protected override void OnMouseDown(MouseEventArgs e)
-    {
-        base.OnMouseDown(e);
-        Focus();
-        int row = RowAt(e.Location);
-        if (row >= 0) Choose(Rows().ElementAt(row).Entry.Page!);
-    }
-
-    private void Choose(object page)
-    {
-        _selected = page;
-        Invalidate();
-        AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
-        Chosen?.Invoke(page);
-    }
-
-    protected override bool IsInputKey(Keys keyData) => (keyData & Keys.KeyCode) is Keys.Up or Keys.Down || base.IsInputKey(keyData);
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.KeyCode is not (Keys.Up or Keys.Down)) return;
-        object[] pages = Rows().Where(row => row.Entry.Page is not null).Select(row => row.Entry.Page!).ToArray();
-        if (pages.Length == 0) return;
-        int at = Array.IndexOf(pages, _selected);
-        Choose(pages[Math.Clamp(at + (e.KeyCode == Keys.Down ? 1 : -1), 0, pages.Length - 1)]);
-        e.Handled = true;
-    }
-
-    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
-    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
-}
-
 internal sealed class PlainButton : Button
 {
     private bool _hot, _pressed;
@@ -760,18 +607,6 @@ internal sealed class PlainButton : Button
     protected override void OnMouseDown(MouseEventArgs mevent) { base.OnMouseDown(mevent); _pressed = true; Invalidate(); }
     protected override void OnMouseUp(MouseEventArgs mevent) { base.OnMouseUp(mevent); _pressed = false; Invalidate(); }
     protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
-}
-
-internal sealed class PagesControl : TabControl
-{
-    private const int TCM_ADJUSTRECT = 0x1328;
-
-    protected override void WndProc(ref Message m)
-    {
-        // Saying the pages take the whole control leaves no room for tabs or a border.
-        if (m.Msg == TCM_ADJUSTRECT && !DesignMode) { m.Result = 1; return; }
-        base.WndProc(ref m);
-    }
 }
 
 internal static class FocusVisuals

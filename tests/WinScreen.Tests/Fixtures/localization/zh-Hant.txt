@@ -5,11 +5,9 @@ actions.alsoIn 849BC6C507BDBE2D
 actions.alsoIn.none 96EE4717C7F7484E
 actions.alsoIn.separator C4A40EA8FE356274
 actions.change 52F74C781B76EB95
-actions.change.shortcut 52F74C781B76EB95
 actions.changeFrame 1605FCF6351339A9
 actions.changeOpacity C8E8292D37A1B5CF
 actions.changeTitleBar 2CB400D63853599D
-actions.clear BCE2377283C2455A
 actions.crop E9F8FACE2F69E7A7
 actions.filter 86927B464E9EEC84
 actions.filter.all 4478F6DDA2BE66AE
@@ -26,7 +24,6 @@ actions.group.window 0A66D7740C1FC498
 actions.hideSwitcherEntry 94D463FC15CEEBF1
 actions.keys.free C8ECE528C1EA634F
 actions.keys.taken 27AA8C0B69AC1C02
-actions.mouse.help 6417232FB7A990AB
 actions.move DE2596FF85520B36
 actions.pin AD80241A7E42F62D
 actions.place.toolbar 75029A1901897B24
@@ -49,7 +46,6 @@ actions.search 43988E4D0B0155E0
 actions.search.none 57EB62D631ABD59C
 actions.sheet E7FD0951CAC7DF98
 actions.sheet.title 979193C39875B768
-actions.shortcut 7B75A3B1432E0E08
 actions.state.experimental 6B77F595234DCB5D
 actions.unavailable 51203519E79208CF
 actions.uncrop F3E50899522F449A
@@ -187,6 +183,7 @@ errors.recovery.saveFailed ACCFD29EEA9D8FDD
 errors.recovery.someFailed 2438A9BCB05E651C
 errors.rollUp.minimumHeight 458F78330B8313F1
 errors.rollUp.noCaption 1258FF89989F2AE2
+errors.settings.openFailed BE1488BABD2FB8A8
 errors.settings.saveFailed DF07F16D226E21EF
 errors.shrink.unavailable 1ADD30E41AB7FEDD
 errors.sound.failed 398510BA49A05E23
@@ -220,9 +217,7 @@ features.dragShortcut F4D1E4CD702BEFAB
 features.enabled F290F9167AD0D837
 features.help 1A18C55362FE8419
 features.moveResize F8BB1C2192833244
-features.name ED31FBB483EE1B0A
 features.opacityWheel 2043FD058CFFCDB0
-features.state E01B94DDD5D5B9BA
 features.title F7A94CA6D40F3D11
 features.unassigned 81525F12EBD18B4B
 features.wheelShortcut D26D4E6534B736E9
@@ -606,13 +601,9 @@ settings.opacity.wheel 510A32922742063C
 settings.pages 15143D6DD2037B57
 settings.pin.border 1CA8989244E6D64D
 settings.pin.color 90DFAD2483B00F0C
-settings.pin.colors.brightness 8E2F643AD160A9F5
-settings.pin.colors.choose A50371CBC2410337
 settings.pin.colors.custom 5C24BB1EC574C417
 settings.pin.colors.done C0B3FBFF51CCC40B
-settings.pin.colors.hide 0C697BF0BDDD9F8A
 settings.pin.colors.pick E20E0C025C4141C7
-settings.pin.colors.show 69C6D166F3BE044E
 settings.pin.colors.view 912330A52141F25B
 settings.pin.colors.windows E88125F5858AB6BB
 settings.pin.highlight 963BF6DBF718ACF5

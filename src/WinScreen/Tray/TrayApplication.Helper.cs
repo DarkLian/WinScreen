@@ -187,7 +187,6 @@ public sealed partial class TrayApplication
         _startup.AsAdministrator = false;
         try { SaveSettings(_settings); }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(failure); }
-        if (_settingsWindow is { IsDisposed: false } open) open.LoadValues(_settings);
         Alert(T("settings.admin"), T("settings.admin.declined"), ToolTipIcon.Info);
     }
 
@@ -232,7 +231,6 @@ public sealed partial class TrayApplication
                 {
                     AppSettings changed = AppSettings.Parse(AppSettings.WithChanges(JsonSerializer.Serialize(_settings), json));
                     if (Apply(changed) is { Count: > 0 } problems) Alert(T("errors.settings.saveFailed"), Describe(problems));
-                    if (_settingsWindow is { IsDisposed: false } open) open.LoadValues(_settings);
                 }
                 catch (Exception failure) when (failure is JsonException or IOException or UnauthorizedAccessException)
                 {

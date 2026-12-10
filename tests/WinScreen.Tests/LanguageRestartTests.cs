@@ -15,18 +15,16 @@ namespace WinScreen.Tests;
 [Trait("Category", "RealWindows")]
 public sealed class LanguageRestartTests
 {
-    private static SettingsWindow Current(TrayApplication app) =>
-        (SettingsWindow)typeof(TrayApplication).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
-
-    private static void Open(TrayApplication app, int page = 0) =>
-        typeof(TrayApplication).GetMethod("OpenSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app,
-            [null, page, false, null, false, FormWindowState.Normal]);
-
-    /// <summary>The Language list: the first list that drops down on the General page.</summary>
-    private static ComboBox Language(SettingsWindow window) => Descendants(window).OfType<ComboBox>().First();
-
-    private static IEnumerable<Control> Descendants(Control root) => root.Controls.Cast<Control>()
-        .SelectMany(child => new[] { child }.Concat(Descendants(child)));
+    // As Settings does: the whole settings with the new language, applied.
+    private static void ChooseLanguage(TrayApplication app, string language)
+    {
+        var current = (AppSettings)typeof(TrayApplication).GetField("_settings", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
+        AppSettings draft = current.Clone();
+        draft.Language = language;
+        var problems = (System.Collections.IEnumerable)typeof(TrayApplication).GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic,
+            [typeof(AppSettings)])!.Invoke(app, [draft])!;
+        Assert.Empty(problems);
+    }
 
     private static void Pump(int milliseconds = 300)
     {
@@ -58,9 +56,7 @@ public sealed class LanguageRestartTests
                 { StartCopy = page => { started.Add(page); return true; }, AskToRestart = (_, _) => asked = true };
             try
             {
-                Open(app);
-                Language(Current(app)).SelectedIndex = 2; // 简体中文
-                { SettingsWindow shown = Current(app); Assert.True(shown.ApplyChanges(), shown.StatusText); }
+                ChooseLanguage(app, "zh-Hans");
                 Pump();
                 Assert.False(asked);
                 Assert.Equal([0], started);
@@ -90,9 +86,7 @@ public sealed class LanguageRestartTests
                 Assert.True(windows.ToggleRollUp(target.Handle));
 
                 // "Later": nothing closes, and the language waits for the next start.
-                Open(app);
-                Language(Current(app)).SelectedIndex = 3; // 繁體中文
-                { SettingsWindow shown = Current(app); Assert.True(shown.ApplyChanges(), shown.StatusText); }
+                ChooseLanguage(app, "zh-Hant");
                 Pump();
                 Assert.Equal([(0, 1)], asked);
                 Assert.Empty(started);
@@ -101,8 +95,7 @@ public sealed class LanguageRestartTests
 
                 // Yes: the window is put back first, then the new copy starts, then this one exits.
                 answer = true;
-                Language(Current(app)).SelectedIndex = 2;
-                { SettingsWindow shown = Current(app); Assert.True(shown.ApplyChanges(), shown.StatusText); }
+                ChooseLanguage(app, "zh-Hans");
                 Pump();
                 Assert.Equal(2, asked.Count);
                 Assert.Single(started);
@@ -110,26 +103,6 @@ public sealed class LanguageRestartTests
                 Assert.True(app.Exiting);
             }
             finally { if (!app.Exiting) app.ExitThread(); windows.RestoreAll(); }
-        });
-    }
-
-    [Fact]
-    public void A_copy_started_for_Settings_opens_it_on_that_page()
-    {
-        InFolder(path =>
-        {
-            var app = new TrayApplication(new WindowController([]), Quiet(), path, settingsPage: 3, startup: Setup.OwnStartup());
-            try
-            {
-                Assert.True(Desktop.WaitFor(() =>
-                {
-                    Application.DoEvents();
-                    return typeof(TrayApplication).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app) is SettingsWindow { Visible: true };
-                }, 3000, Application.DoEvents), "Settings didn't open.");
-                Assert.Equal(3, Current(app).PageIndex);
-                Current(app).Close();
-            }
-            finally { app.ExitThread(); }
         });
     }
 
