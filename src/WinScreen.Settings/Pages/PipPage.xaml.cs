@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -39,7 +38,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         Replay.StepFrequency = Replay.SmallChange = PipViewPreferences.ReplayStep;
         Replay.LargeChange = PipViewPreferences.ReplayStep * 6;
         AutomationProperties.SetName(Replay, UiText.T("settings.pip.replay").TrimEnd(':', '：'));
-        AddApp.Content = UiText.T("common.add").Replace("&", "");
+        AddApp.Content = PageParts.ButtonText(UiText.T("common.add"));
         AutomationProperties.SetName(NewApp, UiText.T("programs.nameHint"));
         AutomationProperties.SetName(HoverAutomatic, UiText.T("settings.pip.hover.automatic"));
         HoverUnsupported.Visibility = session.Capabilities.EnhancedHover ? Visibility.Collapsed : Visibility.Visible;
@@ -115,10 +114,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         NewApp.TextChanged += (sender, args) =>
         {
             AddApp.IsEnabled = sender.Text.Trim().Length > 0;
-            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
-            string text = sender.Text.Trim();
-            sender.ItemsSource = text.Length == 0 ? null
-                : RunningPrograms().Where(name => name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            PageParts.Suggest(sender, args, ref _running);
         };
         NewApp.QuerySubmitted += (sender, args) => Add(args.ChosenSuggestion as string ?? sender.Text);
         AddApp.Click += (_, _) => Add(NewApp.Text);
@@ -210,22 +206,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         if (App.Window is not { } window) return null;
         var picker = new FolderPicker(window.AppWindow.Id);
         return (await picker.PickSingleFolderAsync())?.Path is { Length: > 0 } path ? path : null;
-    }
-
-    private string[] RunningPrograms()
-    {
-        if (_running is not null) return _running;
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Process process in Process.GetProcesses())
-            using (process)
-            {
-                try
-                {
-                    if (process.MainWindowHandle != 0 && process.Id != Environment.ProcessId) names.Add(process.ProcessName);
-                }
-                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { continue; } // Ended meanwhile.
-            }
-        return _running = [.. names];
     }
 
     private static string ProgramName(string program)

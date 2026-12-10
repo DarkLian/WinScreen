@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinScreen.SettingsApp.Pages.EffectsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinScreen.SettingsApp"
+    xmlns:pages="using:WinScreen.SettingsApp.Pages"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Spacing="4">
+        <!-- The list chooses whose Background, Glass and Dark mode the three cards under it show. -->
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.backgrounds.title}" />
+        <Border Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.backgrounds.help}" />
+                <ListView
+                    x:Name="AppList"
+                    MaxHeight="300"
+                    AutomationProperties.Name="{local:T Key=settings.backgrounds.list}"
+                    SelectionMode="Single" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <AutoSuggestBox x:Name="NewApp" Width="300" PlaceholderText="{local:T Key=programs.nameHint}" />
+                    <Button x:Name="AddApp" IsEnabled="False" />
+                    <Button x:Name="RemoveApp" IsEnabled="False" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="BackgroundHeading" Style="{StaticResource SectionHeading}" />
+        <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.backgroundAbout}" />
+        <tk:SettingsCard x:Name="OwnBackgroundCard" Header="{local:T Key=settings.apps.ownBackground}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE91B;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="OwnBackground" />
+        </tk:SettingsCard>
+        <Border x:Name="BackgroundCard" Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="12">
+                <Viewbox MaxWidth="480" HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly">
+                    <Grid
+                        x:Name="Preview"
+                        Width="480"
+                        Height="270"
+                        AllowDrop="True"
+                        AutomationProperties.Name="{local:T Key=settings.backgrounds.preview}"
+                        Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Canvas x:Name="PreviewPicture" />
+                        <!-- A window as Glass would show it: a solid title bar and lines of text, each with a thin edge of page colour. -->
+                        <Canvas x:Name="PreviewWindow">
+                            <Rectangle Width="480" Height="26" Fill="{ThemeResource SolidBackgroundFillColorSecondaryBrush}" />
+                            <Ellipse Canvas.Left="455" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                            <Ellipse Canvas.Left="439" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                            <Ellipse Canvas.Left="423" Canvas.Top="10" Width="7" Height="7" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                            <Rectangle Canvas.Left="19" Canvas.Top="45" Width="208" Height="17" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+                            <Rectangle Canvas.Left="22" Canvas.Top="48" Width="202" Height="11" RadiusX="5.5" RadiusY="5.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                            <Rectangle Canvas.Left="19" Canvas.Top="67" Width="361" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+                            <Rectangle Canvas.Left="22" Canvas.Top="70" Width="355" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                            <Rectangle Canvas.Left="19" Canvas.Top="89" Width="323" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+                            <Rectangle Canvas.Left="22" Canvas.Top="92" Width="317" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                            <Rectangle Canvas.Left="19" Canvas.Top="111" Width="342" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+                            <Rectangle Canvas.Left="22" Canvas.Top="114" Width="336" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                            <Rectangle Canvas.Left="19" Canvas.Top="133" Width="256" Height="13" RadiusX="5" RadiusY="5" Opacity="0.86" Fill="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+                            <Rectangle Canvas.Left="22" Canvas.Top="136" Width="250" Height="7" RadiusX="3.5" RadiusY="3.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Canvas>
+                        <Rectangle
+                            x:Name="PreviewDash"
+                            Margin="-1"
+                            RadiusX="8"
+                            RadiusY="8"
+                            Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                            StrokeDashArray="4,3"
+                            StrokeThickness="1" />
+                        <StackPanel x:Name="PreviewEmpty" Margin="24" VerticalAlignment="Center" Spacing="10">
+                            <FontIcon x:Name="PreviewIcon" FontSize="32" Glyph="&#xE91B;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock
+                                x:Name="PreviewText"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Viewbox>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{local:T Key=settings.backgrounds.file}" />
+                        <TextBlock x:Name="FileDetail" Style="{StaticResource CardNote}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="ChooseFile" />
+                        <Button x:Name="AddLink" Content="{local:T Key=settings.backgrounds.addLink}" IsEnabled="False" />
+                        <Button x:Name="RemoveItem" />
+                        <Button x:Name="ItemUp" Content="{local:T Key=settings.backgrounds.moveUp}" />
+                        <Button x:Name="ItemDown" Content="{local:T Key=settings.backgrounds.moveDown}" />
+                    </StackPanel>
+                </Grid>
+                <ListView
+                    x:Name="ItemList"
+                    MaxHeight="200"
+                    AutomationProperties.Name="{local:T Key=settings.backgrounds.items}"
+                    SelectionMode="Single" />
+            </StackPanel>
+        </Border>
+        <tk:SettingsCard x:Name="OrderCard" Header="{local:T Key=settings.backgrounds.order, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8CB;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="Order" MinWidth="200" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="SwitchCard" Header="{local:T Key=settings.backgrounds.switch, Label=True}" Description="{local:T Key=settings.backgrounds.switch.help}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B1;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="SwitchAt" MinWidth="200" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="MinutesCard" Header="{local:T Key=settings.backgrounds.pictureMinutes, Label=True}" Description="{local:T Key=settings.backgrounds.setHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE916;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="Minutes" MinWidth="120" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="FitCard" Header="{local:T Key=settings.backgrounds.fit, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9A6;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="Fit" MinWidth="200" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="SoundCard" Header="{local:T Key=settings.backgrounds.sound, Label=True}" Description="{local:T Key=settings.backgrounds.soundHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE767;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="Sound" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="SpeedCard" Header="{local:T Key=settings.backgrounds.speed, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEC4A;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="Speed" Minimum="25" Maximum="400" Step="5" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="BrightnessCard" Header="{local:T Key=settings.backgrounds.brightness, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="Brightness" Minimum="10" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="ItemOwnGlassCard" Header="{local:T Key=settings.backgrounds.ownGlass}" Description="{local:T Key=settings.backgrounds.ownGlassHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE771;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="ItemOwnGlass" />
+        </tk:SettingsCard>
+        <StackPanel x:Name="ItemGlassCards" Spacing="4">
+            <tk:SettingsCard Header="{local:T Key=settings.effects.background, Label=True}">
+                <pages:Level x:Name="ItemPage" Maximum="100" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{local:T Key=settings.effects.text, Label=True}">
+                <pages:Level x:Name="ItemText" Maximum="100" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{local:T Key=settings.effects.fade, Label=True}">
+                <pages:Level x:Name="ItemFade" Maximum="100" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{local:T Key=settings.effects.textColor, Label=True}">
+                <ComboBox x:Name="ItemTextColor" MinWidth="200" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{local:T Key=settings.effects.shadow, Label=True}">
+                <pages:Level x:Name="ItemShadow" Maximum="100" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{local:T Key=settings.effects.shadowWidth, Label=True}">
+                <pages:Level x:Name="ItemShadowWidth" Maximum="8" />
+            </tk:SettingsCard>
+        </StackPanel>
+        <tk:SettingsCard x:Name="ApplyAllCard" Header="{local:T Key=settings.backgrounds.applyAll}" Description="{local:T Key=settings.backgrounds.applyAllHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8C8;" /></tk:SettingsCard.HeaderIcon>
+            <Button x:Name="ApplyAll" Content="{local:T Key=settings.backgrounds.applyAllButton}" />
+        </tk:SettingsCard>
+
+        <TextBlock x:Name="GlassHeading" Style="{StaticResource SectionHeading}" />
+        <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.glassAbout}" />
+        <tk:SettingsCard x:Name="OwnGlassCard" Header="{local:T Key=settings.apps.ownGlass}" Description="{local:T Key=settings.apps.glassHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE771;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="OwnGlass" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassPageCard" Header="{local:T Key=settings.effects.background, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="GlassPage" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassTextCard" Header="{local:T Key=settings.effects.text, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="GlassText" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassFadeCard" Header="{local:T Key=settings.effects.fade, Label=True}" Description="{local:T Key=settings.effects.fadeHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="GlassFade" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassTextColorCard" Header="{local:T Key=settings.effects.textColor, Label=True}" Description="{local:T Key=settings.effects.textColorHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D3;" /></tk:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="GlassTextColor" MinWidth="200" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassShadowCard" Header="{local:T Key=settings.effects.shadow, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="GlassShadow" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="GlassShadowWidthCard" Header="{local:T Key=settings.effects.shadowWidth, Label=True}" Description="{local:T Key=settings.effects.shadowHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="GlassShadowWidth" Maximum="8" />
+        </tk:SettingsCard>
+        <TextBlock x:Name="GlassGpuNote" Style="{StaticResource PageNote}" Margin="1,2,0,0" Text="{local:T Key=settings.effects.help}" />
+
+        <TextBlock x:Name="DarkHeading" Style="{StaticResource SectionHeading}" />
+        <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.darkAbout}" />
+        <tk:SettingsCard x:Name="OwnDarkCard" Header="{local:T Key=settings.apps.ownDark}" Description="{local:T Key=settings.apps.darkHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="OwnDark" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="DarkPageCard" Header="{local:T Key=settings.dark.page, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="DarkPage" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="DarkTextCard" Header="{local:T Key=settings.dark.text, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="DarkText" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="DarkColorsCard" Header="{local:T Key=settings.dark.colors, Label=True}" Description="{local:T Key=settings.dark.colorsHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="DarkColors" Maximum="100" />
+        </tk:SettingsCard>
+        <TextBlock x:Name="DarkGpuNote" Style="{StaticResource PageNote}" Margin="1,2,0,0" Text="{local:T Key=settings.effects.help}" />
+
+        <!-- The same for every app, so shown whichever app is chosen above. -->
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.effects.allWindows}" />
+        <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.allWindowsHelp}" />
+        <tk:SettingsCard Header="{local:T Key=settings.effects.layeredGlass}" Description="{local:T Key=settings.effects.layeredGlassHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE771;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="LayeredGlass" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.dark.detect}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="DetectDark" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.effects.clickWatch}" Description="{local:T Key=settings.effects.clickWatchHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7C9;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="ClickWatch" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.backgrounds.soundInFront}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE767;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="SoundInFront" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.backgrounds.pauseFullScreen}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="PauseFullScreen" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.backgrounds.pauseSaver}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE856;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="PauseSaver" />
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.keptAreas.title}" />
+        <Border Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.keptAreas.help}" />
+                <ListView
+                    x:Name="KeptList"
+                    MaxHeight="160"
+                    AutomationProperties.Name="{local:T Key=settings.keptAreas.list}"
+                    SelectionMode="Single" />
+                <TextBlock x:Name="KeptEmpty" Style="{StaticResource CardNote}" Text="{local:T Key=settings.keptAreas.empty}" />
+                <Button x:Name="RemoveKept" IsEnabled="False" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

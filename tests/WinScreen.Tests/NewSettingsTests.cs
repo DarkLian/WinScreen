@@ -119,11 +119,21 @@ public sealed class NewSettingsTests : IDisposable
     {
         Assert.True(User32.GetWindowRect(window, out Rect frame));
         var page = new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
-        for (int notch = 0; notch < 30; notch++)
+        for (int notch = 0; notch < 80; notch++)
         {
             if (Named(BrowserAccessibility.Read(window, maxDepth: 40), name) is { } found &&
                 found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom)
+            {
+                // The page glides on after a turn of the wheel: where it stopped.
+                for (int look = 0; look < 10; look++)
+                {
+                    Thread.Sleep(150);
+                    if (Named(BrowserAccessibility.Read(window, maxDepth: 40), name) is not { } again) break;
+                    if (again.Bounds == found.Bounds) return again;
+                    found = again;
+                }
                 return found;
+            }
             Desktop.Wheel(page, -1, window);
             Thread.Sleep(150);
         }
@@ -240,6 +250,76 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(AppSettings.Load(SettingsFile).PipHover.Firefox);
     }
 
+    // Ported from SettingsLayoutTests.The_effects_page_has_a_card_each_for_background_glass_and_dark_mode and
+    // Every_apps_card_holds_the_main_glass_levels_and_an_apps_card_its_own: the Background, Glass and Dark mode cards edit
+    // the app chosen in the list, and what is the same for every app stays in view. A fade range between two of its
+    // slider's steps is left as it is.
+    [Fact]
+    public void The_effects_page_edits_the_app_chosen_in_its_list()
+    {
+        var settings = new AppSettings();
+        settings.Effects = settings.Effects with
+        {
+            FadeRangePercent = 137, Apps = [new AppGlassLevels { Program = "chrome", OwnGlass = false, OwnDark = true, DarkPagePercent = 25 }],
+        };
+        settings.Backgrounds = settings.Backgrounds with
+        {
+            Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4", Volume = 30 }, new BackgroundItem { File = @"C:\a\waves.mp4" }]),
+        };
+        if (!Started(settings)) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.backgrounds")));
+        Thread.Sleep(500);
+        SaveLook(window, "new-settings-effects");
+        // The button is named after its card, as every card's control is; the card itself has the button's words.
+        Click(window, Shown(window, English("settings.backgrounds.applyAll")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Backgrounds.Everywhere.More is [{ Volume: 30 }], 3000),
+            "Apply to all didn't give the second video the first one's sound.");
+        Shown(window, string.Format(English("settings.effects.darkFor"), English("settings.backgrounds.everyApp")));
+
+        Desktop.Wheel(PageMiddle(window), 60, window); // Back up to the list.
+        Thread.Sleep(300);
+        Click(window, Shown(window, "chrome, " + English("settings.apps.everyBackground")).Bounds);
+        // Top to bottom, as the wheel only goes down: Glass's cards, then Dark mode's, then For every app.
+        Shown(window, string.Format(English("settings.effects.glassFor"), "chrome"));
+        Assert.False(Shown(window, English("settings.effects.background")).Enabled, "Every app's Glass levels could be changed for chrome.");
+        Click(window, Found(window, English("settings.apps.ownGlass")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Effects.OwnOf("chrome") is { OwnGlass: true, OwnDark: true, DarkPagePercent: 25 }, 3000),
+            "chrome didn't get its own Glass levels.");
+        Assert.True(Desktop.WaitFor(() => Found(window, English("settings.effects.background")).Enabled, 3000), "chrome's own Glass levels can't be changed.");
+        Shown(window, string.Format(English("settings.effects.darkFor"), "chrome"));
+        SaveLook(window, "new-settings-effects-app");
+        Assert.True(Shown(window, English("settings.dark.page")).Enabled, "chrome's own Dark mode levels can't be changed.");
+        Assert.True(Shown(window, English("settings.dark.detect")).Enabled); // The same for every app, so there for each.
+        Assert.Equal(137, AppSettings.Load(SettingsFile).Effects.FadeRangePercent);
+    }
+
+    // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
+    // none are left.
+    [Fact]
+    public void An_apps_areas_to_keep_go_with_Remove()
+    {
+        var settings = new AppSettings();
+        settings.KeptAreas = settings.KeptAreas.With("notepad", [new KeptArea { Top = 30, Bottom = 200 }]);
+        if (!Started(settings)) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.backgrounds")));
+        Click(window, Shown(window, "notepad (1)").Bounds);
+        Click(window, Shown(window, English("settings.keptAreas.title") + ": " + English("common.remove").Replace("&", "")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).KeptAreas.Apps.Count == 0, 3000), "notepad's areas weren't removed.");
+        Found(window, English("settings.keptAreas.empty"));
+    }
+
+    private static Point PageMiddle(nint window)
+    {
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        return new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
+    }
+
     // The wheel scrolls the page and never changes a setting, even over a number box that has the keyboard, a slider
     // or a closed list (UI_ELEMENTS "Settings window").
     [Fact]
@@ -259,8 +339,12 @@ public sealed class NewSettingsTests : IDisposable
             Desktop.Wheel(new Point(over.X + over.Width / 2, over.Y + over.Height / 2), -2, window);
             Thread.Sleep(300);
         }
+        Click(window, Control(window, English("settings.backgrounds")));
+        Rectangle glassPage = Shown(window, English("settings.effects.background")).Bounds;
+        Desktop.Wheel(new Point(glassPage.X + glassPage.Width / 2, glassPage.Y + glassPage.Height / 2), -2, window);
         Thread.Sleep(SettleAndSave);
         AppSettings saved = AppSettings.Load(SettingsFile);
+        Assert.Equal(15, saved.Effects.BackgroundPercent);
         Assert.Equal(100, saved.Pip.OpacityPercent);
         Assert.Equal(PipBackendPreference.Auto, saved.Pip.Backend);
         Assert.Equal(30, saved.PipViews.ReplaySeconds);

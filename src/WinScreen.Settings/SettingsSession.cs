@@ -121,8 +121,10 @@ internal sealed class SettingsSession : IDisposable
     internal void Apply(bool imported = false)
     {
         _settle?.Stop();
-        if (Draft.Take() is { } json)
-            _client.Send(new SettingsMessage(SettingsKind.Apply, Json: json, Flag: imported, Id: ++_nextApply));
+        int parts = Draft.Touched.Count;
+        if (Draft.Take() is not { } json) return;
+        _client.Send(new SettingsMessage(SettingsKind.Apply, Json: json, Flag: imported, Id: ++_nextApply));
+        Diagnostics.Log.Event("settings.apply", ("id", _nextApply), ("parts", parts));
     }
 
     internal void Send(SettingsMessage message) => _client.Send(message);

@@ -323,6 +323,15 @@ public sealed class SettingsLinkTests : IDisposable
         Next(SettingsKind.Activate);
     }
 
+    // From a window's menu (Effects, then its background): Settings shows that app on the Effects page.
+    [Fact]
+    public void A_windows_background_is_shown_in_Settings()
+    {
+        Hello();
+        _host.ShowBackgroundOf("Notes.exe");
+        Assert.Equal("Notes.exe", Next(SettingsKind.ShowBackground).Text);
+    }
+
     [Fact]
     public void Settings_that_could_not_start_leaves_nothing_behind()
     {

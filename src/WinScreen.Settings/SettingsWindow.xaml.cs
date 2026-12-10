@@ -30,13 +30,16 @@ public sealed partial class SettingsWindow : Window
     [
         (0, () => UiText.T("settings.general"), "", session => new GeneralPage(session)),
         (1, () => UiText.T("pip.open"), "", session => new PipPage(session)),
+        (2, () => UiText.T("settings.backgrounds"), "", session => new EffectsPage(session)),
     ];
 
+    private const int EffectsPageIndex = 2;
     private const int OpenWidth = 1000, OpenHeight = 660, LeastWidth = 500, LeastHeight = 400;
 
     private readonly SettingsSession _session;
     private readonly bool _quiet;
     private readonly Dictionary<int, UIElement> _pages = [];
+    private readonly HashSet<int> _stale = [];
     private readonly DispatcherQueueTimer _windows;
     private long[] _reported = [];
     private bool _closing;
@@ -69,20 +72,23 @@ public sealed partial class SettingsWindow : Window
         ApplyLook();
         FollowTheme();
 
-        session.Attach(DispatcherQueue);
         session.Received += Received;
         session.Merged += () =>
         {
             ApplyLook();
+            _stale.Clear();
             foreach (UIElement shown in _pages.Values) (shown as ISettingsPage)?.Load();
         };
+        // Other pages read the settings again when next shown: a slider dragged on one page changes them many times a second.
         session.ChangedHere += from =>
         {
-            foreach (UIElement shown in _pages.Values)
-                if (!ReferenceEquals(shown, from)) (shown as ISettingsPage)?.Load();
+            foreach ((int index, UIElement built) in _pages)
+                if (!ReferenceEquals(built, from)) _stale.Add(index);
         };
         session.Applied += (problems, failed) =>
             ShowStatus(failed ?? (problems.Count == 0 ? null : string.Join(Environment.NewLine, problems.Select(problem => problem.Message))));
+        // After every handler is in place: what came before the window is handed over now.
+        session.Attach(DispatcherQueue);
         AppWindow.Closing += (_, _) => Finish();
         // Closed by WinScreen (close) or by Windows too, not only from its title bar.
         Closed += (_, _) =>
@@ -170,6 +176,7 @@ public sealed partial class SettingsWindow : Window
     {
         if (!_pages.TryGetValue(index, out UIElement? page))
             _pages[index] = page = PageKinds.First(kind => kind.Index == index).Make(_session);
+        if (_stale.Remove(index)) (page as ISettingsPage)?.Load();
         if (ReferenceEquals(PageHost.Content, page)) return;
         PageHost.Content = page;
         PageTitle.Text = PageKinds.First(kind => kind.Index == index).Title();
@@ -219,6 +226,10 @@ public sealed partial class SettingsWindow : Window
                 break;
             case SettingsKind.Ask when message.Text is { } question:
                 _ = Ask(message.Id, question);
+                break;
+            case SettingsKind.ShowBackground when message.Text is { Length: > 0 } program:
+                ShowPage(EffectsPageIndex);
+                if (_pages.TryGetValue(EffectsPageIndex, out UIElement? page) && page is EffectsPage effects) ScrollTo(effects.ShowBackgroundOf(program), focus: false);
                 break;
             case SettingsKind.Close:
                 Close();
@@ -279,17 +290,20 @@ public sealed partial class SettingsWindow : Window
     private void Reveal((string Text, int Page, FrameworkElement Target) found, bool focus)
     {
         ShowPage(found.Page);
-        // After the page is laid out (a page just opened isn't yet), and as a scroll of its own: opening a page scrolls it
-        // to the top, and the last scroll asked for wins.
+        ScrollTo(found.Target, focus);
+    }
+
+    // After the page is laid out (a page just opened isn't yet), and as a scroll of its own: opening a page scrolls it to
+    // the top, and the last scroll asked for wins.
+    private void ScrollTo(FrameworkElement target, bool focus) =>
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             PageScroll.UpdateLayout();
             if (PageScroll.Content is UIElement content)
             {
-                double top = found.Target.TransformToVisual(content).TransformPoint(new global::Windows.Foundation.Point(0, 0)).Y;
+                double top = target.TransformToVisual(content).TransformPoint(new global::Windows.Foundation.Point(0, 0)).Y;
                 PageScroll.ChangeView(null, Math.Max(0, top - PageScroll.ViewportHeight * 0.2), null, disableAnimation: true);
             }
-            if (focus) found.Target.Focus(FocusState.Programmatic);
+            if (focus) target.Focus(FocusState.Programmatic);
         });
-    }
 }
