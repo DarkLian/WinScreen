@@ -31,7 +31,7 @@ public sealed class AdministratorRestartTests
     }
 
     private static void RestartAsAdministrator(TrayApplication app) =>
-        typeof(TrayApplication).GetMethod("RestartAsAdministrator", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, []);
+        typeof(TrayApplication).GetMethod("RestartAsAdministrator", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [false]); // Not asked yet.
 
     private static System.Collections.IDictionary Views(TrayApplication app) =>
         (System.Collections.IDictionary)typeof(TrayApplication).GetField("_pips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
