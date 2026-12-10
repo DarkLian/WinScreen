@@ -199,7 +199,8 @@ public sealed class UpdateSecurityTests
         using var transport = new UpdateTransport("owner/repo", handler);
         var source = new SignedUpdateSource("owner/repo", key.ExportSubjectPublicKeyInfoPem(), transport, CancellationToken.None);
 
-        var feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.Current);
+        // The released channel, whatever this machine is: on ARM64 Current is "win-arm64", which nothing here serves.
+        var feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.For(System.Runtime.InteropServices.Architecture.X64));
         Assert.Equal([VelopackAssetType.Full, VelopackAssetType.Delta], feed.Assets.Select(asset => asset.Type));
         Assert.Equal(contents, source.ContentsOf(feed.Assets[0]));
         string path = Path.GetTempFileName();
@@ -215,7 +216,7 @@ public sealed class UpdateSecurityTests
         Assert.DoesNotContain(requested, path => path.EndsWith("/releases.win.json"));
 
         withDeltas = false;
-        feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.Current);
+        feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.For(System.Runtime.InteropServices.Architecture.X64));
         Assert.Equal(VelopackAssetType.Full, Assert.Single(feed.Assets).Type);
         Assert.Null(source.ContentsOf(feed.Assets[0]));
         Assert.Contains(requested, path => path.EndsWith("/releases.win.json.sig"));
