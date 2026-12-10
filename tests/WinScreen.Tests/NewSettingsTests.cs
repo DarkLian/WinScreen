@@ -97,6 +97,20 @@ public sealed class NewSettingsTests : IDisposable
 
     private static Rectangle Control(nint window, string name) => Found(window, name).Bounds;
 
+    // Where a control is once its window has stopped moving (a window shown again glides in).
+    private static Rectangle Settled(nint window, string name)
+    {
+        Rectangle before = Control(window, name);
+        for (int look = 0; look < 20; look++)
+        {
+            Thread.Sleep(150);
+            Rectangle now = Control(window, name);
+            if (now == before) return now;
+            before = now;
+        }
+        return before;
+    }
+
     private static BrowserAccessibility.Control Found(nint window, string name)
     {
         BrowserAccessibility.Control? found = null;
@@ -641,14 +655,18 @@ public sealed class NewSettingsTests : IDisposable
     }
 
     // Info windows are the Settings program's (Stage 5). Ported from MenuStayOpenTests.Facts_open_in_front_without_blocking:
-    // two open at once, both in front of everything, either closes alone. Settings closed with one open only hides, and a
-    // second start shows it again; the program ends with its last window.
+    // two open at once, both in front of everything, either closes alone. Settings closed with one open only hides, a
+    // dialog open in it going as Cancel (or the next would wait for it), and a second start shows it again; the program
+    // ends with its last window.
     [Fact]
     public void Whats_new_opens_in_the_Settings_program_and_outlives_Settings()
     {
-        if (!Started()) return;
+        var start = new AppSettings();
+        start.Backgrounds = start.Backgrounds with { Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4" }]) };
+        if (!Started(start)) return;
         (Process settings, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
+        Desktop.GainForegroundRights(); // The info window took the foreground last.
         Desktop.Activate(window);
         string heading = string.Format(English("whatsNew.title"), "").Trim();
         nint[] Infos() => [.. Desktop.ProcessWindows(settings.Id).Where(found => Windows.WindowInfo.Title(found).StartsWith(heading, StringComparison.Ordinal))];
@@ -658,6 +676,7 @@ public sealed class NewSettingsTests : IDisposable
         nint first = Infos()[0];
         const uint noSize = 0x1, noZOrder = 0x4;
         User32.SetWindowPos(first, 0, 0, 0, 0, 0, noSize | noZOrder); // Off the button.
+        Desktop.GainForegroundRights(); // The info window took the foreground last.
         Desktop.Activate(window);
         Click(window, whatsNew);
         Assert.True(Desktop.WaitFor(() => Infos().Length == 2, 5000), "A second What's new didn't open beside the first.");
@@ -665,7 +684,15 @@ public sealed class NewSettingsTests : IDisposable
         Thread.Sleep(1000); // Drawn once it has faded in.
         SaveLook(second, "new-settings-whats-new");
         Assert.All(Infos(), info => Assert.True((Desktop.ExStyle(info) & User32.WS_EX_TOPMOST) != 0, "An info window isn't in front of views."));
+        Rectangle corner = Screen.PrimaryScreen!.WorkingArea;
+        foreach (nint info in Infos()) User32.SetWindowPos(info, 0, corner.Right - 80, corner.Bottom - 60, 0, 0, noSize | noZOrder); // Out of the way.
 
+        string linkBox = English("settings.backgrounds.link.label");
+        Desktop.GainForegroundRights(); // The info window took the foreground last.
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.backgrounds")));
+        Click(window, Shown(window, English("settings.backgrounds.addLink")).Bounds);
+        Found(window, linkBox);
         Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
         Assert.True(Desktop.WaitFor(() => !Desktop.IsWindowVisible(window), 3000), "Settings didn't close.");
         Thread.Sleep(500);
@@ -677,6 +704,15 @@ public sealed class NewSettingsTests : IDisposable
         (Process again, nint shown) = OpenSettings();
         Assert.Equal(settings.Id, again.Id);
         Assert.Equal(window, shown); // The same window, shown again.
+        Thread.Sleep(500);
+        Assert.DoesNotContain(BrowserAccessibility.Read(window, maxDepth: 40), control => control.Name == linkBox); // Gone as Cancel.
+        Desktop.GainForegroundRights(); // The info window took the foreground last.
+        Desktop.Activate(window);
+        Click(window, Settled(window, English("settings.backgrounds"))); // Shown again, it glides in: where it stopped.
+        Click(window, Shown(window, English("settings.backgrounds.addLink")).Bounds);
+        Found(window, linkBox); // Not kept waiting behind the first.
+        Desktop.Press(Keys.Escape);
+        Assert.True(Desktop.WaitFor(() => !BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Name == linkBox), 3000), "Esc didn't close Add a link.");
         Desktop.PostMessage(second, User32.WM_CLOSE, 0, 0);
         Thread.Sleep(500);
         Assert.False(settings.HasExited, "The program ended with Settings open.");

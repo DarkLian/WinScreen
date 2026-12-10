@@ -88,6 +88,17 @@ public sealed partial class SmallWindow : Window
         return button;
     }
 
+    // A question needs room for WinUI's dialog: the window grows around it while it is open, then goes back.
+    internal Action MakeRoom(int width, int height)
+    {
+        var was = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+        double scale = NativeMethods.GetDpiForWindow(Handle) / 96.0;
+        int wide = Math.Max(was.Width, (int)(width * scale)), high = Math.Max(was.Height, (int)(height * scale));
+        if (wide == was.Width && high == was.Height) return () => { };
+        AppWindow.MoveAndResize(new RectInt32(was.X - (wide - was.Width) / 2, was.Y - (high - was.Height) / 2, wide, high));
+        return () => AppWindow.MoveAndResize(was);
+    }
+
     internal void BringForward()
     {
         Activate();

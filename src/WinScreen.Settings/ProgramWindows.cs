@@ -117,8 +117,12 @@ internal sealed class ProgramWindows
     // newest info window. With none, the answer is no.
     private async Task Ask(int id, string question)
     {
-        FrameworkElement? over = Settings is { IsShown: true } settings ? settings.Over : Update?.Window.Over ?? _infos.LastOrDefault()?.Window.Over;
-        bool yes = over is not null && await Dialogs.Ask(over, "WinScreen", question);
+        SmallWindow? small = Settings is { IsShown: true } ? null : Update?.Window ?? _infos.LastOrDefault()?.Window;
+        FrameworkElement? over = Settings is { IsShown: true } settings ? settings.Over : small?.Over;
+        Action putBack = small?.MakeRoom(560, 360) ?? (() => { });
+        bool yes;
+        try { yes = over is not null && await Dialogs.Ask(over, "WinScreen", question); }
+        finally { putBack(); }
         _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: yes));
     }
 
