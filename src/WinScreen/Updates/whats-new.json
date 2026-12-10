@@ -1,4 +1,39 @@
 {
+  "1.7.0": {
+    "en": [
+      "# New features",
+      "A new Settings, rebuilt to look and work like Windows 11 Settings, so it stays sharp and laid out right on every display, at any scale.",
+      "Choose what to show, What's new and the update window come in the same look, and Effect settings and the shortcut sheet match it.",
+      "Settings has a see-through background when transparency effects are on.",
+      "Actions and shortcuts can show only the actions without a shortcut, and holding Ctrl+Alt there no longer shows your shortcuts while you set one.",
+      "Preview in Choose what to show offers to restore a minimized window.",
+      "Updates after this one download only what changed.",
+      "# Bug fixes",
+      "A pointer an app hides, as YouTube does in full screen, comes back over a view while the app is busy."
+    ],
+    "zh-Hans": [
+      "# 新功能",
+      "全新的设置：按 Windows 11 设置的样子重新打造，在每台显示器、任何缩放比例下都清晰整齐。",
+      "选择显示内容、新功能和更新窗口也换上了同样的外观，效果设置和快捷键一览也与之一致。",
+      "开启透明效果时，设置使用半透明背景。",
+      "操作与快捷键可以只显示没有快捷键的操作；在这里设置快捷键时，按住 Ctrl+Alt 不再显示快捷键一览。",
+      "在选择显示内容中预览最小化的窗口时，会提供还原它的选项。",
+      "以后的更新只下载有变化的部分。",
+      "# 问题修复",
+      "应用隐藏的指针（例如 YouTube 全屏时）在应用忙碌时会重新显示在画中画上。"
+    ],
+    "zh-Hant": [
+      "# 新功能",
+      "全新的設定：按照 Windows 11 設定的樣子重新打造，在每台顯示器、任何縮放比例下都清晰整齊。",
+      "選擇顯示內容、新功能和更新視窗也換上了同樣的外觀，效果設定和快捷鍵一覽也與之一致。",
+      "開啟透明效果時，設定使用半透明背景。",
+      "操作與快捷鍵可以只顯示沒有快捷鍵的操作；在這裡設定快捷鍵時，按住 Ctrl+Alt 不再顯示快捷鍵一覽。",
+      "在選擇顯示內容中預覽最小化的視窗時，會提供還原它的選項。",
+      "之後的更新只下載有變化的部分。",
+      "# 問題修正",
+      "應用程式隱藏的指標（例如 YouTube 全螢幕時）在應用程式忙碌時會重新顯示在子母畫面上。"
+    ]
+  },
   "1.6.0": {
     "en": [
       "# New features",
