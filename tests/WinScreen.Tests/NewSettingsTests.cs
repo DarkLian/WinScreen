@@ -484,6 +484,63 @@ public sealed class NewSettingsTests : IDisposable
         Found(window, English("gestures.moveResize.enable"));
     }
 
+    // Ported from SettingsTests' gesture, toolbar, app list and saved setup rows: each page's change applies, and of two
+    // setups that read the same, Remove takes the one chosen.
+    [Fact]
+    public void Gestures_the_toolbar_apps_and_saved_setups_apply()
+    {
+        Localization.UiText.Initialize("en");
+        var settings = new AppSettings();
+        settings.SavedSetups.Add(new ProgramSetup { Program = "notepad", Pinned = true });
+        settings.SavedSetups.Add(new ProgramSetup { Program = "notepad", Pinned = true, WindowClass = "Notepad" });
+        Assert.Equal(settings.SavedSetups[0].ToString(), settings.SavedSetups[1].ToString());
+        if (!Started(settings)) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+
+        Click(window, Control(window, English("gestures.title")));
+        Click(window, Shown(window, English("gestures.moveResize.enable")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).ModifierDrag, 3000), "Move and resize wasn't turned on.");
+        Click(window, Shown(window, English("window.menu") + ": " + English("programs.nameHint")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "calc.exe");
+        Thread.Sleep(300);
+        Desktop.Press(Keys.Enter);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).WindowMenuExclusions is ["calc"], 3000), "calc wasn't left out of the window menu.");
+        Assert.Equal(new AppSettings().ModifierExclusions, AppSettings.Load(SettingsFile).ModifierExclusions);
+        SaveLook(window, "new-settings-gestures");
+
+        Click(window, Control(window, English("toolbar.settings.title")));
+        string pinButton = CommandCatalog.ButtonName(AppCommand.TogglePin).Replace("&", "");
+        Click(window, Shown(window, pinButton).Bounds);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).Toolbar.Buttons.Contains(AppCommand.TogglePin), 3000), "Pin stayed on the toolbar.");
+        Assert.Contains(AppCommand.ToggleClickThrough, AppSettings.Load(SettingsFile).Toolbar.Buttons);
+        SaveLook(window, "new-settings-toolbar");
+
+        Click(window, Control(window, English("settings.programs")));
+        Click(window, Shown(window, English("programs.exclusions") + ": " + English("programs.nameHint")).Bounds);
+        Thread.Sleep(400);
+        Desktop.TypeCharacters(window, "notepad.exe");
+        Thread.Sleep(300);
+        Desktop.Press(Keys.Enter);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).ExcludedPrograms is ["notepad"], 3000), "notepad wasn't added to the apps left alone.");
+        Assert.Empty(AppSettings.Load(SettingsFile).IncludedPrograms);
+
+        Click(window, Control(window, English("settings.savedSetups")));
+        string text = settings.SavedSetups[0].ToString();
+        BrowserAccessibility.Control second = null!;
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40)
+            .Where(control => control.Name == text && control.Type != 50020 && !control.Bounds.IsEmpty).OrderBy(control => control.Bounds.Top).ToArray() is [_, var last] &&
+            (second = last) is not null, 5000), $"The two setups \"{text}\" aren't listed.");
+        Click(window, second.Bounds);
+        Thread.Sleep(400);
+        SaveLook(window, "new-settings-setups");
+        Click(window, Found(window, English("settings.savedSetups") + ": " + English("common.remove").Replace("&", "")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SavedSetups.Count == 1, 3000), "The chosen setup wasn't removed.");
+        Assert.Null(AppSettings.Load(SettingsFile).SavedSetups[0].WindowClass); // The second went, not the first.
+    }
+
     // Ported from the Areas to keep card's rules (UI_ELEMENTS): an app's areas go with Remove, and the list says when
     // none are left.
     [Fact]

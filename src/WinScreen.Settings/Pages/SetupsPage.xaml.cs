@@ -1,0 +1,78 @@
+using System.Text.Json;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Windows.System;
+using WinScreen.Localization;
+using WinScreen.Settings;
+
+namespace WinScreen.SettingsApp.Pages;
+
+// The setups saved from windows' menus. Remove or Delete takes the chosen one away and chooses the next; Change opens
+// the rule dialog, which comes with the dialogs (Stage 5).
+public sealed partial class SetupsPage : UserControl, ISettingsPage
+{
+    private readonly SettingsSession _session;
+
+    internal SetupsPage(SettingsSession session)
+    {
+        _session = session;
+        InitializeComponent();
+        string title = UiText.T("settings.savedSetups");
+        AutomationProperties.SetName(List, title);
+        ChangeButton.Content = PageParts.ButtonText(UiText.T("common.change"));
+        RemoveButton.Content = PageParts.ButtonText(UiText.T("common.remove"));
+        AutomationProperties.SetName(ChangeButton, title + ": " + PageParts.ButtonText(UiText.T("common.change")));
+        AutomationProperties.SetName(RemoveButton, title + ": " + PageParts.ButtonText(UiText.T("common.remove")));
+        Load();
+
+        List.SelectionChanged += (_, _) => RemoveButton.IsEnabled = List.SelectedIndex >= 0;
+        RemoveButton.Click += (_, _) => Remove();
+        List.KeyDown += (_, args) =>
+        {
+            if (args.Key != VirtualKey.Delete || List.SelectedIndex < 0) return;
+            args.Handled = true;
+            Remove();
+        };
+    }
+
+    // A row is a whole rule, as written: two rules for one app can read the same.
+    private sealed class Row(string written, string text)
+    {
+        internal string Written { get; } = written;
+
+        public override string ToString() => text;
+    }
+
+    public IEnumerable<(string Text, FrameworkElement Target)> Searchable => [(UiText.T("settings.savedSetups"), List)];
+
+    public void Load()
+    {
+        Row[] shown = [.. _session.Draft.Current.SavedSetups.Select(setup => new Row(JsonSerializer.Serialize(setup), setup.ToString()))];
+        int at = List.SelectedIndex;
+        if (List.ItemsSource is not Row[] listed || !listed.Select(row => row.Written).SequenceEqual(shown.Select(row => row.Written)))
+        {
+            List.ItemsSource = shown;
+            if (at >= 0 && shown.Length > 0) List.SelectedIndex = Math.Min(at, shown.Length - 1);
+        }
+        List.Visibility = shown.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = shown.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+        RemoveButton.IsEnabled = List.SelectedIndex >= 0;
+    }
+
+    private void Remove()
+    {
+        int at = List.SelectedIndex;
+        if (List.SelectedItem is not Row chosen) return;
+        bool hadKeyboard = RemoveButton.FocusState != FocusState.Unfocused;
+        _session.Change(settings =>
+        {
+            int index = settings.SavedSetups.FindIndex(setup => JsonSerializer.Serialize(setup) == chosen.Written);
+            if (index >= 0) settings.SavedSetups.RemoveAt(index);
+        }, this);
+        Load();
+        int left = _session.Draft.Current.SavedSetups.Count;
+        if (left > 0) List.SelectedIndex = Math.Min(at, left - 1);
+        if (left > 0 && (hadKeyboard || List.FocusState != FocusState.Unfocused)) List.Focus(FocusState.Programmatic);
+    }
+}

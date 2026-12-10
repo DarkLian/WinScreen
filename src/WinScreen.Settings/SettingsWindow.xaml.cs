@@ -37,6 +37,7 @@ public sealed partial class SettingsWindow : Window
         (6, () => UiText.T("toolbar.settings.title"), "", session => new ToolbarPage(session)),
         (7, () => UiText.T("features.title"), "", session => new ActionsPage(session)),
         (8, () => UiText.T("settings.programs"), "", session => new AppsPage(session)),
+        (9, () => UiText.T("settings.savedSetups"), "", session => new SetupsPage(session)),
     ];
 
     private const int EffectsPageIndex = 2;
