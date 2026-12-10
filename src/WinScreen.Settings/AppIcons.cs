@@ -13,17 +13,23 @@ namespace WinScreen.SettingsApp;
 // The pictures beside apps and commands, as the old Settings showed them. WinScreen draws them (AppIcon): the names of
 // one moment are asked for together, at the size they are shown, and every picture waiting for one gets it when it
 // comes. A name WinScreen had nothing for (an app not running and not found) shows a stand-in and is asked for again
-// a while later, when it is shown again.
+// a while later, when it is shown again. A name that got no answer at all (a reply lost) is asked for again soon.
 internal static class AppIcons
 {
     internal const double Size = 20;
     private const long AgainAfterMilliseconds = 15000;
+    private const int MostTries = 3;
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(1), GiveUpAfter = TimeSpan.FromSeconds(10);
 
     private static readonly Dictionary<string, ImageSource> Known = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, ImageSource> StandIns = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, List<WeakReference<DependencyObject>>> Waiting = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, long> Asked = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<int, (double Size, HashSet<string> Names)> Unanswered = [];
+    private static readonly Dictionary<int, (double Size, HashSet<string> Names, HashSet<string> Silent)> Unanswered = [];
+    private static readonly Dictionary<string, int> Tries = new(StringComparer.OrdinalIgnoreCase);
+    // Each question's size, for a reply that comes after it was given up on.
+    private static readonly Dictionary<int, double> SizeOf = [];
+    private static readonly HashSet<DispatcherQueueTimer> Timers = [];
     private static readonly Dictionary<double, List<string>> ToAsk = [];
     // What each picture shows now: a reused list row may have been given another name meanwhile.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DependencyObject, string> Wanted = [];
@@ -81,11 +87,32 @@ internal static class AppIcons
         waiting.Add(new WeakReference<DependencyObject>(picture));
         if (_session is null || _ui is null) return;
         if (Asked.TryGetValue(key, out long when) && (when == 0 || Environment.TickCount64 - when < AgainAfterMilliseconds)) return;
-        Asked[key] = 0; // Asked, no answer yet.
+        Queue(name, size);
+    }
+
+    private static void Queue(string name, double size)
+    {
+        Asked[Key(name, size)] = 0; // Asked, no answer yet.
         bool first = ToAsk.Count == 0;
         if (!ToAsk.TryGetValue(size, out List<string>? names)) ToAsk[size] = names = [];
         names.Add(name);
-        if (first) _ui.TryEnqueue(DispatcherQueuePriority.Low, Ask);
+        if (first) _ui?.TryEnqueue(DispatcherQueuePriority.Low, Ask);
+    }
+
+    private static void Later(TimeSpan wait, Action then)
+    {
+        if (_ui is null) return;
+        DispatcherQueueTimer timer = _ui.CreateTimer();
+        timer.Interval = wait;
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            Timers.Remove(timer);
+            then();
+        };
+        Timers.Add(timer);
+        timer.Start();
     }
 
     private static void Ask()
@@ -95,23 +122,41 @@ internal static class AppIcons
         foreach ((double size, List<string> names) in ToAsk)
         {
             int id = ++_nextAsk;
-            Unanswered[id] = (size, new HashSet<string>(names, StringComparer.OrdinalIgnoreCase));
+            Unanswered[id] = (size, new HashSet<string>(names, StringComparer.OrdinalIgnoreCase), new HashSet<string>(names, StringComparer.OrdinalIgnoreCase));
+            SizeOf[id] = size;
             _session.Send(new SettingsMessage(SettingsKind.IconsWanted, List: [.. names], Number: (int)Math.Round(size * Math.Max(1, scale)), Id: id));
+            Later(GiveUpAfter, () => Answered(id));
         }
         ToAsk.Clear();
+    }
+
+    // The names of that question with no picture yet have none for now; one with no answer at all is asked for again.
+    private static void Answered(int id)
+    {
+        if (!Unanswered.Remove(id, out var asked)) return;
+        foreach (string name in asked.Names) Asked[Key(name, asked.Size)] = Environment.TickCount64;
+        List<string> again = [];
+        foreach (string name in asked.Silent)
+        {
+            string key = Key(name, asked.Size);
+            int tries = Tries.GetValueOrDefault(key) + 1;
+            if (tries >= MostTries || !Waiting.TryGetValue(key, out var waiting) || !waiting.Exists(one => one.TryGetTarget(out _))) continue;
+            Tries[key] = tries;
+            again.Add(name);
+        }
+        if (again.Count > 0) Later(RetryAfter, () => { foreach (string name in again) if (!Known.ContainsKey(Key(name, asked.Size))) Queue(name, asked.Size); });
     }
 
     // last: the names of that question with no picture yet have none; they may be asked for again later.
     internal static async void Took(IReadOnlyList<AppIcon> icons, int id, bool last)
     {
-        if (!Unanswered.TryGetValue(id, out (double Size, HashSet<string> Names) asked)) asked = (Size, []);
+        if (!Unanswered.TryGetValue(id, out var asked)) asked = (SizeOf.GetValueOrDefault(id, Size), [], []);
         foreach (AppIcon icon in icons)
-            if (!icon.StandIn) asked.Names.Remove(icon.Name);
-        if (last)
         {
-            Unanswered.Remove(id);
-            foreach (string name in asked.Names) Asked[Key(name, asked.Size)] = Environment.TickCount64;
+            asked.Silent.Remove(icon.Name);
+            if (!icon.StandIn) asked.Names.Remove(icon.Name);
         }
+        if (last) Answered(id);
         foreach (AppIcon icon in icons)
         {
             try

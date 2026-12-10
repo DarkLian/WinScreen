@@ -391,6 +391,130 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.Press(Keys.Escape);
     }
 
+    // Ctrl+Alt held while a shortcut box records is part of the keys being set: no shortcut sheet. Held with no box
+    // recording, the sheet shows as anywhere else.
+    [Fact]
+    public void Holding_Ctrl_Alt_while_a_box_records_shows_no_shortcut_sheet()
+    {
+        if (!Started(new AppSettings { ShortcutSheet = true })) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("features.title")));
+        string log = Path.Combine(_data, Diagnostics.DiagnosticLog.FileName);
+        int Sheets()
+        {
+            try
+            {
+                using var reading = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                return new StreamReader(reading).ReadToEnd().Split("shortcutSheet.shown").Length - 1;
+            }
+            catch (IOException) { return 0; }
+        }
+        void HoldCtrlAlt()
+        {
+            Desktop.Key(Keys.ControlKey, true);
+            Desktop.Key(Keys.Menu, true);
+            Thread.Sleep(Tray.ShortcutSheetTrigger.HoldMilliseconds + 700);
+            Desktop.Key(Keys.Menu, false);
+            Desktop.Key(Keys.ControlKey, false);
+        }
+
+        Click(window, ShortcutBox(window, CommandCatalog.Name(AppCommand.TogglePin).Replace("&", "")).Bounds);
+        Thread.Sleep(400);
+        int before = Sheets();
+        HoldCtrlAlt();
+        Thread.Sleep(2500); // The log is written a moment later.
+        Assert.Equal(before, Sheets());
+
+        Click(window, Control(window, English("features.title"))); // The box stops recording.
+        Thread.Sleep(400);
+        HoldCtrlAlt();
+        Assert.True(Desktop.WaitFor(() => Sheets() > before, 3000), "With no box recording, Ctrl+Alt showed no sheet.");
+        Desktop.Press(Keys.Escape);
+    }
+
+    // Choosing in the Actions page's Show list closes the list and shows just those actions; No shortcut leaves out
+    // every action that has one. Maximized, as it was seen to stay open.
+    [Fact]
+    public void The_actions_filter_closes_once_chosen()
+    {
+        if (!Started(new AppSettings())) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        User32.ShowWindow(window, User32.SW_MAXIMIZE);
+        Thread.Sleep(800);
+        Click(window, Control(window, English("features.title")));
+        bool Listed(string name) => BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Type == 50007 && control.Name == name && !control.Bounds.IsEmpty);
+        string pin = CommandCatalog.Name(AppCommand.TogglePin).Replace("&", "");
+        foreach (string choice in new[] { English("actions.filter.changed"), English("actions.filter.noShortcut") })
+        {
+            Click(window, Settled(window, English("actions.filter")));
+            Assert.True(Desktop.WaitFor(() => Listed(choice), 3000), choice + " wasn't listed.");
+            Click(window, BrowserAccessibility.Read(window, maxDepth: 40).First(control => control.Type == 50007 && control.Name == choice && !control.Bounds.IsEmpty).Bounds);
+            Assert.True(Desktop.WaitFor(() => !Listed(English("actions.filter.all")), 3000), "The list stayed open after " + choice + ".");
+        }
+        // Opened and left: a click beside it closes it.
+        Rectangle filter = Settled(window, English("actions.filter"));
+        foreach (Point beside in new[] { new Point(filter.Left - 300, filter.Top - 40), new Point(filter.Left + filter.Width / 2, filter.Bottom + 300) })
+        {
+            Click(window, filter);
+            Assert.True(Desktop.WaitFor(() => Listed(English("actions.filter.all")), 3000), "The list didn't open.");
+            Thread.Sleep(300);
+            Desktop.ClickOn(beside, window);
+            Assert.True(Desktop.WaitFor(() => !Listed(English("actions.filter.all")), 3000), $"A click at {beside} left the list open.");
+        }
+        SaveLook(window, "new-settings-actions-no-shortcut");
+        Assert.False(BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Type == 50004 && control.Name == pin && !control.Bounds.IsEmpty), "Pin on top, which has a shortcut, was shown.");
+    }
+
+    // Every button on the Toolbar page shows its picture between its box and its name.
+    [Fact]
+    public void Every_toolbar_button_shows_its_picture()
+    {
+        if (!Started(new AppSettings())) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        double scale = User32.GetDpiForWindow(window) / 96.0;
+        Click(window, Control(window, English("toolbar.settings.title")));
+        List<string> blank = [];
+        foreach (AppCommand command in CommandCatalog.ToolbarButtons)
+        {
+            string name = CommandCatalog.ButtonName(command).Replace("&", "");
+            Rectangle row = Shown(window, name).Bounds;
+            if (row.Height < 20 * scale) // Cut off at the page's edge.
+            {
+                Assert.True(User32.GetWindowRect(window, out Rect frame));
+                Desktop.Wheel(new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2), -1, window);
+                Thread.Sleep(600);
+                row = Shown(window, name).Bounds;
+            }
+            var picture = new Rectangle(row.Left + (int)(30 * scale), row.Top, (int)(24 * scale), row.Height);
+            if (!Desktop.WaitFor(() => Drawn(picture) > 10, 3000)) blank.Add($"{command} at {picture} ({Drawn(picture)})");
+        }
+        SaveLook(window, "new-settings-toolbar-pictures");
+        Assert.True(blank.Count == 0, "No picture: " + string.Join(", ", blank));
+    }
+
+    // How many pixels on screen in the area stand out from its background.
+    private static int Drawn(Rectangle area)
+    {
+        using var picture = new Bitmap(area.Width, area.Height);
+        using (Graphics graphics = Graphics.FromImage(picture))
+            graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+        Color back = picture.GetPixel(picture.Width - 1, 0);
+        int found = 0;
+        for (int y = 0; y < picture.Height; y++)
+            for (int x = 0; x < picture.Width; x++)
+            {
+                Color pixel = picture.GetPixel(x, y);
+                if (Math.Abs(pixel.R - back.R) + Math.Abs(pixel.G - back.G) + Math.Abs(pixel.B - back.B) > 90) found++;
+            }
+        return found;
+    }
+
     // How many pixels on screen in the area are clearly coloured, not grey.
     private static int Coloured(Rectangle area)
     {
@@ -1282,6 +1406,34 @@ public sealed class NewSettingsTests : IDisposable
             $"The region overlay isn't in front: {Windows.WindowInfo.Title(User32.GetForegroundWindow())}.");
         Assert.True(program.WaitForExit(5000), "The picker stayed with the region overlay open.");
         Desktop.Press(Keys.Escape);
+    }
+
+    // Preview of a minimized window offers Restore and Cancel; Restore brings the window back and shows the preview.
+    [Fact]
+    public void Preview_of_a_minimized_window_offers_to_restore_it()
+    {
+        if (!Started(PickerSettings())) return;
+        const string title = "WinScreen minimized target";
+        using var target = new TargetProcess(new Rectangle(160, 160, 400, 300), title: title);
+        (_, nint picker) = OpenPicker("started, window to minimize");
+        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(picker, maxDepth: 40).Any(control => control.Name.StartsWith(title + ",", StringComparison.Ordinal)), 3000),
+            "The window isn't listed.");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Click(picker, BrowserAccessibility.Read(picker, maxDepth: 40).First(control => control.Name.StartsWith(title + ",", StringComparison.Ordinal)).Bounds);
+        User32.ShowWindow(target.Handle, 7); // SW_SHOWMINNOACTIVE: the picker stays in front.
+        Assert.True(Desktop.WaitFor(() => User32.IsIconic(target.Handle), 3000));
+        Click(picker, Control(picker, English("pip.sources.preview")));
+        Found(picker, English("pip.sources.previewMinimized"));
+        Thread.Sleep(400);
+        SaveLook(picker, "new-picker-restore");
+        Assert.NotNull(BrowserAccessibility.Read(picker, maxDepth: 40).FirstOrDefault(control => control.Type == 50000 && control.Name == English("common.cancel")));
+        Click(picker, Control(picker, English("common.restore")));
+        Assert.True(Desktop.WaitFor(() => !User32.IsIconic(target.Handle), 3000), "Restore left the window minimized.");
+        nint preview = 0;
+        Assert.True(Desktop.WaitFor(() => (preview = Desktop.FindProcessWindow(_app!.Id, text => text.StartsWith(English("pip.sources.preview") + " - ", StringComparison.Ordinal))) != 0, 5000),
+            "The preview didn't open.");
+        Desktop.PostMessage(preview, User32.WM_CLOSE, 0, 0);
     }
 
     private static AppSettings PickerSettings()

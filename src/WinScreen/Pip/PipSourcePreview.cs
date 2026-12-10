@@ -16,8 +16,8 @@ internal static class PipSourcePreview
     private static volatile nint _shown;
     internal static nint Shown => _shown;
 
-    // Null once shown and closed; else why it couldn't be.
-    internal static string? Show(IWin32Window? owner, PipChoice choice, bool helped)
+    // Null once shown and closed; else why it couldn't be. restore: a minimized window is restored first.
+    internal static string? Show(IWin32Window? owner, PipChoice choice, bool helped, bool restore = false)
     {
         try
         {
@@ -37,7 +37,13 @@ internal static class PipSourcePreview
                 preview.ShowDialog(owner);
                 return null;
             }
-            if (Native.User32.IsIconic(choice.Window)) return T("pip.sources.previewMinimized");
+            if (Native.User32.IsIconic(choice.Window))
+            {
+                if (!restore) return T("pip.sources.previewMinimized");
+                Native.User32.ShowWindow(choice.Window, Native.User32.SW_RESTORE);
+                for (int wait = 0; wait < 20 && Native.User32.IsIconic(choice.Window); wait++) Thread.Sleep(50);
+                if (Native.User32.IsIconic(choice.Window)) return T("pip.sources.previewMinimized");
+            }
             if (!helped) WindowIdentity.Capture(choice.Window).Require();
             else if (choice.Identity?.IsSameWindow() != true) throw new WindowOperationException(T("errors.identity.windowGone"));
             using var thumbnail = DwmThumbnail.TryCreate(preview.Handle, choice.Window);

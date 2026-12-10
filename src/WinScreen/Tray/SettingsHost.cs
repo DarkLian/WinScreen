@@ -33,7 +33,8 @@ internal interface IPickerOwner
     string? Check(PickerChoice choice);
     void Run(PickerChoice choice);
     // Null once shown; else why it couldn't be.
-    string? Preview(int row);
+    string? Preview(int row, bool restore);
+    bool Minimized(int row);
     void Remove(int row);
 }
 
@@ -259,10 +260,15 @@ internal sealed class SettingsHost : IDisposable
                 picker.Run(choice);
                 break;
             case SettingsKind.PickerPreview when _picker is { } picker && !_previewing:
+                if (!message.Flag && picker.Minimized(message.Number))
+                {
+                    Send(new SettingsMessage(SettingsKind.PickerMinimized, Text: Localization.UiText.T("pip.sources.previewMinimized"), Number: message.Number));
+                    break;
+                }
                 // A preview waits for its window to close, and messages go on arriving meanwhile.
                 _previewing = true;
                 string? problem;
-                try { problem = picker.Preview(message.Number); }
+                try { problem = picker.Preview(message.Number, message.Flag); }
                 finally { _previewing = false; }
                 if (problem is not null && _picker == picker) SendSources(picker, problem);
                 break;

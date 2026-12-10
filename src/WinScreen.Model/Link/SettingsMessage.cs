@@ -60,7 +60,7 @@ internal static class SettingsKind
     public const string PickerRefresh = "picker.refresh";
     // Json: PickerChoice. WinScreen answers with PickerClose, or PickerSources and why not.
     public const string PickerChoose = "picker.choose";
-    // Number: the row. WinScreen shows it; PickerSay when it can't.
+    // Number: the row; Flag: restore it first, if minimized. WinScreen shows it; PickerSources and why when it can't.
     public const string PickerPreview = "picker.preview";
     // Number: the saved source's row. WinScreen forgets it and answers with PickerSources.
     public const string PickerForget = "picker.forget";
@@ -108,6 +108,9 @@ internal static class SettingsKind
     public const string PickerShow = "picker.show";
     // Json: PickerContent; Text: why the last choice couldn't go ahead, or null.
     public const string PickerSources = "picker.sources";
+    // Number: the row to preview, whose window is minimized; Text: saying so. The picker offers to restore it, and
+    // asks for the preview again with Flag. The list stays as it is, so the row stays valid.
+    public const string PickerMinimized = "picker.minimized";
     // Json: PickerIcon list, after the rows.
     public const string PickerIcons = "picker.icons";
     // Text: why a preview couldn't be shown.

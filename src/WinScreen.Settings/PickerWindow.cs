@@ -158,6 +158,14 @@ internal sealed class PickerWindow
         if (problem is not null) await Dialogs.Tell(Window.Over, UiText.T("pip.chooseSource"), problem);
     }
 
+    // The window to preview is minimized: Restore restores it and shows the preview.
+    internal async void Minimized(int row, string said)
+    {
+        if (!await Dialogs.Ask(Window.Over, UiText.T("pip.chooseSource"), said, UiText.T("common.restore"))) return;
+        Hand();
+        _session.Send(new SettingsMessage(SettingsKind.PickerPreview, Number: row, Flag: true));
+    }
+
     private static IEnumerable<PickerRow> All(PickerContent content) => [.. content.Windows, .. content.Displays, .. content.Saved];
 
     private static bool Same(PickerRow one, PickerRow other) => one.Name == other.Name && one.Detail == other.Detail;

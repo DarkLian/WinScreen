@@ -17,7 +17,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
     private const int GesturesPage = 5, AppearancePage = 4;
     private static readonly IReadOnlyDictionary<AppCommand, string> DefaultHotkeys = new AppSettings().Hotkeys;
 
-    private enum Show { All, WithShortcut, Changed, NotWorking }
+    private enum Show { All, WithShortcut, NoShortcut, Changed, NotWorking }
 
     private sealed record ActionCard(AppCommand Command, SettingsCard Card, TextBox Box, Button Reset, TextBlock State, string Name);
 
@@ -44,7 +44,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
         PageParts.NameCardControls(Content);
         SearchBox.PlaceholderText = UiText.T("actions.search");
         AutomationProperties.SetName(SearchBox, UiText.T("actions.search"));
-        Filter.ItemsSource = new[] { UiText.T("actions.filter.all"), UiText.T("actions.filter.shortcut"), UiText.T("actions.filter.changed"), UiText.T("actions.filter.problems") };
+        Filter.ItemsSource = new[] { UiText.T("actions.filter.all"), UiText.T("actions.filter.shortcut"), UiText.T("actions.filter.noShortcut"), UiText.T("actions.filter.changed"), UiText.T("actions.filter.problems") };
         Filter.SelectedIndex = 0;
         AutomationProperties.SetName(Filter, UiText.T("actions.filter"));
 
@@ -81,7 +81,12 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
             SearchBox.Focus(FocusState.Programmatic);
             Capture();
         };
-        Filter.SelectionChanged += (_, _) => ShowFound();
+        // The list closes first: rows coming and going under it as it closed could leave it open.
+        Filter.SelectionChanged += (_, _) =>
+        {
+            Filter.IsDropDownOpen = false;
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ShowFound);
+        };
         ResetAll.Click += async (_, _) =>
         {
             if (!await Dialogs.Ask(this, UiText.T("actions.resetAll"), UiText.T("actions.resetAll.ask"))) return;
@@ -342,6 +347,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
             bool shown = filter switch
             {
                 Show.WithShortcut => shortcut.Length > 0,
+                Show.NoShortcut => shortcut.Length == 0,
                 Show.Changed => Changed(action.Command, shortcut),
                 Show.NotWorking => NotWorking(action.Command, shortcut),
                 _ => true,
@@ -353,7 +359,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
         foreach (MouseCard mouse in _mouse)
         {
             bool on = mouse.On(settings);
-            bool shown = filter switch { Show.All => true, Show.WithShortcut => on, _ => false } && !byKeys &&
+            bool shown = filter switch { Show.All => true, Show.WithShortcut => on, Show.NoShortcut => !on, _ => false } && !byKeys &&
                          Found(mouse.Name, mouse.Gesture(settings), mouse.State.Text);
             mouse.Card.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         }

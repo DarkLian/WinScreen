@@ -12,6 +12,7 @@ actions.crop 184506303BF55375
 actions.filter 4E1449E7D5E50593
 actions.filter.all 4478F6DDA2BE66AE
 actions.filter.changed D87B643D967E6DC8
+actions.filter.noShortcut 96000EAC8A810A84
 actions.filter.problems 9A9E4A29D0EBE04A
 actions.filter.shortcut 7C686D311DBF5811
 actions.goToSetting D774EB83849011EF
@@ -105,6 +106,7 @@ common.no 0C70665B6EB65F1A
 common.ok FAC2A67AD87807C4
 common.open C771248E511FBF93
 common.remove BFE53012509E7BA7
+common.restore DDDE08946298195D
 common.save A3030BF8F16DC63C
 common.unavailable 460B3574E4BDB8CA
 common.yes B5141D3D19E9A048
@@ -394,7 +396,7 @@ pip.sources.kind 38E1E77B3EF39016
 pip.sources.mainDisplay 84DE2AB21E9FE3BD
 pip.sources.minimized 390A155619E4B190
 pip.sources.preview 13D61FEA9F174905
-pip.sources.previewMinimized C6A7B1434016C6B4
+pip.sources.previewMinimized 6CB591F06FE6F7DA
 pip.sources.refresh FEC6DD9954D31D79
 pip.sources.region 3382870BC4ADA94E
 pip.sources.regionBounds 270AB8DEB45A3316

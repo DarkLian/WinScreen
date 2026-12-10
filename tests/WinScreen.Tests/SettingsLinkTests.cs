@@ -473,7 +473,13 @@ public sealed class SettingsLinkTests : IDisposable
 
         public void Run(PickerChoice choice) => Ran.Add(choice);
 
-        public string? Preview(int row) => row == 11 ? "Restore it first." : null;
+        public List<(int Row, bool Restore)> Previewed { get; } = [];
+        public string? Preview(int row, bool restore)
+        {
+            Previewed.Add((row, restore));
+            return row == 11 ? "Restore it first." : null;
+        }
+        public bool Minimized(int row) => row == 12;
 
         public void Remove(int row) => Removed.Add(row);
     }
@@ -519,8 +525,15 @@ public sealed class SettingsLinkTests : IDisposable
 
         _client.Send(new SettingsMessage(SettingsKind.PickerPreview, Number: 11));
         Assert.Equal("Restore it first.", Next(SettingsKind.PickerSources).Text);
+        // A minimized window: the picker is asked to offer Restore, and Restore previews it.
+        _client.Send(new SettingsMessage(SettingsKind.PickerPreview, Number: 12));
+        SettingsMessage minimized = Next(SettingsKind.PickerMinimized);
+        Assert.Equal(12, minimized.Number);
+        Assert.False(string.IsNullOrEmpty(minimized.Text));
+        _client.Send(new SettingsMessage(SettingsKind.PickerPreview, Number: 12, Flag: true));
         _client.Send(new SettingsMessage(SettingsKind.PickerForget, Number: 22));
         Assert.Null(Next(SettingsKind.PickerSources).Text);
+        Assert.Equal([(11, false), (12, true)], picker.Previewed);
         Assert.Equal([22], picker.Removed);
         _client.Send(new SettingsMessage(SettingsKind.PickerRefresh));
         Assert.Null(Next(SettingsKind.PickerSources).Text);
@@ -694,5 +707,26 @@ public sealed class SettingsIconsTests
         Assert.NotNull(unknown);
         Assert.True(unknown!.StandIn);
         Assert.True(Convert.FromBase64String(unknown.Png).Length > 0);
+    }
+
+    // Each button on Settings' Toolbar page shows a picture with something drawn in it.
+    [Theory]
+    [InlineData(16)]
+    [InlineData(20)]
+    [InlineData(30)]
+    public void Every_toolbar_button_gets_a_picture_with_something_in_it(int pixels)
+    {
+        foreach (AppCommand command in CommandCatalog.ToolbarButtons)
+        {
+            AppIcon? icon = Tray.SettingsIcons.Make(AppIcon.Command(command), pixels);
+            Assert.True(icon is not null, command.ToString());
+            using var stream = new MemoryStream(Convert.FromBase64String(icon!.Png));
+            using var picture = new Bitmap(stream);
+            int drawn = 0;
+            for (int x = 0; x < picture.Width; x++)
+                for (int y = 0; y < picture.Height; y++)
+                    if (picture.GetPixel(x, y).A > 40) drawn++;
+            Assert.True(drawn > pixels, $"{command} at {pixels}: {drawn} pixels drawn");
+        }
     }
 }

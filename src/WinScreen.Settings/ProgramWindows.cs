@@ -128,6 +128,9 @@ internal sealed class ProgramWindows
             case SettingsKind.PickerSources when Read<PickerContent>(message.Json) is { } sources:
                 Picker?.Sources(sources, message.Text);
                 break;
+            case SettingsKind.PickerMinimized when message.Text is { } said:
+                Picker?.Minimized(message.Number, said);
+                break;
             case SettingsKind.PickerIcons when Read<PickerIcon[]>(message.Json) is { } icons:
                 Picker?.Icons(icons);
                 break;

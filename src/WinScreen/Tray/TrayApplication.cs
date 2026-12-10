@@ -278,10 +278,11 @@ public sealed partial class TrayApplication : ApplicationContext
         };
         if (_role != AppRole.Helper) _updateTimer.Start(); // The ordinary copy updates both.
         // The ordinary copy shows it. The helper only watches the keys while an administrator app is in front, where
-        // Windows keeps them from the ordinary copy.
+        // Windows keeps them from the ordinary copy. Not while Settings records a shortcut: Ctrl+Alt is being pressed.
         if (_role != AppRole.Helper)
             _shortcutSheet = new ShortcutSheet(_toolbar,
-                () => _settings.ShortcutSheet && FullScreenPolicy.ShowsShortcutSheet(FullScreenNow(), _settings.PauseInFullScreen),
+                () => _settings.ShortcutSheet && FullScreenPolicy.ShowsShortcutSheet(FullScreenNow(), _settings.PauseInFullScreen) &&
+                      _settingsHost?.TakesShortcutsFrom(User32.GetForegroundWindow()) != true,
                 () => ShortcutSheetContents.Of(_settings, command => _hotkeys.IsRegistered((int)command))) { Opened = _dark.Ignore };
         else
             _shortcutSheet = new ShortcutSheet(_toolbar,

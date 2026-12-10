@@ -97,11 +97,11 @@ internal static class Dialogs
             CloseButtonText = UiText.T("common.ok"), DefaultButton = ContentDialogButton.Close,
         }, over);
 
-    // OK and Cancel; true for OK.
-    internal static async Task<bool> Ask(FrameworkElement over, string title, string question) =>
+    // OK (or yes) and Cancel; true for OK.
+    internal static async Task<bool> Ask(FrameworkElement over, string title, string question, string? yes = null) =>
         await Show(new ContentDialog
         {
             Title = title, Content = new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = UiText.T("common.ok"), CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary,
+            PrimaryButtonText = yes ?? UiText.T("common.ok"), CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary,
         }, over) == ContentDialogResult.Primary;
 }

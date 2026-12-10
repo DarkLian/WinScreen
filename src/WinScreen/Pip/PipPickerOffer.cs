@@ -128,7 +128,9 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
         }
     }
 
-    public string? Preview(int row)
+    public bool Minimized(int row) => _rows.GetValueOrDefault(row) is PipChoice { Device: null } window && Native.User32.IsIconic(window.Window);
+
+    public string? Preview(int row, bool restore = false)
     {
         switch (_rows.GetValueOrDefault(row))
         {
@@ -137,7 +139,7 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
                 return null;
             case PipChoice listed:
                 return Confirmed(row, listed) is { } choice && PipSourcePreview.StillValid(choice, allowed, Helped(choice))
-                    ? PipSourcePreview.Show(null, choice, Helped(choice))
+                    ? PipSourcePreview.Show(null, choice, Helped(choice), restore)
                     : T("errors.window.targetUnavailable");
             default:
                 return T("errors.window.targetUnavailable");

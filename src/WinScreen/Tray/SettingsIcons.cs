@@ -33,7 +33,7 @@ internal static class SettingsIcons
             return new AppIcon(name, Convert.ToBase64String(stream.ToArray()), standIn);
         }
         catch (Exception failure) when (failure is ArgumentException or ExternalException or IOException or UnauthorizedAccessException
-                                            or System.Security.SecurityException)
+                                            or System.Security.SecurityException or InvalidOperationException)
         {
             Diagnostics.Log.Swallowed(failure);
             return null;
