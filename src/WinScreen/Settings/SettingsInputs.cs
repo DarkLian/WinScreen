@@ -1377,8 +1377,8 @@ internal sealed class ScaledNumber : NumericUpDown
     internal static ScaledNumber FadeRange() => new()
     {
         Minimum = 1, Maximum = EffectPreferences.MostFadeRange, Width = 70,
-        _shown = value => value <= 100 ? (int)Math.Round((value - 1) * 50 / 99) : 50 + (int)Math.Round((value - 100) * 50 / (EffectPreferences.MostFadeRange - 100)),
-        _stored = shown => shown <= 50 ? Math.Round(1 + 99m * shown / 50) : Math.Round(100 + (EffectPreferences.MostFadeRange - 100m) * (shown - 50) / 50),
+        _shown = value => EffectPreferences.FadeShown((int)value),
+        _stored = shown => EffectPreferences.FadeStored(shown),
     };
 }
 

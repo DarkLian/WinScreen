@@ -41,11 +41,7 @@ internal sealed class BackdropPreview : Control
         Invalidate();
     }
 
-    public static bool Takes(string file)
-    {
-        string kind = Path.GetExtension(file).ToLowerInvariant();
-        return BackdropChoice.Pictures.Contains(kind) || BackdropChoice.Animations.Contains(kind) || BackdropChoice.Videos.Contains(kind);
-    }
+    public static bool Takes(string file) => BackdropText.Takes(file);
 
     protected override void OnClick(EventArgs e)
     {

@@ -1,7 +1,13 @@
+using System.Drawing;
+
 namespace WinScreen.Glass;
 
 internal static class BackdropText
 {
+    internal static readonly string[] Pictures = [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"];
+    internal static readonly string[] Animations = [".gif"];
+    internal static readonly string[] Videos = [".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm"];
+
     internal static bool IsLinkText(string? file) =>
         Uri.TryCreate(file?.Trim(), UriKind.Absolute, out Uri? link) && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp);
 
@@ -14,5 +20,38 @@ internal static class BackdropText
         if (text.StartsWith(@"\\?\", StringComparison.Ordinal) || text.StartsWith(@"\\.\", StringComparison.Ordinal)) return false;
         return text.StartsWith(@"\\", StringComparison.Ordinal) || text.StartsWith("//", StringComparison.Ordinal) ||
                Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) && uri.IsUnc;
+    }
+
+    // A link's kind is its path's extension; one without a picture's extension (a stream, say) is taken as a video.
+    internal static bool IsVideoText(string file)
+    {
+        string kind = Kind(file);
+        return Videos.Contains(kind) || IsLinkText(file) && !Pictures.Contains(kind) && !Animations.Contains(kind);
+    }
+
+    internal static string Kind(string file) =>
+        (IsLinkText(file) ? Path.GetExtension(new Uri(file.Trim()).AbsolutePath) : Path.GetExtension(file)).ToLowerInvariant();
+
+    // A file that can be chosen or dropped as a background.
+    internal static bool Takes(string file)
+    {
+        string kind = Path.GetExtension(file).ToLowerInvariant();
+        return Pictures.Contains(kind) || Animations.Contains(kind) || Videos.Contains(kind);
+    }
+
+    // Where the picture goes in a window of the given size, in the window's pixels. A tiled picture repeats from there.
+    internal static RectangleF Place(BackdropFit fit, Size picture, Size window)
+    {
+        if (picture.Width <= 0 || picture.Height <= 0) return RectangleF.Empty;
+        float scale = fit switch
+        {
+            BackdropFit.Fill => Math.Max(window.Width / (float)picture.Width, window.Height / (float)picture.Height),
+            BackdropFit.Fit => Math.Min(window.Width / (float)picture.Width, window.Height / (float)picture.Height),
+            _ => 1,
+        };
+        if (fit == BackdropFit.Stretch) return new RectangleF(0, 0, window.Width, window.Height);
+        if (fit == BackdropFit.Tile) return new RectangleF(0, 0, picture.Width, picture.Height);
+        float width = picture.Width * scale, height = picture.Height * scale;
+        return new RectangleF((window.Width - width) / 2, (window.Height - height) / 2, width, height);
     }
 }

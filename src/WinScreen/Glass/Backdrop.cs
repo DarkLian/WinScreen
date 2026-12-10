@@ -17,9 +17,9 @@ internal sealed record BackdropChoice(string File, BackdropFit Fit, int Volume =
 {
     public bool SameFile(BackdropChoice? other) => other is not null && string.Equals(File, other.File, StringComparison.OrdinalIgnoreCase);
 
-    public static readonly string[] Pictures = [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"];
-    public static readonly string[] Animations = [".gif"];
-    public static readonly string[] Videos = [".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm"];
+    public static string[] Pictures => BackdropText.Pictures;
+    public static string[] Animations => BackdropText.Animations;
+    public static string[] Videos => BackdropText.Videos;
 
     public bool IsSet => !string.IsNullOrWhiteSpace(File);
 
@@ -29,37 +29,17 @@ internal sealed record BackdropChoice(string File, BackdropFit Fit, int Volume =
 
     public static bool IsRemoteText(string? file) => BackdropText.IsRemoteText(file);
 
-    // A link's kind is its path's extension; one without a picture's extension (a stream, say) is taken as a video.
     public bool IsVideo => IsVideoText(File);
 
-    public static bool IsVideoText(string file)
-    {
-        string kind = Kind(file);
-        return Videos.Contains(kind) || IsLinkText(file) && !Pictures.Contains(kind) && !Animations.Contains(kind);
-    }
+    public static bool IsVideoText(string file) => BackdropText.IsVideoText(file);
 
-    public static string Kind(string file) =>
-        (IsLinkText(file) ? Path.GetExtension(new Uri(file.Trim()).AbsolutePath) : Path.GetExtension(file)).ToLowerInvariant();
+    public static string Kind(string file) => BackdropText.Kind(file);
 
     // A file on this PC that isn't there any more: moved, renamed or deleted. Whether a link works is only known when
     // it is opened.
     public bool IsMissing => IsSet && !IsLink && !System.IO.File.Exists(File);
 
-    // Where the picture goes in a window of the given size, in the window's pixels. A tiled picture repeats from there.
-    public static RectangleF Place(BackdropFit fit, Size picture, Size window)
-    {
-        if (picture.Width <= 0 || picture.Height <= 0) return RectangleF.Empty;
-        float scale = fit switch
-        {
-            BackdropFit.Fill => Math.Max(window.Width / (float)picture.Width, window.Height / (float)picture.Height),
-            BackdropFit.Fit => Math.Min(window.Width / (float)picture.Width, window.Height / (float)picture.Height),
-            _ => 1,
-        };
-        if (fit == BackdropFit.Stretch) return new RectangleF(0, 0, window.Width, window.Height);
-        if (fit == BackdropFit.Tile) return new RectangleF(0, 0, picture.Width, picture.Height);
-        float width = picture.Width * scale, height = picture.Height * scale;
-        return new RectangleF((window.Width - width) / 2, (window.Height - height) / 2, width, height);
-    }
+    public static RectangleF Place(BackdropFit fit, Size picture, Size window) => BackdropText.Place(fit, picture, window);
 }
 
 // What a window shows behind Glass: one picture or video, or several taking turns. With several, a picture stays for

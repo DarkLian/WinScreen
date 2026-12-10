@@ -22,6 +22,18 @@ public sealed record EffectPreferences
     // Apps with their own Glass or Dark levels, or both; every other app, and the other part, use the ones above.
     public List<AppGlassLevels> Apps { get; init; } = [];
 
+    // Fade range as its slider shows it, 0 to 100: 0 to 50 cover 1% to 100% (the band Glass always had), 50 to 100 the rest
+    // up to 650%.
+    internal static int FadeShown(int stored) => stored <= 100
+        ? (int)Math.Round((stored - 1) * 50m / 99)
+        : 50 + (int)Math.Round((stored - 100) * 50m / (MostFadeRange - 100));
+
+    internal static int FadeStored(int shown)
+    {
+        shown = Math.Clamp(shown, 0, 100);
+        return shown <= 50 ? (int)Math.Round(1 + 99m * shown / 50) : (int)Math.Round(100 + (MostFadeRange - 100m) * (shown - 50) / 50);
+    }
+
     internal EffectPreferences Validated()
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
