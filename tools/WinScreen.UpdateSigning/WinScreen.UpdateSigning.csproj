@@ -3,4 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>WinScreen.UpdateSigning</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\WinScreen.Model\Updates\PackageContents.cs" Link="PackageContents.cs" />
+  </ItemGroup>
 </Project>

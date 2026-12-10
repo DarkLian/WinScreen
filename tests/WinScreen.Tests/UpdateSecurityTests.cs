@@ -72,7 +72,13 @@ public sealed class UpdateSecurityTests
         asset.Version = SemanticVersion.Parse("0.4.2-beta");
         Assert.Throws<InvalidDataException>(() => UpdateSecurity.ValidateAsset(asset));
         asset = Asset([1]);
-        asset.Type = VelopackAssetType.Delta;
+        asset.Type = VelopackAssetType.Delta; // Named as a full package.
+        Assert.Throws<InvalidDataException>(() => UpdateSecurity.ValidateAsset(asset));
+        asset.FileName = "WinScreen-0.4.2-delta.nupkg";
+        UpdateSecurity.ValidateAsset(asset);
+        Assert.Throws<InvalidDataException>(() => UpdateSecurity.ValidateFull(asset)); // Never installed as it is.
+        asset = Asset([1]);
+        asset.FileName = "WinScreen-0.4.2-delta.nupkg"; // A full package named as a delta.
         Assert.Throws<InvalidDataException>(() => UpdateSecurity.ValidateAsset(asset));
         asset = Asset([1]);
         asset.SHA256 = "";
@@ -104,6 +110,122 @@ public sealed class UpdateSecurityTests
             File.Delete(path);
         }
     }
+
+    private static byte[] Package(params (string Name, string Text)[] files)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            foreach ((string name, string text) in files)
+            {
+                using var entry = zip.CreateEntry(name, name.EndsWith(".dll") ? System.IO.Compression.CompressionLevel.NoCompression
+                    : System.IO.Compression.CompressionLevel.Optimal).Open();
+                entry.Write(Encoding.UTF8.GetBytes(text));
+            }
+        return buffer.ToArray();
+    }
+
+    // Velopack rebuilds a package from a delta with the same files in another order and compression: not the published
+    // bytes, so it is checked by what it holds, with the digest the signed feed gives.
+    [Fact]
+    public async Task A_package_rebuilt_from_a_delta_passes_by_its_files_and_one_with_any_other_file_does_not()
+    {
+        byte[] published = Package(("WinScreen.nuspec", "n"), ("lib/app/WinScreen.dll", "new"), ("lib/app/a.txt", "a"));
+        byte[] rebuilt = Package(("lib/app/a.txt", "a"), ("lib/app/WinScreen.dll", "new"), ("WinScreen.nuspec", "n"));
+        byte[] stale = Package(("lib/app/a.txt", "a"), ("lib/app/WinScreen.dll", "old"), ("WinScreen.nuspec", "n"));
+        byte[] extra = Package(("lib/app/a.txt", "a"), ("lib/app/WinScreen.dll", "new"), ("WinScreen.nuspec", "n"), ("lib/app/b.txt", ""));
+        Assert.NotEqual(published, rebuilt);
+        string contents = PackageContents.Digest(new MemoryStream(published));
+        Assert.Equal(contents, PackageContents.Digest(new MemoryStream(rebuilt)));
+        var asset = Asset(published);
+        string path = Path.GetTempFileName();
+        try
+        {
+            async Task<PackageMatch> Check(byte[] bytes, string? digest)
+            {
+                await File.WriteAllBytesAsync(path, bytes);
+                return await UpdateSecurity.Check(path, asset, digest, CancellationToken.None);
+            }
+            Assert.Equal(PackageMatch.Published, await Check(published, contents));
+            Assert.Equal(PackageMatch.Published, await Check(published, null));
+            Assert.Equal(PackageMatch.SameFiles, await Check(rebuilt, contents));
+            Assert.Equal(PackageMatch.None, await Check(rebuilt, null)); // A feed from before deltas says nothing of contents.
+            Assert.Equal(PackageMatch.None, await Check(stale, contents)); // A delta applied over another release.
+            Assert.Equal(PackageMatch.None, await Check(extra, contents));
+            Assert.Equal(PackageMatch.None, await Check([1, 2, 3], contents)); // Not a package at all.
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    // Copies from before deltas read releases.win.json and refuse a feed with a delta in it, so the delta and the
+    // contents are in updates.win.json; a release without it is read the old way.
+    [Fact]
+    public async Task The_feed_with_deltas_is_read_first_and_a_release_without_one_is_read_the_old_way()
+    {
+        using var key = RSA.Create(3072);
+        var full = Asset([1, 2, 3]);
+        var delta = Asset([4]);
+        delta.Type = VelopackAssetType.Delta;
+        delta.FileName = "WinScreen-0.4.2-delta.nupkg";
+        string contents = new('a', 64);
+        string Json(VelopackAsset asset) => System.Text.Json.JsonSerializer.Serialize(new
+        {
+            asset.PackageId, Version = asset.Version.ToString(), Type = asset.Type.ToString(), asset.FileName, asset.Size, asset.SHA256,
+        });
+        byte[] updates = Encoding.UTF8.GetBytes($$$"""{"Assets":[{{{Json(full)}}},{{{Json(delta)}}}],"Contents":{"{{{full.FileName}}}":"{{{contents}}}"}}""");
+        byte[] releases = Feed(full);
+        bool withDeltas = true;
+        var requested = new List<string>();
+        var handler = new Handler(request =>
+        {
+            string path = request.RequestUri!.AbsolutePath;
+            requested.Add(path);
+            if (path.EndsWith("/latest"))
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+                redirect.Headers.Location = new Uri("https://github.com/owner/repo/releases/tag/v0.4.2");
+                return redirect;
+            }
+            byte[]? body = path.EndsWith("/updates.win.json") ? (withDeltas ? updates : null)
+                : path.EndsWith("/updates.win.json.sig") ? key.SignData(updates, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
+                : path.EndsWith("/releases.win.json") ? releases
+                : path.EndsWith("/releases.win.json.sig") ? key.SignData(releases, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
+                : path.EndsWith("-delta.nupkg") ? [4]
+                : path.Contains("/releases/tag/") ? [] : null;
+            return body is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
+        });
+        using var transport = new UpdateTransport("owner/repo", handler);
+        var source = new SignedUpdateSource("owner/repo", key.ExportSubjectPublicKeyInfoPem(), transport, CancellationToken.None);
+
+        var feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.Current);
+        Assert.Equal([VelopackAssetType.Full, VelopackAssetType.Delta], feed.Assets.Select(asset => asset.Type));
+        Assert.Equal(contents, source.ContentsOf(feed.Assets[0]));
+        string path = Path.GetTempFileName();
+        try
+        {
+            await source.DownloadReleaseEntry(null!, feed.Assets[1], path, _ => { }, CancellationToken.None);
+            Assert.Equal([4], await File.ReadAllBytesAsync(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+        Assert.DoesNotContain(requested, path => path.EndsWith("/releases.win.json"));
+
+        withDeltas = false;
+        feed = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.Current);
+        Assert.Equal(VelopackAssetType.Full, Assert.Single(feed.Assets).Type);
+        Assert.Null(source.ContentsOf(feed.Assets[0]));
+        Assert.Contains(requested, path => path.EndsWith("/releases.win.json.sig"));
+    }
+
+    [Theory]
+    [InlineData("WinScreen-0.4.2-delta.nupkg", "aa")]
+    [InlineData("../WinScreen-0.4.2-full.nupkg", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public void Contents_name_only_full_packages_with_a_whole_digest(string name, string digest) =>
+        Assert.Throws<InvalidDataException>(() => UpdateSecurity.Contents(Encoding.UTF8.GetBytes($$$"""{"Assets":[],"Contents":{"{{{name}}}":"{{{digest}}}"}}""")));
 
     [Theory]
     [InlineData("http://github.com/owner/repo/releases/latest/download/feed", false)]
@@ -232,8 +354,9 @@ public sealed class UpdateSecurityTests
             await Assert.ThrowsAsync<InvalidDataException>(() =>
                 source.DownloadReleaseEntry(null!, asset, path, _ => { }, CancellationToken.None));
             var verified = await source.GetReleaseFeed(null!, "WinScreen", UpdateChannel.Current);
-            Assert.Contains($"/owner/repo/releases/download/v0.4.2/releases.{UpdateChannel.Current}.json", requested);
-            Assert.Contains($"/owner/repo/releases/download/v0.4.2/releases.{UpdateChannel.Current}.json.sig", requested);
+            Assert.Contains($"/owner/repo/releases/download/v0.4.2/updates.{UpdateChannel.Current}.json", requested);
+            Assert.Contains($"/owner/repo/releases/download/v0.4.2/updates.{UpdateChannel.Current}.json.sig", requested);
+            Assert.DoesNotContain($"/owner/repo/releases/download/v0.4.2/releases.{UpdateChannel.Current}.json", requested);
             Assert.DoesNotContain(requested, path => path.Contains("latest/download"));
             asset = Assert.Single(verified.Assets);
             await source.DownloadReleaseEntry(null!, asset, path, _ => { }, CancellationToken.None);

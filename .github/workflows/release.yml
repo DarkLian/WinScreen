@@ -62,14 +62,33 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
+      - name: Fetch the release before, for a delta update
+        id: previous
+        if: steps.tag.outputs.prerelease == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          # Copies on the newest published release then download a small delta instead of the whole package.
+          $tag = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName'
+          if ($LASTEXITCODE -ne 0 -or $tag -notmatch '\Av(\d+\.\d+\.\d+)\z') { Write-Output 'No earlier stable release: no delta.'; exit 0 }
+          $before = $Matches[1]
+          if ([version]$before -ge [version]$env:VERSION) { Write-Output "$tag isn't older than v$($env:VERSION): no delta."; exit 0 }
+          New-Item -ItemType Directory -Force 'previous' | Out-Null
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "WinScreen-$before-full.nupkg" --dir 'previous'
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::No full package in $tag to make a delta from."; exit 0 }
+          "package=previous/WinScreen-$before-full.nupkg" >> $env:GITHUB_OUTPUT
       - name: Build and package (unsigned)
         if: env.SIGNED != 'true'
         shell: pwsh
         env:
           VERSION: ${{ steps.tag.outputs.version }}
+          PREVIOUS_PACKAGE: ${{ steps.previous.outputs.package }}
         run: |
           Write-Output '::warning::Code signing is not set up, so the installer is unsigned.'
-          ./build.ps1 -CI -Release -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
+          $delta = if ($env:PREVIOUS_PACKAGE) { @('-PreviousPackage', $env:PREVIOUS_PACKAGE) } else { @() }
+          ./build.ps1 -CI -Release -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
           if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
 
       # Signed: build, sign WinScreen's own files, pack them, then sign the installer.
@@ -112,10 +131,12 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ steps.tag.outputs.version }}
+          PREVIOUS_PACKAGE: ${{ steps.previous.outputs.package }}
         run: |
           Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Model.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
           Copy-Item 'signing/program-signed/x64/Settings/WinScreen.Settings.exe', 'signing/program-signed/x64/Settings/WinScreen.Settings.dll', 'signing/program-signed/x64/Settings/WinScreen.Model.dll' 'dist/win-x64/Settings' -Force
-          ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
+          $delta = if ($env:PREVIOUS_PACKAGE) { @('-PreviousPackage', $env:PREVIOUS_PACKAGE) } else { @() }
+          ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
           if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/installers'
           Copy-Item 'dist/release/WinScreen-win-Setup.exe' $folder
@@ -166,8 +187,11 @@ jobs:
             if ($env:PRERELEASE -eq 'true') { Write-Output '::warning::No update signing key. Prereleases are never offered as updates, so this one is published without a feed signature.'; exit 0 }
             throw 'The update signing secret is required for a stable release.'
           }
-          dotnet run --project tools/WinScreen.UpdateSigning/WinScreen.UpdateSigning.csproj -c Release -- sign dist/release/releases.win.json src/WinScreen/Updates/update-public-key.pem
-          if ($LASTEXITCODE -ne 0) { throw 'Update signing failed.' }
+          # releases.win.json for copies from before deltas, updates.win.json for the rest.
+          foreach ($feed in 'releases.win.json', 'updates.win.json') {
+            dotnet run --project tools/WinScreen.UpdateSigning/WinScreen.UpdateSigning.csproj -c Release -- sign "dist/release/$feed" src/WinScreen/Updates/update-public-key.pem
+            if ($LASTEXITCODE -ne 0) { throw "Update signing failed: $feed." }
+          }
       - name: Name the files
         shell: pwsh
         env:

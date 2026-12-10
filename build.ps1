@@ -20,6 +20,8 @@
     .\build.ps1 -Stage Publish      Stops once the program is in dist\win-<arch>, so its files can be
                                     code-signed before they go into the installer.
     .\build.ps1 -Stage Pack         Makes the installer from what's already in dist\win-<arch>.
+    .\build.ps1 -Version 1.2.4 -PreviousPackage <folder>\WinScreen-1.2.3-full.nupkg
+                                    Also makes a delta update from that release's full package.
 
   Every build is local unless -Release is given. A local build goes to dist\local\<version>\<arch>, and its installer
   and portable zip are named with the version, the release type and the architecture, for example
@@ -28,6 +30,8 @@
   Release workflow renames them to WinScreen-<version>-release-x64-Setup.exe after signing.
   Only x64 is packaged and released, on the update channel "win". The ARM64 copies of 0.8.1-beta and earlier look for
   their own channel ("win-arm64"), which is no longer published, so they can never take an x64 update.
+  Each package folder gets two update feeds: releases.win.json (the full package, for copies from before deltas) and
+  updates.win.json (the full package, the delta when there is one, and what the full package holds).
 #>
 param(
     [switch]$SkipInteractive,
@@ -40,6 +44,7 @@ param(
     [ValidateSet('x64', 'arm64')][string]$Architecture = 'x64',
     [string]$UpdateRepository = 'DarkLian/WinScreen',
     [switch]$SignUpdates,
+    [string]$PreviousPackage,
     [ValidateSet('All', 'Publish', 'Pack')][string]$Stage = 'All'
 )
 
@@ -139,6 +144,14 @@ if ($Stage -eq 'Publish') {
 }
 
 Step 'Restore packaging tool'@('tool', 'restore')
+if ($PreviousPackage) {
+    # vpk makes the delta from the newest older full package in its output folder; the feeds step removes it again.
+    if ((Split-Path $PreviousPackage -Leaf) -notmatch '\AWinScreen-[0-9A-Za-z.+_-]+-full\.nupkg\z' -or -not (Test-Path -LiteralPath $PreviousPackage)) {
+        throw "PreviousPackage must be an existing WinScreen-<version>-full.nupkg: $PreviousPackage"
+    }
+    New-Item -ItemType Directory -Force $packageFolder | Out-Null
+    Copy-Item -LiteralPath $PreviousPackage $packageFolder
+}
 $packageArguments = @('tool', 'run', 'vpk', '--', 'pack',
     '--packId', 'WinScreen', '--packVersion', $Version, '--packDir', $program, '--mainExe', 'WinScreen.exe',
     '--runtime', $runtime, '--channel', $channel, '--packTitle', 'WinScreen', '--packAuthors', 'WinScreen', '--icon', 'src\WinScreen\Assets\WinScreen.ico',
@@ -147,6 +160,8 @@ if ($env:WINSCREEN_AUTHENTICODE_SIGN_PARAMS) {
     $packageArguments += @('--signParams', $env:WINSCREEN_AUTHENTICODE_SIGN_PARAMS)
 }
 Step 'Make the installer' $packageArguments
+Step 'Write the update feeds' @('run', '--project', 'tools\WinScreen.UpdateSigning\WinScreen.UpdateSigning.csproj', '-c', 'Release', '--',
+    'feeds', $packageFolder, $Version)
 
 $installer = Join-Path $packageFolder "WinScreen-$channel-Setup.exe"
 if (-not $Release) {
@@ -159,6 +174,8 @@ if (-not $Release) {
 Write-Output "Done: $installer"
 
 if ($SignUpdates) {
-    Step 'Sign update feed' @('run', '--project', 'tools\WinScreen.UpdateSigning\WinScreen.UpdateSigning.csproj', '-c', 'Release', '--',
-        'sign', (Join-Path $packageFolder "releases.$channel.json"), (Join-Path $PSScriptRoot 'src\WinScreen\Updates\update-public-key.pem'))
+    foreach ($feed in "releases.$channel.json", "updates.$channel.json") {
+        Step "Sign $feed" @('run', '--project', 'tools\WinScreen.UpdateSigning\WinScreen.UpdateSigning.csproj', '-c', 'Release', '--',
+            'sign', (Join-Path $packageFolder $feed), (Join-Path $PSScriptRoot 'src\WinScreen\Updates\update-public-key.pem'))
+    }
 }

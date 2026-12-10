@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Reflection;
 using Velopack;
 using Velopack.Locators;
@@ -251,10 +252,11 @@ internal sealed class VelopackUpdateSession : IUpdateSession
     private readonly SignedUpdateSource _source;
     private readonly UpdateManager _manager;
     private VelopackAsset? _pending;
+    private string? _pendingContents;
 
-    private VelopackUpdateSession(string repository, string publicKey, CancellationToken cancellation)
+    private VelopackUpdateSession(string repository, string publicKey, CancellationToken cancellation, HttpMessageHandler? handler = null)
     {
-        _transport = new UpdateTransport(repository);
+        _transport = new UpdateTransport(repository, handler);
         _source = new SignedUpdateSource(repository, publicKey, _transport, cancellation);
         _manager = new UpdateManager(_source,
             new UpdateOptions { AllowVersionDowngrade = false, ExplicitChannel = UpdateChannel.Current });
@@ -272,6 +274,8 @@ internal sealed class VelopackUpdateSession : IUpdateSession
         string publicKey = reader.ReadToEnd();
         if (string.IsNullOrWhiteSpace(publicKey))
             return null;
+        if (FolderReleases.Folder is { } folder)
+            return new VelopackUpdateSession(repository, FolderReleases.PublicKey(folder), cancellation, new FolderReleases(folder, repository));
         return new VelopackUpdateSession(repository, publicKey, cancellation);
     }
 
@@ -295,15 +299,29 @@ internal sealed class VelopackUpdateSession : IUpdateSession
         if (update is null)
             return false;
         VelopackAsset asset = update;
-        UpdateSecurity.ValidateAsset(asset);
+        UpdateSecurity.ValidateFull(asset);
         if (asset.Version <= _manager.CurrentVersion)
             throw new InvalidDataException("Update must be newer than the installed version.");
         string version = asset.Version.ToString();
+        string? contents = _source.ContentsOf(asset);
         progress?.Invoke(new UpdateProgress(UpdateStage.Downloading, version));
         await _manager.DownloadUpdatesAsync(update, percent => progress?.Invoke(new UpdateProgress(UpdateStage.Downloading, version, percent)), cancellation);
         progress?.Invoke(new UpdateProgress(UpdateStage.Verifying, version));
-        await UpdateSecurity.VerifyPackage(PackagePath(asset), asset, cancellation);
+        PackageMatch match = await UpdateSecurity.Check(PackagePath(asset), asset, contents, cancellation);
+        if (match == PackageMatch.None)
+        {
+            // Rebuilt from a delta on another base, or not as published: the full package instead.
+            Diagnostics.Log.Event("update.deltaRefused");
+            File.Delete(PackagePath(asset));
+            progress?.Invoke(new UpdateProgress(UpdateStage.Downloading, version));
+            await _manager.DownloadUpdatesAsync(new UpdateInfo(asset, false),
+                percent => progress?.Invoke(new UpdateProgress(UpdateStage.Downloading, version, percent)), cancellation);
+            progress?.Invoke(new UpdateProgress(UpdateStage.Verifying, version));
+            await UpdateSecurity.VerifyPackage(PackagePath(asset), asset, cancellation);
+        }
+        Diagnostics.Log.Event("update.downloaded", ("delta", match == PackageMatch.SameFiles));
         _pending = asset;
+        _pendingContents = contents;
         return true;
     }
 
@@ -311,7 +329,8 @@ internal sealed class VelopackUpdateSession : IUpdateSession
     {
         if (_pending is not { } asset)
             return;
-        await UpdateSecurity.VerifyPackage(PackagePath(asset), asset, cancellation);
+        if (await UpdateSecurity.Check(PackagePath(asset), asset, _pendingContents, cancellation) == PackageMatch.None)
+            throw new InvalidDataException("The downloaded update changed before it was installed.");
         cancellation.ThrowIfCancellationRequested();
         _manager.WaitExitThenApplyUpdates(asset, silent: true, restart: restart);
     }
@@ -320,7 +339,7 @@ internal sealed class VelopackUpdateSession : IUpdateSession
 
     private static string PackagePath(VelopackAsset asset)
     {
-        UpdateSecurity.ValidateAsset(asset);
+        UpdateSecurity.ValidateFull(asset);
         return Path.Combine(VelopackLocator.Current.PackagesDir!, asset.FileName);
     }
 }

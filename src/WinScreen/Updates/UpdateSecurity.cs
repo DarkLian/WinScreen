@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Velopack;
 
 namespace WinScreen.Updates;
+
+internal enum PackageMatch { None, Published, SameFiles }
 
 internal static partial class UpdateSecurity
 {
@@ -33,13 +36,61 @@ internal static partial class UpdateSecurity
         return feed;
     }
 
+    // A full package, or a delta from the release before (named and typed as one).
     internal static void ValidateAsset(VelopackAsset asset)
     {
-        if (asset.PackageId != "WinScreen" || asset.Type != VelopackAssetType.Full ||
+        string kind = asset.Type switch { VelopackAssetType.Full => "full", VelopackAssetType.Delta => "delta", _ => "" };
+        if (asset.PackageId != "WinScreen" || kind.Length == 0 ||
             asset.Version is null || asset.Version.IsPrerelease || asset.Size <= 0 || asset.Size > MaxPackageSize ||
             !Regex.IsMatch(asset.SHA256 ?? "", "\\A[0-9a-fA-F]{64}\\z") ||
-            !Regex.IsMatch(asset.FileName ?? "", @"\AWinScreen-[0-9A-Za-z.+_-]+-full\.nupkg\z"))
+            !Regex.IsMatch(asset.FileName ?? "", $@"\AWinScreen-[0-9A-Za-z.+_-]+-{kind}\.nupkg\z"))
             throw new InvalidDataException("Invalid update package metadata.");
+    }
+
+    // What is installed is always a full package.
+    internal static void ValidateFull(VelopackAsset asset)
+    {
+        ValidateAsset(asset);
+        if (asset.Type != VelopackAssetType.Full)
+            throw new InvalidDataException("Only a full package is installed.");
+    }
+
+    // The signed feed's "Contents": the file name of each full package and the digest of what it holds.
+    internal static IReadOnlyDictionary<string, string> Contents(byte[] verifiedFeed)
+    {
+        var contents = new Dictionary<string, string>(StringComparer.Ordinal);
+        using var document = JsonDocument.Parse(verifiedFeed);
+        if (!document.RootElement.TryGetProperty("Contents", out JsonElement listed))
+            return contents;
+        foreach (JsonProperty package in listed.EnumerateObject())
+        {
+            if (!Regex.IsMatch(package.Name, @"\AWinScreen-[0-9A-Za-z.+_-]+-full\.nupkg\z") ||
+                package.Value.GetString() is not { } digest || !Regex.IsMatch(digest, "\\A[0-9a-fA-F]{64}\\z"))
+                throw new InvalidDataException("Invalid update package contents.");
+            contents[package.Name] = digest;
+        }
+        return contents;
+    }
+
+    // The full package as published, or one rebuilt from a delta that holds the same files (contents: the feed's digest).
+    internal static async Task<PackageMatch> Check(string path, VelopackAsset asset, string? contents, CancellationToken cancellation)
+    {
+        ValidateFull(asset);
+        try
+        {
+            await VerifyPackage(path, asset, cancellation);
+            return PackageMatch.Published;
+        }
+        catch (Exception mismatch) when (mismatch is InvalidDataException or CryptographicException)
+        {
+            if (contents is null) return PackageMatch.None;
+        }
+        string digest;
+        try { digest = await Task.Run(() => PackageContents.Digest(path), cancellation); }
+        catch (InvalidDataException) { return PackageMatch.None; } // Not a readable package.
+        return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(digest), Convert.FromHexString(contents))
+            ? PackageMatch.SameFiles
+            : PackageMatch.None;
     }
 
     internal static async Task VerifyPackage(string path, VelopackAsset asset, CancellationToken cancellation)

@@ -1,6 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text.Json.Nodes;
 
 if (args.Length == 2 && args[0] == "init")
 {
@@ -42,5 +43,36 @@ else if (args.Length == 3 && args[0] == "sign")
     File.WriteAllBytes(args[1] + ".sig", signature);
     Console.WriteLine("Update feed signed.");
 }
+else if (args.Length == 3 && args[0] == "feeds")
+{
+    // After vpk pack, with the release before's full package beside this one for the delta: that package goes (it is
+    // published already); releases.win.json keeps this full package only, for copies that refuse a feed with a delta;
+    // updates.win.json lists this version's packages and what its full package holds.
+    string folder = args[1], version = args[2], channel = "win";
+    string full = $"WinScreen-{version}-full.nupkg";
+    if (!File.Exists(Path.Combine(folder, full)))
+        throw new FileNotFoundException($"No {full} in {folder}.");
+    foreach (string package in Directory.EnumerateFiles(folder, "*.nupkg"))
+        if (Path.GetFileName(package) is var name && name != full && name != $"WinScreen-{version}-delta.nupkg")
+        {
+            File.Delete(package);
+            Console.WriteLine($"Removed {name}.");
+        }
+    string feedPath = Path.Combine(folder, $"releases.{channel}.json");
+    var feed = JsonNode.Parse(File.ReadAllText(feedPath))!.AsObject();
+    JsonNode[] mine = [.. feed["Assets"]!.AsArray().Where(asset => (string?)asset!["Version"] == version).Select(asset => asset!.DeepClone())];
+    var updates = new JsonObject
+    {
+        ["Assets"] = new JsonArray([.. mine]),
+        ["Contents"] = new JsonObject { [full] = WinScreen.Updates.PackageContents.Digest(Path.Combine(folder, full)) },
+    };
+    feed["Assets"] = new JsonArray([.. mine.Where(asset => (string?)asset["Type"] == "Full").Select(asset => asset.DeepClone())]);
+    File.WriteAllText(feedPath, feed.ToJsonString());
+    File.WriteAllText(Path.Combine(folder, $"updates.{channel}.json"), updates.ToJsonString());
+    string releases = Path.Combine(folder, "RELEASES");
+    if (File.Exists(releases))
+        File.WriteAllLines(releases, File.ReadAllLines(releases).Where(line => line.Contains(" " + full + " ", StringComparison.Ordinal)));
+    Console.WriteLine($"Feeds written: {mine.Length} package(s) of {version}{(mine.Any(asset => (string?)asset["Type"] == "Delta") ? ", a delta among them" : "")}.");
+}
 else
-    throw new ArgumentException("Usage: init <public-key.pem> | sign <releases.win.json> <public-key.pem>");
+    throw new ArgumentException("Usage: init <public-key.pem> | sign <feed.json> <public-key.pem> | feeds <folder> <version>");
