@@ -89,7 +89,7 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
     private void Change(Action<AppSettings> change, bool look = false)
     {
         if (_loading) return;
-        _session.Change(change);
+        _session.Change(change, this);
         if (look) App.Window?.LookChanged();
     }
 

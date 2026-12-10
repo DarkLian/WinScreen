@@ -28,7 +28,8 @@ public sealed partial class SettingsWindow : Window
     // Appearance, Mouse gestures, Toolbar, Actions and shortcuts, Apps, Saved setups. Pages not built yet are left out.
     private static readonly (int Index, Func<string> Title, string Glyph, Func<SettingsSession, UIElement> Make)[] PageKinds =
     [
-        (0, () => UiText.T("settings.general"), "", session => new GeneralPage(session)),
+        (0, () => UiText.T("settings.general"), "", session => new GeneralPage(session)),
+        (1, () => UiText.T("pip.open"), "", session => new PipPage(session)),
     ];
 
     private const int OpenWidth = 1000, OpenHeight = 660, LeastWidth = 500, LeastHeight = 400;
@@ -74,6 +75,11 @@ public sealed partial class SettingsWindow : Window
         {
             ApplyLook();
             foreach (UIElement shown in _pages.Values) (shown as ISettingsPage)?.Load();
+        };
+        session.ChangedHere += from =>
+        {
+            foreach (UIElement shown in _pages.Values)
+                if (!ReferenceEquals(shown, from)) (shown as ISettingsPage)?.Load();
         };
         session.Applied += problems => ShowStatus(problems.Count == 0 ? null : string.Join(Environment.NewLine, problems.Select(problem => problem.Message)));
         AppWindow.Closing += (_, _) => Finish();
@@ -272,7 +278,17 @@ public sealed partial class SettingsWindow : Window
     private void Reveal((string Text, int Page, FrameworkElement Target) found, bool focus)
     {
         ShowPage(found.Page);
-        found.Target.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.2, AnimationDesired = false });
-        if (focus) found.Target.Focus(FocusState.Programmatic);
+        // After the page is laid out (a page just opened isn't yet), and as a scroll of its own: opening a page scrolls it
+        // to the top, and the last scroll asked for wins.
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            PageScroll.UpdateLayout();
+            if (PageScroll.Content is UIElement content)
+            {
+                double top = found.Target.TransformToVisual(content).TransformPoint(new global::Windows.Foundation.Point(0, 0)).Y;
+                PageScroll.ChangeView(null, Math.Max(0, top - PageScroll.ViewportHeight * 0.2), null, disableAnimation: true);
+            }
+            if (focus) found.Target.Focus(FocusState.Programmatic);
+        });
     }
 }

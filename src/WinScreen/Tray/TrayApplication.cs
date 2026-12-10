@@ -1753,7 +1753,12 @@ public sealed partial class TrayApplication : ApplicationContext
         HotkeyFree = shortcut => HotkeyText.TryParse(shortcut, out uint modifiers, out Keys key) && _hotkeys.FreeToUse(modifiers, key),
         Capabilities = () => new SettingsCapabilities(Pip.PipEnhancedHover.Supported, Pip.PipDisplay.CachedRefresh(_toolbar.Handle),
             VelopackUpdateSession.IsConfigured, VelopackUpdateSession.IsInstalled, ProcessInfo.CanElevate, Pip.PictureShelf.DefaultFolder(),
-            _updates.Ready),
+            _updates.Ready, Pip.PictureShelf.DefaultRecordingFolder(), new PipHoverPreferences
+            {
+                Browsers = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Browser), Firefox = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Firefox),
+                Electron = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Electron),
+                FileExplorer = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.FileExplorer),
+            }),
         Run = RunFromSettings,
         Placement = RememberPlacement,
         CheckForUpdates = () => _ = CheckForUpdates(),

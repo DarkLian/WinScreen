@@ -92,15 +92,38 @@ public sealed class NewSettingsTests : IDisposable
         catch (System.ComponentModel.Win32Exception) { return false; }
     }
 
-    private static Rectangle Control(nint window, string name)
+    private static Rectangle Control(nint window, string name) => Found(window, name).Bounds;
+
+    private static BrowserAccessibility.Control Found(nint window, string name)
     {
         // The card and the control in it have the same name; the control is the smaller.
         BrowserAccessibility.Control? found = null;
         Assert.True(Desktop.WaitFor(() => (found = BrowserAccessibility.Read(window, maxDepth: 40)
             .Where(control => control.Name == name && !control.Bounds.IsEmpty)
             .MinBy(control => control.Bounds.Width * control.Bounds.Height)) is not null, 5000), $"No control named \"{name}\".");
-        return found!.Bounds;
+        return found!;
     }
+
+    // Scrolled into view with the wheel over the page, as a person would.
+    private static BrowserAccessibility.Control Shown(nint window, string name)
+    {
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        var page = new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
+        for (int notch = 0; notch < 30; notch++)
+        {
+            if (BrowserAccessibility.Read(window, maxDepth: 40).Where(control => control.Name == name && !control.Bounds.IsEmpty)
+                    .MinBy(control => control.Bounds.Width * control.Bounds.Height) is { } found &&
+                found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom)
+                return found;
+            Desktop.Wheel(page, -1, window);
+            Thread.Sleep(150);
+        }
+        SaveLook(window, "new-settings-not-shown");
+        return Found(window, name);
+    }
+
+    private static void Click(nint window, Rectangle bounds) =>
+        Desktop.ClickOn(new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2), window);
 
     [Fact]
     public void It_opens_from_WinScreen_and_a_General_switch_applies_at_once()
@@ -115,8 +138,7 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.ClickOn(new Point(search.X + search.Width / 2, search.Y + search.Height / 2), window);
         Desktop.TypeCharacters(window, "pause");
         Thread.Sleep(500);
-        Rectangle pause = Control(window, English("settings.fullScreen.pause"));
-        Desktop.ClickOn(new Point(pause.X + pause.Width / 2, pause.Y + pause.Height / 2), window);
+        Click(window, Control(window, English("settings.fullScreen.pause")));
         // Settled for 300 ms, then applied and saved by WinScreen.
         Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PauseInFullScreen, 4000), "The switch wasn't applied.");
         Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
@@ -124,6 +146,55 @@ public sealed class NewSettingsTests : IDisposable
         Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SettingsWindowPlacement is not null, 3000),
             "Where Settings was wasn't remembered.");
         Assert.False(_app!.HasExited);
+    }
+
+    // Picture-in-Picture: Enhanced hover follows General's Experimental switch at once, and a program has Enhanced hover
+    // or Show original, never both.
+    [Fact]
+    public void A_program_moves_from_Show_original_to_Enhanced_hover_once_Experimental_is_on()
+    {
+        if (!Pip.PipEnhancedHover.Supported)
+        {
+            Skipped.Because("Enhanced hover isn't supported on this PC.");
+            return;
+        }
+        if (!Started(new AppSettings { ExperimentalFeatures = false, PipOriginalPrograms = ["notepad"] })) return;
+        (Process settings, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        string hover = "notepad: " + English("menu.view.hover");
+        Click(window, Control(window, English("pip.open")));
+        Assert.False(Shown(window, hover).Enabled, "Enhanced hover could be changed with Experimental off.");
+        Click(window, Control(window, English("settings.general")));
+        Click(window, Shown(window, English("settings.experimental.enable")).Bounds);
+        Click(window, Control(window, English("pip.open")));
+        Assert.True(Desktop.WaitFor(() => Shown(window, hover).Enabled, 3000), "Experimental on, Enhanced hover stayed off on the Picture-in-Picture page.");
+        Click(window, Shown(window, hover).Bounds);
+        Assert.True(Desktop.WaitFor(() =>
+        {
+            AppSettings saved = AppSettings.Load(SettingsFile);
+            return saved.ExperimentalFeatures && saved.PipHover.Programs.Contains("notepad") && !saved.PipOriginalPrograms.Contains("notepad");
+        }, 4000), "notepad didn't move from Show original to Enhanced hover.");
+        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
+        Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
+    }
+
+    // Search finds a setting on another page: that page opens with it in view, and the keyboard stays in the box.
+    [Fact]
+    public void Search_opens_the_page_with_what_it_found_in_view()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.search")));
+        Desktop.TypeCharacters(window, "Choose Enhanced");
+        Thread.Sleep(800);
+        SaveLook(window, "new-settings-search-other-page");
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        BrowserAccessibility.Control found = Found(window, English("settings.pip.hover.automatic"));
+        Assert.True(found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom, $"Found at {found.Bounds}, outside the window {frame.Left},{frame.Top},{frame.Right},{frame.Bottom}.");
+        Assert.Contains(BrowserAccessibility.Read(window, maxDepth: 40), control => control.Focused && control.Name == English("settings.search"));
     }
 
     [Fact]
@@ -159,7 +230,7 @@ public sealed class NewSettingsTests : IDisposable
     [InlineData("dark", false)]
     public void Its_look_is_saved_for_a_person_to_check(string theme, bool transparency)
     {
-        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is not { } folder)
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is null)
         {
             Skipped.Because("Only saves pictures, with WINSCREEN_LAYOUT_EVIDENCE set.");
             return;
@@ -169,13 +240,20 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         Thread.Sleep(1500);
+        SaveLook(window, $"new-settings-{theme}-{(transparency ? "transparent" : "solid")}");
+    }
+
+    // A picture of the window as on screen, when pictures are asked for (WINSCREEN_LAYOUT_EVIDENCE).
+    private static void SaveLook(nint window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is not { } folder) return;
         Assert.True(User32.GetWindowRect(window, out Rect rect));
         var area = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
         Directory.CreateDirectory(folder);
         using var picture = new Bitmap(area.Width, area.Height);
         using (Graphics graphics = Graphics.FromImage(picture))
             graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
-        picture.Save(Path.Combine(folder, $"new-settings-{theme}-{(transparency ? "transparent" : "solid")}.png"));
+        picture.Save(Path.Combine(folder, name + ".png"));
     }
 
     /// <summary>
@@ -254,6 +332,10 @@ public sealed class NewSettingsTests : IDisposable
         foreach (Process left in Process.GetProcessesByName("WinScreen.Settings"))
             using (left)
                 if (SameFile(left, SettingsProgram) && !left.WaitForExit(3000)) left.Kill();
+        // With pictures asked for, the logs go with them.
+        if (Environment.GetEnvironmentVariable("WINSCREEN_LAYOUT_EVIDENCE") is { } evidence && Directory.Exists(_data))
+            foreach (string log in Directory.GetFiles(_data, "*.log"))
+                File.Copy(log, Path.Combine(Directory.CreateDirectory(evidence).FullName, Path.GetFileName(_data) + "-" + Path.GetFileName(log)), true);
         if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);
     }
 }

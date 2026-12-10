@@ -36,6 +36,9 @@ internal sealed class SettingsSession : IDisposable
 
     internal event Action<IReadOnlyList<HotkeyProblem>>? Applied;
 
+    // The person changed something on a page: other pages that show it read the settings again.
+    internal event Action<object?>? ChangedHere;
+
     // Before the window exists, so its first frame already shows the settings.
     internal static SettingsSession? Connect(string pipe, uint parent)
     {
@@ -105,11 +108,12 @@ internal sealed class SettingsSession : IDisposable
     }
 
     // The person changed something: it goes to WinScreen once nothing more changes for a moment.
-    internal void Change(Action<AppSettings> change)
+    internal void Change(Action<AppSettings> change, object? from = null)
     {
         Draft.Change(change);
         _settle?.Stop();
         _settle?.Start();
+        ChangedHere?.Invoke(from);
     }
 
     // imported: the settings came from a file (WinScreen keeps the old file aside first).

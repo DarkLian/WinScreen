@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WinScreen.Settings;
 
 namespace WinScreen.Link;
 
@@ -76,7 +77,8 @@ internal static class SettingsKind
 
 // What only WinScreen can tell, for the pages that depend on it.
 internal sealed record SettingsCapabilities(bool EnhancedHover = false, int RefreshRate = 0, bool UpdatesConfigured = false,
-    bool UpdatesInstalled = false, bool CanElevate = false, string? DefaultPictureFolder = null, bool UpdateReady = false);
+    bool UpdatesInstalled = false, bool CanElevate = false, string? DefaultPictureFolder = null, bool UpdateReady = false,
+    string? DefaultRecordingFolder = null, PipHoverPreferences? RecommendedHover = null);
 
 // Buttons in Settings that run something of WinScreen's.
 internal static class SettingsAction
