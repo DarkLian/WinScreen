@@ -737,7 +737,7 @@ public sealed partial class PipWindow : Form
 
     internal void InteractiveByDefault()
     {
-        if (CanInteract && !ShowsOriginalOnly) SetInteractive(true, quiet: true);
+        if (CanInteract) SetInteractive(true, quiet: true);
     }
 
     // All mode changes converge here. Menu state is published from actual concealment, including failure and
@@ -1296,7 +1296,8 @@ public sealed partial class PipWindow : Form
     // Why the pointer last moved over the view without starting a visit; for tests.
     internal string NoVisitBecause { get; private set; } = "";
 
-    internal bool OpensOriginalOnClick => _origin.IsWindow && _hideItem.Checked && ShowsOriginalOnly;
+    // Interactive only: in Watch only a click shows nothing (owner, 12 Dec 2026).
+    internal bool OpensOriginalOnClick => _origin.IsWindow && _hideItem.Checked && _interactiveItem.Checked && ShowsOriginalOnly;
 
     internal bool UsingOriginal => _usingOriginal;
 

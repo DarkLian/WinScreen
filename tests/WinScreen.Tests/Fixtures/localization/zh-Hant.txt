@@ -612,7 +612,7 @@ settings.pin.opacity 72DC63D38B2A03F0
 settings.pin.pauseMaximized 26E4697E4345F08F
 settings.pin.thickness 113DB8CBCC7C10A5
 settings.pip.apps 5E00A76DAA0BAE44
-settings.pip.apps.help 8D7926B8E03B4AFE
+settings.pip.apps.help 771A4507D9A9E61F
 settings.pip.apps.original CCA42CFD9AC4F9DD
 settings.pip.autoMove 15B7FE37C411E8B3
 settings.pip.autoMoveHelp 16884602B8CA3122

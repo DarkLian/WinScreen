@@ -168,12 +168,20 @@ public sealed class UseOriginalTests
                 using var view = new PipWindow(source.Handle, windows);
                 view.ShowOnTop();
                 Assert.False(view.OpensOriginalOnClick); // Only a hidden original needs bringing back.
+                var inside = new Point(view.Left + view.Width / 2, view.Top + view.Height / 2);
+                // In Watch only a click shows nothing (owner, 12 Dec 2026: the original opened in Watch only).
+                view.HideOriginalByDefault();
+                Assert.True(windows.IsHidden(source.Handle) && !view.IsInteractive, view.StateDescription);
+                Assert.False(view.OpensOriginalOnClick);
+                Desktop.ClickOn(inside, view.Handle);
+                Pump(800);
+                Assert.False(view.UsingOriginal, "A click in Watch only showed the original.");
+                Assert.True(windows.IsHidden(source.Handle));
                 view.SetInteractive(true);
                 Assert.True(view.OpensOriginalOnClick);
                 Pump(300);
                 while (source.NextReport(200) is not null) { }
 
-                var inside = new Point(view.Left + view.Width / 2, view.Top + view.Height / 2);
                 Desktop.SlideMouse(inside);
                 Pump(400);
                 Assert.Null(view.LiveInteraction); // No visit starts: nothing is sent to this program.

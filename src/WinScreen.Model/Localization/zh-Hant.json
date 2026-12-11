@@ -610,7 +610,7 @@
   "settings.pin.pauseMaximized": "置頂視窗最大化時暫停置頂",
   "settings.pin.thickness": "粗細",
   "settings.pip.apps": "互動式子母畫面",
-  "settings.pip.apps.help": "適用於在子母畫面中無法正常使用的應用程式。點選子母畫面會開啟原視窗，切走後再次自動隱藏。",
+  "settings.pip.apps.help": "適用於在子母畫面中無法正常使用的應用程式。開啟「互動」時，點選子母畫面會開啟原視窗，切走後再次自動隱藏。",
   "settings.pip.apps.original": "顯示原視窗",
   "settings.pip.autoMove": "讓子母畫面避開文字和影像",
   "settings.pip.autoMoveHelp": "自動移動的子母畫面不會出現在螢幕擷取和螢幕分享中。",

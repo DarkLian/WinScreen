@@ -610,7 +610,7 @@
   "settings.pin.pauseMaximized": "置顶窗口最大化时暂停置顶",
   "settings.pin.thickness": "粗细",
   "settings.pip.apps": "交互式画中画",
-  "settings.pip.apps.help": "适用于在画中画中无法正常使用的应用。点击画中画会打开原窗口，切走后再次自动隐藏。",
+  "settings.pip.apps.help": "适用于在画中画中无法正常使用的应用。开启“交互”时，点击画中画会打开原窗口，切走后再次自动隐藏。",
   "settings.pip.apps.original": "显示原窗口",
   "settings.pip.autoMove": "让画中画避开文字和图像",
   "settings.pip.autoMoveHelp": "自动移动的画中画不会出现在截图和屏幕共享中。",

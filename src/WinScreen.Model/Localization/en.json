@@ -610,7 +610,7 @@
   "settings.pin.pauseMaximized": "Pause pinning while a pinned window is maximized",
   "settings.pin.thickness": "Thickness",
   "settings.pip.apps": "Interactive views",
-  "settings.pip.apps.help": "For apps that don't work well inside a view. Clicking the view brings up the real window, which hides again when you switch away.",
+  "settings.pip.apps.help": "For apps that don't work well inside a view. In Interactive, clicking the view brings up the real window, which hides again when you switch away.",
   "settings.pip.apps.original": "Show original",
   "settings.pip.autoMove": "Move Picture-in-Picture views away from text and images",
   "settings.pip.autoMoveHelp": "Views that move themselves don't appear in screenshots or screen sharing.",

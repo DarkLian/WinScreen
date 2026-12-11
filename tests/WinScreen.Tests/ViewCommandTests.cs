@@ -243,7 +243,7 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
     // Owner, 12 Dec 2026: Turn on interactive mode for new views. Not for an app on the Show original list, which takes
     // no input through its view. Turned off again, the view keeps its original hidden, as new views do.
     [Fact]
-    public void New_views_start_interactive_when_Settings_says_so_but_not_for_an_app_that_shows_its_original()
+    public void New_views_start_interactive_when_Settings_says_so_an_app_that_shows_its_original_too()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-interactivenew-").FullName;
         using var target = new TargetProcess(new Rectangle(240, 200, 420, 300), "C81E1E,1E64C8", "Interactive for new views");
@@ -282,7 +282,8 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
 
                     PipOriginalApps.Programs = [WindowInfo.ProgramOf(target.Handle)];
                     view = Open();
-                    Assert.False(view.IsInteractive, "An app on the Show original list started interactive: " + view.StateDescription);
+                    // As any app (owner, 12 Dec 2026): Interactive is where a click shows its original.
+                    Assert.True(view.IsInteractive && view.OpensOriginalOnClick, "An app on the Show original list didn't start interactive: " + view.StateDescription);
                     Assert.True(view.KeepsUpdating, view.StateDescription);
                     Close();
                     PipOriginalApps.Programs = [];
