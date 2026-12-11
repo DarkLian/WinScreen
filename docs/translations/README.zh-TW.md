@@ -5,10 +5,6 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>穩定版。</strong>目前最歡迎你的使用回饋。
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="狀態：穩定版">
   <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="建置"></a>
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="最新版本"></a>

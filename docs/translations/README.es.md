@@ -5,10 +5,6 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Versión estable.</strong> Ahora mismo, tus comentarios son lo que más ayuda.
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="Estado: estable">
   <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="Compilación"></a>
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Última versión"></a>

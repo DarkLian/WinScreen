@@ -5,10 +5,6 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Стабильный релиз.</strong> Сейчас больше всего помогают ваши отзывы.
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="Статус: стабильный релиз">
   <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="Сборка"></a>
   <a href="https://github.com/DarkLian/WinScreen/releases"><img src="https://img.shields.io/github/v/release/DarkLian/WinScreen?label=release" alt="Последний релиз"></a>

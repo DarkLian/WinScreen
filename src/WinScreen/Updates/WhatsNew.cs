@@ -36,7 +36,7 @@ internal static class WhatsNew
             lines is null ? Localization.UiText.T("whatsNew.none") : Text(lines));
     }
 
-    // A line starting "# " heads a group (New features, Bug fixes); the others are its points.
+    // A line starting "# " heads a group (New features, Changes, Bug fixes); the others are its points.
     internal static string Text(string[] lines) => string.Join(Environment.NewLine, lines.Select((line, index) =>
         line.StartsWith("# ", StringComparison.Ordinal) ? (index > 0 ? Environment.NewLine : "") + line[2..] : "• " + line));
 

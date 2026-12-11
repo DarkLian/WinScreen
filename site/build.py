@@ -93,15 +93,13 @@ def version():
     return re.search(r'<Version>([^<]+)</Version>', text).group(1)
 
 
-def split_readme(text):
-    """Returns (status line HTML, body Markdown): the README without its header block, badges and language row."""
+def readme_body(text):
+    """Returns the README's Markdown without its header block, badges and language row."""
     text = text.replace('\r\n', '\n')
     row = re.search(r'<p align="center">\s*<a href="(?:\.\./\.\./)?README\.md">English</a>.*?</p>\n', text, re.S)
     if not row:
         raise SystemExit('A README has no language row; the site needs it to find where the text starts.')
-    head, body = text[:row.start()], text[row.end():]
-    status = re.search(r'<p align="center">\s*(<strong>.*?)\s*</p>', head, re.S)
-    return (status.group(1) if status else ''), body
+    return text[row.end():]
 
 
 def open_lists(body):
@@ -137,10 +135,9 @@ def fix_links(page_html, prefix, readme):
 def page(lang, langs_html, alternates, ver):
     code, readme, html_lang, native, title, description, download, source = lang
     prefix = '' if code == 'en' else '../'
-    status, body = split_readme((ROOT / readme).read_text(encoding='utf-8'))
+    body = readme_body((ROOT / readme).read_text(encoding='utf-8'))
     content = markdown.markdown(open_lists(body), extensions=['tables', 'fenced_code'], output_format='html')
     content = fix_links(content, prefix, readme)
-    status = fix_links(status, prefix, readme)
     url = BASE_URL + folder(code)
     data = {
         '@context': 'https://schema.org',
@@ -197,7 +194,6 @@ def page(lang, langs_html, alternates, ver):
       <a class="button" href="{REPO}">{e(source)}</a>
     </p>
     <p class="meta">Windows 10 · 11 · x64 · {e(ver)} · MIT</p>
-    <p class="status">{status}</p>
   </section>
   <article class="readme">
 {content}
