@@ -74,7 +74,7 @@ public sealed partial class PipWindow : Form
     private ToolStripMenuItem _helpItem;
     private ToolStripItem _originalSeparator;
     private ToolStripItem _useSeparator;
-    private readonly ContextMenuStrip _menu = new() { ShowItemToolTips = true };
+    private readonly ContextMenuStrip _menu = new();
     private PipTitleBar? _titleBar;
     private PipHoverPreview? _hoverPreview;
     private PipViewPreferences _viewPreferences = new();

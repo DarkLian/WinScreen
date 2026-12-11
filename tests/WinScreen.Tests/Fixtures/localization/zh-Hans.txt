@@ -263,7 +263,6 @@ menu.tray.newView 0E912AB5A63C114B
 menu.view.hover EB1DA82D24AC0322
 menu.view.interactive 99F1B08F6464952C
 menu.view.middleScroll A1F54AC03A206781
-menu.view.middleScroll.tip 465E902365DB0836
 menu.view.watch 66FA8C7999229C6F
 pip.alert 5792F6FD8228167A
 pip.alert.cant A5828DA0C72E7F5E
@@ -311,7 +310,6 @@ pip.diagnostics.copy 045E09F57E100B30
 pip.diagnostics.includeHardware 83DBAB6D5E397EB4
 pip.diagnostics.retryHelp 70FA25292B609D67
 pip.diagnostics.title 4BFBD6EB652140FF
-pip.enhancedHover.description 894B9B873079DCCF
 pip.enhancedHover.question 0363AE19EDBF3F23
 pip.frameRate 3E76EC99FFEC0BFB
 pip.frameRate.matchMonitor D0B323A478E8B81B

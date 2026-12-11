@@ -22,10 +22,10 @@ public sealed partial class PipWindow
             (_, _) => SetInteractive(!_interactiveItem!.Checked));
         _interactiveItem.OneOf();
         _middleScrollItem = new ToolStripMenuItem(T("menu.view.middleScroll"), null,
-            (_, _) => SetMiddleClickScroll(!_middleScrollItem!.Checked)) { ToolTipText = T("menu.view.middleScroll.tip") };
+            (_, _) => SetMiddleClickScroll(!_middleScrollItem!.Checked));
         _enhancedHoverItem = new ToolStripMenuItem(T("menu.view.hover"), null,
             (_, _) => ChooseHover(!_enhancedHoverItem!.Checked))
-            { ToolTipText = T("pip.enhancedHover.description"), Checked = PipEnhancedHover.StartsOn(_source) };
+            { Checked = PipEnhancedHover.StartsOn(_source) };
         _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), MenuParts.Icon(MenuParts.Monitor), (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
         _interactiveItem.Image = MenuParts.Icon(MenuParts.Pointer);
         _middleScrollItem.Margin = _enhancedHoverItem.Margin = new Padding(MenuParts.Scale(16), 0, 0, 0);
