@@ -166,11 +166,24 @@ internal sealed class PipInteraction : IDisposable
     internal bool Scrolling => _scrolling;
     private Point _scrollAnchor, _scrollPoint;
     private long _scrollTick;
-    private double _scrollX, _scrollY;
-    internal Cursor ScrollCursor => _scrollPoint.Y < _scrollAnchor.Y - 12 ? Cursors.PanNorth
-        : _scrollPoint.Y > _scrollAnchor.Y + 12 ? Cursors.PanSouth
-        : _scrollPoint.X < _scrollAnchor.X - 12 ? Cursors.PanWest
-        : _scrollPoint.X > _scrollAnchor.X + 12 ? Cursors.PanEast : Cursors.NoMove2D;
+    private double _scrollX, _scrollY, _scrollScale = 1;
+    internal Cursor ScrollCursor
+    {
+        get
+        {
+            double still = StillRadius * _scrollScale;
+            return _scrollPoint.Y < _scrollAnchor.Y - still ? Cursors.PanNorth
+                : _scrollPoint.Y > _scrollAnchor.Y + still ? Cursors.PanSouth
+                : _scrollPoint.X < _scrollAnchor.X - still ? Cursors.PanWest
+                : _scrollPoint.X > _scrollAnchor.X + still ? Cursors.PanEast : Cursors.NoMove2D;
+        }
+    }
+
+    // Chrome's middle-click scrolling: pixels per second = 0.04 * distance^2.2, still within 15 pixels (both at 96 DPI).
+    // A wheel notch scrolls 100 pixels in Chrome, so a pixel is 1.2 wheel units.
+    private const double StillRadius = 15;
+    internal static double ScrollSpeed(double distance) =>
+        Math.Abs(distance) <= StillRadius ? 0 : Math.Sign(distance) * Math.Min(1.2 * .04 * Math.Pow(Math.Abs(distance), 2.2), 500_000);
 
     internal void CancelScroll() => Enqueue(new(EventKind.CancelScroll, default));
 
@@ -743,6 +756,7 @@ internal sealed class PipInteraction : IDisposable
         {
             _scrollAnchor = _scrollPoint = point;
             _scrollX = _scrollY = 0;
+            _scrollScale = Dpi.Of(_viewWindow) / 96.0;
             _scrollTick = Stopwatch.GetTimestamp();
             _scrolling = true;
             Record(PressOutcome.ScrollMode, point, hit);
@@ -856,9 +870,7 @@ internal sealed class PipInteraction : IDisposable
         ScrollAxis(pulled.Height, false, ref _scrollY);
         void ScrollAxis(int displacement, bool horizontal, ref double remainder)
         {
-            // Wheel units per second: a quiet centre, linear speed outside it, bounded after a stalled worker.
-            double velocity = Math.Sign(displacement) * Math.Clamp(Math.Abs(displacement) - 12, 0, 120) * 12;
-            remainder += velocity * elapsed;
+            remainder += ScrollSpeed(displacement / _scrollScale) * elapsed;
             int delta = (int)remainder;
             if (delta == 0) return;
             remainder -= delta;
