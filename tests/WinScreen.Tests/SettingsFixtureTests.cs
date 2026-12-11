@@ -39,10 +39,10 @@ public class SettingsFixtureTests
     // before the generator set them hold the defaults, so each is checked only where its fixture holds this value.
     internal static readonly (string Path, object Value)[] LaterChoices =
     [
-        ("Theme", "dark"), ("StopEffectsWithoutClicks", false), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
+        ("Theme", "dark"), ("StopEffectsWithoutClicks", true), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
         ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120), ("PipViews.HideFromSharing", true),
         ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
-        ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", false),
+        ("Backgrounds.PauseInFullScreen", true), ("Backgrounds.PauseOnBatterySaver", false),
     ];
 
     [Fact]
@@ -156,6 +156,33 @@ public class SettingsFixtureTests
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // The owner, 11 Dec 2026: new defaults. A file keeps what it holds, its version's default or not.
+    [Theory]
+    [MemberData(nameof(Versions))]
+    public void Settings_saved_by_an_earlier_version_keep_what_were_its_defaults(string version)
+    {
+        (AppSettings settings, string folder) = LoadFromDisk(version);
+        Directory.Delete(folder, recursive: true);
+        using JsonDocument file = JsonDocument.Parse(Fixture(version));
+        JsonElement root = file.RootElement;
+        foreach (string path in new[] { "PauseInFullScreen", "ModifierDrag", "WindowMenu", "OpacityWheel", "StopEffectsWithoutClicks",
+                     "Notifications", "Pip.FrameRate", "Pip.ShowDiagnostics", "PipViews.RecordSound", "Effects.ShadowWidth",
+                     "Backgrounds.PauseInFullScreen" })
+        {
+            object loaded = Read(settings, path)!;
+            object value = loaded is Enum ? Convert.ToInt32(loaded) : loaded;
+            bool there = Holds(root, path, value) || (value is bool flag ? Holds(root, path, !flag) : Number(root, path) is not null);
+            if (there) Assert.True(Holds(root, path, value), $"{version}: {path} loaded as {loaded}, which isn't what its file holds.");
+        }
+
+        static int? Number(JsonElement at, string path)
+        {
+            foreach (string name in path.Split('.'))
+                if (at.ValueKind != JsonValueKind.Object || !at.TryGetProperty(name, out at)) return null;
+            return at.ValueKind == JsonValueKind.Number ? at.GetInt32() : null;
         }
     }
 

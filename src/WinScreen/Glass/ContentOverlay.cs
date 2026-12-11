@@ -17,7 +17,7 @@ namespace WinScreen.Glass;
 internal enum ContentLook { Glass, Dark }
 
 internal readonly record struct ContentLevels(float Background, float Text, float FadeRange = 1, bool Plain = false,
-    GlassText TextColor = GlassText.AsItIs, float Shadow = 1, int ShadowWidth = 3, float DarkPage = 0.1f, float DarkText = 1, float DarkColors = 0);
+    GlassText TextColor = GlassText.AsItIs, float Shadow = 1, int ShadowWidth = Settings.TextShadowLevels.Width, float DarkPage = 0.1f, float DarkText = 1, float DarkColors = 0);
 
 internal sealed unsafe class ContentOverlay : Form
 {

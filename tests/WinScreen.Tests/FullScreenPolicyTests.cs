@@ -86,7 +86,4 @@ public sealed class FullScreenPolicyTests
         foreach (FullScreenState state in Enum.GetValues<FullScreenState>())
             Assert.Equal(FullScreenAction.Run, Decide(AppCommand.TogglePin, state, pause: false));
     }
-
-    [Fact]
-    public void New_settings_pause_in_full_screen() => Assert.True(new AppSettings().PauseInFullScreen);
 }

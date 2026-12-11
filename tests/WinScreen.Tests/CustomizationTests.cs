@@ -20,7 +20,7 @@ public sealed class CustomizationTests : IDisposable
         string file = Path.Combine(_folder, "export.json");
         var source = new AppSettings
         {
-            DefaultOpacityPercent = 63, OpacityWheel = true, DetectAlreadyDark = false, StartWithWindows = true,
+            DefaultOpacityPercent = 63, OpacityWheel = false, DetectAlreadyDark = false, StartWithWindows = true,
             WelcomeShown = false, PinBorder = new() { ColorHex = "#2368AB", OpacityPercent = 45, Thickness = 6 },
             SavedSetups = [new() { Program = "example", ExecutablePath = @"C:\Apps\example.exe", Pinned = true }],
         };
@@ -34,11 +34,11 @@ public sealed class CustomizationTests : IDisposable
         Assert.True(imported.WelcomeShown);
         Assert.True(imported.Imported);
         Assert.Equal(63, imported.DefaultOpacityPercent);
-        Assert.True(imported.OpacityWheel);
+        Assert.False(imported.OpacityWheel);
         Assert.False(imported.DetectAlreadyDark);
         Assert.Equal(source.PinBorder, imported.PinBorder);
         Assert.Equal(source.SavedSetups[0].ExecutablePath, Assert.Single(imported.SavedSetups).ExecutablePath);
-        Assert.False(current.OpacityWheel);
+        Assert.True(current.OpacityWheel);
     }
 
     [Theory]

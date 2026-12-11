@@ -151,7 +151,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Modos de ajuste: rellenar, ajustar, estirar, mosaico o centrar
 - Vista previa grande: haz clic para elegir un archivo o arrástralo directamente encima
 - Volumen independiente para el audio del vídeo, reproduciéndose desde la última ventana usada mientras siga en primer plano
-- Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio, detrás de un juego o app a pantalla completa, o con el ahorro de batería de Windows activo
+- Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio o con el ahorro de batería de Windows activo, y opcionalmente detrás de un juego o app a pantalla completa
 
 **Uso diario**
 - Barra de herramientas en las barras de título, menú de ventana con Ctrl+clic derecho y menú completo en la bandeja del sistema
@@ -160,7 +160,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Configuración y menús manejables por completo solo con el teclado
 - Interfaz de configuración al estilo nativo de Windows 11, en tema claro u oscuro
 - Lista de exclusión o inclusión: ignora ciertos programas o limita WinScreen únicamente a los que tú elijas
-- Pausa automática durante juegos y aplicaciones a pantalla completa
+- Pausa automática opcional durante juegos y aplicaciones a pantalla completa
 - Ejecución opcional como administrador para programas del sistema como el Administrador de tareas
 - Restaura todo al instante con Ctrl+Alt+R; además, tus ventanas vuelven a la normalidad aunque WinScreen se cierre inesperadamente
 - Actualizaciones automáticas y configuración portátil lista para llevar a otro PC

@@ -10,7 +10,7 @@ public sealed record BackgroundPreferences
     // As a desktop wallpaper app does it: sound only while that app is in front, and videos held still behind a
     // full-screen game or while Windows saves battery.
     public bool SoundOnlyInFront { get; init; } = true;
-    public bool PauseInFullScreen { get; init; } = true;
+    public bool PauseInFullScreen { get; init; }
     public bool PauseOnBatterySaver { get; init; } = true;
 
     internal BackgroundPreferences Validated()
@@ -76,7 +76,7 @@ public sealed record BackgroundItem
 
     public string File { get; init; } = "";
     public Glass.BackdropFit Fit { get; init; } = Glass.BackdropFit.Fill;
-    public int Volume { get; init; }
+    public int Volume { get; init; } = 100;
     public int Speed { get; init; } = 100;
     public int Brightness { get; init; } = 100;
 
@@ -130,8 +130,8 @@ public sealed record BackgroundChoice
     public string File { get; init; } = "";
     public Glass.BackdropFit Fit { get; init; } = Glass.BackdropFit.Fill;
 
-    // Percent; none unless the person turns it up.
-    public int Volume { get; init; }
+    // Percent.
+    public int Volume { get; init; } = 100;
     public int Speed { get; init; } = 100;
     public int Brightness { get; init; } = 100;
     // The first one's own Glass levels; the rest keep theirs in More.

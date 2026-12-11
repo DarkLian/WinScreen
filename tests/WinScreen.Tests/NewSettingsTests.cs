@@ -164,7 +164,7 @@ public sealed class NewSettingsTests : IDisposable
     {
         if (!Started()) return;
         (Process settings, nint window) = OpenSettings();
-        Assert.True(AppSettings.Load(SettingsFile).PauseInFullScreen);
+        Assert.False(AppSettings.Load(SettingsFile).PauseInFullScreen);
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         // Found by Settings' own search, which brings the switch into view.
@@ -174,7 +174,7 @@ public sealed class NewSettingsTests : IDisposable
         Thread.Sleep(500);
         Click(window, Control(window, English("settings.fullScreen.pause")));
         // Settled for 300 ms, then applied and saved by WinScreen.
-        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PauseInFullScreen, 4000), "The switch wasn't applied.");
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PauseInFullScreen, 4000), "The switch wasn't applied.");
         Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
         Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
         Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).SettingsWindowPlacement is not null, 3000),
@@ -608,7 +608,7 @@ public sealed class NewSettingsTests : IDisposable
         // The button is named after its card, as every card's control is; the card itself has the button's words.
         Click(window, Shown(window, English("settings.backgrounds.applyAll")).Bounds);
         Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Backgrounds.Everywhere.More is
-            [{ Fit: Glass.BackdropFit.Center, Volume: 0 }, { Fit: Glass.BackdropFit.Center }], 3000), "Apply to all didn't give the set the picture's look.");
+            [{ Fit: Glass.BackdropFit.Center, Volume: 100 }, { Fit: Glass.BackdropFit.Center }], 3000), "Apply to all didn't give the set the picture's look.");
         Shown(window, string.Format(English("settings.effects.darkFor"), English("settings.backgrounds.everyApp")));
 
         Desktop.Wheel(PageMiddle(window), 60, window); // Back up to the list.
@@ -833,7 +833,7 @@ public sealed class NewSettingsTests : IDisposable
 
         Click(window, Control(window, English("gestures.title")));
         Click(window, Shown(window, English("gestures.moveResize.enable")).Bounds);
-        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).ModifierDrag, 3000), "Move and resize wasn't turned on.");
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).ModifierDrag, 3000), "Move and resize wasn't turned off.");
         Click(window, Shown(window, English("window.menu") + ": " + English("programs.nameHint")).Bounds);
         Thread.Sleep(400);
         Desktop.TypeCharacters(window, "calc.exe");
@@ -1114,6 +1114,8 @@ public sealed class NewSettingsTests : IDisposable
     {
         if (!Started()) return;
         (_, nint window) = OpenSettings();
+        // Its first showing can come out maximized, and Settings puts that back (SettingsWindow.Show).
+        Assert.True(Desktop.WaitFor(() => !User32.IsZoomed(window), 3000), "Settings opened maximized.");
         Rectangle settings = Desktop.BoundsOf(window);
         using var other = new TargetProcess(new Rectangle(settings.Left + 60, settings.Top + 120, 400, 300));
         var spot = new Point(settings.Left + 260, settings.Top + 270);

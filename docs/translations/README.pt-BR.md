@@ -150,7 +150,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Modos de ajuste: preencher, ajustar, esticar, lado a lado ou centralizar
 - Prévia ampla: clique para escolher um arquivo ou arraste um arquivo direto para cima dela
 - Volume próprio para o áudio do vídeo, tocando da última janela usada enquanto ela estiver em foco
-- Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho, atrás de um jogo ou app em tela cheia, ou com a economia de bateria do Windows ligada
+- Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho ou com a economia de bateria do Windows ligada e, se você quiser, atrás de um jogo ou app em tela cheia
 
 **No dia a dia**
 - Barra de ferramentas nas barras de título, menu da janela com Ctrl+clique direito e menu completo na bandeja do sistema
@@ -159,7 +159,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Configurações e menus totalmente navegáveis só pelo teclado
 - Visual de configurações nativo do Windows 11, em tema claro ou escuro
 - Lista de exclusão ou permissão: ignore apps específicos ou restrinja o WinScreen apenas aos que você escolher
-- Pausa automaticamente durante jogos e aplicativos em tela cheia
+- Pode pausar automaticamente durante jogos e aplicativos em tela cheia
 - Execução opcional como administrador para apps privilegiados como o Gerenciador de Tarefas
 - Restaure tudo na hora com Ctrl+Alt+R — as janelas também voltam ao normal automaticamente se o WinScreen fechar de forma inesperada
 - Atualizações automáticas e configurações portáteis que você pode levar para outro PC

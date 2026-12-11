@@ -17,9 +17,28 @@ public class SettingsTests
         AppSettings settings = AppSettings.Load(NewPath());
         Assert.Equal("Ctrl+Alt+T", settings.Hotkeys[AppCommand.TogglePin]);
         Assert.True(settings.ShowToolbar);
-        Assert.True(settings.ShowNotifications);
         Assert.False(settings.AutomaticUpdates);
         Assert.Equal("system", settings.Language);
+    }
+
+    // The owner's list, 11 Dec 2026.
+    [Fact]
+    public void A_fresh_install_starts_with_the_defaults_the_owner_chose()
+    {
+        AppSettings settings = AppSettings.Load(NewPath());
+        Assert.Equal(NotificationMode.Problems, settings.Notifications);
+        Assert.False(settings.PauseInFullScreen);
+        Assert.Equal(0, settings.Pip.FrameRate); // Match display.
+        Assert.True(settings.Pip.ShowDiagnostics);
+        Assert.True(settings.PipViews.RecordSound);
+        Assert.Equal(2, settings.Effects.ShadowWidth);
+        Assert.Equal((2, 2), (new AppGlassLevels().ShadowWidth, new ItemGlass().ShadowWidth));
+        Assert.Equal((100, 100), (new BackgroundItem().Volume, settings.Backgrounds.Everywhere.Volume));
+        Assert.False(settings.StopEffectsWithoutClicks);
+        Assert.False(settings.Backgrounds.PauseInFullScreen);
+        Assert.True(settings.OpacityWheel);
+        Assert.True(settings.ModifierDrag);
+        Assert.True(settings.WindowMenu);
     }
 
     // The helper used to hand over its whole settings, putting back anything the ordinary copy changed meanwhile.
@@ -74,7 +93,7 @@ public class SettingsTests
         string path = NewPath();
         var settings = new AppSettings
         {
-            OpaqueOnHover = true, ExcludedPrograms = ["exampleprogram"], Notifications = NotificationMode.Problems,
+            OpaqueOnHover = true, ExcludedPrograms = ["exampleprogram"], Notifications = NotificationMode.Off,
             Language = "zh-Hant", Updates = UpdateMode.TellMe
         };
         settings.Hotkeys[AppCommand.TogglePin] = "Ctrl+Shift+F9";
@@ -283,10 +302,10 @@ public sealed class SettingsWindowTests : IDisposable
         {
             ExcludedPrograms = ["steam"], IncludedPrograms = ["obs64"],
             ShowToolbar = false, ShortcutSheet = false, MenuTransparency = false,
-            RunAsAdministrator = true, PauseInFullScreen = false, ModifierDrag = true,
-            SnapWhileDragging = false, WindowMenu = true, PausePinWhenMaximized = true, OpaqueOnHover = true,
-            HighlightPinned = true, PipAutoMove = true, PipMiddleClickScroll = false, OpacityWheel = true,
-            DetectAlreadyDark = false, HideCaptureBorder = false, StopEffectsWithoutClicks = false,
+            RunAsAdministrator = true, PauseInFullScreen = true, ModifierDrag = false,
+            SnapWhileDragging = false, WindowMenu = false, PausePinWhenMaximized = true, OpaqueOnHover = true,
+            HighlightPinned = true, PipAutoMove = true, PipMiddleClickScroll = false, OpacityWheel = false,
+            DetectAlreadyDark = false, HideCaptureBorder = false, StopEffectsWithoutClicks = true,
             Toolbar = new ToolbarPreferences { Placement = ToolbarPlacement.Right, Trigger = ToolbarTrigger.Either,
                 HoverDelayMilliseconds = 900, Buttons = [AppCommand.ToggleDark, AppCommand.TogglePin] },
             Anchors = new AnchorPreferences { Automatic = true, OnlyPrograms = ["code"], ExcludedPrograms = ["mspaint"],
@@ -305,14 +324,14 @@ public sealed class SettingsWindowTests : IDisposable
             PipViews = new PipViewPreferences { HoverPreview = PipHoverPreview.Lens, MinimizeToTaskbar = false,
                 KeepMinimizedOriginalsOnTaskbar = false, AlwaysShowTitleBar = true, KeepHiddenOnNewViews = false,
                 SavePictures = true, CopyPictures = false, PictureFolder = @"C:\Views\Pictures", RecordingFolder = @"C:\Views\Recordings",
-                RecordSound = true, RecordingFrameRate = 30 },
+                RecordSound = false, RecordingFrameRate = 30 },
         };
         settings.Hotkeys[AppCommand.OpenPip] = "Ctrl+Shift+F9";
         settings.Pip.Backend = PipBackendPreference.Wgc;
         settings.Pip.FrameRate = 30;
         settings.Pip.OpacityPercent = 70;
         settings.Pip.Scaling = PipScaling.Crisp;
-        settings.Pip.ShowDiagnostics = true;
+        settings.Pip.ShowDiagnostics = false;
         return settings;
     }
 

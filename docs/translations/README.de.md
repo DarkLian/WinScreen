@@ -152,7 +152,7 @@ Medien auch direkt per Weblink einbinden.
 - Anpassungsmodi: Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
 - Große Vorschau: anklicken zur Dateiauswahl oder Datei einfach per Drag-and-Drop hineinziehen
 - Eigene Lautstärke für den Videoton – spielt nur aus dem zuletzt genutzten Fenster, solange es im Vordergrund liegt
-- Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop, hinter Spielen/Vollbild-Apps sowie im Windows-Stromsparmodus
+- Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop sowie im Windows-Stromsparmodus – auf Wunsch auch hinter Spielen/Vollbild-Apps
 
 **Für den Alltag**
 - Symbolleiste auf Titelleisten, Fenstermenü per Strg+Rechtsklick und vollständiges Infobereich-Menü
@@ -161,7 +161,7 @@ Medien auch direkt per Weblink einbinden.
 - Einstellungen und Menüs komplett per Tastatur bedienbar
 - Einstellungen im vertrauten Windows-11-Design, hell oder dunkel
 - Ausnahme- und Positivliste: bestimmte Programme ignorieren oder WinScreen gezielt auf ausgewählte Apps beschränken
-- Pausiert automatisch bei Spielen und Vollbild-Apps
+- Pausiert auf Wunsch automatisch bei Spielen und Vollbild-Apps
 - Bei Bedarf als Administrator starten, etwa für den Task-Manager
 - Alles auf einmal zurücksetzen mit Strg+Alt+R – selbst bei einem unerwarteten Absturz von WinScreen werden Fenster automatisch wiederhergestellt
 - Automatische Updates sowie Einstellungen, die sich leicht auf einen anderen PC mitnehmen lassen

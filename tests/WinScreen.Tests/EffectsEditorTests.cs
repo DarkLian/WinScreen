@@ -93,7 +93,7 @@ public sealed class EffectsEditorTests
             Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\sea.mp4", Volume = 30 }, new BackgroundItem { File = @"C:\a\waves.mp4" }]),
         };
         (EffectsEditor editor, _) = Editing(settings);
-        Assert.Equal(["sea.mp4, sound 30%", "waves.mp4"], editor.Choice.Items.Select(editor.ItemText));
+        Assert.Equal(["sea.mp4, sound 30%", "waves.mp4, sound 100%"], editor.Choice.Items.Select(editor.ItemText));
         editor.ApplyToAll();
         Assert.Equal("waves.mp4, sound 30%", editor.ItemText(editor.Choice.Items[1]));
 

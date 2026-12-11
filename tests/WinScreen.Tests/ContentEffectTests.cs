@@ -265,25 +265,24 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Every_app_has_no_background_and_no_sound_until_one_is_chosen()
+    public void Every_app_has_no_background_until_one_is_chosen()
     {
         BackgroundPreferences none = AppSettings.Parse("{}").Backgrounds;
         Assert.Null(none.For("chrome"));
         Assert.Empty(none.Apps);
-        Assert.Equal(0, none.Everywhere.Volume);
     }
 
     [Fact]
     public void An_app_with_its_own_background_uses_it_and_every_other_app_uses_every_apps()
     {
         BackgroundPreferences chosen = AppSettings.Parse("""
-            {"Backgrounds":{"Everywhere":{"File":"C:\\Pictures\\sea.mp4","Fit":3,"Volume":40},
+            {"Backgrounds":{"Everywhere":{"File":"C:\\Pictures\\sea.mp4","Fit":3,"Volume":0},
              "Apps":[{"Program":"Code.exe","Background":{"File":"C:\\Pictures\\code.png","Fit":1}},
                      {"Program":"notepad","Background":{"File":""}}]}}
             """).Backgrounds;
-        Assert.Equal(new BackdropSet([new BackdropChoice(@"C:\Pictures\sea.mp4", BackdropFit.Tile, 40)]), chosen.For("chrome"));
+        Assert.Equal(new BackdropSet([new BackdropChoice(@"C:\Pictures\sea.mp4", BackdropFit.Tile, 0)]), chosen.For("chrome"));
         // Names are matched as Windows reports a process: no ".exe", any case.
-        Assert.Equal(new BackdropSet([new BackdropChoice(@"C:\Pictures\code.png", BackdropFit.Fit)]), chosen.For("code"));
+        Assert.Equal(new BackdropSet([new BackdropChoice(@"C:\Pictures\code.png", BackdropFit.Fit, 100)]), chosen.For("code"));
         Assert.Equal("Code", chosen.Apps[0].Program);
         // Listed with no file: none, whatever every app has.
         Assert.Null(chosen.For("Notepad"));
@@ -335,7 +334,7 @@ public sealed class BackdropTests
         BackdropSet set = read.Backdrop!;
         Assert.Equal(3, set.Items.Count);
         Assert.Equal((BackdropOrder.Shuffle, 2), (set.Order, set.Minutes));
-        Assert.Equal(new BackdropChoice(@"C:\p\hill.png", BackdropFit.Fit, 0, 100, 60), set.Items[1]);
+        Assert.Equal(new BackdropChoice(@"C:\p\hill.png", BackdropFit.Fit, 100, 100, 60), set.Items[1]);
         Assert.True(set.HasSound);
         // Taking the first away moves the next up.
         BackgroundChoice fewer = read.WithItems(read.Items.Skip(1));
@@ -597,14 +596,14 @@ public sealed class PageReaderTests
     public void Text_stays_as_it_is_with_its_shadow_until_chosen_and_each_app_keeps_its_own()
     {
         EffectPreferences effects = AppSettings.Parse("{}").Effects;
-        Assert.Equal((GlassText.AsItIs, 100, 3), (effects.TextColor, effects.ShadowPercent, effects.ShadowWidth));
-        Assert.Equal((GlassText.AsItIs, 1f, 3), (effects.Levels.TextColor, effects.Levels.Shadow, effects.Levels.ShadowWidth));
+        Assert.Equal((GlassText.AsItIs, 100, 2), (effects.TextColor, effects.ShadowPercent, effects.ShadowWidth));
+        Assert.Equal((GlassText.AsItIs, 1f, 2), (effects.Levels.TextColor, effects.Levels.Shadow, effects.Levels.ShadowWidth));
         EffectPreferences chosen = AppSettings.Parse(
             @"{""SchemaVersion"":6,""Effects"":{""TextColor"":9,""Apps"":[{""Program"":""Chrome"",""TextColor"":1,""ShadowPercent"":40,""ShadowWidth"":6},{""Program"":""Notes""}]}}").Effects;
         Assert.Equal(GlassText.AsItIs, chosen.TextColor);
         ContentLevels chrome = chosen.LevelsFor("chrome"), notes = chosen.LevelsFor("notes");
         Assert.Equal((GlassText.Light, 0.4f, 6), (chrome.TextColor, chrome.Shadow, chrome.ShadowWidth));
-        Assert.Equal((GlassText.AsItIs, 1f, 3), (notes.TextColor, notes.Shadow, notes.ShadowWidth));
+        Assert.Equal((GlassText.AsItIs, 1f, 2), (notes.TextColor, notes.Shadow, notes.ShadowWidth));
         // An app's own levels start from every app's, text color and shadow included.
         AppGlassLevels fresh = (chosen with { TextColor = GlassText.Dark, ShadowPercent = 0, ShadowWidth = 8 }).LevelsOf("paint");
         Assert.Equal((GlassText.Dark, 0, 8), (fresh.TextColor, fresh.ShadowPercent, fresh.ShadowWidth));

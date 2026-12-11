@@ -38,10 +38,10 @@ settings.Anchors = settings.Anchors with { Side = AnchorSide.Left, Automatic = t
 // checks each one wherever a fixture holds the value set here (SettingsFixtureTests.LaterChoices: keep both lists alike).
 (string Path, object Value)[] later =
 [
-    ("Theme", "dark"), ("StopEffectsWithoutClicks", false), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
+    ("Theme", "dark"), ("StopEffectsWithoutClicks", true), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
     ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120), ("PipViews.HideFromSharing", true),
     ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
-    ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", false),
+    ("Backgrounds.PauseInFullScreen", true), ("Backgrounds.PauseOnBatterySaver", false),
 ];
 foreach ((string path, object value) in later)
 {

@@ -152,7 +152,7 @@ charger des médias depuis un lien web.
 - Modes de mise à l'échelle : remplir, ajuster, étirer, mosaïque ou centrer
 - Grand aperçu interactif : cliquez pour parcourir vos fichiers ou glissez-en un directement dessus
 - Volume audio dédié pour la vidéo, lu depuis la dernière fenêtre utilisée tant qu'elle reste au premier plan
-- Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau, derrière un jeu ou une app en plein écran, ou lorsque l'économiseur de batterie Windows est actif
+- Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau ou lorsque l'économiseur de batterie Windows est actif, et en option derrière un jeu ou une app en plein écran
 
 **Au quotidien**
 - Barre d'outils dans la barre de titre, menu contextuel de fenêtre via Ctrl+clic droit et menu complet dans la zone de notification
@@ -161,7 +161,7 @@ charger des médias depuis un lien web.
 - Paramètres et menus entièrement pilotables au clavier
 - Interface des paramètres inspirée de Windows 11, en thème clair ou sombre
 - Liste d'exclusion ou d'inclusion : ignorez certains programmes ou limitez WinScreen uniquement à ceux de votre choix
-- Mise en pause automatique pendant les jeux et applications en plein écran
+- Mise en pause automatique en option pendant les jeux et applications en plein écran
 - Exécution en tant qu'administrateur à la demande pour les applications système comme le Gestionnaire des tâches
 - Réinitialisation complète en un instant avec Ctrl+Alt+R — vos fenêtres sont également restaurées automatiquement si WinScreen se ferme de manière inattendue
 - Mises à jour automatiques et paramètres faciles à transférer vers un autre PC

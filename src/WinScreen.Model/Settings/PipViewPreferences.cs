@@ -22,7 +22,7 @@ public sealed record PipViewPreferences
     public string? PictureFolder { get; init; }
     // Null is Windows' Screen Recordings folder under Videos, where the Snipping Tool saves.
     public string? RecordingFolder { get; init; }
-    public bool RecordSound { get; init; }
+    public bool RecordSound { get; init; } = true;
     // Frames a second for recordings; 0 is the view's own rate.
     public int RecordingFrameRate { get; init; }
     // How much Keep the last ... keeps, in steps of ten seconds.

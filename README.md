@@ -146,7 +146,7 @@ backgrounds and even load media directly from a web link.
 - Fill, fit, stretch, tile, or center scaling modes
 - Large preview pane: click to browse or drag and drop a file straight onto it
 - Dedicated video audio volume, playing from the most recently active window while it's in focus
-- Smart auto-pause when the window is minimized, on another desktop, behind a game or fullscreen app, or when Windows Battery Saver is active
+- Smart auto-pause when the window is minimized, on another desktop, or when Windows Battery Saver is active, and optionally behind a game or fullscreen app
 
 **Everyday use**
 - Title-bar toolbar, Ctrl+right-click window menu, and a complete system-tray menu
@@ -155,7 +155,7 @@ backgrounds and even load media directly from a web link.
 - Full keyboard navigation across settings and menus
 - Native Windows 11-style Settings UI in light or dark theme
 - Blocklist and allowlist: exclude specific apps or limit WinScreen to only the ones you choose
-- Automatically pauses during games and fullscreen apps
+- Can pause automatically during games and fullscreen apps
 - Optional elevation (run as administrator) for privileged apps like Task Manager
 - Reset everything instantly with Ctrl+Alt+R—windows also restore automatically if WinScreen closes unexpectedly
 - Automatic updates and portable settings you can bring to another PC

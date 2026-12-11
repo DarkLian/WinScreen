@@ -115,9 +115,9 @@ public sealed class ModifierHookPolicyTests
     }
 
     [Fact]
-    public void It_is_off_until_asked_for_and_damaged_settings_keep_it_safe()
+    public void It_is_on_from_the_start_and_damaged_settings_keep_it_safe()
     {
-        Assert.False(new AppSettings().ModifierDrag);
+        Assert.True(new AppSettings().ModifierDrag);
         Assert.True(new AppSettings().SnapWhileDragging);
         string path = Path.Combine(Directory.CreateTempSubdirectory("winscreen-modifier").FullName, "settings.json");
         File.WriteAllText(path, "{\"ModifierKey\":9,\"ModifierExclusions\":null}");

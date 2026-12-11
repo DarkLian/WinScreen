@@ -557,7 +557,7 @@ public sealed class AppSettings
 
     public bool ShowToolbar { get; set; } = true;
     public bool ShortcutSheet { get; set; } = true;
-    public NotificationMode Notifications { get; set; }
+    public NotificationMode Notifications { get; set; } = NotificationMode.Problems;
     public bool MenuTransparency { get; set; } = true;
     public UpdateMode Updates { get; set; }
 
@@ -572,20 +572,20 @@ public sealed class AppSettings
     public string Language { get; set; } = "system";
 
     public string Theme { get; set; } = "system";
-    public bool PauseInFullScreen { get; set; } = true;
+    public bool PauseInFullScreen { get; set; }
     public bool PausePinWhenMaximized { get; set; }
     public bool OpaqueOnHover { get; set; }
     public bool HighlightPinned { get; set; }
     public bool PipAutoMove { get; set; }
     public bool PipMiddleClickScroll { get; set; } = true;
 
-    public bool ModifierDrag { get; set; }
+    public bool ModifierDrag { get; set; } = true;
 
     public ModifierKey ModifierKey { get; set; }
 
     public bool SnapWhileDragging { get; set; } = true;
 
-    public bool WindowMenu { get; set; }
+    public bool WindowMenu { get; set; } = true;
     public WindowMenuGesture WindowMenuGesture { get; set; }
     public List<string> WindowMenuExclusions { get; set; } = [];
 
@@ -609,11 +609,11 @@ public sealed class AppSettings
     public bool WelcomeShown { get; set; }
 
     public int DefaultOpacityPercent { get; set; } = 80;
-    public bool OpacityWheel { get; set; }
+    public bool OpacityWheel { get; set; } = true;
 
     public bool HideCaptureBorder { get; set; } = true;
     public bool DetectAlreadyDark { get; set; } = true;
-    public bool StopEffectsWithoutClicks { get; set; } = true;
+    public bool StopEffectsWithoutClicks { get; set; }
     public PinBorderPreferences PinBorder { get; set; } = new();
     public PipViewPreferences PipViews { get; set; } = new();
     public PipHoverPreferences PipHover { get; set; } = new();
@@ -747,7 +747,7 @@ public sealed class AppSettings
         loaded.Language = loaded.Language is "en" or "zh-Hans" or "zh-Hant" ? loaded.Language : "system";
         loaded.Theme = loaded.Theme is "light" or "dark" ? loaded.Theme : "system";
         loaded.Updates = Enum.IsDefined(loaded.Updates) ? loaded.Updates : UpdateMode.Off;
-        loaded.Notifications = Enum.IsDefined(loaded.Notifications) ? loaded.Notifications : NotificationMode.All;
+        loaded.Notifications = Enum.IsDefined(loaded.Notifications) ? loaded.Notifications : defaults.Notifications;
         loaded.DefaultOpacityPercent =
             Math.Clamp(loaded.DefaultOpacityPercent, LowestOpacityPercent, HighestOpacityPercent);
         foreach ((AppCommand command, string hotkey) in defaults.Hotkeys)

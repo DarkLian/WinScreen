@@ -107,10 +107,10 @@ public sealed class WindowManagementTests
     }
 
     [Fact]
-    public void New_gestures_are_off_and_new_commands_have_no_default_hotkeys()
+    public void The_window_menu_gesture_is_on_and_new_commands_have_no_default_hotkeys()
     {
         var settings = new AppSettings();
-        Assert.False(settings.WindowMenu);
+        Assert.True(settings.WindowMenu);
         Assert.Empty(settings.WindowMenuExclusions);
         foreach (var command in new[] { AppCommand.ShowWindowMenu, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDarkTitleBar })
         {

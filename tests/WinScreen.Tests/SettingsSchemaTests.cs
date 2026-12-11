@@ -70,7 +70,7 @@ public sealed class SettingsSchemaTests : IDisposable
         Assert.Equal(0, loaded.Effects.ShadowPercent);
         Assert.Equal([0, 100], loaded.Effects.Apps.Select(app => app.ShadowPercent));
         Assert.Equal([0, 100], loaded.Backgrounds.Everywhere.Items.Select(item => item.GlassLevels!.ShadowPercent));
-        Assert.All(loaded.Effects.Apps, app => Assert.Equal(3, app.ShadowWidth));
+        Assert.All(loaded.Effects.Apps, app => Assert.Equal(2, app.ShadowWidth));
 
         loaded.Save(SettingsFile);
         JsonObject saved = JsonNode.Parse(File.ReadAllText(SettingsFile))!.AsObject();
@@ -352,6 +352,8 @@ public sealed class SettingsSchemaTests : IDisposable
             Dictionary<string, string> actual = Values(loaded);
             string[] lost = expected.Keys.Union(actual.Keys)
                 .Where(path => !path.StartsWith(change.MayCost, StringComparison.Ordinal))
+                // Written from Notifications, for copies from before it.
+                .Where(path => change.MayCost != "$.Notifications" || path != "$.ShowNotifications")
                 .Where(path => expected.GetValueOrDefault(path) != actual.GetValueOrDefault(path)).ToArray();
             if (lost.Length > 0)
                 problems.Add($"{change.Description}: also changed {string.Join(", ", lost.Take(5))}{(lost.Length > 5 ? ", …" : "")}");
@@ -477,11 +479,11 @@ public sealed class SettingsSchemaTests : IDisposable
         using (JsonDocument saved = JsonDocument.Parse(File.ReadAllText(SettingsFile)))
             Assert.False(saved.RootElement.GetProperty("ShowNotifications").GetBoolean());
 
-        new AppSettings().Save(SettingsFile);
+        new AppSettings { Notifications = NotificationMode.All }.Save(SettingsFile);
         using (JsonDocument saved = JsonDocument.Parse(File.ReadAllText(SettingsFile)))
             Assert.True(saved.RootElement.GetProperty("ShowNotifications").GetBoolean());
         Assert.Equal(NotificationMode.Off, AppSettings.Parse("""{ "SchemaVersion": 5, "Notifications": 2, "ShowNotifications": true }""").Notifications);
-        Assert.Equal(NotificationMode.All, AppSettings.Parse("""{ "SchemaVersion": 5, "Notifications": 9 }""").Notifications);
+        Assert.Equal(NotificationMode.Problems, AppSettings.Parse("""{ "SchemaVersion": 5, "Notifications": 9 }""").Notifications);
     }
 
     [Fact]

@@ -222,13 +222,13 @@ features.unassigned 81525F12EBD18B4B
 features.wheelShortcut D26D4E6534B736E9
 features.windowMenu 45F1F2C2194514D1
 gestures.exclusions 0E49DCA74FCC14BB
-gestures.hookHelp EC021C7734029CE5
+gestures.hookHelp 7996F028561D4AEB
 gestures.menu.ctrlMiddle FF778D202E8557E3
 gestures.menu.ctrlRight 1E9C9DFFFF94C459
 gestures.menu.ctrlShiftRight 3CF35ABBD2190C5B
 gestures.menu.enable CE0D05D65C5B5FA5
 gestures.menu.gesture 5E7935E7DB54A1E0
-gestures.menu.help AD18F0B79B0A8D26
+gestures.menu.help 04C39EA1C6A6A4BA
 gestures.moveResize.enable E50D4B6B0D4A1CC6
 gestures.moveResize.help 77CF8234E716C958
 gestures.moveResize.modifier 9DC3A0F2689EAA68

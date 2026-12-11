@@ -12,10 +12,10 @@ public enum PipScaling { Auto, Crisp, Smooth }
 public sealed class PipPreferences
 {
     public PipBackendPreference Backend { get; set; } = PipBackendPreference.Auto;
-    public int FrameRate { get; set; } = 60;
+    public int FrameRate { get; set; }
     public int OpacityPercent { get; set; } = 100;
     public PipScaling Scaling { get; set; }
-    public bool ShowDiagnostics { get; set; }
+    public bool ShowDiagnostics { get; set; } = true;
     internal bool RequireHiddenBorder { get; set; }
     public int PixelBudget { get; set; } = 8_294_400;
     public static readonly int[] FrameRates = [0, 15, 24, 30, 48, 60, 90, 120, 144, 165, 180, 200, 240, 280, 300, 360, 480];
@@ -241,10 +241,10 @@ internal sealed class PipPreferencesConverter : JsonConverter<PipPreferences>
         return new PipPreferences
         {
             Backend = Choice(nameof(PipPreferences.Backend), PipBackendPreference.Auto),
-            FrameRate = Number(nameof(PipPreferences.FrameRate), 60),
+            FrameRate = Number(nameof(PipPreferences.FrameRate), 0),
             OpacityPercent = Number(nameof(PipPreferences.OpacityPercent), 100),
             Scaling = Choice(nameof(PipPreferences.Scaling), PipScaling.Auto),
-            ShowDiagnostics = root.TryGetProperty(nameof(PipPreferences.ShowDiagnostics), out var diagnostics) && diagnostics.ValueKind == JsonValueKind.True,
+            ShowDiagnostics = !root.TryGetProperty(nameof(PipPreferences.ShowDiagnostics), out var diagnostics) || diagnostics.ValueKind != JsonValueKind.False,
             PixelBudget = Number(nameof(PipPreferences.PixelBudget), 8_294_400),
         }.Validated();
     }
