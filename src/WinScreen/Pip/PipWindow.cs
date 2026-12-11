@@ -278,6 +278,15 @@ public sealed partial class PipWindow : Form
         _minimizedOriginal ? T("pip.state.minimizedHidden") : "",
     }.Where(value => value.Length > 0));
 
+    // Windows said yes after this view's capture started with the border.
+    internal void BorderMayGo()
+    {
+        if (_cleaned || _thumbnail is null) return;
+        if (_parkedCaptureFallback) ConfigureParkedCapture();
+        else if (_thumbnail.CaptureBorderVisible) _thumbnail.StartAgain();
+        else if (_thumbnail.CanRetry) _thumbnail.Retry();
+    }
+
     internal void RetryCapture()
     {
         if (_suspended) ResumeView();

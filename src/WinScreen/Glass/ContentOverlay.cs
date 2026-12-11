@@ -64,6 +64,7 @@ internal sealed unsafe class ContentOverlay : Form
     private nint _composition, _target, _visual;
     private Direct3D11CaptureFramePool? _pool;
     private GraphicsCaptureSession? _session;
+    internal bool BorderShown { get; private set; }
     private global::Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice? _captureDevice;
 
     public ContentOverlay(nint source, ContentLook look, ContentLevels levels, bool leaveAlreadyDark = true, BackdropSet? backdrop = null,
@@ -462,7 +463,7 @@ internal sealed unsafe class ContentOverlay : Form
         _session = _pool.CreateCaptureSession(item);
         if (global::Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsCursorCaptureEnabled"))
             _session.IsCursorCaptureEnabled = false;
-        Pip.CaptureBorder.TryHide(_session, wait: 0); // The effect sits on the window, so a border would frame it.
+        BorderShown = !Pip.CaptureBorder.TryHide(_session, wait: 0); // The effect sits on the window, so a border would frame it.
         _session.StartCapture();
     }
 

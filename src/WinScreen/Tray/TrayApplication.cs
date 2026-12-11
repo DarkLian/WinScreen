@@ -248,6 +248,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _tray.Visible = _role != AppRole.Helper; // The helper speaks through the ordinary copy's icon.
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += FollowWindowsTheme;
         Microsoft.Win32.SystemEvents.SessionEnding += PutBackForSessionEnd;
+        Pip.CaptureBorder.Allowed += CaptureBorderAllowed;
         Microsoft.Win32.SystemEvents.SessionEnded += FinishRecordings;
         // A replay left by a WinScreen that ended without its own exit.
         if (_role != AppRole.Helper) _ = Task.Run(() => Pip.PipWindow.ClearOldReplays());
@@ -832,7 +833,9 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             if (_settings.HideCaptureBorder && !Pip.CaptureBorder.Wanted) Pip.CaptureBorder.Forget(); // Ask again: the Windows setting may have changed.
             Pip.CaptureBorder.Wanted = _settings.HideCaptureBorder;
-            if (Pip.CaptureBorder.Wanted && Pip.CaptureBorder.Supported()) _ = Pip.CaptureBorder.Prepare();
+            if (!Pip.CaptureBorder.Wanted || !Pip.CaptureBorder.Supported()) return;
+            if (StorePackage.Installed && SynchronizationContext.Current is { } ui) Pip.CaptureBorder.AskWhenNeeded(ui, Pip.CaptureBorder.EarlierAnswer);
+            else _ = Pip.CaptureBorder.Prepare();
         });
         Part(() =>
         {
@@ -1867,6 +1870,12 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
+    private void CaptureBorderAllowed()
+    {
+        foreach (PipWindow view in _viewsInOrder.ToArray()) view.BorderMayGo();
+        _content.StartAgainWithoutBorder();
+    }
+
     protected override void ExitThreadCore()
     {
         // Settings first, while everything it puts into effect is still there: closing it applies a change still
@@ -1886,6 +1895,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _menuGuard.Dispose();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= FollowWindowsTheme;
         Microsoft.Win32.SystemEvents.SessionEnding -= PutBackForSessionEnd;
+        Pip.CaptureBorder.Allowed -= CaptureBorderAllowed;
         Microsoft.Win32.SystemEvents.SessionEnded -= FinishRecordings;
         _watch.Dispose();
         _borders.Dispose();

@@ -14,6 +14,10 @@ internal static class CaptureBorder
     private const int AnswerWaitMilliseconds = 1000;
     private static readonly object Gate = new();
     private static Task<bool>? _answer;
+    private static SynchronizationContext? _askOn;
+
+    // Windows' yes, come after captures may have started with the border.
+    internal static event Action? Allowed;
 
     internal static bool Wanted { get; set; } = true;
 
@@ -46,7 +50,46 @@ internal static class CaptureBorder
     internal static Task<bool> Prepare()
     {
         lock (Gate)
-            return _answer ??= StorePackage.Installed && SynchronizationContext.Current is { } ui ? AskOn(ui) : Task.Run(Ask);
+        {
+            if (_answer is not null) return _answer;
+            if (_askOn is { } later)
+            {
+                _answer = AskOn(later);
+                _answer.ContinueWith(answer => { if (answer.Result) later.Post(_ => Allowed?.Invoke(), null); },
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+                return _answer;
+            }
+            return _answer = StorePackage.Installed && SynchronizationContext.Current is { } ui ? AskOn(ui) : Task.Run(Ask);
+        }
+    }
+
+    // The Store edition: Windows asks the person, so not at start but when a view or an effect first wants the border
+    // gone (owner, 12 Dec 2026). An answer given before is taken as it is.
+    internal static void AskWhenNeeded(SynchronizationContext ui, Func<bool?> earlier)
+    {
+        lock (Gate)
+        {
+            _askOn = ui;
+            if (_answer is null && earlier() is bool known) _answer = Task.FromResult(known);
+        }
+    }
+
+    internal static bool? EarlierAnswer()
+    {
+        try
+        {
+            return AppCapability.Create("graphicsCaptureWithoutBorder").CheckAccess() switch
+            {
+                AppCapabilityAccessStatus.Allowed => true,
+                AppCapabilityAccessStatus.UserPromptRequired => null,
+                _ => false,
+            };
+        }
+        catch (Exception failure)
+        {
+            Diagnostics.Log.Swallowed(failure);
+            return null;
+        }
     }
 
     // An app from the Store isn't simply allowed: Windows asks the person, once, which needs the thread WinScreen's
@@ -60,7 +103,7 @@ internal static class CaptureBorder
 
     internal static void Forget()
     {
-        lock (Gate) _answer = null;
+        lock (Gate) { _answer = null; _askOn = null; }
     }
 
     private static async Task<bool> AskWindows()

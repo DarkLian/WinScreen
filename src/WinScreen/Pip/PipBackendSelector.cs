@@ -207,6 +207,11 @@ internal sealed class PipBackendSelector : IPipRenderBackend
             _advanced?.SetPacing(next.FrameRate, next.Scaling);
             return;
         }
+        StartAgain();
+    }
+
+    internal void StartAgain()
+    {
         UseDwm();
         EndRecording();
         _advanced?.Dispose();

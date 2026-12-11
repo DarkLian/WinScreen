@@ -63,6 +63,57 @@ public sealed class CaptureBorderTests : IDisposable
 
     [Fact]
     public void It_is_on_by_default() => Assert.True(new AppSettings().HideCaptureBorder);
+
+    // The Store edition (owner, 12 Dec 2026): Windows asks the person, so not at start but when a capture first wants
+    // the border gone, on WinScreen's own thread; the yes is announced there so captures begun with the border start again.
+    [Fact]
+    public async Task From_the_Store_the_person_is_asked_when_a_capture_first_needs_it_not_at_start()
+    {
+        int asked = 0, allowed = 0;
+        Action announced = () => allowed++;
+        CaptureBorder.Forget();
+        CaptureBorder.Wanted = true;
+        CaptureBorder.Supported = () => true;
+        CaptureBorder.Ask = () => { asked++; return Task.FromResult(true); };
+        var ui = new Inline();
+        CaptureBorder.Allowed += announced;
+        try
+        {
+            CaptureBorder.AskWhenNeeded(ui, () => null);
+            Assert.Equal(0, asked);
+            bool hidden = await Task.Run(() => CaptureBorder.TryHide(_ => { }));
+            Assert.True(hidden);
+            Assert.Equal(1, asked);
+            Assert.True(SpinWait.SpinUntil(() => allowed == 1, 2000), "The yes wasn't announced.");
+            Assert.Equal(2, ui.Posts); // The question, then the yes.
+        }
+        finally { CaptureBorder.Allowed -= announced; }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void From_the_Store_an_answer_given_before_is_taken_without_asking(bool given)
+    {
+        int asked = 0;
+        CaptureBorder.Forget();
+        CaptureBorder.Wanted = true;
+        CaptureBorder.Supported = () => true;
+        CaptureBorder.Ask = () => { asked++; return Task.FromResult(true); };
+        CaptureBorder.AskWhenNeeded(new Inline(), () => given);
+        Assert.Equal(given, CaptureBorder.TryHide(_ => { }));
+        Assert.Equal(0, asked);
+    }
+
+    private sealed class Inline : SynchronizationContext
+    {
+        public int Posts;
+        public override void Post(SendOrPostCallback callback, object? state)
+        {
+            Interlocked.Increment(ref Posts);
+            callback(state);
+        }
+    }
 }
 
 /// <summary>

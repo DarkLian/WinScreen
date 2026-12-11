@@ -305,6 +305,29 @@ internal sealed class ContentEffects : IDisposable
         Hear();
     }
 
+    // Windows said yes after these effects started with the border: started again, keeping their own levels,
+    // background and the picture showing.
+    internal void StartAgainWithoutBorder()
+    {
+        foreach ((nint window, ContentOverlay overlay) in _overlays.ToArray())
+        {
+            if (!overlay.BorderShown) continue;
+            ContentLook look = overlay.Look;
+            bool plain = _plain.Contains(window), ownLevels = _ownLevels.TryGetValue(window, out ContentLevels levels),
+                ownBackground = _ownBackgrounds.TryGetValue(window, out BackdropSet? background);
+            int showing = overlay.ShowingAt;
+            TurnOff(window);
+            if (_overlays.ContainsKey(window) || !Native.User32.IsWindow(window)) continue;
+            if (ownLevels) _ownLevels[window] = levels;
+            if (ownBackground) _ownBackgrounds[window] = background!;
+            try
+            {
+                if (Toggle(window, look, plain) && showing >= 0) ShowBackground(window, showing);
+            }
+            catch (WindowOperationException failure) { Problem?.Invoke(failure.Message); }
+        }
+    }
+
     public void TurnAllOff()
     {
         foreach (nint window in _overlays.Keys.ToArray())
