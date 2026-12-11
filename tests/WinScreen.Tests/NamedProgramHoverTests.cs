@@ -112,7 +112,7 @@ public sealed class NamedProgramArchitectureTests
             PipHoverApps.Preferences = new PipHoverPreferences { ChooseForMe = false, Programs = ["charmap"] };
 
             Assert.Equal((PipHoverApp.Listed, false), PipEnhancedHover.Describe(window));
-            Assert.False(PipEnhancedHover.CanAttempt(window));
+            Assert.False(PipEnhancedHover.CanOffer(window));
             Assert.False(PipEnhancedHover.StartsOn(window));
         }
         finally

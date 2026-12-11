@@ -308,32 +308,6 @@ public sealed class NewSettingsTests : IDisposable
         return [.. found];
     }
 
-    // Picture-in-Picture: a program has Enhanced hover or Show original, never both.
-    [Fact]
-    public void A_program_moves_from_Show_original_to_Enhanced_hover()
-    {
-        if (!Pip.PipEnhancedHover.Supported)
-        {
-            Skipped.Because("Enhanced hover isn't supported on this PC.");
-            return;
-        }
-        if (!Started(new AppSettings { PipOriginalPrograms = ["notepad"] })) return;
-        (Process settings, nint window) = OpenSettings();
-        Desktop.GainForegroundRights();
-        Desktop.Activate(window);
-        string hover = "notepad: " + English("menu.view.hover");
-        Click(window, Control(window, English("pip.open")));
-        Assert.True(Shown(window, hover).Enabled, "Enhanced hover can't be changed.");
-        Click(window, Shown(window, hover).Bounds);
-        Assert.True(Desktop.WaitFor(() =>
-        {
-            AppSettings saved = AppSettings.Load(SettingsFile);
-            return saved.PipHover.Programs.Contains("notepad") && !saved.PipOriginalPrograms.Contains("notepad");
-        }, 4000), "notepad didn't move from Show original to Enhanced hover.");
-        Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
-        Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
-    }
-
     // Ported from SettingsLayoutTests.Removing_an_app_keeps_the_page_where_it_was and ViewPictureTests: removing an app
     // leaves the keyboard on the remove button that takes its place; with Copy only there is no folder to change.
     [Fact]
@@ -349,7 +323,9 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.Activate(window);
         Click(window, Control(window, English("pip.open")));
         string Remove(string app) => string.Format(English("settings.pip.apps.remove"), app);
-        Click(window, Shown(window, Remove("app3")).Bounds);
+        Rectangle third = Shown(window, Remove("app3")).Bounds;
+        SaveLook(window, "new-settings-show-original");
+        Click(window, third);
         Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app3"), 3000), "app3 wasn't removed.");
         Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Focused && control.Name == Remove("app4")), 3000),
             "The keyboard isn't on the remove button that took app3's place.");
@@ -528,33 +504,6 @@ public sealed class NewSettingsTests : IDisposable
                 if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) - Math.Min(pixel.R, Math.Min(pixel.G, pixel.B)) > 60) found++;
             }
         return found;
-    }
-
-    // Choose for me shows the recommended choices without forgetting the person's own: turned off again, theirs are
-    // back.
-    [Fact]
-    public void Choose_for_me_keeps_the_persons_own_hover_choices()
-    {
-        if (!Pip.PipEnhancedHover.Supported)
-        {
-            Skipped.Because("Enhanced hover isn't supported on this PC.");
-            return;
-        }
-        if (!Started(new AppSettings { PipHover = new() { ChooseForMe = false, Firefox = true } })) return;
-        (_, nint window) = OpenSettings();
-        Desktop.GainForegroundRights();
-        Desktop.Activate(window);
-        Click(window, Control(window, English("pip.open")));
-        string firefox = English("settings.pip.hover.firefox") + ": " + English("menu.view.hover");
-        Assert.True(Shown(window, firefox).Enabled, "With Choose for me off, the person's own choices can be changed.");
-        Click(window, Shown(window, English("settings.pip.hover.automatic")).Bounds);
-        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PipHover.ChooseForMe, 3000), "Choose for me wasn't turned on.");
-        Assert.False(Found(window, firefox).Enabled, "With Choose for me on, the choices are WinScreen's.");
-        Assert.True(AppSettings.Load(SettingsFile).PipHover.Firefox, "Choose for me threw away the person's own choice.");
-        Click(window, Shown(window, English("settings.pip.hover.automatic")).Bounds);
-        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipHover.ChooseForMe, 3000), "Choose for me wasn't turned off.");
-        Assert.True(Found(window, firefox).Enabled);
-        Assert.True(AppSettings.Load(SettingsFile).PipHover.Firefox);
     }
 
     // Ported from SettingsLayoutTests.The_effects_page_has_a_card_each_for_background_glass_and_dark_mode and
@@ -1088,11 +1037,11 @@ public sealed class NewSettingsTests : IDisposable
         Thread.Sleep(300);
         for (int i = 0; i < 5; i++) Desktop.Press(Keys.Back);
         Thread.Sleep(300);
-        Desktop.TypeCharacters(window, "Choose Enhanced");
+        Desktop.TypeCharacters(window, "Middle-click scrolling in");
         Thread.Sleep(800);
         SaveLook(window, "new-settings-search-other-page");
         Assert.True(User32.GetWindowRect(window, out Rect frame));
-        BrowserAccessibility.Control found = Found(window, English("settings.pip.hover.automatic"));
+        BrowserAccessibility.Control found = Found(window, English("settings.pip.middleScroll"));
         Assert.True(found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom, $"Found at {found.Bounds}, outside the window {frame.Left},{frame.Top},{frame.Right},{frame.Bottom}.");
         Assert.Contains(BrowserAccessibility.Read(window, maxDepth: 40), control => control.Focused && control.Name == English("settings.search"));
     }

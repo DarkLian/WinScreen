@@ -2,7 +2,7 @@ namespace WinScreen.Settings;
 
 public sealed record PipHoverPreferences
 {
-    // With this on, the switches below are not read.
+    // What older versions' Settings had: kept for whoever turned ChooseForMe off there. Nothing changes these five now.
     public bool ChooseForMe { get; init; } = true;
 
     public bool Browsers { get; init; }
@@ -11,12 +11,22 @@ public sealed record PipHoverPreferences
     public bool Electron { get; init; }
     public bool FileExplorer { get; init; }
 
-    // Only these and the kinds above ever get the helper.
+    // Chosen from a view's menu: turned on, which also lets an app of no known kind have the helper, and turned off.
     public List<string> Programs { get; init; } = [];
+    public List<string> OffPrograms { get; init; } = [];
 
-    internal PipHoverPreferences Validated() => this with
+    internal PipHoverPreferences With(string program, bool on)
     {
-        Programs = (Programs ?? []).Where(value => !string.IsNullOrWhiteSpace(value))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-    };
+        static List<string> Set(List<string> list, string name, bool listed)
+        {
+            List<string> others = [.. list.Where(item => !item.Equals(name, StringComparison.OrdinalIgnoreCase))];
+            return listed ? [.. others, name] : others;
+        }
+        return this with { Programs = Set(Programs, program, on), OffPrograms = Set(OffPrograms, program, !on) };
+    }
+
+    internal PipHoverPreferences Validated() => this with { Programs = Names(Programs), OffPrograms = Names(OffPrograms) };
+
+    private static List<string> Names(List<string>? names) => (names ?? []).Where(value => !string.IsNullOrWhiteSpace(value))
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }

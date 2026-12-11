@@ -125,7 +125,6 @@ public sealed partial class PipWindow : Form
     private ToolStripMenuItem _interactiveItem;
     private ToolStripMenuItem _middleScrollItem;
     private ToolStripMenuItem _enhancedHoverItem;
-    private bool _hoverChosen;
     private bool _hiddenBeforeInteractive, _minimizedBeforeInteractive, _offTaskbarBeforeInteractive;
     private bool _wasScrolling;
     private SourcePopups? _popups;
@@ -170,6 +169,9 @@ public sealed partial class PipWindow : Form
     public event Action<string>? Notice;
 
     public event Action<string>? AlwaysShowOriginal;
+
+    // For the app's views from now on, not only this one.
+    public event Action<string, bool>? HoverChosen;
 
     public Rectangle Crop => _crop;
     internal RectangleF Zoom => _zoom;
@@ -238,8 +240,12 @@ public sealed partial class PipWindow : Form
         _titleBar?.Dispose();
         _titleBar = null;
         DropHoverPreview();
-        if (!_hoverChosen && PipEnhancedHover.StartsOn(_source) is var hover && hover != _enhancedHoverItem.Checked)
-            SetEnhancedHover(hover);
+        FollowHover();
+    }
+
+    internal void FollowHover()
+    {
+        if (!_cleaned && PipEnhancedHover.StartsOn(_source) is var on && on != _enhancedHoverItem.Checked) SetEnhancedHover(on);
     }
 
     internal bool IsSuspended => _suspended;

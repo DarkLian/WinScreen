@@ -37,17 +37,25 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
 
     internal static (PipHoverApp App, bool Native) Describe(nint window)
     {
+        (PipHoverApp app, bool native, _, _) = Look(window);
+        return (app, native);
+    }
+
+    private static (PipHoverApp App, bool Native, string Program, bool Never) Look(nint window)
+    {
         User32.GetWindowThreadProcessId(window, out uint pid);
         try
         {
             using var process = Process.GetProcessById((int)pid);
-            PipHoverApp app = PipHoverApps.Classify(process.ProcessName, WindowInfo.ClassName(User32.GetAncestor(window, User32.GA_ROOT)),
-                HasElectronLayout(Path.GetDirectoryName(process.MainModule!.FileName) ?? ""), PipHoverApps.Preferences.Programs);
-            return (app, Kernel32.IsWow64Process2(process.Handle, out ushort machine, out _) && machine == 0);
+            string program = process.ProcessName, rootClass = WindowInfo.ClassName(User32.GetAncestor(window, User32.GA_ROOT));
+            bool electron = HasElectronLayout(Path.GetDirectoryName(process.MainModule!.FileName) ?? "");
+            return (PipHoverApps.Classify(program, rootClass, electron, PipHoverApps.Preferences.Programs),
+                Kernel32.IsWow64Process2(process.Handle, out ushort machine, out _) && machine == 0, program,
+                Compatibility.AppProfiles.NeverHover(program, rootClass, electron));
         }
         catch (Exception e) when (e is Win32Exception or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return (PipHoverApp.None, false);
+            return (PipHoverApp.None, false, "", true);
         }
     }
 
@@ -77,14 +85,17 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         return Has(folder) || Directory.EnumerateDirectories(folder).Take(64).Any(Has);
     }
 
-    // Never for a program that is neither a known kind nor listed in Settings: games and arbitrary apps are left alone.
-    internal static bool CanAttempt(nint window) => Supported && Describe(window) is (not PipHoverApp.None, true);
+    // Whether a view's menu offers it. Offering isn't loading: an app of no known kind gets the helper only once chosen.
+    internal static bool CanOffer(nint window) => Supported && Look(window) is (_, Native: true, _, Never: false);
+
+    internal static bool AsksFirst(nint window) =>
+        Look(window) is var look && PipHoverApps.AsksFirst(look.App, PipHoverApps.Preferences, look.Program);
 
     internal static bool StartsOn(nint window)
     {
         if (window == 0 || !Supported) return false;
-        var (app, native) = Describe(window);
-        return native && PipHoverApps.StartsOn(app, PipHoverApps.Preferences);
+        (PipHoverApp app, bool native, string program, _) = Look(window);
+        return native && PipHoverApps.StartsOn(app, PipHoverApps.Preferences, program);
     }
 
     internal void Update(nint target)

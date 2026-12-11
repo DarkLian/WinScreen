@@ -41,21 +41,15 @@
 
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.pip.apps}" />
         <TextBlock Margin="1,0,0,8" Style="{StaticResource PageNote}" Text="{local:T Key=settings.pip.interactive.about}" />
-        <!-- Its own card, as every other switch: the apps' table below follows it. -->
-        <tk:SettingsCard Header="{local:T Key=settings.pip.hover.automatic}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE945;" /></tk:SettingsCard.HeaderIcon>
-            <ToggleSwitch x:Name="HoverAutomatic" />
-        </tk:SettingsCard>
         <Border Style="{StaticResource PlainCard}">
             <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource ColumnHeading}" Text="{local:T Key=settings.pip.apps.original}" />
                 <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.apps.help}" />
                 <StackPanel x:Name="AppRows" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <AutoSuggestBox x:Name="NewApp" Width="300" PlaceholderText="{local:T Key=programs.nameHint}" />
                     <Button x:Name="AddApp" IsEnabled="False" />
                 </StackPanel>
-                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.hover.programsHelp}" />
-                <TextBlock x:Name="HoverUnsupported" Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.hover.unsupported}" />
             </StackPanel>
         </Border>
         <tk:SettingsCard Header="{local:T Key=settings.pip.middleScroll}" Description="{local:T Key=settings.pip.middleScrollHelp}">

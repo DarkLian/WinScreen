@@ -15,8 +15,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
 
     private readonly SettingsSession _session;
     private readonly List<int> _rates = [];
-    // Added here with neither switch on yet: still listed until removed.
-    private readonly List<string> _added = [];
     private string[]? _running;
     private bool _loading;
 
@@ -40,8 +38,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         AutomationProperties.SetName(Replay, UiText.T("settings.pip.replay").TrimEnd(':', '：'));
         AddApp.Content = PageParts.ButtonText(UiText.T("common.add"));
         AutomationProperties.SetName(NewApp, UiText.T("programs.nameHint"));
-        AutomationProperties.SetName(HoverAutomatic, UiText.T("settings.pip.hover.automatic"));
-        HoverUnsupported.Visibility = session.Capabilities.EnhancedHover ? Visibility.Collapsed : Visibility.Visible;
 
         Load();
         Backend.SelectionChanged += (_, _) =>
@@ -56,11 +52,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         Diagnostics.Toggled += (_, _) => Change(settings => settings.Pip.ShowDiagnostics = Diagnostics.IsOn);
         AutoMove.Toggled += (_, _) => Change(settings => settings.PipAutoMove = AutoMove.IsOn);
         MiddleScroll.Toggled += (_, _) => Change(settings => settings.PipMiddleClickScroll = MiddleScroll.IsOn);
-        HoverAutomatic.Toggled += (_, _) =>
-        {
-            Change(settings => settings.PipHover = settings.PipHover with { ChooseForMe = HoverAutomatic.IsOn });
-            RebuildApps();
-        };
         PictureSave.SelectionChanged += (_, _) =>
         {
             Change(settings => settings.PipViews = settings.PipViews with
@@ -122,8 +113,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         (UiText.T("pip.rendering").TrimEnd(':', '：'), Backend), (UiText.T("pip.frameRate").TrimEnd(':', '：'), FrameRate),
         (UiText.T("pip.scaling").TrimEnd(':', '：'), Scaling), (UiText.T("pip.opacityPercent").TrimEnd(':', '：'), ViewOpacity),
         (UiText.T("pip.captureBorder.hide"), CaptureBorder), (UiText.T("pip.diagnostics.includeHardware"), Diagnostics),
-        (UiText.T("settings.pip.autoMove"), AutoMove), (UiText.T("settings.pip.apps"), HoverAutomatic),
-        (UiText.T("settings.pip.hover.automatic"), HoverAutomatic), (UiText.T("menu.view.hover"), HoverAutomatic),
+        (UiText.T("settings.pip.autoMove"), AutoMove), (UiText.T("settings.pip.apps"), NewApp),
         (UiText.T("settings.pip.apps.original"), NewApp), (UiText.T("settings.pip.middleScroll"), MiddleScroll),
         (UiText.T("settings.pip.pictures.after").TrimEnd(':', '：'), PictureSave),
         (UiText.T("settings.pip.pictures.folder").TrimEnd(':', '：'), PictureFolderChange),
@@ -154,7 +144,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         Diagnostics.IsOn = settings.Pip.ShowDiagnostics;
         AutoMove.IsOn = settings.PipAutoMove;
         MiddleScroll.IsOn = settings.PipMiddleClickScroll;
-        HoverAutomatic.IsOn = settings.PipHover.ChooseForMe;
         PipViewPreferences views = settings.PipViews.Validated();
         PictureSave.SelectedIndex = !views.SavePictures ? CopyOnly : views.CopyPictures ? 0 : SaveOnly;
         RecordingRate.SelectedIndex = Math.Max(0, Array.IndexOf(PipViewPreferences.RecordingRates, views.RecordingFrameRate));
@@ -210,94 +199,33 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
     }
 
-    // An app added here starts under Show original, unless it already has Enhanced hover.
     private void Add(string program)
     {
         string name = ProgramName(program);
         NewApp.Text = "";
-        if (name.Length == 0) return;
-        if (!_added.Contains(name, StringComparer.OrdinalIgnoreCase)) _added.Add(name);
-        AppSettings settings = _session.Draft.Current;
-        if (!settings.PipHover.Programs.Contains(name, StringComparer.OrdinalIgnoreCase) &&
-            !settings.PipOriginalPrograms.Contains(name, StringComparer.OrdinalIgnoreCase))
-            Change(changed => changed.PipOriginalPrograms = [.. changed.PipOriginalPrograms, name]);
+        if (name.Length == 0 || _session.Draft.Current.PipOriginalPrograms.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
+        Change(changed => changed.PipOriginalPrograms = [.. changed.PipOriginalPrograms, name]);
         RebuildApps();
     }
 
-    private static List<string> Without(IEnumerable<string> list, string name) =>
-        [.. list.Where(item => !item.Equals(name, StringComparison.OrdinalIgnoreCase))];
-
-    // A program has Enhanced hover or Show original, never both: with its original shown, nothing is sent to it.
     private void RebuildApps(int focusRemoveAt = -1)
     {
-        AppSettings settings = _session.Draft.Current;
-        bool hoverAllowed = _session.Capabilities.EnhancedHover;
-        bool own = !settings.PipHover.ChooseForMe;
-        PipHoverPreferences shown = own ? settings.PipHover : _session.Capabilities.RecommendedHover ?? new PipHoverPreferences();
-        HoverAutomatic.IsEnabled = hoverAllowed;
-        string hoverText = UiText.T("menu.view.hover"), originalText = UiText.T("settings.pip.apps.original");
         AppRows.Children.Clear();
-        AppRows.Children.Add(Row(UiText.T("settings.pip.apps.app"), heading: true,
-            new TextBlock { Text = hoverText, Style = (Style)Application.Current.Resources["ColumnHeading"], HorizontalAlignment = HorizontalAlignment.Center },
-            new TextBlock { Text = originalText, Style = (Style)Application.Current.Resources["ColumnHeading"], HorizontalAlignment = HorizontalAlignment.Center },
-            null));
-        // Each kind with the icon of the app that stands for it.
-        foreach ((string text, string app, bool on, Func<PipHoverPreferences, bool, PipHoverPreferences> set) in new (string, string, bool, Func<PipHoverPreferences, bool, PipHoverPreferences>)[]
-                 {
-                     (UiText.T("settings.pip.hover.browsers"), "chrome|msedge|brave|vivaldi", shown.Browsers, (hover, value) => hover with { Browsers = value }),
-                     (UiText.T("settings.pip.hover.firefox"), "firefox", shown.Firefox, (hover, value) => hover with { Firefox = value }),
-                     (UiText.T("settings.pip.hover.electron"), "Code|Discord", shown.Electron, (hover, value) => hover with { Electron = value }),
-                     (UiText.T("settings.pip.hover.explorer"), "explorer", shown.FileExplorer, (hover, value) => hover with { FileExplorer = value }),
-                 })
-        {
-            ToggleSwitch kind = Switch(text + ": " + hoverText, on, own && hoverAllowed);
-            kind.Toggled += (_, _) => Change(changed => changed.PipHover = set(changed.PipHover, kind.IsOn));
-            AppRows.Children.Add(Row(text, heading: false, kind, null, null, app));
-        }
-        string[] programs = [.. settings.PipHover.Programs.Concat(settings.PipOriginalPrograms).Concat(_added).Distinct(StringComparer.OrdinalIgnoreCase)];
         var removes = new List<Button>();
-        for (int at = 0; at < programs.Length; at++)
+        foreach (string program in _session.Draft.Current.PipOriginalPrograms)
         {
-            string program = programs[at];
-            int place = at;
-            ToggleSwitch hover = Switch(program + ": " + hoverText, settings.PipHover.Programs.Contains(program, StringComparer.OrdinalIgnoreCase), hoverAllowed);
-            ToggleSwitch original = Switch(program + ": " + originalText,
-                settings.PipOriginalPrograms.Contains(program, StringComparer.OrdinalIgnoreCase), true);
-            hover.Toggled += (_, _) =>
-            {
-                bool on = hover.IsOn;
-                Change(changed =>
-                {
-                    changed.PipHover = changed.PipHover with { Programs = on ? [.. Without(changed.PipHover.Programs, program), program] : Without(changed.PipHover.Programs, program) };
-                    if (on) changed.PipOriginalPrograms = Without(changed.PipOriginalPrograms, program);
-                });
-                if (on && original.IsOn) original.IsOn = false;
-            };
-            original.Toggled += (_, _) =>
-            {
-                bool on = original.IsOn;
-                Change(changed =>
-                {
-                    changed.PipOriginalPrograms = on ? [.. Without(changed.PipOriginalPrograms, program), program] : Without(changed.PipOriginalPrograms, program);
-                    if (on) changed.PipHover = changed.PipHover with { Programs = Without(changed.PipHover.Programs, program) };
-                });
-                if (on && hover.IsOn) hover.IsOn = false;
-            };
-            var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(8, 6, 8, 6) };
+            int place = removes.Count;
+            var remove = new Button { Content = new FontIcon { Glyph = "\uE74D", FontSize = 14 }, Padding = new Thickness(8, 6, 8, 6) };
             AutomationProperties.SetName(remove, string.Format(UiText.T("settings.pip.apps.remove"), program));
             remove.Click += (_, _) =>
             {
-                Change(changed =>
-                {
-                    changed.PipHover = changed.PipHover with { Programs = Without(changed.PipHover.Programs, program) };
-                    changed.PipOriginalPrograms = Without(changed.PipOriginalPrograms, program);
-                });
-                _added.RemoveAll(name => name.Equals(program, StringComparison.OrdinalIgnoreCase));
+                Change(changed => changed.PipOriginalPrograms =
+                    [.. changed.PipOriginalPrograms.Where(item => !item.Equals(program, StringComparison.OrdinalIgnoreCase))]);
                 // Not from inside the click of a button this removes.
                 DispatcherQueue.TryEnqueue(() => RebuildApps(place));
             };
             removes.Add(remove);
-            AppRows.Children.Add(Row(program, heading: false, hover, original, remove, program));
+            AppRows.Children.Add(Row(program, remove));
         }
         // The keyboard goes to the next remove button, or the name box when none is left.
         if (focusRemoveAt >= 0)
@@ -307,35 +235,18 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         }
     }
 
-    private static ToggleSwitch Switch(string name, bool on, bool enabled)
+    private static Grid Row(string program, Button remove)
     {
-        var toggle = new ToggleSwitch { IsOn = on, IsEnabled = enabled, OnContent = "", OffContent = "", MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Center };
-        AutomationProperties.SetName(toggle, name);
-        return toggle;
-    }
-
-    // program: whose icon goes beside the name; the heading keeps that room empty, so the names line up under it.
-    private static Grid Row(string name, bool heading, FrameworkElement? hover, FrameworkElement? original, FrameworkElement? remove, string? program = null)
-    {
-        var row = new Grid { MinHeight = heading ? 28 : 40, ColumnSpacing = 12 };
-        foreach (GridLength width in new[] { new GridLength(1, GridUnitType.Star), new GridLength(120), new GridLength(120), new GridLength(44) })
+        var row = new Grid { MinHeight = 40, ColumnSpacing = 10 };
+        foreach (GridLength width in new[] { new GridLength(AppIcons.Size), new GridLength(1, GridUnitType.Star), GridLength.Auto })
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-        var label = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (heading) label.Style = (Style)Application.Current.Resources["ColumnHeading"];
-        var named = new Grid { ColumnSpacing = 10 };
-        named.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(AppIcons.Size) });
-        named.ColumnDefinitions.Add(new ColumnDefinition());
-        if (program is not null) named.Children.Add(AppIcons.For(program));
+        var label = new TextBlock { Text = program, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(label, 1);
-        named.Children.Add(label);
-        row.Children.Add(named);
-        foreach ((FrameworkElement? part, int column) in new[] { (hover, 1), (original, 2), (remove, 3) })
-        {
-            if (part is null) continue;
-            Grid.SetColumn(part, column);
-            part.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(part);
-        }
+        Grid.SetColumn(remove, 2);
+        remove.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(AppIcons.For(program));
+        row.Children.Add(label);
+        row.Children.Add(remove);
         return row;
     }
 }

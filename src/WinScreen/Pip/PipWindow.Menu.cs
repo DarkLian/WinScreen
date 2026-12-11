@@ -24,7 +24,7 @@ public sealed partial class PipWindow
         _middleScrollItem = new ToolStripMenuItem(T("menu.view.middleScroll"), null,
             (_, _) => SetMiddleClickScroll(!_middleScrollItem!.Checked)) { ToolTipText = T("menu.view.middleScroll.tip") };
         _enhancedHoverItem = new ToolStripMenuItem(T("menu.view.hover"), null,
-            (_, _) => { _hoverChosen = true; SetEnhancedHover(!_enhancedHoverItem!.Checked); })
+            (_, _) => ChooseHover(!_enhancedHoverItem!.Checked))
             { ToolTipText = T("pip.enhancedHover.description"), Checked = PipEnhancedHover.StartsOn(_source) };
         _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), MenuParts.Icon(MenuParts.Monitor), (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
         _interactiveItem.Image = MenuParts.Icon(MenuParts.Pointer);
@@ -144,6 +144,29 @@ public sealed partial class PipWindow
         ContextMenuStrip = _menu;
     }
 
+    internal void ChooseHover(bool on)
+    {
+        if (!on || !PipEnhancedHover.AsksFirst(_source))
+        {
+            RememberHover(on);
+            return;
+        }
+        // Otherwise a click on this item leaves the menu open, over the question.
+        _menu.Close();
+        BeginInvokeIfAlive(() =>
+        {
+            bool yes = ThemedMessage.Show(this, T("pip.enhancedHover.question"), T("menu.view.hover"), okCancel: true) == DialogResult.OK;
+            if (yes && !_cleaned && _origin.IsAvailable) RememberHover(true);
+        });
+    }
+
+    private void RememberHover(bool on)
+    {
+        Diagnostics.Log.Event("hover.chosen", ("on", on), ("program", Diagnostics.LogValue.ProgramOf(_source)));
+        if (_program.Length > 0) HoverChosen?.Invoke(_program, on);
+        if (_enhancedHoverItem.Checked != on) SetEnhancedHover(on);
+    }
+
     private Bitmap? _titleIcon;
 
     // The shown window's app, or a display for a display or an area.
@@ -169,8 +192,7 @@ public sealed partial class PipWindow
         // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet.
         bool showInteractionOptions = canInteract && _interactiveItem.Checked;
         _middleScrollItem.Available = showInteractionOptions;
-        _enhancedHoverItem.Available = showInteractionOptions;
-        _enhancedHoverItem.Enabled = _enhancedHoverItem.Checked || PipEnhancedHover.CanAttempt(_source);
+        _enhancedHoverItem.Available = showInteractionOptions && !ShowsOriginalOnly && PipEnhancedHover.CanOffer(_source);
         // With Enhanced hover on, a browser's own middle-click scrolling works and is the better one.
         _middleScrollItem.Enabled = !(showInteractionOptions && _enhancedHoverItem.Checked && AppScrollsWithHover);
         _hideItem.Available = _goToItem.Available = _origin.IsWindow;

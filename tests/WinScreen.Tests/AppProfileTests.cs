@@ -108,6 +108,7 @@ public sealed class AppProfileTests
         { "Electron apps, such as VS Code and Discord", "Code", "Chrome_WidgetWin_1", true },
         { "Java apps, such as IntelliJ IDEA", "idea64", "SunAwtFrame", false },
         { "Store apps, such as Calculator and Settings", "ApplicationFrameHost", "ApplicationFrameWindow", false },
+        { "WinUI 3 apps, used through accessibility", "PowerToys.Settings", "WinUIDesktopWin32WindowClass", false },
     };
 
     [Theory]
@@ -212,10 +213,10 @@ internal static class AppProfileDocument
         text.Append("|---|---|---|---|---|---|---|\n");
         foreach (AppProfile profile in AppProfiles.All)
         {
-            string used = profile.ShowsOriginalOnClick || profile.NeverByName ? "—" : "Yes";
+            string used = profile.ShowsOriginalOnClick || profile.NotAnApp ? "—" : "Yes";
             string hover = profile.ShowsOriginalOnClick ? "Not used: nothing is sent to it"
-                : profile.Hover == PipHoverApp.None ? (profile.NeverByName ? "Never" : "Only if added by name")
-                : profile.ChosenForMe ? "On with Choose Enhanced hover for me" : "Off unless chosen";
+                : profile.NeverHover ? "Never"
+                : profile.ChosenForMe ? "On" : "Off until turned on in a view's menu";
             Verification[] all = [.. profile.VerifiedBy, .. profile.RecoveredBy];
             text.Append($"| {profile.Name} | {RecognisedBy(profile)} | {used} | {hover} | {(profile.ShowsOriginalOnClick ? "Always" : "—")} | " +
                 $"{Versions(all)} | {Tests(all)} |\n");

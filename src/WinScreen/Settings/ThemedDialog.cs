@@ -150,6 +150,13 @@ internal sealed class ThemedMessage : ThemedDialog
         Buttons(T("common.ok"), okCancel ? T("common.cancel") : null);
     }
 
+    // Shown alone, it can come up without the keys: a closing menu gives them back to the app it took them from.
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        Activate();
+    }
+
     internal static DialogResult Show(IWin32Window? owner, string text, string title, bool okCancel = false)
     {
         using var message = new ThemedMessage(title, text, okCancel);

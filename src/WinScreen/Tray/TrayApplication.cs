@@ -847,11 +847,13 @@ public sealed partial class TrayApplication : ApplicationContext
         });
         Pip.PipHoverApps.Preferences = _settings.PipHover;
         Pip.PipOriginalApps.Programs = _settings.PipOriginalPrograms;
-        bool pipChanged = Changed(settings => settings.Pip), viewsChanged = Changed(settings => settings.PipViews);
+        bool pipChanged = Changed(settings => settings.Pip), viewsChanged = Changed(settings => settings.PipViews),
+            hoverChanged = Changed(settings => settings.PipHover);
         foreach (PipWindow pip in _viewsInOrder.ToArray())
         {
             if (pipChanged) Part(() => pip.ApplyPipPreferences(_settings.Pip));
             if (viewsChanged) Part(() => pip.ApplyViewPreferences(_settings.PipViews));
+            else if (hoverChanged) Part(pip.FollowHover);
         }
     }
 
@@ -1689,14 +1691,9 @@ public sealed partial class TrayApplication : ApplicationContext
         Registered = command => _hotkeys.IsRegistered((int)command),
         StartsWithWindows = () => _startup.IsOn,
         HotkeyFree = shortcut => HotkeyText.TryParse(shortcut, out uint modifiers, out Keys key) && _hotkeys.FreeToUse(modifiers, key),
-        Capabilities = () => new SettingsCapabilities(Pip.PipEnhancedHover.Supported, Pip.PipDisplay.CachedRefresh(_toolbar.Handle),
+        Capabilities = () => new SettingsCapabilities(Pip.PipDisplay.CachedRefresh(_toolbar.Handle),
             VelopackUpdateSession.IsConfigured, VelopackUpdateSession.IsInstalled, ProcessInfo.CanElevate, Pip.PictureShelf.DefaultFolder(),
-            _updates.Ready, Pip.PictureShelf.DefaultRecordingFolder(), new PipHoverPreferences
-            {
-                Browsers = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Browser), Firefox = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Firefox),
-                Electron = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Electron),
-                FileExplorer = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.FileExplorer),
-            }, StorePackage.Installed, _startup.Blocked),
+            _updates.Ready, Pip.PictureShelf.DefaultRecordingFolder(), StorePackage.Installed, _startup.Blocked),
         Run = RunFromSettings,
         Placement = RememberPlacement,
         CheckForUpdates = () => _ = CheckForUpdates(),
@@ -2267,6 +2264,7 @@ public sealed partial class TrayApplication : ApplicationContext
         // Asked for on the view itself, so said even with notifications off.
         pip.ChangeSeen += text => { Remember(T("pip.open"), text); Balloon(T("pip.open"), text, ToolTipIcon.Info); };
         pip.AlwaysShowOriginal += ShowOriginalFor;
+        pip.HoverChosen += RememberHover;
         pip.Hotkey = MenuHotkey;
         pip.Presets = () => _settings.PipPresets;
         pip.PresetSaved += preset => ChangePresets(presets =>
@@ -2324,12 +2322,19 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_settings.PipOriginalPrograms.Contains(program, StringComparer.OrdinalIgnoreCase)) return;
         var draft = _settings.Clone();
         draft.PipOriginalPrograms.Add(program);
-        // One or the other, as in Settings: nothing is sent to a program whose original is shown.
-        draft.PipHover.Programs.RemoveAll(name => name.Equals(program, StringComparison.OrdinalIgnoreCase));
         try { SaveSettings(draft); _settings.CopyFrom(draft); _settingsHost?.SettingsChanged(); }
         catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.settings.saveFailed"), failure.Message); return; }
         Pip.PipOriginalApps.Programs = _settings.PipOriginalPrograms;
-        Pip.PipHoverApps.Preferences = _settings.PipHover;
+    }
+
+    private void RememberHover(string program, bool on)
+    {
+        var draft = _settings.Clone();
+        draft.PipHover = draft.PipHover.With(program, on);
+        try { SaveSettings(draft); _settings.CopyFrom(draft); _settingsHost?.SettingsChanged(); }
+        catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.settings.saveFailed"), failure.Message); }
+        Pip.PipHoverApps.Preferences = draft.PipHover; // Until WinScreen exits, when it couldn't be saved.
+        foreach (PipWindow pip in _viewsInOrder.ToArray()) pip.FollowHover();
     }
 
     private void ChangeBookmarks(Action<List<PipSourceBookmark>> change)

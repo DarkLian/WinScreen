@@ -15,12 +15,13 @@ internal sealed record AppProfile(string Name)
     public bool ElectronFiles { get; init; }
 
     public PipHoverApp Hover { get; init; }
-    public bool NeverByName { get; init; }
+    public bool NeverHover { get; init; }
     public bool ChosenForMe { get; init; }
     public bool SideEdgeAlways { get; init; }
     public bool ScrollsWithHover { get; init; }
     public bool ShowsOriginalOnClick { get; init; }
     public bool SharedHost { get; init; }
+    public bool NotAnApp { get; init; }
     public bool WindowsOwnsTaskbarButton { get; init; }
 
     public Verification[] VerifiedBy { get; init; } = [];
@@ -145,7 +146,7 @@ internal static class AppProfiles
         },
         new("The Windows shell: desktop and taskbar")
         {
-            Programs = ["explorer"], NeverByName = true, SharedHost = true,  // Every folder window too.
+            Programs = ["explorer"], NeverHover = true, NotAnApp = true, SharedHost = true,  // Every folder window too.
             VerifiedBy = [new("PipHoverAppsTests.A_program_is_one_of_the_known_kinds_or_listed_or_left_alone", Logic)],
         },
         new("Electron apps, such as VS Code and Discord")
@@ -169,18 +170,23 @@ internal static class AppProfiles
         },
         new("Java apps, such as IntelliJ IDEA")
         {
-            ClassPrefix = "SunAwt", ShowsOriginalOnClick = true,
+            ClassPrefix = "SunAwt", ShowsOriginalOnClick = true, NeverHover = true,
             VerifiedBy = [new("AppCompatibilityTests.IntelliJ_shows_its_original_on_a_click_on_its_view_and_works_there", Windows11)],
         },
         new("Store apps, such as Calculator and Settings")
         {
             Programs = ["ApplicationFrameHost"], WindowClass = "ApplicationFrameWindow",
-            SharedHost = true, WindowsOwnsTaskbarButton = true,
+            NeverHover = true, SharedHost = true, WindowsOwnsTaskbarButton = true,
             VerifiedBy =
             [
                 new("StoreAppInputTests.Calculator_adds_through_a_view_takes_keys_and_says_what_it_cannot_do", Both),
                 new("StoreAppInputTests.A_hidden_store_app_picked_from_the_taskbar_or_switcher_is_shown_and_its_taskbar_button_stays", Both),
             ],
+        },
+        new("WinUI 3 apps, used through accessibility")
+        {
+            WindowClass = "WinUIDesktopWin32WindowClass", NeverHover = true,
+            VerifiedBy = [new("PipHoverAppsTests.A_program_is_one_of_the_known_kinds_or_listed_or_left_alone", Logic)],
         },
     ];
 
@@ -210,6 +216,9 @@ internal static class AppProfiles
             if (profile.Hover == kind) return profile;
         return null;
     }
+
+    internal static bool NeverHover(string program, string windowClass, bool electronFiles) =>
+        Find(program, windowClass, electronFiles)?.NeverHover == true;
 
     internal static InputRoute? SurfaceRoute(string windowClass) =>
         SurfaceRoutes.TryGetValue(windowClass, out InputRoute route) ? route : null;

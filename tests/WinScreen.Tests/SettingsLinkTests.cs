@@ -42,7 +42,7 @@ public sealed class SettingsLinkTests : IDisposable
             Registered = command => command == AppCommand.TogglePin,
             StartsWithWindows = () => true,
             HotkeyFree = shortcut => shortcut != "Ctrl+Alt+K",
-            Capabilities = () => new SettingsCapabilities(EnhancedHover: true, RefreshRate: 144),
+            Capabilities = () => new SettingsCapabilities(RefreshRate: 144),
             Run = (action, json) => _runs.Add((action, json)),
             Placement = _placements.Add,
             CountMatches = setup => setup.TitleContains == "Notes" ? 2 : 0,
