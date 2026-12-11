@@ -169,9 +169,13 @@ public sealed partial class TrayApplication
         catch (InvalidOperationException failure) { Diagnostics.Log.Swallowed(failure); }
     }
 
+    private bool _askingForHelper;
+
     private void FollowHelper()
     {
         if (_helper is not { } link || link.Connected) return;
+        // Windows' question doesn't stop the timer: a tick while it is open would ask again.
+        if (_askingForHelper) return;
         if (HelperLink.FindCopy(AppRoles.HelperHostTitle, elevated: true) != 0) return; // Starting, or about to connect.
         if (_helperStarts >= HelperStartsAllowed)
         {
@@ -180,7 +184,9 @@ public sealed partial class TrayApplication
         }
         _helperStarts++;
         Diagnostics.Log.Event("helper.starting", ("attempt", _helperStarts));
-        if (Elevation.StartHelper(_startup.Tasks, _startup.Copy)) return;
+        _askingForHelper = true;
+        try { if (StartHelperCopy(_startup.Tasks, _startup.Copy)) return; }
+        finally { _askingForHelper = false; }
         // Windows asked and the person said no: as before, the choice goes back to off.
         StopHelper();
         _settings.RunAsAdministrator = false;

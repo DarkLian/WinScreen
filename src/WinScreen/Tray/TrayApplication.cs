@@ -688,6 +688,8 @@ public sealed partial class TrayApplication : ApplicationContext
 
     internal Func<bool> StartElevated { get; init; } = () => Elevation.StartElevatedCopy();
 
+    internal Func<ITaskScheduler, ProtectedCopy?, bool> StartHelperCopy { get; init; } = Elevation.StartHelper;
+
     internal Func<int, int, bool> AskToRestartAsAdministrator { get; init; }
 
     // The new Settings answers later: the restart goes on then (yes), and false is returned now.

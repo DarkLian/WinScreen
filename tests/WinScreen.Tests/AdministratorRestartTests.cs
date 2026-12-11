@@ -132,4 +132,42 @@ public sealed class AdministratorRestartTests
             finally { if (!app.Exiting) app.ExitThread(); }
         });
     }
+
+    /// <summary>
+    /// The two-second check on the helper goes on while Windows asks (the call that asks lets timers run), and asked
+    /// again each time: three questions in a row for anyone who took over two seconds to answer (11 Dec 2026).
+    /// </summary>
+    [Fact]
+    public void Windows_is_asked_once_for_the_helper_however_long_the_answer_takes()
+    {
+        if (!Native.ProcessInfo.CanElevate) { Skipped.Because("This account can't run anything as administrator."); return; }
+        InFolder(path =>
+        {
+            int asked = 0;
+            AppSettings settings = Quiet();
+            settings.Notifications = NotificationMode.Off;
+            var app = new TrayApplication(new WindowController([]), settings, path, role: AppRole.Ordinary, startup: Setup.OwnStartup())
+            {
+                StartHelperCopy = (_, _) =>
+                {
+                    asked++;
+                    var open = System.Diagnostics.Stopwatch.StartNew();
+                    while (open.ElapsedMilliseconds < 5000)
+                    {
+                        Application.DoEvents();
+                        Thread.Sleep(20);
+                    }
+                    return false;
+                },
+            };
+            try
+            {
+                settings.RunAsAdministrator = true;
+                typeof(TrayApplication).GetMethod("StartHelper", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, null);
+                Assert.Equal(1, asked);
+                Assert.False(settings.RunAsAdministrator, "Turned down, it stays off.");
+            }
+            finally { if (!app.Exiting) app.ExitThread(); }
+        });
+    }
 }
