@@ -880,6 +880,12 @@ public sealed class BrowserInputTests(Xunit.Abstractions.ITestOutputHelper outpu
                 Refresh();
                 Assert.True(Item("menu.view.hover").Available, "Enhanced hover isn't offered.");
                 Assert.True(Item("menu.view.middleScroll").Available, "Middle-click scrolling isn't offered.");
+                view.SetEnhancedHover(true);
+                Refresh();
+                Assert.False(Item("menu.view.middleScroll").Available, "Middle-click scrolling is offered where the browser's own works.");
+                view.SetEnhancedHover(false);
+                Refresh();
+                Assert.True(Item("menu.view.middleScroll").Available, "Middle-click scrolling didn't come back.");
                 bool HelperIn() => User32.GetProp(window, WindowController.EnhancedHoverOwnerProperty) != 0;
                 Point home = Desktop.CursorPosition();
                 var driver = new Thread(() =>

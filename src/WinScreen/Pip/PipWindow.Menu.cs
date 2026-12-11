@@ -191,10 +191,9 @@ public sealed partial class PipWindow
         _viewOnlyItem.Checked = !_interactiveItem.Checked;
         // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet.
         bool showInteractionOptions = canInteract && _interactiveItem.Checked;
-        _middleScrollItem.Available = showInteractionOptions;
         _enhancedHoverItem.Available = showInteractionOptions && !ShowsOriginalOnly && PipEnhancedHover.CanOffer(_source);
         // With Enhanced hover on, a browser's own middle-click scrolling works and is the better one.
-        _middleScrollItem.Enabled = !(showInteractionOptions && _enhancedHoverItem.Checked && AppScrollsWithHover);
+        _middleScrollItem.Available = showInteractionOptions && !(_enhancedHoverItem.Checked && AppScrollsWithHover);
         _hideItem.Available = _goToItem.Available = _origin.IsWindow;
         _originalSeparator.Available = _origin.IsWindow && (_retryItem.Available || canInteract);
         _awayItem.Available = _origin.IsWindow && _awayFrom != Guid.Empty;
