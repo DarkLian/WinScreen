@@ -33,6 +33,32 @@ public sealed class PipHoverAppsTests
         Assert.Equal((PipHoverApp)expected, PipHoverApps.Classify(program, rootClass, electron, ["listed", "ApplicationFrameHost", "explorer"]));
     }
 
+    [Theory]
+    [InlineData("notepad++", "Notepad++", true, PipHoverApp.Desktop)]
+    [InlineData("notepad++", "Notepad++", false, PipHoverApp.None)]
+    // Windows' controls change nothing about what is already known.
+    [InlineData("chrome", "Chrome_WidgetWin_1", true, PipHoverApp.Browser)]
+    [InlineData("explorer", "CabinetWClass", true, PipHoverApp.FileExplorer)]
+    [InlineData("explorer", "Progman", true, PipHoverApp.None)]
+    [InlineData("tool", "SunAwtFrame", true, PipHoverApp.None)]
+    public void A_desktop_app_is_known_by_windows_own_controls_inside_it(string program, string rootClass, bool controls, object expected) =>
+        Assert.Equal((PipHoverApp)expected, PipHoverApps.Classify(program, rootClass, false, [], controls));
+
+    [Theory]
+    [InlineData("ToolbarWindow32", true)]
+    [InlineData("toolbarwindow32", true)]
+    [InlineData("WindowsForms10.BUTTON.app.0.141b42a_r6_ad1", true)]
+    [InlineData("WindowsForms10.Window.8.app.0.141b42a_r6_ad1", false)]
+    // Some games keep these in their window, for typing; and nothing is taken from a name that only looks alike.
+    [InlineData("Edit", false)]
+    [InlineData("Button", false)]
+    [InlineData("Static", false)]
+    [InlineData("UnrealWindow", false)]
+    [InlineData("MyToolbarWindow32", false)]
+    [InlineData("", false)]
+    public void Only_controls_no_game_has_count(string windowClass, bool counts) =>
+        Assert.Equal(counts, Compatibility.AppProfiles.IsWindowsControl(windowClass));
+
     [Fact]
     public void An_electron_app_is_known_by_its_resources_beside_it_or_one_folder_down()
     {
@@ -85,6 +111,7 @@ public sealed class PipHoverAppsTests
         Assert.True(PipHoverApps.StartsOn(PipHoverApp.Browser, automatic));
         Assert.True(PipHoverApps.StartsOn(PipHoverApp.Firefox, automatic));
         Assert.True(PipHoverApps.StartsOn(PipHoverApp.Electron, automatic));
+        Assert.True(PipHoverApps.StartsOn(PipHoverApp.Desktop, automatic));
         // File Explorer's tab menus stop responding with the helper on, so it is never picked for anyone.
         Assert.False(PipHoverApps.StartsOn(PipHoverApp.FileExplorer, automatic));
         Assert.True(PipHoverApps.StartsOn(PipHoverApp.Listed, automatic));

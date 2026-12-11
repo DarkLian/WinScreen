@@ -13,6 +13,7 @@ internal sealed record AppProfile(string Name)
     public string? WindowClass { get; init; }
     public string? ClassPrefix { get; init; }
     public bool ElectronFiles { get; init; }
+    public bool WindowsControls { get; init; }
 
     public PipHoverApp Hover { get; init; }
     public bool NeverHover { get; init; }
@@ -40,8 +41,9 @@ internal sealed record AppProfile(string Name)
         (WindowClass is null || windowClass == WindowClass) &&
         (ClassPrefix is null || windowClass.StartsWith(ClassPrefix, StringComparison.Ordinal));
 
-    internal bool Matches(string program, string windowClass, bool electronFiles) =>
-        (Programs.Length == 0 || MatchesProgram(program)) && MatchesClass(windowClass) && (!ElectronFiles || electronFiles);
+    internal bool Matches(string program, string windowClass, bool electronFiles, bool windowsControls) =>
+        (Programs.Length == 0 || MatchesProgram(program)) && MatchesClass(windowClass) && (!ElectronFiles || electronFiles) &&
+        (!WindowsControls || windowsControls);
 }
 
 internal enum DragHandOver
@@ -188,7 +190,26 @@ internal static class AppProfiles
             WindowClass = "WinUIDesktopWin32WindowClass", NeverHover = true,
             VerifiedBy = [new("PipHoverAppsTests.A_program_is_one_of_the_known_kinds_or_listed_or_left_alone", Logic)],
         },
+        new("Desktop apps with Windows' own controls, such as Notepad++")
+        {
+            WindowsControls = true,
+            Hover = PipHoverApp.Desktop, ChosenForMe = true,
+            VerifiedBy = [new("DesktopAppHoverTests.A_toolbar_button_stays_lit_under_the_pointer_by_default", Both)],
+        },
     ];
+
+    // Toolbars, lists and the like, which a game's window never has. Left out: Edit and Button, which some games hide in
+    // theirs for typing, and Windows Forms' plain windows, which some games draw in.
+    private static readonly HashSet<string> ControlClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "SysTreeView32", "SysListView32", "SysTabControl32", "SysHeader32",
+        "NetUIHWND", "MsoCommandBar",  // Office's.
+    };
+
+    // Of a window inside the app's own.
+    internal static bool IsWindowsControl(string windowClass) =>
+        ControlClasses.Contains(windowClass) || (windowClass.StartsWith("WindowsForms10.", StringComparison.Ordinal) &&
+            !windowClass.StartsWith("WindowsForms10.Window.", StringComparison.Ordinal));
 
     internal static readonly InputSurface[] Surfaces =
     [
@@ -202,10 +223,10 @@ internal static class AppProfiles
 
     private static readonly Dictionary<string, InputRoute> SurfaceRoutes = Surfaces.ToDictionary(s => s.WindowClass, s => s.Route, StringComparer.Ordinal);
 
-    internal static AppProfile? Find(string program, string windowClass, bool electronFiles)
+    internal static AppProfile? Find(string program, string windowClass, bool electronFiles, bool windowsControls = false)
     {
         foreach (AppProfile profile in All)
-            if (profile.Matches(program, windowClass, electronFiles)) return profile;
+            if (profile.Matches(program, windowClass, electronFiles, windowsControls)) return profile;
         return null;
     }
 

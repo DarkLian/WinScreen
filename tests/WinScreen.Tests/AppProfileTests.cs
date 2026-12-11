@@ -40,6 +40,7 @@ public sealed class AppProfileTests
     [InlineData(PipHoverApp.Browser, true)]
     [InlineData(PipHoverApp.Firefox, true)]
     [InlineData(PipHoverApp.Electron, true)]
+    [InlineData(PipHoverApp.Desktop, true)]
     [InlineData(PipHoverApp.FileExplorer, false)]
     [InlineData(PipHoverApp.Listed, false)]
     [InlineData(PipHoverApp.None, false)]
@@ -73,6 +74,7 @@ public sealed class AppProfileTests
     [InlineData(PipHoverApp.Electron, true)]
     [InlineData(PipHoverApp.FileExplorer, false)]
     [InlineData(PipHoverApp.Listed, false)]
+    [InlineData(PipHoverApp.Desktop, false)]
     [InlineData(PipHoverApp.None, false)]
     public void The_side_edge_and_the_apps_own_scrolling_are_for_the_kinds_they_were_before(object app, bool kinds)
     {
@@ -109,19 +111,20 @@ public sealed class AppProfileTests
         { "Java apps, such as IntelliJ IDEA", "idea64", "SunAwtFrame", false },
         { "Store apps, such as Calculator and Settings", "ApplicationFrameHost", "ApplicationFrameWindow", false },
         { "WinUI 3 apps, used through accessibility", "PowerToys.Settings", "WinUIDesktopWin32WindowClass", false },
+        { "Desktop apps with Windows' own controls, such as Notepad++", "notepad++", "Notepad++", false },
     };
 
     [Theory]
     [MemberData(nameof(Examples))]
     public void Every_row_is_reached_by_its_own_example(string row, string program, string windowClass, bool electron) =>
-        Assert.Equal(row, AppProfiles.Find(program, windowClass, electron)?.Name);
+        Assert.Equal(row, AppProfiles.Find(program, windowClass, electron, windowsControls: true)?.Name);
 
     [Fact]
     public void Every_row_has_an_example_and_a_name_of_its_own()
     {
         // A row with nothing to match would take every app that reaches it.
         Assert.All(AppProfiles.All, profile => Assert.True(profile.Programs.Length > 0 || profile.WindowClass is not null ||
-            profile.ClassPrefix is not null, profile.Name + " matches everything."));
+            profile.ClassPrefix is not null || profile.WindowsControls, profile.Name + " matches everything."));
         string[] names = AppProfiles.All.Select(profile => profile.Name).ToArray();
         Assert.Equal(names.Length, names.Distinct().Count());
         Assert.Equal(names.Order(), Examples.Select(example => (string)example[0]).Order());
@@ -241,6 +244,7 @@ internal static class AppProfileDocument
         if (profile.WindowClass is not null) parts.Add($"window class `{profile.WindowClass}`");
         if (profile.ClassPrefix is not null) parts.Add($"a window class starting `{profile.ClassPrefix}`");
         if (profile.ElectronFiles) parts.Add("Electron's files beside the program");
+        if (profile.WindowsControls) parts.Add("Windows' toolbars, lists, tabs or status bars inside its window");
         string all = string.Join(" and ", parts);
         return char.ToUpperInvariant(all[0]) + all[1..];
     }

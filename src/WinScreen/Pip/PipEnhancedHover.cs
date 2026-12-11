@@ -47,9 +47,10 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         try
         {
             using var process = Process.GetProcessById((int)pid);
-            string program = process.ProcessName, rootClass = WindowInfo.ClassName(User32.GetAncestor(window, User32.GA_ROOT));
+            nint root = User32.GetAncestor(window, User32.GA_ROOT);
+            string program = process.ProcessName, rootClass = WindowInfo.ClassName(root);
             bool electron = HasElectronLayout(Path.GetDirectoryName(process.MainModule!.FileName) ?? "");
-            return (PipHoverApps.Classify(program, rootClass, electron, PipHoverApps.Preferences.Programs),
+            return (PipHoverApps.Classify(program, rootClass, electron, PipHoverApps.Preferences.Programs, HasWindowsControls(root)),
                 Kernel32.IsWow64Process2(process.Handle, out ushort machine, out _) && machine == 0, program,
                 Compatibility.AppProfiles.NeverHover(program, rootClass, electron));
         }
@@ -74,6 +75,9 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
             return Compatibility.DragHandOver.None;
         }
     }
+
+    private static bool HasWindowsControls(nint root) => ChildWindows.Of(root, 200)
+        .Any(child => User32.IsWindowVisible(child) && Compatibility.AppProfiles.IsWindowsControl(WindowInfo.ClassName(child)));
 
     // Electron keeps an app's files in "resources" as "app" or "app.asar": beside the program, or one folder down when
     // each version has a folder of its own.

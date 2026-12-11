@@ -2,7 +2,7 @@ using WinScreen.Settings;
 
 namespace WinScreen.Pip;
 
-internal enum PipHoverApp { None, Browser, Firefox, Electron, FileExplorer, Listed }
+internal enum PipHoverApp { None, Browser, Firefox, Electron, FileExplorer, Listed, Desktop }
 
 internal static class PipHoverApps
 {
@@ -15,11 +15,12 @@ internal static class PipHoverApps
         set => _preferences = value.Validated();
     }
 
-    internal static PipHoverApp Classify(string program, string rootClass, bool electronLayout, IEnumerable<string> listed)
+    internal static PipHoverApp Classify(string program, string rootClass, bool electronLayout, IEnumerable<string> listed,
+        bool windowsControls = false)
     {
         // A known kind wins over its name in the list. The shell process also owns the desktop and the taskbar, and
         // only its folder windows count: its other windows are never given the helper, listed or not.
-        if (Compatibility.AppProfiles.Find(program, rootClass, electronLayout) is { } profile &&
+        if (Compatibility.AppProfiles.Find(program, rootClass, electronLayout, windowsControls) is { } profile &&
             (profile.Hover != PipHoverApp.None || profile.NeverHover))
             return profile.Hover;
         return listed.Contains(program, StringComparer.OrdinalIgnoreCase) ? PipHoverApp.Listed : PipHoverApp.None;
