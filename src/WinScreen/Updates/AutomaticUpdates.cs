@@ -236,7 +236,8 @@ internal sealed class AutomaticUpdates(Func<CancellationToken, IUpdateSession?> 
 
 internal sealed class VelopackUpdateSession : IUpdateSession
 {
-    internal static bool IsConfigured => typeof(VelopackUpdateSession).Assembly
+    // From the Microsoft Store, the Store updates it.
+    internal static bool IsConfigured => !Native.StorePackage.Installed && typeof(VelopackUpdateSession).Assembly
                                              .GetCustomAttributes<AssemblyMetadataAttribute>().Any(metadata =>
                                                  metadata.Key == "UpdateRepository" &&
                                                  !string.IsNullOrWhiteSpace(metadata.Value)) &&
@@ -270,6 +271,7 @@ internal sealed class VelopackUpdateSession : IUpdateSession
 
     internal static IUpdateSession? Create(CancellationToken cancellation)
     {
+        if (Native.StorePackage.Installed) return null;
         var assembly = typeof(VelopackUpdateSession).Assembly;
         string? repository = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(metadata => metadata.Key == "UpdateRepository")?.Value;

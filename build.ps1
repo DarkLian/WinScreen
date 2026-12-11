@@ -22,6 +22,7 @@
     .\build.ps1 -Stage Pack         Makes the installer from what's already in dist\win-<arch>.
     .\build.ps1 -Version 1.2.4 -PreviousPackage <folder>\WinScreen-1.2.3-full.nupkg
                                     Also makes a delta update from that release's full package.
+    .\build.ps1 -Store              Also makes the Microsoft Store package (tools\store\New-StorePackage.ps1), unsigned.
 
   Every build is local unless -Release is given. A local build goes to dist\local\<version>\<arch>, and its installer
   and portable zip are named with the version, the release type and the architecture, for example
@@ -45,6 +46,7 @@ param(
     [string]$UpdateRepository = 'DarkLian/WinScreen',
     [switch]$SignUpdates,
     [string]$PreviousPackage,
+    [switch]$Store,
     [ValidateSet('All', 'Publish', 'Pack')][string]$Stage = 'All'
 )
 
@@ -73,6 +75,7 @@ function Step([string]$title, [string[]]$arguments) {
 if ($Release -and -not $Version) { throw 'A release takes its version from its tag: pass -Version.' }
 if ($Release -and $Beta) { throw '-Beta is for local builds; a release is numbered by its tag.' }
 if ($Beta -and $Version) { throw 'Give either -Beta or -Version.' }
+if ($Store -and ($Stage -eq 'Publish' -or $Architecture -ne 'x64')) { throw 'The Microsoft Store package is made with the installer, for x64.' }
 if (-not $Version) {
     $Version = ([xml](Get-Content 'Directory.Build.props')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
     if ($Beta) {
@@ -172,6 +175,11 @@ if (-not $Release) {
     $installer = Join-Path $packageFolder "$name-Setup.exe"
 }
 Write-Output "Done: $installer"
+
+if ($Store) {
+    Write-Output '== Make the Microsoft Store package'
+    & (Join-Path $PSScriptRoot 'tools\store\New-StorePackage.ps1') -Version $Version -Program $program -Output (Join-Path $packageFolder 'store')
+}
 
 if ($SignUpdates) {
     foreach ($feed in "releases.$channel.json", "updates.$channel.json") {

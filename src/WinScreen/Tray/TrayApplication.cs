@@ -84,7 +84,7 @@ public sealed partial class TrayApplication : ApplicationContext
         int? settingsPage = null, AppRole? role = null, StartWithWindows? startup = null)
     {
         // Tests pass a key and task list of their own: this PC's sign-in entry and task are the person's.
-        _startup = startup ?? new StartWithWindows();
+        _startup = startup ?? StartWithWindows.ForThisCopy();
         _role = role ?? (ProcessInfo.SelfElevated ? AppRole.Elevated : AppRole.Ordinary);
         _hotkeys = new HotkeyHost(AppRoles.HostTitle(_role));
         _recoveryWatcher = _role == AppRole.Helper ? new RecoveryWatcher([AppRoles.HelperArgument]) : new RecoveryWatcher();
@@ -276,7 +276,7 @@ public sealed partial class TrayApplication : ApplicationContext
             _updateTimer.Interval = 6 * 60 * 60 * 1000;
             await _updates.Check();
         };
-        if (_role != AppRole.Helper) _updateTimer.Start(); // The ordinary copy updates both.
+        if (_role != AppRole.Helper && !StorePackage.Installed) _updateTimer.Start(); // The ordinary copy updates both.
         // The ordinary copy shows it. The helper only watches the keys while an administrator app is in front, where
         // Windows keeps them from the ordinary copy. Not while Settings records a shortcut: Ctrl+Alt is being pressed.
         if (_role != AppRole.Helper)
@@ -289,6 +289,8 @@ public sealed partial class TrayApplication : ApplicationContext
                 () => _settings.ShortcutSheet && User32.GetForegroundWindow() is var front && front != 0 && CanReach(front), () => [])
                 { Elsewhere = show => _ordinary?.Send(new HelperLink.Message(HelperLink.Sheet, Text: show ? "show" : "hide")) };
         if (_role == AppRole.Helper) StartAsHelper();
+        // From the Store Windows asks at every start, and WinScreen must be usable while it waits.
+        else if (HelperWanted && StorePackage.Installed) _toolbar.BeginInvoke(() => StartHelper(atStart: true));
         else if (HelperWanted) StartHelper();
 
         if (settingsPage is { } page)
@@ -330,7 +332,7 @@ public sealed partial class TrayApplication : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem(T("settings.title"), MenuParts.Icon(MenuParts.Settings), (_, _) => OpenSettings()));
         var check = new ToolStripMenuItem(T("updates.check"), MenuParts.Icon(MenuParts.Sync), async (_, _) => await CheckForUpdates());
         var restart = new ToolStripMenuItem(T("updates.restart"), MenuParts.Icon(MenuParts.Sync), (_, _) => RestartToUpdate()) { Visible = false };
-        menu.Opening += (_, _) => { restart.Visible = _updates.Ready; check.Visible = !restart.Visible; };
+        menu.Opening += (_, _) => { restart.Visible = _updates.Ready; check.Visible = !restart.Visible && !StorePackage.Installed; };
         menu.Items.Add(check);
         menu.Items.Add(restart);
         menu.Items.Add(new ToolStripMenuItem(T("whatsNew.open"), MenuParts.Icon(MenuParts.News), (_, _) => ShowWhatsNew()));
@@ -583,7 +585,7 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             _startup.AsAdministrator = _settings.RunAsAdministrator;
             _startup.TaskArguments = HelperChosen ? AppRoles.HelperArgument : "";
-            if (_settings.StartWithWindows is { } startup) _startup.IsOn = startup;
+            _startup.Follow(_settings.StartWithWindows);
             if (_role != AppRole.Helper)
             {
                 _settings.WelcomeShown = true;
@@ -624,6 +626,7 @@ public sealed partial class TrayApplication : ApplicationContext
                     _startup.AsAdministrator = settings.RunAsAdministrator;
                     _startup.TaskByHelper = _helper is not null;
                     if (startupChanged) _startup.IsOn = settings.StartWithWindows!.Value;
+                    settings.StartWithWindows = _startup.ToSave(settings.StartWithWindows, _settings.StartWithWindows);
                     settings.Save(_settingsPath);
                 }
                 catch
@@ -645,7 +648,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_helper is not null && !HelperWanted) StopHelper();
         else _helper?.Send(new HelperLink.Message(HelperLink.SettingsSaved));
         if (adminChanged && HelperWanted)
-            _toolbar.BeginInvoke(StartHelper);
+            _toolbar.BeginInvoke(() => StartHelper());
         else if (adminChanged && _settings.RunAsAdministrator && !ProcessInfo.SelfElevated)
             _toolbar.BeginInvoke(() => RestartAsAdministrator()); // After Settings has finished saving.
         else if (_settings.Language != before.Language)
@@ -833,7 +836,7 @@ public sealed partial class TrayApplication : ApplicationContext
         Part(() =>
         {
             // A copy that can't install (a portable one) tells instead (D14). Off means no network at all.
-            bool looking = _settings.Updates != UpdateMode.Off;
+            bool looking = _settings.Updates != UpdateMode.Off && !StorePackage.Installed;
             bool installing = _settings.Updates == UpdateMode.Install && VelopackUpdateSession.IsInstalled;
             if (looking && !_updatesWereOn)
                 _updateTimer.Interval = 30_000;
@@ -1708,7 +1711,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 Browsers = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Browser), Firefox = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Firefox),
                 Electron = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.Electron),
                 FileExplorer = Pip.PipHoverApps.Recommended(Pip.PipHoverApp.FileExplorer),
-            }),
+            }, StorePackage.Installed, _startup.Blocked),
         Run = RunFromSettings,
         Placement = RememberPlacement,
         CheckForUpdates = () => _ = CheckForUpdates(),
@@ -1755,7 +1758,7 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             string data = Path.GetDirectoryName(_settingsPath)!;
             string path = Diagnostics.DiagnosticsFile.Save(data, _settings, helperFolder: AdministratorData.Folder(data));
-            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{StorePackage.OutsidePath(path)}\"")?.Dispose();
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

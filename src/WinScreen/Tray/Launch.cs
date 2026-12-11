@@ -1,3 +1,4 @@
+using Windows.ApplicationModel.Activation;
 using WinScreen.Hotkeys;
 using WinScreen.Native;
 
@@ -17,9 +18,14 @@ internal static class Launch
 
     internal static int Close { get; } = StartedBy.RegisterWindowMessage(CloseMessage);
 
+    // A tile in Start isn't a shortcut. Arguments come only from WinScreen starting itself again.
     internal static bool FromShortcut() =>
+        StorePackage.Activation == ActivationKind.Launch && Environment.GetCommandLineArgs().Length == 1 ||
         ByHand(StartedBy.Shortcut(), Environment.GetFolderPath(Environment.SpecialFolder.Startup),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup));
+
+    internal static bool ByStoreStartup =>
+        StorePackage.Activation == ActivationKind.StartupTask;
 
     // A shortcut in a Startup folder is Windows starting WinScreen at sign-in.
     internal static bool ByHand(string? link, params string[] startupFolders) =>

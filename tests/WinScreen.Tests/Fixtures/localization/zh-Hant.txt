@@ -480,6 +480,7 @@ rule.windowClass AFBFFAEB48EE6D52
 settings.admin E574078726F7B6E1
 settings.admin.declined 4FEDD79E180C2724
 settings.admin.help 465568E909E00A5C
+settings.admin.help.store 6705BB500A4F9686
 settings.admin.helperFailed 283CD34AC929AB87
 settings.admin.restart EA5BF3CE69300CEA
 settings.admin.unavailable 466E0F9045803572
@@ -651,6 +652,8 @@ settings.search EEBCE051BF464675
 settings.setups.empty B07112E4B61E2875
 settings.setups.help 31903A720B03B41F
 settings.startWithWindows 3B197CBBA8528FA2
+settings.startWithWindows.blocked 94F36C13A1C309B1
+settings.startup B9A3E0CF4DFADBAA
 settings.startupAndUpdates 6E9D2E85B1605BB6
 settings.theme E9666224FBB7481E
 settings.theme.dark A6B75D0680322A61

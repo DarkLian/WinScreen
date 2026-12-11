@@ -1,11 +1,12 @@
 using Windows.Foundation.Metadata;
 using Windows.Graphics.Capture;
 using Windows.Security.Authorization.AppCapabilityAccess;
+using WinScreen.Native;
 
 namespace WinScreen.Pip;
 
 // Newer Windows lets an app ask to leave off the yellow capture border, and the person can refuse in Windows Settings.
-// Asked once, off the UI thread; the border stays whenever the answer isn't a plain yes.
+// Asked once, off the UI thread (not from the Store: AskOn); the border stays whenever the answer isn't a plain yes.
 internal static class CaptureBorder
 {
     private const string SessionType = "Windows.Graphics.Capture.GraphicsCaptureSession";
@@ -44,7 +45,17 @@ internal static class CaptureBorder
 
     internal static Task<bool> Prepare()
     {
-        lock (Gate) return _answer ??= Task.Run(Ask);
+        lock (Gate)
+            return _answer ??= StorePackage.Installed && SynchronizationContext.Current is { } ui ? AskOn(ui) : Task.Run(Ask);
+    }
+
+    // An app from the Store isn't simply allowed: Windows asks the person, once, which needs the thread WinScreen's
+    // windows are on.
+    private static Task<bool> AskOn(SynchronizationContext ui)
+    {
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ui.Post(async _ => answer.SetResult(await Ask()), null);
+        return answer.Task;
     }
 
     internal static void Forget()
@@ -56,12 +67,17 @@ internal static class CaptureBorder
     {
         try
         {
+            // The administrator helper only looks: WinScreen itself asks.
+            if (StorePackage.Installed && ProcessInfo.SelfElevated)
+                return AppCapability.Create("graphicsCaptureWithoutBorder").CheckAccess() == AppCapabilityAccessStatus.Allowed;
             AppCapabilityAccessStatus status =
                 await GraphicsCaptureAccess.RequestAccessAsync(GraphicsCaptureAccessKind.Borderless).AsTask();
+            if (StorePackage.Installed) Diagnostics.Log.Event("store.captureBorder", ("answer", status));
             return status == AppCapabilityAccessStatus.Allowed;
         }
-        catch (Exception)
+        catch (Exception failure)
         {
+            if (StorePackage.Installed) Diagnostics.Log.Swallowed(failure);
             return false;
         }
     }

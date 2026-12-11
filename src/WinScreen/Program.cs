@@ -55,7 +55,8 @@ internal static class Program
         }
         if (Elevation.WaitingFor(arguments) is { } previous) Elevation.WaitForExit(previous);
 
-        VelopackApp.Build()
+        // From the Microsoft Store, Windows installs and updates it, and it already has its own place on the taskbar.
+        if (!Native.StorePackage.Installed) VelopackApp.Build()
             .SetAutoApplyOnStartup(false)
             .OnBeforeUpdateFastCallback(_ =>
             {
@@ -104,7 +105,8 @@ internal static class Program
         if (!isFirstCopy)
         {
             // A second helper (the sign-in task and the ordinary copy both started one) just goes.
-            if (role != AppRole.Helper && !Launch.AskRunningCopy())
+            // At sign-in an installed copy may have started first: nobody asked for anything.
+            if (role != AppRole.Helper && !Launch.ByStoreStartup && !Launch.AskRunningCopy())
                 Settings.ThemedMessage.Show(null, T("errors.app.alreadyRunning"), "WinScreen");
             return;
         }
@@ -133,6 +135,7 @@ internal static class Program
         // Only the copy that carries on writes the log: not a second copy, nor one handing over to an elevated one.
         Log.Start(FilesFolder(role), role == AppRole.Helper ? "helper" : "app", AppRoles.LogFile(role));
         StartupFacts.LogInBackground();
+        if (Native.StorePackage.Installed && role != AppRole.Helper) Native.StorePackage.StartAgainAfterUpdate();
 
         var windows = new WindowController(settings.ExcludedPrograms, Journal(role));
         windows.RecoverFromJournal();

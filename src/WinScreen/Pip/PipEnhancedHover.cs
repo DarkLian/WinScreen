@@ -31,11 +31,9 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
     internal double InstallMilliseconds { get; private set; }
     internal double UninstallMilliseconds { get; private set; }
 
-    private static string HelperPath => Path.Combine(AppContext.BaseDirectory, "WinScreen.Hover.dll");
-
     internal static bool Supported =>
         RuntimeInformation.OSArchitecture == Architecture.X64 &&
-        RuntimeInformation.ProcessArchitecture == Architecture.X64 && File.Exists(HelperPath);
+        RuntimeInformation.ProcessArchitecture == Architecture.X64 && File.Exists(HoverHelper.Location);
 
     internal static (PipHoverApp App, bool Native) Describe(nint window)
     {
@@ -122,8 +120,7 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
             var (app, native) = Describe(target);
             if (app == PipHoverApp.None) { Status = "unavailable: application not enabled"; return; }
             if (!native) { Status = "unavailable: target architecture"; return; }
-            string path = HelperPath;
-            if (!File.Exists(path)) { Status = "unavailable: helper missing"; return; }
+            if (HoverHelper.Location is not { } path || !File.Exists(path)) { Status = "unavailable: helper missing"; return; }
             lock (Threads)
             {
                 if (!Threads.Add(thread)) { _attempted = 0; Status = "unavailable: thread already in use"; return; }

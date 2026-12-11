@@ -6,7 +6,7 @@ namespace WinScreen.Tray;
 // away. The helper's task starts a protected copy (ProtectedCopy); with real Task Scheduler and no copy given, the one
 // under Program Files.
 public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, ITaskScheduler? tasks = null,
-    Func<bool>? elevated = null, ProtectedCopy? copy = null)
+    Func<bool>? elevated = null, ProtectedCopy? copy = null, IStoreStartup? store = null)
 {
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string TaskName = "WinScreen as administrator";
@@ -35,16 +35,37 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
 
     internal object? ReadValue()
     {
+        if (store is not null) return store.IsOn ? true : null;
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(keyPath);
         return key?.GetValue(ValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
     }
 
     internal void RestoreValue(object? value)
     {
+        if (store is not null)
+        {
+            store.Set(value is not null);
+            return;
+        }
         using RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath);
         if (value is null) key.DeleteValue(ValueName, throwOnMissingValue: false);
         else key.SetValue(ValueName, value);
     }
+
+    internal static StartWithWindows ForThisCopy() => Native.StorePackage.Installed
+        ? new StartWithWindows(tasks: new NoSignInTask(), store: new StoreStartup()) : new StartWithWindows();
+
+    internal bool Blocked => store?.Blocked == true;
+
+    // As saved, when WinScreen starts. Not from the Store: there Windows keeps the choice, and the saved one may be that
+    // of an installed copy sharing these settings, which would then start beside this one.
+    internal void Follow(bool? saved)
+    {
+        if (store is null && saved is { } on) IsOn = on;
+    }
+
+    // What to keep in the settings: from the Store as it was, or an installed copy sharing them would follow it.
+    internal bool? ToSave(bool? chosen, bool? before) => store is null ? chosen : before;
 
     internal bool ByTask => _tasks.Exists(TaskName);
 
@@ -53,6 +74,11 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
         get => ReadValue() is not null || ByTask;
         set
         {
+            if (store is not null)
+            {
+                store.Set(value);
+                return;
+            }
             // Without administrator rights the task can be neither made nor removed, so what a copy running as
             // administrator set up stays as it is until one runs again.
             if (AsAdministrator && !_elevated()) return;

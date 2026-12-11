@@ -18,7 +18,8 @@ internal static class StartupFacts
                 System.Globalization.CultureInfo.CurrentUICulture.Name);
             Log.Event("system", ("windows", build >= 22000 ? 11 : 10), ("build", build), ("update", update is int ubr ? ubr : 0),
                 ("osArchitecture", RuntimeInformation.OSArchitecture), ("processArchitecture", RuntimeInformation.ProcessArchitecture),
-                ("administrator", ProcessInfo.SelfElevated), ("dotnet", dotnet), ("language", language));
+                ("administrator", ProcessInfo.SelfElevated), ("dotnet", dotnet), ("language", language), ("store", StorePackage.Installed));
+            if (StorePackage.Activation is { } kind) Log.Event("store.activated", ("kind", kind));
             Screen[] screens = Screen.AllScreens;
             for (int i = 0; i < screens.Length; i++)
             {

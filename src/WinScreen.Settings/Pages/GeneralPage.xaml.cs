@@ -34,6 +34,17 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         UpdateMode.IsEnabled = CheckNow.IsEnabled = session.Capabilities.UpdatesConfigured;
         if (!session.Capabilities.UpdatesConfigured) CheckCard.Description = UiText.T("updates.repositoryRequired");
         else if (!session.Capabilities.UpdatesInstalled) CheckCard.Description = UiText.T("updates.portable");
+        if (session.Capabilities.FromStore)
+        {
+            StartupHeading.Text = UiText.T("settings.startup");
+            UpdatesCard.Visibility = CheckCard.Visibility = Visibility.Collapsed;
+            if (session.Capabilities.CanElevate) AdminCard.Description = UiText.T("settings.admin.help.store");
+        }
+        if (session.Capabilities.StartupBlocked)
+        {
+            StartWithWindows.IsEnabled = false;
+            StartCard.Description = UiText.T("settings.startWithWindows.blocked");
+        }
         RestartToUpdate.Visibility = session.Capabilities.UpdateReady ? Visibility.Visible : Visibility.Collapsed;
         Version.Text = string.Format(UiText.T("app.version"), Updates.AppInfo.Version);
 
@@ -59,7 +70,10 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         };
     }
 
-    public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>
+    public IEnumerable<(string Text, FrameworkElement Target)> Searchable => Everything.Where(row =>
+        !_session.Capabilities.FromStore || row.Target != UpdateMode && row.Target != CheckNow);
+
+    private IEnumerable<(string Text, FrameworkElement Target)> Everything =>
     [
         (UiText.T("settings.language").TrimEnd(':', '：'), LanguageChoice), (UiText.T("settings.theme").TrimEnd(':', '：'), ThemeChoice),
         (UiText.T("settings.menus.transparency"), Transparency), (UiText.T("settings.startWithWindows"), StartWithWindows),

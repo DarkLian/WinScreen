@@ -132,9 +132,10 @@ public sealed partial class TrayApplication
 
     // Started through the sign-in task, this copy may already have a helper. Followed every two seconds: a helper that
     // went is started again, a few times.
-    private void StartHelper()
+    private void StartHelper(bool atStart = false)
     {
         if (Exiting || !HelperWanted) return;
+        _helperAskedAtStart = atStart;
         if (_helper is null)
         {
             _helper = new HelperLink.OrdinaryEnd();
@@ -171,7 +172,7 @@ public sealed partial class TrayApplication
         catch (InvalidOperationException failure) { Diagnostics.Log.Swallowed(failure); }
     }
 
-    private bool _askingForHelper;
+    private bool _askingForHelper, _helperAskedAtStart;
     // A helper the person said yes to takes a moment to show itself, longer on a slow PC.
     private const int HelperStartMilliseconds = 10_000;
     private long _helperWaitsUntil;
@@ -196,6 +197,14 @@ public sealed partial class TrayApplication
         if (Exiting) return; // Closed while Windows asked.
         if (started == HelperStart.Asked) _helperWaitsUntil = Environment.TickCount64 + HelperStartMilliseconds;
         if (started != HelperStart.None) return;
+        // From the Store the question comes at every start, also with nobody there to answer it: only this run goes on
+        // without the helper.
+        if (_helperAskedAtStart)
+        {
+            StopHelper();
+            Alert(T("settings.admin"), T("settings.admin.helperFailed"), ToolTipIcon.Info);
+            return;
+        }
         // Windows asked and the person said no: as before, the choice goes back to off.
         StopHelper();
         _settings.RunAsAdministrator = false;
@@ -245,6 +254,8 @@ public sealed partial class TrayApplication
                 try
                 {
                     AppSettings changed = AppSettings.Parse(AppSettings.WithChanges(JsonSerializer.Serialize(_settings), json));
+                    // What an installed copy sharing these settings keeps there isn't the person's choice for this one.
+                    if (StorePackage.Installed) changed.StartWithWindows = null;
                     if (Apply(changed) is { Count: > 0 } problems) Alert(T("errors.settings.saveFailed"), Describe(problems));
                 }
                 catch (Exception failure) when (failure is JsonException or IOException or UnauthorizedAccessException)
@@ -423,7 +434,7 @@ public sealed partial class TrayApplication
         {
             _startup.AsAdministrator = asAdministrator;
             _startup.TaskArguments = arguments;
-            if (settings.StartWithWindows is { } startup) _startup.IsOn = startup;
+            _startup.Follow(settings.StartWithWindows);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {

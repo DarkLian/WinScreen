@@ -165,7 +165,7 @@ public sealed class AdministratorRestartTests
             try
             {
                 settings.RunAsAdministrator = true;
-                typeof(TrayApplication).GetMethod("StartHelper", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, null);
+                typeof(TrayApplication).GetMethod("StartHelper", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [false]);
                 var after = System.Diagnostics.Stopwatch.StartNew();
                 while (after.ElapsedMilliseconds < 5000)
                 {

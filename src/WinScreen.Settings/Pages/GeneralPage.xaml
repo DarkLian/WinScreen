@@ -6,7 +6,7 @@
     xmlns:local="using:WinScreen.SettingsApp"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <StackPanel Spacing="4">
-        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.startupAndUpdates}" />
+        <TextBlock x:Name="StartupHeading" Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.startupAndUpdates}" />
         <tk:SettingsCard x:Name="LanguageCard" Header="{local:T Key=settings.language, Label=True}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></tk:SettingsCard.HeaderIcon>
             <ComboBox x:Name="LanguageChoice" MinWidth="240" />

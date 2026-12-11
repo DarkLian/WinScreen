@@ -165,7 +165,7 @@ internal static class PickerHow
 // What only WinScreen can tell, for the pages that depend on it.
 internal sealed record SettingsCapabilities(bool EnhancedHover = false, int RefreshRate = 0, bool UpdatesConfigured = false,
     bool UpdatesInstalled = false, bool CanElevate = false, string? DefaultPictureFolder = null, bool UpdateReady = false,
-    string? DefaultRecordingFolder = null, PipHoverPreferences? RecommendedHover = null);
+    string? DefaultRecordingFolder = null, PipHoverPreferences? RecommendedHover = null, bool FromStore = false, bool StartupBlocked = false);
 
 // Facts in a window of their own (window information, What's new, a view's diagnostics). Buttons: their words, left to
 // right before Close; what they do stays in WinScreen.
