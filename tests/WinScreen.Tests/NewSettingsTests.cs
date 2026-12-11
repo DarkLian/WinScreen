@@ -469,10 +469,14 @@ public sealed class NewSettingsTests : IDisposable
         Assert.False(BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Type == 50004 && control.Name == pin && !control.Bounds.IsEmpty), "Pin on top, which has a shortcut, was shown.");
     }
 
-    // Every button on the Toolbar page shows its picture between its box and its name.
-    [Fact]
-    public void Every_toolbar_button_shows_its_picture()
+    // Every button on the Toolbar page shows its picture between its box and its name, also when .NET cleans up memory
+    // while they're on their way: the pictures that came after it stayed blank until 1.7.1.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Every_toolbar_button_shows_its_picture(bool cleansUpOften)
     {
+        if (cleansUpOften) _environment["DOTNET_GCgen0size"] = _environment["DOTNET_GCgen0MaxBudget"] = "10000"; // Hexadecimal: every 64 KB.
         if (!Started(new AppSettings())) return;
         (_, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
@@ -494,7 +498,7 @@ public sealed class NewSettingsTests : IDisposable
             var picture = new Rectangle(row.Left + (int)(30 * scale), row.Top, (int)(24 * scale), row.Height);
             if (!Desktop.WaitFor(() => Drawn(picture) > 10, 3000)) blank.Add($"{command} at {picture} ({Drawn(picture)})");
         }
-        SaveLook(window, "new-settings-toolbar-pictures");
+        SaveLook(window, "new-settings-toolbar-pictures" + (cleansUpOften ? "-cleaned" : ""));
         Assert.True(blank.Count == 0, "No picture: " + string.Join(", ", blank));
     }
 

@@ -31,8 +31,10 @@ internal static class AppIcons
     private static readonly Dictionary<int, double> SizeOf = [];
     private static readonly HashSet<DispatcherQueueTimer> Timers = [];
     private static readonly Dictionary<double, List<string>> ToAsk = [];
-    // What each picture shows now: a reused list row may have been given another name meanwhile.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DependencyObject, string> Wanted = [];
+    // What each picture shows now: a reused list row may have been given another name meanwhile. Kept on the element:
+    // its C# object may be collected and made anew while it is on screen.
+    private static readonly DependencyProperty WantedProperty =
+        DependencyProperty.RegisterAttached("Wanted", typeof(string), typeof(AppPicture), new PropertyMetadata(null));
     private static SettingsSession? _session;
     private static DispatcherQueue? _ui;
     private static int _nextAsk;
@@ -60,7 +62,7 @@ internal static class AppIcons
     internal static void Show(string? name, Image picture)
     {
         picture.Source = null;
-        Wanted.AddOrUpdate(picture, "");
+        picture.SetValue(WantedProperty, "");
         if (!string.IsNullOrEmpty(name)) Show(name, Size, picture);
     }
 
@@ -75,7 +77,7 @@ internal static class AppIcons
     private static void Show(string name, double size, DependencyObject picture)
     {
         string key = Key(name, size);
-        Wanted.AddOrUpdate(picture, key);
+        picture.SetValue(WantedProperty, key);
         if (Known.TryGetValue(key, out ImageSource? known))
         {
             Set(picture, known);
@@ -173,7 +175,7 @@ internal static class AppIcons
                 if (!Waiting.TryGetValue(key, out List<WeakReference<DependencyObject>>? waiting)) continue;
                 if (!icon.StandIn) Waiting.Remove(key);
                 foreach (WeakReference<DependencyObject> one in waiting)
-                    if (one.TryGetTarget(out DependencyObject? shown) && Wanted.TryGetValue(shown, out string? wanted) && wanted == key) Set(shown, picture);
+                    if (one.TryGetTarget(out DependencyObject? shown) && shown.GetValue(WantedProperty) as string == key) Set(shown, picture);
             }
             catch (Exception failure) when (failure is FormatException or System.Runtime.InteropServices.COMException)
             {
