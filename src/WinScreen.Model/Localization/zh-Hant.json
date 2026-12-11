@@ -615,6 +615,7 @@
   "settings.pip.autoMove": "讓子母畫面避開文字和影像",
   "settings.pip.autoMoveHelp": "自動移動的子母畫面不會出現在螢幕擷取和螢幕分享中。",
   "settings.pip.interactive.about": "開啟「互動」後，可直接在子母畫面內操作原應用程式——點選、輸入和捲動都會即時傳給原程式。以滑鼠右鍵點選子母畫面即可在選單中開啟。在瀏覽器、VS Code 等 Electron 應用程式以及檔案總管中效果最佳。",
+  "settings.pip.interactiveNew": "為新子母畫面開啟互動模式",
   "settings.pip.middleScroll": "新的互動式子母畫面使用中鍵捲動",
   "settings.pip.middleScrollHelp": "開啟後會接管應用程式原有的滑鼠中鍵操作，你仍可在單個子母畫面的選單中隨時開關。",
   "settings.pip.moving": "自動避開",

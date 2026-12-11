@@ -393,6 +393,10 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.Activate(window);
         Click(window, Control(window, English("pip.open")));
         Rectangle opacity = Shown(window, English("pip.opacityPercent")).Bounds;
+        // Above the slider, and the page is only scrolled down.
+        Click(window, Shown(window, English("settings.pip.interactiveNew")).Bounds);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PipViews.InteractiveOnNewViews, 3000),
+            "Turn on interactive mode for new views wasn't saved.");
         Rectangle replay = Shown(window, English("settings.pip.replay")).Bounds; // The page moves down, never across.
         // A slider's bounds reach 2 px further at its far end.
         Assert.True(Math.Abs(replay.Left - opacity.Left) <= 1 && Math.Abs(replay.Right - opacity.Right) <= 2,

@@ -615,6 +615,7 @@
   "settings.pip.autoMove": "Move Picture-in-Picture views away from text and images",
   "settings.pip.autoMoveHelp": "Views that move themselves don't appear in screenshots or screen sharing.",
   "settings.pip.interactive.about": "Interactive lets you control an app directly inside its view—clicks, typing, and scrolling go straight to the app. Enable it from a view's right-click menu. It works best with browsers, Electron apps like VS Code, and File Explorer.",
+  "settings.pip.interactiveNew": "Turn on interactive mode for new views",
   "settings.pip.middleScroll": "Middle-click scrolling in new interactive views",
   "settings.pip.middleScrollHelp": "Overrides the app's native middle-click behavior. You can still toggle this individually from each view's menu.",
   "settings.pip.moving": "Moving out of the way",

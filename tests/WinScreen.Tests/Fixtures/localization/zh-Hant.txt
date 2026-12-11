@@ -617,6 +617,7 @@ settings.pip.apps.original CCA42CFD9AC4F9DD
 settings.pip.autoMove 15B7FE37C411E8B3
 settings.pip.autoMoveHelp 16884602B8CA3122
 settings.pip.interactive.about 627CB145530A5075
+settings.pip.interactiveNew F4FA88373CD7D341
 settings.pip.middleScroll 34E4F2571FBE99EC
 settings.pip.middleScrollHelp C1A086A6C5D2109B
 settings.pip.moving F34FAD05819C09A0

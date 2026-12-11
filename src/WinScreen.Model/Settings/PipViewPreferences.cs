@@ -13,6 +13,7 @@ public sealed record PipViewPreferences
     public bool KeepMinimizedOriginalsOnTaskbar { get; init; } = true;
     public bool AlwaysShowTitleBar { get; init; }
     public bool KeepHiddenOnNewViews { get; init; } = true;
+    public bool InteractiveOnNewViews { get; init; }
     // For window views; a display or region view starts hidden either way.
     public bool HideFromSharing { get; init; }
     // Capture also saves a file, as Windows' Snipping Tool does, or only saves it; null folder is Windows'

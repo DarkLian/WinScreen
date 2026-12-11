@@ -118,6 +118,19 @@ public sealed class PipPresetTests : IDisposable
         Assert.False(AppSettings.Load(path).PipViews.KeepHiddenOnNewViews);
     }
 
+    // Owner, 12 Dec 2026: off unless turned on.
+    [Fact]
+    public void New_views_start_interactive_only_when_the_setting_is_turned_on()
+    {
+        Assert.False(AppSettings.Parse("{}").PipViews.InteractiveOnNewViews);
+        Assert.False(AppSettings.Parse("""{"PipViews":{"KeepHiddenOnNewViews":true}}""").PipViews.InteractiveOnNewViews);
+        string path = Path.Combine(_folder, "settings.json");
+        AppSettings settings = AppSettings.Parse("{}");
+        settings.PipViews = settings.PipViews with { InteractiveOnNewViews = true };
+        settings.Save(path);
+        Assert.True(AppSettings.Load(path).PipViews.InteractiveOnNewViews);
+    }
+
     [Fact]
     public void Older_settings_load_with_no_presets()
     {

@@ -239,4 +239,75 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
         }
         finally { Directory.Delete(folder, true); }
     }
+
+    // Owner, 12 Dec 2026: Turn on interactive mode for new views. Not for an app on the Show original list, which takes
+    // no input through its view. Turned off again, the view keeps its original hidden, as new views do.
+    [Fact]
+    public void New_views_start_interactive_when_Settings_says_so_but_not_for_an_app_that_shows_its_original()
+    {
+        string folder = Directory.CreateTempSubdirectory("winscreen-interactivenew-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 200, 420, 300), "C81E1E,1E64C8", "Interactive for new views");
+        IReadOnlyList<string> listed = PipOriginalApps.Programs;
+        try
+        {
+            OnUiThread(pump =>
+            {
+                var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
+                var settings = new AppSettings { Notifications = NotificationMode.Problems, WelcomeShown = true,
+                    PipViews = new PipViewPreferences { InteractiveOnNewViews = true } };
+                using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
+                MethodInfo run = typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                void Run(AppCommand command, nint window) { run.Invoke(app, [command, window]); pump(150); }
+                Dictionary<nint, PipWindow> views = Field<Dictionary<nint, PipWindow>>(app, "_pips");
+                PipWindow Open()
+                {
+                    Run(AppCommand.OpenPip, target.Handle);
+                    return views[target.Handle];
+                }
+                void Close()
+                {
+                    Run(AppCommand.OpenPip, target.Handle);
+                    Assert.True(Desktop.WaitFor(() => !views.ContainsKey(target.Handle), 5000, () => pump(20)), "The view didn't close.");
+                }
+                try
+                {
+                    PipWindow view = Open();
+                    Assert.True(view.IsInteractive && view.KeepsUpdating, "Not interactive: " + view.StateDescription);
+                    Run(AppCommand.ViewInteractive, target.Handle);
+                    Assert.False(view.IsInteractive, view.StateDescription);
+                    Assert.True(view.KeepsUpdating, "Interactive off showed the original, though new views keep it hidden: " + view.StateDescription);
+                    Assert.Equal(PipStateProblem.None, view.FirstStateProblem);
+                    Assert.Equal(0, view.UnexpectedModes);
+                    Close();
+
+                    PipOriginalApps.Programs = [WindowInfo.ProgramOf(target.Handle)];
+                    view = Open();
+                    Assert.False(view.IsInteractive, "An app on the Show original list started interactive: " + view.StateDescription);
+                    Assert.True(view.KeepsUpdating, view.StateDescription);
+                    Close();
+                    PipOriginalApps.Programs = [];
+
+                    // With Keep hidden off for new views, turning Interactive off shows the original again.
+                    Field<AppSettings>(app, "_settings").PipViews = settings.PipViews with { KeepHiddenOnNewViews = false };
+                    view = Open();
+                    Assert.True(view.IsInteractive && view.KeepsUpdating, "Not interactive: " + view.StateDescription);
+                    Run(AppCommand.ViewInteractive, target.Handle);
+                    Assert.False(view.IsInteractive || view.KeepsUpdating, "The original stayed hidden: " + view.StateDescription);
+                    Close();
+
+                    Field<AppSettings>(app, "_settings").PipViews = settings.PipViews with { InteractiveOnNewViews = false, KeepHiddenOnNewViews = true };
+                    view = Open();
+                    Assert.False(view.IsInteractive, "Interactive with the setting off: " + view.StateDescription);
+                    Assert.True(view.KeepsUpdating, view.StateDescription);
+                    Close();
+                }
+                finally { app.ExitThread(); pump(200); }
+            });
+        }
+        finally
+        {
+            PipOriginalApps.Programs = listed;
+            Directory.Delete(folder, true);
+        }
+    }
 }

@@ -89,6 +89,7 @@ Every view has a title bar above the picture (or below it when near the top of t
 - **Cover parts** (under **Record & mask**): drag across any sensitive content (such as an email address or private message) to black it out in the view. Masked areas never appear in captures, frozen copies, OCR text extraction, or screen sharing, and they stay aligned through zooming, cropping, rotation, **Freeze**, **Keep hidden**, and minimizing (and are saved with presets). Click a mask in the editor to remove it, or choose **Remove covers**.
 - **Interactive** lets you point, click, select text, drag, and scroll directly inside the view. It works best with Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer; most other apps work too.
   **Keep hidden** stays checked and locked while **Interactive** is active, restoring your previous visibility setting when turned off.
+  To start every new view as **Interactive**, turn on **Turn on interactive mode for new views** in **Settings → Picture-in-Picture**.
   Drag the view's title bar to move it, or hold **Alt** and drag anywhere on the picture. Menus open near the pointer, and if an app displays a modal prompt, the original window comes forward so you can respond. Keyboard focus returns to your previous window when you move away.
   When an elevated (administrator) app is in the foreground, click once inside the view before it can track the pointer.
   On Windows 11, IME candidate lists and the emoji panel open right next to your text cursor inside the view.

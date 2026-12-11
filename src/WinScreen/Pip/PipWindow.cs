@@ -735,6 +735,11 @@ public sealed partial class PipWindow : Form
         ChangeInteractionMode(_interactiveItem.Checked, true, quiet: true);
     }
 
+    internal void InteractiveByDefault()
+    {
+        if (CanInteract && !ShowsOriginalOnly) SetInteractive(true, quiet: true);
+    }
+
     // All mode changes converge here. Menu state is published from actual concealment, including failure and
     // recovery; an interactive view never advertises a visible original as interactive.
     private void ChangeInteractionMode(bool interactive, bool hidden, bool quiet = false, bool keepOnTaskbar = false)
@@ -1263,7 +1268,7 @@ public sealed partial class PipWindow : Form
     }
 
     // Interactive use requires concealment; turning it off restores the prior hiding preference.
-    internal void SetInteractive(bool on)
+    internal void SetInteractive(bool on, bool quiet = false)
     {
         ViewState.Modes before = CurrentModes();
         ViewState.Request request = on ? ViewState.Request.InteractiveOn : ViewState.Request.InteractiveOff;
@@ -1279,7 +1284,7 @@ public sealed partial class PipWindow : Form
                 _offTaskbarBeforeInteractive = _origin.IsWindow && _windows.IsOffTaskbar(_source);
             }
             if (target.OriginalMinimized) HideAsMinimized(backOnTaskbar: !_offTaskbarBeforeInteractive);
-            else ChangeInteractionMode(target.Interactive, target.Hidden);
+            else ChangeInteractionMode(target.Interactive, target.Hidden, quiet);
             if (on && _interactiveItem.Checked && _overrides.ClickThrough)
                 Overrides = _overrides with { ClickThrough = false };
         }

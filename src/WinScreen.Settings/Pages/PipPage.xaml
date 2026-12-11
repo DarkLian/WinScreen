@@ -48,6 +48,10 @@
                 <pages:ProgramList x:Name="OriginalApps" />
             </StackPanel>
         </Border>
+        <tk:SettingsCard Header="{local:T Key=settings.pip.interactiveNew}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B0;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="InteractiveNew" />
+        </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=settings.pip.middleScroll}" Description="{local:T Key=settings.pip.middleScrollHelp}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE962;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="MiddleScroll" />

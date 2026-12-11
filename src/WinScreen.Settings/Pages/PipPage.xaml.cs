@@ -50,6 +50,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         CaptureBorder.Toggled += (_, _) => Change(settings => settings.HideCaptureBorder = CaptureBorder.IsOn);
         Diagnostics.Toggled += (_, _) => Change(settings => settings.Pip.ShowDiagnostics = Diagnostics.IsOn);
         AutoMove.Toggled += (_, _) => Change(settings => settings.PipAutoMove = AutoMove.IsOn);
+        InteractiveNew.Toggled += (_, _) => Change(settings => settings.PipViews = settings.PipViews with { InteractiveOnNewViews = InteractiveNew.IsOn });
         MiddleScroll.Toggled += (_, _) => Change(settings => settings.PipMiddleClickScroll = MiddleScroll.IsOn);
         PictureSave.SelectionChanged += (_, _) =>
         {
@@ -101,7 +102,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         (UiText.T("pip.scaling").TrimEnd(':', '：'), Scaling), (UiText.T("pip.opacityPercent").TrimEnd(':', '：'), ViewOpacity),
         (UiText.T("pip.captureBorder.hide"), CaptureBorder), (UiText.T("pip.diagnostics.includeHardware"), Diagnostics),
         (UiText.T("settings.pip.autoMove"), AutoMove), (UiText.T("settings.pip.apps"), OriginalApps.Box),
-        (UiText.T("settings.pip.apps.original"), OriginalApps.Box),
+        (UiText.T("settings.pip.apps.original"), OriginalApps.Box), (UiText.T("settings.pip.interactiveNew"), InteractiveNew),
         (UiText.T("settings.pip.middleScroll"), MiddleScroll),
         (UiText.T("settings.pip.pictures.after").TrimEnd(':', '：'), PictureSave),
         (UiText.T("settings.pip.pictures.folder").TrimEnd(':', '：'), PictureFolderChange),
@@ -133,6 +134,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         AutoMove.IsOn = settings.PipAutoMove;
         MiddleScroll.IsOn = settings.PipMiddleClickScroll;
         PipViewPreferences views = settings.PipViews.Validated();
+        InteractiveNew.IsOn = views.InteractiveOnNewViews;
         PictureSave.SelectedIndex = !views.SavePictures ? CopyOnly : views.CopyPictures ? 0 : SaveOnly;
         RecordingRate.SelectedIndex = Math.Max(0, Array.IndexOf(PipViewPreferences.RecordingRates, views.RecordingFrameRate));
         RecordSound.IsOn = views.RecordSound;

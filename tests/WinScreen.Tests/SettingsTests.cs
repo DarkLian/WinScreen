@@ -322,7 +322,7 @@ public sealed class SettingsWindowTests : IDisposable
                 TextColor = Glass.GlassText.Light, ShadowPercent = 30, ShadowWidth = 6, DarkPagePercent = 30, DarkTextPercent = 80, DarkColorsPercent = 20 },
             PinBorder = new PinBorderPreferences { ColorHex = "#2080E0", OpacityPercent = 60, Thickness = 5 },
             PipViews = new PipViewPreferences { HoverPreview = PipHoverPreview.Lens, MinimizeToTaskbar = false,
-                KeepMinimizedOriginalsOnTaskbar = false, AlwaysShowTitleBar = true, KeepHiddenOnNewViews = false,
+                KeepMinimizedOriginalsOnTaskbar = false, AlwaysShowTitleBar = true, KeepHiddenOnNewViews = false, InteractiveOnNewViews = true,
                 SavePictures = true, CopyPictures = false, PictureFolder = @"C:\Views\Pictures", RecordingFolder = @"C:\Views\Recordings",
                 RecordSound = false, RecordingFrameRate = 30 },
         };

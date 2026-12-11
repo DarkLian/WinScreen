@@ -2234,6 +2234,8 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.SetSound = on => on ? _sound.Mute(window) : _sound.Unmute(window);
         OpenView(pip);
         if (hideOriginal && _settings.PipViews.KeepHiddenOnNewViews && !pip.IsDisposed) pip.HideOriginalByDefault();
+        // After Keep hidden, so turning Interactive off later goes back to the default for new views.
+        if (hideOriginal && _settings.PipViews.InteractiveOnNewViews && !pip.IsDisposed) pip.InteractiveByDefault();
         return pip;
     }
 
