@@ -21,7 +21,6 @@ internal enum CommandOutcome
     ExclusiveFullScreen,
     PausedInFullScreen,
     Refused,
-    NotTurnedOn,
     Failed,
 }
 
@@ -55,7 +54,7 @@ internal static class PutBackOrder
     ];
 }
 
-// Name, icon, experimental flag and full-screen class stay where every surface already reads them (CommandCatalog,
+// Name, icon and full-screen class stay where every surface already reads them (CommandCatalog,
 // MenuParts.IconOf, FullScreenPolicy).
 internal sealed record CommandDefinition(AppCommand Command, Action<nint, Rectangle?> Run)
 {
@@ -63,7 +62,7 @@ internal sealed record CommandDefinition(AppCommand Command, Action<nint, Rectan
 
     public Func<nint, bool>? IsOn { get; init; }
 
-    // Run in full screen, on refused windows and with the switch off.
+    // Run in full screen and on refused windows.
     public bool Recovers { get; init; }
 
     public WindowPart[] Undoes { get; init; } = [];

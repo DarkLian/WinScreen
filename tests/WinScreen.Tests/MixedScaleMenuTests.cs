@@ -29,7 +29,7 @@ public sealed class MixedScaleMenuTests(ITestOutputHelper output)
                 foreach (Screen screen in Screen.AllScreens)
                 {
                     using var menu = new ContextMenuStrip();
-                    var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+                    var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                         { OpacityPercent = _ => 100, SetOpacityPercent = (_, _) => { } };
                     builder.Populate(menu.Items);
                     MenuRenderer.Apply(menu);

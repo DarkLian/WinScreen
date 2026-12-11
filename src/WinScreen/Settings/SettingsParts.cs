@@ -262,11 +262,9 @@ internal sealed class SettingsCard : Panel
 {
     private readonly Label _title = new SoftLabel() { AutoSize = true, Margin = Padding.Empty };
     private readonly Body _body = new();
-    private readonly bool _experimental;
 
-    internal SettingsCard(string title, bool experimental, int width, IEnumerable<Control> items)
+    internal SettingsCard(string title, int width, IEnumerable<Control> items)
     {
-        _experimental = experimental;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Margin = new Padding(0, 0, 0, 18);
@@ -279,7 +277,7 @@ internal sealed class SettingsCard : Panel
         foreach (Control item in items) _body.Controls.Add(item);
         Controls.Add(_title);
         Controls.Add(_body);
-        Paint += (_, e) => { SettingsStyle.SoftText(e.Graphics); DrawBadge(e.Graphics); };
+        Paint += (_, e) => SettingsStyle.SoftText(e.Graphics);
     }
 
     [System.Diagnostics.CodeAnalysis.AllowNull]
@@ -290,14 +288,6 @@ internal sealed class SettingsCard : Panel
     {
         _body.Location = new Point(0, _title.Bottom);
         base.OnLayout(levent);
-    }
-
-    private void DrawBadge(Graphics g)
-    {
-        if (!_experimental) return;
-        // Level with the title's words, which sit above the room left under them.
-        MenuParts.DrawTag(g, _title.Right + SettingsStyle.Unit(this, 8), _title.Top + (_title.Height - _title.Padding.Bottom) / 2,
-            value => SettingsStyle.Unit(this, value));
     }
 
     private sealed class Body : FlowLayoutPanel

@@ -22,7 +22,7 @@ public sealed class PipLayeringTests
         using var source = new TargetProcess(new Rectangle(160, 120, 700, 500));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetInteractive(true);
@@ -52,7 +52,7 @@ public sealed class PipLayeringTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             using var panel = new ShellPanel(className, new Rectangle(850, 200, 650, 500));
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetInteractive(true);
@@ -81,7 +81,7 @@ public sealed class PipLayeringTests
         using var source = new TargetProcess(new Rectangle(160, 120, 700, 500));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetInteractive(true);
@@ -121,7 +121,7 @@ public sealed class PipLayeringTests
         using var source = new TargetProcess(new Rectangle(160, 120, 700, 500));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetInteractive(true);

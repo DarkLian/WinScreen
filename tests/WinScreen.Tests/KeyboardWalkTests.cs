@@ -50,7 +50,7 @@ public sealed class KeyboardWalkTests
             target.Show();
             using var menu = new ContextMenuStrip();
             int opacity = 100;
-            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                 { OpacityPercent = _ => opacity, SetOpacityPercent = (_, value) => opacity = value };
             builder.Populate(menu.Items);
             MenuRenderer.Apply(menu);

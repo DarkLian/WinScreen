@@ -47,7 +47,7 @@ public sealed class StoreAppInputTests(Xunit.Abstractions.ITestOutputHelper outp
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(window, new WindowController([]));
             var problems = new List<string>();
             view.Problem += problems.Add;
             view.ShowOnTop();
@@ -276,7 +276,7 @@ public sealed class StoreAppInputTests(Xunit.Abstractions.ITestOutputHelper outp
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 var windows = new WindowController([]);
-                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                using var view = new PipWindow(window, windows);
                 view.ShowOnTop();
                 view.SetOriginalHidden(true);
                 Assert.True(windows.IsHidden(window) && windows.IsParked(window));

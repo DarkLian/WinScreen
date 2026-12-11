@@ -737,7 +737,7 @@ public sealed class ModifierGestureTests
                 }
                 var windows = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
                 var settings = new AppSettings { ShowToolbar = false, Notifications = NotificationMode.Problems, WelcomeShown = true, ModifierDrag = true,
-                    OpacityWheel = true, ExperimentalFeatures = true, SnapWhileDragging = false };
+                    OpacityWheel = true, SnapWhileDragging = false };
                 using var app = new Tray.TrayApplication(windows, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
                 MethodInfo run = typeof(Tray.TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 try

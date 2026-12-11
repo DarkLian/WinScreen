@@ -308,32 +308,27 @@ public sealed class NewSettingsTests : IDisposable
         return [.. found];
     }
 
-    // Picture-in-Picture: Enhanced hover follows General's Experimental switch at once, and a program has Enhanced hover
-    // or Show original, never both.
+    // Picture-in-Picture: a program has Enhanced hover or Show original, never both.
     [Fact]
-    public void A_program_moves_from_Show_original_to_Enhanced_hover_once_Experimental_is_on()
+    public void A_program_moves_from_Show_original_to_Enhanced_hover()
     {
         if (!Pip.PipEnhancedHover.Supported)
         {
             Skipped.Because("Enhanced hover isn't supported on this PC.");
             return;
         }
-        if (!Started(new AppSettings { ExperimentalFeatures = false, PipOriginalPrograms = ["notepad"] })) return;
+        if (!Started(new AppSettings { PipOriginalPrograms = ["notepad"] })) return;
         (Process settings, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         string hover = "notepad: " + English("menu.view.hover");
         Click(window, Control(window, English("pip.open")));
-        Assert.False(Shown(window, hover).Enabled, "Enhanced hover could be changed with Experimental off.");
-        Click(window, Control(window, English("settings.general")));
-        Click(window, Shown(window, English("settings.experimental.enable")).Bounds);
-        Click(window, Control(window, English("pip.open")));
-        Assert.True(Desktop.WaitFor(() => Shown(window, hover).Enabled, 3000), "Experimental on, Enhanced hover stayed off on the Picture-in-Picture page.");
+        Assert.True(Shown(window, hover).Enabled, "Enhanced hover can't be changed.");
         Click(window, Shown(window, hover).Bounds);
         Assert.True(Desktop.WaitFor(() =>
         {
             AppSettings saved = AppSettings.Load(SettingsFile);
-            return saved.ExperimentalFeatures && saved.PipHover.Programs.Contains("notepad") && !saved.PipOriginalPrograms.Contains("notepad");
+            return saved.PipHover.Programs.Contains("notepad") && !saved.PipOriginalPrograms.Contains("notepad");
         }, 4000), "notepad didn't move from Show original to Enhanced hover.");
         Desktop.PostMessage(window, User32.WM_CLOSE, 0, 0);
         Assert.True(settings.WaitForExit(5000), "Closed, the Settings program stayed.");
@@ -545,7 +540,7 @@ public sealed class NewSettingsTests : IDisposable
             Skipped.Because("Enhanced hover isn't supported on this PC.");
             return;
         }
-        if (!Started(new AppSettings { ExperimentalFeatures = true, PipHover = new() { ChooseForMe = false, Firefox = true } })) return;
+        if (!Started(new AppSettings { PipHover = new() { ChooseForMe = false, Firefox = true } })) return;
         (_, nint window) = OpenSettings();
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
@@ -1110,6 +1105,93 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.PostMessage(_appWindow, User32.WM_CLOSE, 0, 0);
         Assert.True(_app!.WaitForExit(6000), "WinScreen didn't exit.");
         Assert.True(settings.WaitForExit(3000), "Settings stayed after WinScreen exited.");
+    }
+
+    // Restored or maximized, Settings is a window like any other app's: what is always on top covers it, so does what
+    // comes to the front, and asked for again it comes to the front itself, without staying on top.
+    [Fact]
+    public void Settings_is_an_ordinary_window()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Rectangle settings = Desktop.BoundsOf(window);
+        using var other = new TargetProcess(new Rectangle(settings.Left + 60, settings.Top + 120, 400, 300));
+        var spot = new Point(settings.Left + 260, settings.Top + 270);
+        bool OnTop() => (Desktop.ExStyle(window) & User32.WS_EX_TOPMOST) != 0;
+        const uint stay = 0x1 | 0x2 | 0x10; // No size, no move, no activation.
+        foreach (bool maximized in new[] { false, true })
+        {
+            User32.SetWindowPos(other.Handle, User32.HWND_TOPMOST, 0, 0, 0, 0, stay);
+            OpenSettings();
+            if (maximized) User32.ShowWindow(window, 3);
+            Thread.Sleep(SettleAndSave); // Settings says which windows it has four times a second, and WinScreen lifts those.
+            Assert.False(OnTop(), "Settings is always on top.");
+            Desktop.RequireWindowAt(spot, other.Handle);
+
+            User32.SetWindowPos(other.Handle, User32.HWND_NOTOPMOST, 0, 0, 0, 0, stay);
+            Desktop.GainForegroundRights();
+            Desktop.Activate(other.Handle);
+            Thread.Sleep(SettleAndSave);
+            Desktop.RequireWindowAt(spot, other.Handle);
+
+            OpenSettings();
+            Assert.True(Desktop.WaitFor(() => User32.GetForegroundWindow() == window, 3000), "Asked for again, Settings didn't come to the front.");
+            Desktop.RequireWindowAt(spot, window);
+            Assert.False(OnTop(), "Brought forward, Settings stayed on top.");
+        }
+    }
+
+    // With a view open, a new language asks before it restarts WinScreen: Settings, under the view until then, comes over
+    // it with the question, and goes back to an ordinary window once it is answered.
+    [Fact]
+    public void A_question_in_Settings_comes_up_over_a_view()
+    {
+        if (!Started(PickerSettings())) return;
+        (_, nint picker) = OpenPicker("for a question");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(picker);
+        Desktop.Press(Keys.Tab, Keys.ShiftKey); // Search -> source type.
+        Desktop.Press(Keys.Home);
+        Desktop.Press(Keys.Down); // Displays.
+        Desktop.Press(Keys.Tab); // Search.
+        Desktop.Press(Keys.Down); // The first display in the list.
+        Thread.Sleep(300);
+        Desktop.Press(Keys.Enter);
+        nint view = WaitForView();
+
+        (_, nint window) = OpenSettings();
+        bool OnTop() => (Desktop.ExStyle(window) & User32.WS_EX_TOPMOST) != 0;
+        Rectangle settings = Desktop.BoundsOf(window);
+        const uint noSize = 0x1, noZOrder = 0x4, noActivate = 0x10;
+        User32.SetWindowPos(view, 0, settings.Left + 40, settings.Bottom - 260, 0, 0, noSize | noZOrder | noActivate); // Over its side list.
+        Thread.Sleep(SettleAndSave);
+        Assert.True(!OnTop() && Desktop.IsAbove(view, window), "The view isn't over Settings.");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.language")));
+        Click(window, Found(window, "简体中文").Bounds);
+        Rectangle cancel = Found(window, English("common.cancel")).Bounds;
+        Assert.True(OnTop() && Desktop.IsAbove(window, view), "The question is under the view.");
+        Thread.Sleep(500); // Once it has faded in.
+        Click(window, cancel);
+        Assert.True(Desktop.WaitFor(() => !OnTop(), 3000), "Answered, Settings stayed on top.");
+        Assert.True(Desktop.IsAbove(view, window), "Answered, Settings stayed over the view.");
+        Assert.False(_app!.HasExited, "Cancel ended WinScreen.");
+    }
+
+    // General ends with What's new, Help and Send feedback.
+    [Fact]
+    public void General_ends_with_help_and_feedback()
+    {
+        if (!Started()) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Rectangle feedback = Shown(window, English("settings.feedback")).Bounds;
+        Thread.Sleep(500);
+        SaveLook(window, "new-settings-general-end");
+        Rectangle help = Control(window, English("settings.help")), news = Control(window, English("whatsNew.open"));
+        Assert.True(news.Bottom <= help.Top && help.Bottom <= feedback.Top, $"What's new {news}, Help {help}, Send feedback {feedback}.");
     }
 
     [Fact]

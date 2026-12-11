@@ -17,7 +17,7 @@ public sealed class ViewPickerPointerTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             Desktop.GainForegroundRights();
-            using var view = new PipWindow(source, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 300);
             view.SetInteractive(true);

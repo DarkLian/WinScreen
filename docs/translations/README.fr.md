@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Version stable.</strong> Les fonctions marquées <em>expérimentales</em> peuvent encore évoluer. Ce sont vos retours qui aident le plus en ce moment.
+  <strong>Version stable.</strong> Ce sont vos retours qui aident le plus en ce moment.
 </p>
 
 <p align="center">
@@ -77,12 +77,12 @@ La barre d'outils intégrée à la barre de titre : épingler au premier plan, a
 
 Appuyez sur **Ctrl+Alt+P** sur n'importe quelle fenêtre pour ouvrir une mini-vue en direct qui reste toujours au premier
 plan. Activez **Interactive** dans le menu de la vue pour utiliser l'application directement dedans : cliquer, saisir du
-texte, faire défiler, sélectionner et ouvrir des menus. Cela fonctionne nativement avec Chrome, Edge, Brave, Vivaldi,
-Firefox, les applications Electron et l'Explorateur de fichiers ; pour les autres logiciels, la prise en charge est
-*(expérimentale)*. La vraie fenêtre reste masquée en retrait, ce qui permet de garder une vidéo, une messagerie ou un
+texte, faire défiler, sélectionner et ouvrir des menus. Cela fonctionne au mieux avec Chrome, Edge, Brave, Vivaldi,
+Firefox, les applications Electron et l'Explorateur de fichiers ; la plupart des autres
+logiciels fonctionnent aussi. La vraie fenêtre reste masquée en retrait, ce qui permet de garder une vidéo, une messagerie ou un
 document à portée de regard dans un coin pendant que vous travaillez.
 
-**Enhanced hover** *(expérimental)* préserve les effets de survol dans les navigateurs ainsi que dans des applications
+**Enhanced hover** préserve les effets de survol dans les navigateurs ainsi que dans des applications
 comme VS Code ou Discord. Pour les programmes peu adaptés à une vue interactive (comme les jeux), un clic sur la vue
 peut à la place rappeler la vraie fenêtre, qui se masque de nouveau dès que vous changez de fenêtre. Retrouvez tous
 les détails dans [Ce qui fonctionne où](../FEATURE_COMPATIBILITY.md) (en anglais).
@@ -117,7 +117,7 @@ charger des médias depuis un lien web.
 - Tampon de rediffusion : conservez les 30 dernières secondes (jusqu'à 10 minutes) et enregistrez un extrait dès qu'un événement survient
 - Masquage des vues lors d'un partage d'écran ou d'une capture, ou autorisation d'affichage pour les vues d'écran
 - Glisser-déposer bidirectionnel : déposez fichiers, images ou texte sur une vue pour les envoyer à son application, ou extrayez-en des fichiers et des liens
-- Interactivité dans la vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron et Explorateur de fichiers ; autres applications, Enhanced hover et défilement au clic central *(expérimental)*
+- Interactivité dans la vue : Chrome, Edge, Brave, Vivaldi, Firefox, applications Electron, Explorateur de fichiers et la plupart des autres applications, avec Enhanced hover et défilement au clic central
 - Limite d'images par seconde, opacité, verrouillage de position et clics traversants réglables par vue
 - Réduction des vues dans la barre des tâches, aperçu au survol et loupe de lecture
 - Vues intelligentes qui s'écartent automatiquement pour ne pas recouvrir le texte ni les images
@@ -221,7 +221,7 @@ WinScreen est né par passion pour résoudre des problèmes que je rencontrais a
 largement sur des agents d'IA. Je préfère être transparent là-dessus dès le départ.
 
 Ce que je peux garantir, c'est le soin apporté à la vérification : chaque changement est testé sous Windows 10 et
-Windows 11, les fonctionnalités encore perfectibles sont clairement étiquetées *expérimentales*, et les bugs signalés
+Windows 11, et les bugs signalés
 sont corrigés plutôt qu'abandonnés. En revanche, je ne peux pas tester à moi seul toutes les versions de Windows, toutes
 les configurations matérielles et toutes les applications. C'est là que vos retours sont précieux : si quelque chose ne
 fonctionne pas chez vous, n'hésitez pas à [ouvrir une issue](https://github.com/DarkLian/WinScreen/issues).

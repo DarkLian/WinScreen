@@ -204,7 +204,7 @@ public sealed class PipComfortTests
         using var target = new TargetProcess(new Rectangle(240, 160, 400, 300));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(target.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(target.Handle, new WindowController([]));
             view.ShowOnTop();
             foreach (bool direct in new[] { false, true })
             {

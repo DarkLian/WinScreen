@@ -311,11 +311,6 @@ public static class CommandCatalog
         command is AppCommand.ToggleClickThrough or AppCommand.MinimizeToAnchor or AppCommand.ToggleDarkTitleBar or
             AppCommand.Arrange or AppCommand.RestoreWindow;
 
-    // None since Dark mode left it in 1.5.0; a command put here is tagged and needs the switch in Settings.
-    private static readonly HashSet<AppCommand> Experimental = [];
-
-    public static bool IsExperimental(AppCommand command) => Experimental.Contains(command);
-
     public static string Name(AppCommand command) => command switch
     {
         AppCommand.TogglePin => T("window.pin"),
@@ -395,7 +390,7 @@ public sealed class AppSettings
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 
     // Raise it only together with a new step in Migrations.
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     // Step n turns format n into n + 1, on the file's JSON alone. Files from before the format was numbered are 0.
     internal static readonly Action<JsonObject>[] Migrations =
@@ -406,6 +401,7 @@ public sealed class AppSettings
         AddToolbarButtons, // 3 → 4
         ChooseNotifications, // 4 → 5
         ShadowFromSwitch, // 5 → 6
+        ScrollWithoutSwitch, // 6 → 7
     ];
 
     // The first versions filled both lists with sample programs nobody chose.
@@ -463,6 +459,14 @@ public sealed class AppSettings
             !levels.ContainsKey(nameof(EffectPreferences.ShadowPercent)))
             levels[nameof(EffectPreferences.ShadowPercent)] = 0;
         foreach (KeyValuePair<string, JsonNode?> part in levels.ToArray()) ShadowFromSwitch(part.Value);
+    }
+
+    // Middle-click scrolling couldn't be chosen while the old switch for experimental features was off: not a choice,
+    // so it takes the default.
+    private static void ScrollWithoutSwitch(JsonObject root)
+    {
+        if (root["ExperimentalFeatures"] is not JsonValue value || !value.TryGetValue(out bool on) || !on)
+            root.Remove(nameof(PipMiddleClickScroll));
     }
 
     private static void ChooseUpdates(JsonObject root)
@@ -573,8 +577,7 @@ public sealed class AppSettings
     public bool OpaqueOnHover { get; set; }
     public bool HighlightPinned { get; set; }
     public bool PipAutoMove { get; set; }
-    public bool PipMiddleClickScroll { get; set; }
-    public bool ExperimentalFeatures { get; set; }
+    public bool PipMiddleClickScroll { get; set; } = true;
 
     public bool ModifierDrag { get; set; }
 

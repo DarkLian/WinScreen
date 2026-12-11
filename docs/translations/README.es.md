@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Versión estable.</strong> Las funciones marcadas como <em>experimentales</em> aún pueden cambiar. Ahora mismo, tus comentarios son lo que más ayuda.
+  <strong>Versión estable.</strong> Ahora mismo, tus comentarios son lo que más ayuda.
 </p>
 
 <p align="center">
@@ -77,12 +77,12 @@ La barra de herramientas en la barra de título: fija la ventana encima, colóca
 
 Pulsa **Ctrl+Alt+P** sobre cualquier ventana para abrir una pequeña vista en directo que permanece siempre encima.
 Activa **Interactive** en el menú de la vista y podrás manejar la aplicación directamente desde ahí: hacer clic,
-escribir, desplazarte, seleccionar texto y abrir menús. Funciona de serie con Chrome, Edge, Brave, Vivaldi, Firefox,
-aplicaciones Electron y el Explorador de archivos; en otras aplicaciones está disponible como función *(experimental)*.
+escribir, desplazarte, seleccionar texto y abrir menús. Funciona mejor con Chrome, Edge, Brave, Vivaldi, Firefox,
+aplicaciones Electron y el Explorador de archivos; la mayoría de las demás aplicaciones también funcionan.
 La ventana original queda oculta sin estorbar, así que puedes tener un vídeo, un chat o un documento siempre a mano en
 una esquina mientras trabajas.
 
-**Enhanced hover** *(experimental)* conserva los efectos al pasar el ratón en navegadores y aplicaciones como VS Code o
+**Enhanced hover** conserva los efectos al pasar el ratón en navegadores y aplicaciones como VS Code o
 Discord. Para programas que no se llevan bien con las vistas interactivas (como los juegos), hacer clic en la vista
 puede traer al frente la ventana real y ocultarla de nuevo automáticamente en cuanto cambies a otra. Encontrarás todos
 los detalles en [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés).
@@ -116,7 +116,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Búfer de repetición: conserva los últimos 30 segundos (hasta 10 minutos) y guarda el clip en cuanto pase algo importante
 - Oculta cualquier vista al compartir pantalla y en capturas, o permite que las vistas de pantalla aparezcan en ellas
 - Arrastrar y soltar bidireccional: suelta archivos, imágenes o texto en una vista para enviarlos a su aplicación, o arrastra archivos y enlaces hacia fuera
-- Aplicaciones interactivas desde la vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron y Explorador de archivos; otras aplicaciones, Enhanced hover y desplazamiento con botón central *(experimental)*
+- Aplicaciones interactivas desde la vista: Chrome, Edge, Brave, Vivaldi, Firefox, aplicaciones Electron, Explorador de archivos y la mayoría de las demás aplicaciones, con Enhanced hover y desplazamiento con botón central
 - Límite de fotogramas, opacidad, bloqueo de posición y paso de clics configurables por vista
 - Minimizado de vistas a la barra de tareas, vista previa al pasar el ratón y lupa de lectura
 - Vistas inteligentes que se apartan automáticamente para no tapar texto ni imágenes
@@ -218,8 +218,8 @@ La **[guía de usuario](../USER_GUIDE.md)** (en inglés) explica cada función e
 WinScreen nació por pura pasión para resolver problemas reales que yo mismo tenía, y se desarrolla con mucha ayuda de
 agentes de IA. Prefiero ser transparente con esto desde el principio.
 
-Lo que sí puedo garantizar es que reviso el trabajo: los cambios se prueban tanto en Windows 10 como en Windows 11, las
-funciones que aún no son completamente estables van etiquetadas como *experimentales* y los errores reportados se
+Lo que sí puedo garantizar es que reviso el trabajo: los cambios se prueban tanto en Windows 10 como en Windows 11
+y los errores reportados se
 corrigen en lugar de quedarse olvidados. Lo que no puedo cubrir yo solo es cada versión de Windows, cada equipo y cada
 aplicación. Ahí es donde tus comentarios marcan la diferencia: si algo falla en tu PC, por favor
 [abre un issue](https://github.com/DarkLian/WinScreen/issues).

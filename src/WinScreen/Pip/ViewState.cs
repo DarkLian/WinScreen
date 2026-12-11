@@ -26,7 +26,7 @@ internal static class ViewState
     }
 
     internal readonly record struct Modes(bool Interactive, bool Hidden, bool Visiting, bool Suspended, bool InputPaused,
-        bool UsingOriginal, bool MayInteract, bool ExperimentalSwitch, bool VisitUsesExperimental, bool TakingDrop = false,
+        bool UsingOriginal, bool MayInteract, bool TakingDrop = false,
         bool Away = false, bool OriginalMinimized = false);
 
     internal static PipStateProblem ProblemOf(Modes m)
@@ -37,7 +37,6 @@ internal static class ViewState
         if (m.UsingOriginal && (m.Hidden || m.Visiting)) return PipStateProblem.UsingHiddenOriginal;
         if (m.UsingOriginal && m.Suspended) return PipStateProblem.UsingOriginalWhileMinimized;
         if (m.Interactive && !m.MayInteract) return PipStateProblem.InteractiveNotAllowed;
-        if (m.Visiting && !m.ExperimentalSwitch && m.VisitUsesExperimental) return PipStateProblem.ExperimentalVisitWithoutSwitch;
         if (m.TakingDrop && m.Visiting) return PipStateProblem.DropDuringVisit;
         if (m.TakingDrop && (!m.Hidden || m.Suspended)) return PipStateProblem.DropWithoutHiding;
         if (m.Away && (m.Hidden || m.UsingOriginal)) return PipStateProblem.AwayWhileHiddenOrInUse;
@@ -84,8 +83,7 @@ internal static class ViewState
         Request.Minimize when m.Suspended => m,
         Request.Minimize => m with { Suspended = true, Visiting = false, UsingOriginal = false, TakingDrop = false },
         Request.Restore => m with { Suspended = false },
-        Request.VisitStarts when !m.Interactive || !m.Hidden || m.Suspended || m.InputPaused || m.Visiting || m.TakingDrop ||
-                                 m.VisitUsesExperimental && !m.ExperimentalSwitch => m,
+        Request.VisitStarts when !m.Interactive || !m.Hidden || m.Suspended || m.InputPaused || m.Visiting || m.TakingDrop => m,
         Request.VisitStarts => m with { Visiting = true },
         Request.VisitEnds => m with { Visiting = false },
         Request.DropStarts when !m.Hidden || m.Suspended || m.UsingOriginal || m.TakingDrop || m.Away => m,

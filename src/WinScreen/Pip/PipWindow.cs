@@ -17,7 +17,6 @@ internal enum PipStateProblem
     UsingHiddenOriginal,
     UsingOriginalWhileMinimized,
     InteractiveNotAllowed,
-    ExperimentalVisitWithoutSwitch,
     DropDuringVisit,
     DropWithoutHiding,
     AwayWhileHiddenOrInUse,
@@ -134,32 +133,7 @@ public sealed partial class PipWindow : Form
     private bool _liveStartedZoomed;
     private System.Windows.Forms.Timer? _closeCheck;
 
-    [System.ComponentModel.DefaultValue(false)]
-    public bool AllowInteractive
-    {
-        get => _allowInteractive;
-        set
-        {
-            if (_allowInteractive == value) return;
-            _allowInteractive = value;
-            if (!CanInteract) { SetInteractive(false); return; }
-            // Enhanced hover and middle-click scrolling come and go with the switch: a visit going on starts again.
-            if (_live is not null) { EndLive(); BeginLive(PointToClient(Cursor.Position)); }
-            PlaceForHover();
-        }
-    }
-    private bool _allowInteractive;
-
-    private readonly bool _interactiveWithoutSwitch;
-
-    internal bool CanInteract => (_allowInteractive || _interactiveWithoutSwitch) && _origin.IsWindow && !HasAreas;
-
-    private bool HoverOn => _enhancedHoverItem.Checked && _allowInteractive;
-
-    private bool MiddleScrollOn => _middleScrollItem.Checked && _allowInteractive;
-
-    [System.ComponentModel.DefaultValue(false)]
-    public bool AllowSwitcherHiding { get; set; }
+    internal bool CanInteract => _origin.IsWindow && !HasAreas;
 
     public PipWindow(nint source, WindowController windows)
         : this(new WindowPipSource(WindowIdentity.Capture(source)), windows)
@@ -174,7 +148,6 @@ public sealed partial class PipWindow : Form
         _program = source.IsWindow ? WindowInfo.ProgramOf(_source) : "";
         _javaSource = source.IsWindow && PipOriginalApps.IsJavaWindow(_source);
         _pressFeedback = new PipPressFeedback(_program);
-        _interactiveWithoutSwitch = source.IsWindow && PipEnhancedHover.InteractiveWithoutSwitch(_source);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         BackColor = Color.Black; // Whatever briefly shows while resizing shouldn't flash.
@@ -624,7 +597,7 @@ public sealed partial class PipWindow : Form
 
     internal PipBackendKind BackendKind => _thumbnail?.Kind ?? PipBackendKind.DwmThumbnail;
     internal PipSessionState BackendState => _thumbnail?.State ?? PipSessionState.Stopped;
-    internal string DiagnosticSnapshot => (_thumbnail?.Snapshot() ?? "Stopped") + $"\nEnhanced hover: {_live?.HoverStatus ?? (HoverOn ? "inactive" : "off")}";
+    internal string DiagnosticSnapshot => (_thumbnail?.Snapshot() ?? "Stopped") + $"\nEnhanced hover: {_live?.HoverStatus ?? (_enhancedHoverItem.Checked ? "inactive" : "off")}";
 
     // Where a window of facts opens (WinScreen's, or the new Settings program's while it is tried).
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -875,7 +848,7 @@ public sealed partial class PipWindow : Form
 
     public void SetSwitcherHidden(bool hidden)
     {
-        if (!_origin.IsWindow || hidden && !AllowSwitcherHiding) return;
+        if (!_origin.IsWindow) return;
         if (hidden && SwitcherHidingStopsView)
         {
             Problem?.Invoke(T("errors.switcher.windows10"));
@@ -1327,9 +1300,7 @@ public sealed partial class PipWindow : Form
 
     private ViewState.Modes CurrentModes() => new(Interactive: _interactiveItem.Checked, Hidden: _hideItem.Checked,
         Visiting: _live is not null, Suspended: _suspended, InputPaused: _inputPaused, UsingOriginal: _usingOriginal,
-        MayInteract: CanInteract, ExperimentalSwitch: _allowInteractive,
-        VisitUsesExperimental: _live is { } visit && (visit.EnhancedHover || visit.MiddleClickScroll),
-        TakingDrop: _dropSince != 0, Away: _awayFrom != Guid.Empty, OriginalMinimized: _minimizedOriginal);
+        MayInteract: CanInteract, TakingDrop: _dropSince != 0, Away: _awayFrom != Guid.Empty, OriginalMinimized: _minimizedOriginal);
 
     internal int UnexpectedModes { get; private set; }
 
@@ -1340,9 +1311,9 @@ public sealed partial class PipWindow : Form
     {
         if (_cleaned || IsDisposed) return;
         ViewState.Modes now = CurrentModes(), expected = ViewState.Apply(before, request, hiddenBeforeInteractive, minimizedBeforeInteractive);
-        // The settings and what the visit uses aren't the request's to change.
-        expected = expected with { MayInteract = now.MayInteract, ExperimentalSwitch = now.ExperimentalSwitch, VisitUsesExperimental = now.VisitUsesExperimental };
-        before = before with { MayInteract = now.MayInteract, ExperimentalSwitch = now.ExperimentalSwitch, VisitUsesExperimental = now.VisitUsesExperimental };
+        // Not the request's to change.
+        expected = expected with { MayInteract = now.MayInteract };
+        before = before with { MayInteract = now.MayInteract };
         if (now == expected || now == before) return;
         UnexpectedModes++;
         Diagnostics.Log.Event("view.unexpectedMode", ("request", request), ("interactive", now.Interactive), ("hidden", now.Hidden),
@@ -1415,7 +1386,7 @@ public sealed partial class PipWindow : Form
     // doesn't look again until clicked; moving it once Enhanced hover is turned on, or at the start of a visit, is too
     // late.
     private bool HoverPlacementWanted => PipEnhancedHover.Supported && PipEnhancedHover.Describe(_source) is var (app, native) && native &&
-        (PipHoverApps.SideEdgeAlways(app) || (app != PipHoverApp.None && HoverOn));
+        (PipHoverApps.SideEdgeAlways(app) || (app != PipHoverApp.None && _enhancedHoverItem.Checked));
 
     private bool AppScrollsWithHover => PipEnhancedHover.Supported && PipEnhancedHover.Describe(_source) is var (app, native) && native &&
         PipHoverApps.ScrollsWithHover(app);
@@ -1430,7 +1401,7 @@ public sealed partial class PipWindow : Form
     internal void SetMiddleClickScroll(bool enabled)
     {
         _middleScrollItem.Checked = enabled;
-        if (_live is { } live) { live.MiddleClickScroll = MiddleScrollOn; if (!MiddleScrollOn) live.CancelScroll(); }
+        if (_live is { } live) { live.MiddleClickScroll = enabled; if (!enabled) live.CancelScroll(); }
     }
 
     internal string LastVisitEnd { get; private set; } = "";
@@ -1506,9 +1477,9 @@ public sealed partial class PipWindow : Form
 
     private void BeginLive(Point pointer, bool pressed = false)
     {
-        // The table first: used directly, hidden, on the screen, not paused, no visit already (and experimental help
-        // only with the switch). Then what only the view knows: a picture, the window there, no menu or block.
-        ViewState.Modes before = CurrentModes() with { VisitUsesExperimental = HoverOn || MiddleScrollOn };
+        // The table first: used directly, hidden, on the screen, not paused, no visit already. Then what only the view
+        // knows: a picture, the window there, no menu or block.
+        ViewState.Modes before = CurrentModes();
         if (ViewState.Apply(before, ViewState.Request.VisitStarts) == before) { NoVisitBecause = "state " + before; return; }
         // A frozen picture isn't what the window shows now, so presses on it would land somewhere else.
         if (_thumbnail is null || !_origin.IsAvailable || !_windows.IsHidden(_source) ||
@@ -1533,11 +1504,10 @@ public sealed partial class PipWindow : Form
         _unobservedSince = 0;
         _popups ??= CreateSourcePopups();
         var live = new PipInteraction(_source, LiveMapping(area), Handle, _popups);
-        // Both stay experimental, also where the view itself may be used without the switch.
-        live.MiddleClickScroll = MiddleScrollOn;
+        live.MiddleClickScroll = _middleScrollItem.Checked;
         live.AppScrollsWithHover = AppScrollsWithHover;
-        live.EnhancedHover = HoverOn;
-        // Posted, so they can arrive once a restart (Enhanced hover, the switch) has begun the next visit: not for that one.
+        live.EnhancedHover = _enhancedHoverItem.Checked;
+        // Posted, so they can arrive once a restart (Enhanced hover) has begun the next visit: not for that one.
         void ForThisVisit(Action action) => BeginInvokeIfAlive(() => { if (_live is null || _live == live) action(); });
         live.Left += () => ForThisVisit(() => { _endReason = "the pointer left"; EndLive(); });
         live.Pressed += outcome =>

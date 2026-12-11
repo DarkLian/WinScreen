@@ -110,7 +110,7 @@ public sealed class InputMethodViewTests(ITestOutputHelper output)
             Exception? failure = null;
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = false };
+                using var view = new PipWindow(window, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(1000, 220);
                 view.SetInteractive(true);

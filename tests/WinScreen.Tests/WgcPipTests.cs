@@ -403,7 +403,6 @@ public sealed class WgcPipTests(ITestOutputHelper output)
 
                 // Owner, 22 Nov: used directly from the view and then Watch only, it was shown again. It is minimized
                 // again, back on the taskbar and in Alt+Tab, which direct use took it off.
-                pip.AllowInteractive = true; // A test window is used directly only with the experimental features.
                 pip.SetInteractive(true);
                 pump(300);
                 Assert.True(pip.IsInteractive && !pip.HiddenWhileMinimized, pip.StateDescription);

@@ -75,7 +75,7 @@ public sealed class PipSizingTests
         using var source = new TargetProcess(new Rectangle(200, 160, 400, 300));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(700, 300);
             view.SetInteractive(direct);

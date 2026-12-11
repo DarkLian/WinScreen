@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Versão estável.</strong> Recursos marcados como <em>experimentais</em> ainda podem mudar. No momento, o seu feedback é o que mais ajuda.
+  <strong>Versão estável.</strong> No momento, o seu feedback é o que mais ajuda.
 </p>
 
 <p align="center">
@@ -77,11 +77,11 @@ A barra de ferramentas na barra de título: fixe a janela no topo, encaixe num c
 
 Pressione **Ctrl+Alt+P** em qualquer janela para abrir uma visualização compacta ao vivo que fica sempre no topo. Ative
 **Interactive** no menu da visualização e use o app ali mesmo: clique, digite, role a página, selecione texto e abra
-menus. Funciona de primeira no Chrome, Edge, Brave, Vivaldi, Firefox, apps Electron e Explorador de Arquivos; para
-outros aplicativos, o recurso é *(experimental)*. A janela original fica escondida sem atrapalhar, deixando um vídeo,
+menus. Funciona melhor no Chrome, Edge, Brave, Vivaldi, Firefox, apps Electron e Explorador de Arquivos; a
+maioria dos outros aplicativos também funciona. A janela original fica escondida sem atrapalhar, deixando um vídeo,
 chat ou documento sempre à mão num canto enquanto você trabalha.
 
-O **Enhanced hover** *(experimental)* mantém os efeitos ao passar o mouse funcionando em navegadores e apps como VS Code
+O **Enhanced hover** mantém os efeitos ao passar o mouse funcionando em navegadores e apps como VS Code
 e Discord. Para programas que não se dão bem dentro de uma visualização (como jogos), clicar na miniatura pode trazer a
 janela real para frente e escondê-la novamente assim que você mudar de janela. Confira todos os detalhes em
 [O que funciona onde](../FEATURE_COMPATIBILITY.md) (em inglês).
@@ -115,7 +115,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Buffer de replay: guarde os últimos 30 segundos (até 10 minutos) e salve o clipe na hora que algo acontecer
 - Oculte qualquer visualização em compartilhamentos de tela e capturas, ou permita que visualizações de tela apareçam neles
 - Arrastar e soltar nos dois sentidos: solte arquivos, imagens ou texto numa visualização para enviá-los ao app, ou arraste arquivos e links para fora
-- Interação direta pela visualização: Chrome, Edge, Brave, Vivaldi, Firefox, apps Electron e Explorador de Arquivos; outros apps, Enhanced hover e rolagem com botão do meio *(experimental)*
+- Interação direta pela visualização: Chrome, Edge, Brave, Vivaldi, Firefox, apps Electron, Explorador de Arquivos e a maioria dos outros apps, com Enhanced hover e rolagem com botão do meio
 - Limite de FPS, opacidade, trava de posição e cliques passantes configuráveis por visualização
 - Minimizar visualizações para a barra de tarefas, prévia ao passar o mouse e lupa de leitura
 - Visualizações inteligentes que desviam automaticamente de textos e imagens
@@ -217,8 +217,8 @@ O **[guia do usuário](../USER_GUIDE.md)** (em inglês) explica todos os recurso
 O WinScreen começou como um projeto de paixão para resolver incômodos reais que eu tinha no dia a dia, e é desenvolvido
 com bastante ajuda de agentes de IA. Prefiro ser transparente sobre isso desde o início.
 
-O que eu garanto é a revisão do trabalho: as mudanças são testadas tanto no Windows 10 quanto no Windows 11, recursos que
-ainda não estão 100% redondos ficam marcados como *experimentais*, e bugs relatados são corrigidos em vez de ficarem
+O que eu garanto é a revisão do trabalho: as mudanças são testadas tanto no Windows 10 quanto no Windows 11,
+e bugs relatados são corrigidos em vez de ficarem
 largados. O que não consigo testar sozinho é cada build do Windows, cada PC e cada aplicativo. É aí que o seu feedback
 faz toda a diferença: se algo quebrar na sua máquina, por favor [abra uma issue](https://github.com/DarkLian/WinScreen/issues).
 

@@ -415,14 +415,13 @@ public sealed partial class TrayApplication
             if (!Exiting) ExitThread();
             return;
         }
-        bool experimentalBefore = _settings.ExperimentalFeatures;
         string themeBefore = _settings.Theme;
         AppSettings before = _settings.Clone();
         _settings.CopyFrom(loaded);
         _handedOver = JsonSerializer.Serialize(_settings);
         _setupNone.Clear();
         RulesChanged();
-        ApplyPreferences(experimentalBefore, before);
+        ApplyPreferences(before);
         Native.Translucency.Allowed = _settings.MenuTransparency;
         if (_settings.Theme != themeBefore) ChangeTheme();
         FollowStartup(_settings, asAdministrator: true, AppRoles.HelperArgument);

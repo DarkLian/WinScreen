@@ -13,7 +13,7 @@ namespace WinScreen.Tests;
 [Trait("Category", "RealWindows")]
 public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    // No Shift, as the owner's Ctrl+Alt+F; the owner's switches (toolbar, gestures, experimental, hover preview).
+    // No Shift, as the owner's Ctrl+Alt+F; the owner's switches (toolbar, gestures, hover preview).
     private const string FreezeKeys = "Ctrl+Alt+J";
 
     private static void OnUiThread(Action<Action<int>> test)
@@ -110,7 +110,7 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
                 var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
                 Dictionary<AppCommand, string> keys = CommandCatalog.All.ToDictionary(command => command, _ => "");
                 keys[AppCommand.ViewFreeze] = FreezeKeys;
-                var settings = new AppSettings { ShowToolbar = true, Notifications = NotificationMode.Problems, WelcomeShown = true, Hotkeys = keys, ModifierDrag = true, WindowMenu = true, ExperimentalFeatures = true, PipMiddleClickScroll = true, HighlightPinned = true, PipViews = new PipViewPreferences { HoverPreview = WinScreen.Settings.PipHoverPreview.Lens, KeepHiddenOnNewViews = false } };
+                var settings = new AppSettings { ShowToolbar = true, Notifications = NotificationMode.Problems, WelcomeShown = true, Hotkeys = keys, ModifierDrag = true, WindowMenu = true, PipMiddleClickScroll = true, HighlightPinned = true, PipViews = new PipViewPreferences { HoverPreview = WinScreen.Settings.PipHoverPreview.Lens, KeepHiddenOnNewViews = false } };
                 using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
                 MethodInfo run = typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 MethodInfo isOn = typeof(TrayApplication).GetMethod("IsOn", BindingFlags.Instance | BindingFlags.NonPublic)!;

@@ -56,20 +56,19 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
     /// (window-relative, physical) to the view.
     /// </summary>
     private static void Visit(nint window, Action<PipWindow, Func<Point, Point>> steps, StringBuilder log, bool? enhancedHover = null,
-        bool experimental = true)
+        bool mayHover = true)
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             Point home = Desktop.CursorPosition();
             Desktop.MoveMouse(new Point(860, 180));
-            using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = experimental };
+            using var view = new PipWindow(window, new WindowController([]));
             var problems = new List<string>();
             view.Problem += problems.Add;
             view.ShowOnTop();
             view.Location = new Point(900, 200);
             view.SetInteractive(true);
-            // Off, only kinds of app verified for direct use can be visited, and Enhanced hover stays out.
-            view.SetEnhancedHover(experimental && (enhancedHover ?? Environment.GetEnvironmentVariable("WINSCREEN_TEST_ENHANCED_HOVER") == "1"));
+            view.SetEnhancedHover(mayHover && (enhancedHover ?? Environment.GetEnvironmentVariable("WINSCREEN_TEST_ENHANCED_HOVER") == "1"));
             Exception? failure = null;
             PipInteraction.DiagnoseInput = true;
             var driver = new Thread(() =>
@@ -292,7 +291,6 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
         try { Directory.Delete(root, true); } catch (IOException) { }
     }
 
-    /// <summary>Firefox's views are used directly without experimental features since 14 Nov 2026 (roadmap P1-3).</summary>
     [Fact]
     public void Firefox_takes_clicks_and_a_double_click_through_a_view() => WithFirefox((window, page, _, log) =>
         Visit(window, (view, at) =>
@@ -304,7 +302,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Desktop.WaitFor(() => WindowInfo.Title(window).Contains("sel=8 ") || WindowInfo.Title(window).Contains("sel=9 "), 2000),
                 "Double-click: " + WindowInfo.Title(window));
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void Firefox_takes_a_drag_selection_through_a_view() => WithFirefox((window, page, _, log) =>
@@ -315,7 +313,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Desktop.WaitFor(() => int.Parse(WindowInfo.Title(window).Split("sel=")[1].Split(' ')[0]) > 25, 2000),
                 "Drag selection: " + WindowInfo.Title(window));
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void Firefox_takes_typing_through_a_view() => WithFirefox((window, page, _, log) =>
@@ -325,7 +323,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Click(P(600, 365));
             Desktop.Press(Keys.A); Desktop.Press(Keys.B); Desktop.Press(Keys.C);
             Assert.True(Desktop.WaitFor(() => WindowInfo.Title(window).Contains("val=abc"), 2000), "Typing: " + WindowInfo.Title(window));
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void Firefox_scrolls_under_the_wheel_and_opens_its_menu_by_the_pointer_through_a_view() => WithFirefox((window, page, owner, log) =>
@@ -344,11 +342,11 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Rectangle.Inflate(menu, 60, 60).Contains(Desktop.CursorPosition()), $"The menu isn't by the pointer: {menu}.");
             Desktop.Press(Keys.Escape);
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     /// <summary>
     /// The same page in a plain Electron app, known to WinScreen only by Electron's files beside it: the tests' Electron
-    /// download under another name. Used directly without experimental features since 14 Nov 2026 (roadmap P1-3).
+    /// download under another name.
     /// </summary>
     private void WithElectron(Action<nint, Point, int, StringBuilder> body)
     {
@@ -421,7 +419,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Desktop.WaitFor(() => WindowInfo.Title(window).Contains("sel=8 ") || WindowInfo.Title(window).Contains("sel=9 "), 2000),
                 "Double-click: " + WindowInfo.Title(window));
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void An_electron_app_takes_a_drag_selection_through_a_view() => WithElectron((window, page, _, log) =>
@@ -432,7 +430,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Desktop.WaitFor(() => int.Parse(WindowInfo.Title(window).Split("sel=")[1].Split(' ')[0]) > 25, 2000),
                 "Drag selection: " + WindowInfo.Title(window));
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void An_electron_app_takes_typing_through_a_view() => WithElectron((window, page, _, log) =>
@@ -442,7 +440,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Click(P(600, 365));
             Desktop.Press(Keys.A); Desktop.Press(Keys.B); Desktop.Press(Keys.C);
             Assert.True(Desktop.WaitFor(() => WindowInfo.Title(window).Contains("val=abc"), 2000), "Typing: " + WindowInfo.Title(window));
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     [Fact]
     public void An_electron_app_scrolls_under_the_wheel_and_opens_its_menu_by_the_pointer_through_a_view() => WithElectron((window, page, owner, log) =>
@@ -461,7 +459,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             Assert.True(Rectangle.Inflate(menu, 60, 60).Contains(Desktop.CursorPosition()), $"The menu isn't by the pointer: {menu}.");
             Desktop.Press(Keys.Escape);
             Assert.DoesNotContain(PressOutcome.Unconfirmed, view.PressOutcomes);
-        }, log, experimental: false));
+        }, log, mayHover: false));
 
     /// <summary>A visible Firefox window of the given copy whose title starts so.</summary>
     private static nint FirefoxWindow(string executable, string title)
@@ -648,7 +646,7 @@ public sealed partial class AppCompatibilityTests(Xunit.Abstractions.ITestOutput
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 var windows = new WindowController([]);
-                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                using var view = new PipWindow(window, windows);
                 var problems = new List<string>();
                 view.Problem += problems.Add;
                 view.ShowOnTop();

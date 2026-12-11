@@ -81,7 +81,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             Thread.Sleep(800);
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = false };
+                using var view = new PipWindow(window, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(900, 220);
                 view.SetInteractive(true);
@@ -174,7 +174,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = false };
+                using var view = new PipWindow(window, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(900, 220);
                 view.SetInteractive(true);
@@ -324,7 +324,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         }
     }
 
-    // ?? Used directly without experimental features (roadmap P1-3, 14 Nov 2026) ?????????????????????????????????????
+    // ?? Used directly (roadmap P1-3, 14 Nov 2026) ?????????????????????????????????????
 
     /// <summary>The names of the items selected in the test's Explorer window, as Explorer itself reports them.</summary>
     internal static string[] Selected(nint window)
@@ -347,7 +347,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
     }
 
     /// <summary>
-    /// Opens a folder in Explorer, a view of it used directly with experimental features off, and runs the steps on
+    /// Opens a folder in Explorer, a view of it used directly, and runs the steps on
     /// another thread with a mapping from a point on the screen over the original to the view.
     /// </summary>
     private static void InView(string root, Action<nint, PipWindow, Func<Point, Point>> steps, WindowController? windows = null)
@@ -362,11 +362,11 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             Thread.Sleep(1200);
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(window, windows ?? new WindowController([])) { AllowInteractive = false };
+                using var view = new PipWindow(window, windows ?? new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(1050, 220);
                 view.SetInteractive(true);
-                Assert.True(view.CanInteract, "File Explorer isn't used directly without experimental features.");
+                Assert.True(view.CanInteract, "File Explorer isn't used directly.");
                 Exception? failure = null;
                 Point home = Desktop.CursorPosition();
                 var driver = new Thread(() =>

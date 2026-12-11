@@ -42,7 +42,7 @@ public sealed class UseOriginalTests
             Desktop.GainForegroundRights();
             Rectangle home = Desktop.BoundsOf(source.Handle);
             var windows = new WindowController([]);
-            using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, windows);
             view.ShowOnTop();
             if (interactive) view.SetInteractive(true);
             else view.SetOriginalHidden(true);
@@ -97,7 +97,7 @@ public sealed class UseOriginalTests
         {
             Desktop.GainForegroundRights();
             var windows = new WindowController([]);
-            using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, windows);
             var listed = new List<string>();
             view.AlwaysShowOriginal += listed.Add;
             view.ShowOnTop();
@@ -142,7 +142,7 @@ public sealed class UseOriginalTests
         using var source = new TargetProcess(new Rectangle(160, 120, 600, 400));
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ShowOnTop();
             Pump(300);
             view.Offer(PressOffer.UseOriginal);
@@ -165,7 +165,7 @@ public sealed class UseOriginalTests
                 Desktop.GainForegroundRights();
                 PipOriginalApps.Programs = [WindowInfo.ProgramOf(source.Handle)];
                 var windows = new WindowController([]);
-                using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+                using var view = new PipWindow(source.Handle, windows);
                 view.ShowOnTop();
                 Assert.False(view.OpensOriginalOnClick); // Only a hidden original needs bringing back.
                 view.SetInteractive(true);

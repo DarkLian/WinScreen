@@ -129,7 +129,7 @@ public sealed class ViewMenuLayoutTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             UiText.Initialize("en");
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             try
             {
                 view.ShowOnTop();
@@ -209,12 +209,14 @@ public sealed class ViewMenuLayoutTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             UiText.Initialize("en");
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = false };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             try
             {
                 view.ShowOnTop();
                 view.Location = new Point(900, 200);
-                if (view.CanInteract) { Skipped.Because("This test app can be used through a view without the switch."); return; }
+                Pump(1000);
+                view.SetAreas([new Rectangle(10, 10, 80, 280), new Rectangle(210, 10, 80, 280)]); // Two parts side by side: watch only.
+                Assert.False(view.CanInteract);
                 string[] shown = Open(view, "not-usable");
                 Assert.DoesNotContain(T("menu.view.watch"), shown);
                 Assert.Equal(["-", T("menu.original.keepHidden")], shown.Take(2));

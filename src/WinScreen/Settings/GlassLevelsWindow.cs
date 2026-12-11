@@ -175,7 +175,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
     private void Section(string title, params Control[] rows)
     {
         foreach (Control row in rows.Skip(1)) SettingGroups.JoinAbove(row);
-        var card = new SettingsCard(title, false, RowWide + 22, rows);
+        var card = new SettingsCard(title, RowWide + 22, rows);
         Whole(card);
         card.Margin = Padding.Empty;
     }

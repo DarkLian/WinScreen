@@ -80,7 +80,7 @@ public sealed class RuleWindowTests
         var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
         var settings = new AppSettings
         {
-            ShowToolbar = false, Notifications = NotificationMode.Problems, WelcomeShown = true, ExperimentalFeatures = true,
+            ShowToolbar = false, Notifications = NotificationMode.Problems, WelcomeShown = true,
             Hotkeys = CommandCatalog.All.ToDictionary(command => command, _ => ""), SavedSetups = [rule],
         };
         using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());

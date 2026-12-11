@@ -134,7 +134,7 @@ public sealed class ToolbarPreferencesTests
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, _ => true, (_, _) => { });
+            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, (_, _) => { });
             toolbar.Configure(new() { Buttons = [AppCommand.TogglePin, AppCommand.RestoreWindow] });
             Assert.Equal(76, toolbar.ClientSize.Width);
             toolbar.Configure(new() { Buttons = [] });
@@ -184,7 +184,7 @@ public sealed class ToolbarPreferencesTests
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, _ => true, (_, _) => { });
+            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, (_, _) => { });
             toolbar.Configure(new() { Buttons = [AppCommand.TogglePin] });
             toolbar.Configure(new() { Buttons = [AppCommand.TogglePin, AppCommand.OpenPip] });
             foreach (Button button in toolbar.Controls.OfType<Button>())
@@ -193,15 +193,13 @@ public sealed class ToolbarPreferencesTests
     }
 
     [Fact]
-    public void A_toolbar_with_only_unavailable_buttons_has_nothing_to_open()
+    public void A_toolbar_with_no_buttons_has_nothing_to_open()
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            bool experimental = false;
-            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, _ => experimental, (_, _) => { });
-            toolbar.Configure(new() { Buttons = [AppCommand.ToggleDark] });
+            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, (_, _) => { });
+            toolbar.Configure(new() { Buttons = [] });
             Assert.False(toolbar.HasButtons);
-            experimental = true;
             toolbar.Configure(new() { Buttons = [AppCommand.ToggleDark] });
             Assert.True(toolbar.HasButtons);
         });

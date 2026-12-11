@@ -153,29 +153,12 @@ public sealed class AppProfileTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    [Theory]
-    [InlineData("chrome", "Chrome_WidgetWin_1", false, true)]
-    [InlineData("msedge", "Chrome_WidgetWin_1", false, true)]
-    [InlineData("brave", "Chrome_WidgetWin_1", false, true)]
-    [InlineData("vivaldi", "Chrome_WidgetWin_1", false, true)]
-    [InlineData("firefox", "MozillaWindowClass", false, true)]
-    [InlineData("Code", "Chrome_WidgetWin_1", true, true)]
-    [InlineData("explorer", "CabinetWClass", false, true)]
-    [InlineData("ApplicationFrameHost", "ApplicationFrameWindow", false, false)]
-    [InlineData("WinScreen.TestTarget", "WindowsForms10.Window.8.app.0.1", false, false)]
-    public void Only_kinds_with_their_evidence_are_used_through_a_view_without_experimental_features(string program, string windowClass,
-        bool electron, bool without) =>
-        Assert.Equal(without, AppProfiles.InteractiveWithoutSwitch(program, windowClass, electron));
-
-    /// <summary>
-    /// A kind of app leaves the experimental switch only with its evidence (roadmap P1-3): input seen working on
-    /// Windows 10 and 11, and the original seen coming back after WinScreen ended during a visit, on both.
-    /// </summary>
+    /// <summary>A kind of app whose recovery was tested had its input seen working on Windows 10 and 11 too.</summary>
     [Fact]
-    public void A_kind_used_without_the_switch_was_seen_working_and_coming_back_on_both_versions()
+    public void A_kind_seen_coming_back_was_seen_working_on_both_versions()
     {
         var problems = new List<string>();
-        foreach (AppProfile profile in AppProfiles.All.Where(profile => profile.InteractiveWithoutSwitch))
+        foreach (AppProfile profile in AppProfiles.All.Where(profile => profile.RecoveredBy.Length > 0))
         {
             if (profile.ShowsOriginalOnClick) problems.Add($"{profile.Name}: a click shows its original, so nothing is sent to it.");
             if (profile.VerifiedBy.Count(verification => verification.On == WindowsVersions.Both) < 4)
@@ -183,8 +166,6 @@ public sealed class AppProfileTests
             if (!profile.RecoveredBy.Any(verification => verification.On == WindowsVersions.Both))
                 problems.Add($"{profile.Name}: no recovery test seen on both Windows versions.");
         }
-        foreach (AppProfile profile in AppProfiles.All.Where(profile => !profile.InteractiveWithoutSwitch && profile.RecoveredBy.Length > 0))
-            problems.Add($"{profile.Name}: recovery tests listed, but not used without the switch.");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
@@ -231,7 +212,7 @@ internal static class AppProfileDocument
         text.Append("|---|---|---|---|---|---|---|\n");
         foreach (AppProfile profile in AppProfiles.All)
         {
-            string used = profile.ShowsOriginalOnClick ? "—" : profile.InteractiveWithoutSwitch ? "Yes" : "With experimental features on";
+            string used = profile.ShowsOriginalOnClick || profile.NeverByName ? "—" : "Yes";
             string hover = profile.ShowsOriginalOnClick ? "Not used: nothing is sent to it"
                 : profile.Hover == PipHoverApp.None ? (profile.NeverByName ? "Never" : "Only if added by name")
                 : profile.ChosenForMe ? "On with Choose Enhanced hover for me" : "Off unless chosen";

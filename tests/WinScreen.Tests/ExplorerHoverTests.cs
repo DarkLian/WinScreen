@@ -27,7 +27,7 @@ public sealed class ExplorerHoverTests(Xunit.Abstractions.ITestOutputHelper outp
             Assert.Equal((PipHoverApp.FileExplorer, true), PipEnhancedHover.Describe(window));
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = true };
+                using var view = new PipWindow(window, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(900, 220);
                 view.SetInteractive(true);

@@ -154,7 +154,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         Diagnostics.IsOn = settings.Pip.ShowDiagnostics;
         AutoMove.IsOn = settings.PipAutoMove;
         MiddleScroll.IsOn = settings.PipMiddleClickScroll;
-        MiddleScroll.IsEnabled = settings.ExperimentalFeatures;
         HoverAutomatic.IsOn = settings.PipHover.ChooseForMe;
         PipViewPreferences views = settings.PipViews.Validated();
         PictureSave.SelectedIndex = !views.SavePictures ? CopyOnly : views.CopyPictures ? 0 : SaveOnly;
@@ -232,7 +231,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
     private void RebuildApps(int focusRemoveAt = -1)
     {
         AppSettings settings = _session.Draft.Current;
-        bool hoverAllowed = settings.ExperimentalFeatures && _session.Capabilities.EnhancedHover;
+        bool hoverAllowed = _session.Capabilities.EnhancedHover;
         bool own = !settings.PipHover.ChooseForMe;
         PipHoverPreferences shown = own ? settings.PipHover : _session.Capabilities.RecommendedHover ?? new PipHoverPreferences();
         HoverAutomatic.IsEnabled = hoverAllowed;

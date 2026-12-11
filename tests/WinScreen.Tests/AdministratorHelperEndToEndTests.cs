@@ -345,7 +345,7 @@ public sealed class AdministratorHelperEndToEndTests(ITestOutputHelper output) :
         if (!ElevatesWithoutAsking) { Skipped.Because("Windows asks before running as administrator here, and a test can't answer."); return; }
         if (ProcessInfo.SelfElevated || !ProcessInfo.CanElevate) { Skipped.Because("Needs an administrator account and a test run that isn't elevated."); return; }
         Assert.True(Desktop.FindWindow(null, HotkeyHost.WindowTitle) == 0 && HelperProcess() == 0, "Close the running WinScreen before these tests.");
-        new AppSettings { WelcomeShown = true, ShowToolbar = false, Notifications = NotificationMode.Problems, RunAsAdministrator = true, ExperimentalFeatures = true }
+        new AppSettings { WelcomeShown = true, ShowToolbar = false, Notifications = NotificationMode.Problems, RunAsAdministrator = true }
             .Save(Path.Combine(_data, "settings.json"));
         const string ordinaryTitle = "WinScreen matrix ordinary", adminTitle = "WinScreen matrix admin";
         using var ordinaryTarget = new TargetProcess(new Rectangle(120, 150, 420, 300), "1E64C8", ordinaryTitle); // As ElevatedTarget: Dark judges colours.

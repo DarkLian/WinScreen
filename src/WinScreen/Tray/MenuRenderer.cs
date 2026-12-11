@@ -42,7 +42,6 @@ internal static class MenuStyle
     internal static readonly string SmallFace =
         FontFamily.Families.Any(family => family.Name == "Segoe UI Variable Small") ? "Segoe UI Variable Small" : Face;
     internal static readonly Font Font = new(Face, 9.75f);
-    internal static readonly Font SmallFont = new(SmallFace, 9f);
     internal static readonly Font TitleFont = new(Face, 9.75f, FontStyle.Bold);
     internal static readonly Font MenuFont = new(Face, 10.5f);
     internal static readonly Font MenuHeaderFont = new(Face, 9f);
@@ -72,8 +71,6 @@ internal static class MenuStyle
     internal static Color Line => HighContrast ? SystemColors.MenuText : Dark ? Color.FromArgb(70, 70, 70) : Color.FromArgb(222, 222, 222);
     internal static Color Accent => HighContrast ? SystemColors.Highlight : Dark ? Color.FromArgb(96, 205, 255) : Color.FromArgb(0, 95, 184);
     internal static Color AccentBack => HighContrast ? SystemColors.Menu : Dark ? Color.FromArgb(40, 62, 76) : Color.FromArgb(221, 235, 247);
-    internal static Color TagBack => HighContrast ? SystemColors.Menu : Dark ? Color.FromArgb(67, 53, 25) : Color.FromArgb(255, 244, 206);
-    internal static Color TagText => HighContrast ? SystemColors.MenuText : Dark ? Color.FromArgb(252, 225, 0) : Color.FromArgb(121, 82, 0);
 }
 
 internal sealed class MenuRenderer : ToolStripProfessionalRenderer
@@ -231,8 +228,6 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
 
     private static int TextRoom(ToolStrip? menu) => MenuParts.Scale(menu is ToolStripDropDownMenu { ShowImageMargin: false } ? 7 : 4);
 
-    private static int TagGap => MenuParts.Scale(8);
-
     private static readonly ConditionalWeakTable<ToolStripDropDown, StrongBox<Color?>> Blurred = [];
 
     private static void Round(ToolStripDropDown menu)
@@ -313,12 +308,6 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
         // Centred on the whole row, as the icon and the arrow are; Windows places the words a little high.
         bool shortcut = e.Item is ToolStripMenuItem { ShortcutKeyDisplayString: { } shown } && e.Text == shown;
         int shift = shortcut || e.Item is ToolStripLabel ? 0 : TextRoom(e.ToolStrip);
-        if (shortcut)
-        {
-            // Only the keys are drawn; the room kept for an experimental command's tag stays empty.
-            e.Text = MenuParts.KeysOnly(e.Text);
-            if (e.Text.Length == 0) return;
-        }
         e.TextRectangle = new Rectangle(e.TextRectangle.Left + shift, 0, e.TextRectangle.Width, e.Item.Height);
         e.TextFormat = (e.TextFormat & ~(TextFormatFlags.Top | TextFormatFlags.Bottom)) | TextFormatFlags.VerticalCenter;
         if (e.Item is NoteRow note)
@@ -343,9 +332,6 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
         else if (e.Item is ToolStripMenuItem { Checked: true }) e.TextColor = MenuStyle.Accent;
         else e.TextColor = MenuStyle.Text;
         DrawWords(e);
-        if (shortcut || !MenuParts.IsExperimental(e.Item) || string.IsNullOrEmpty(e.Text)) return;
-        int words = Native.DirectText.MeasureText(e.Text, e.TextFont ?? MenuStyle.MenuFont, e.TextRectangle.Size, e.TextFormat).Width;
-        MenuParts.DrawTag(e.Graphics, e.TextRectangle.Left + words + TagGap, e.Item.Height / 2, MenuParts.Scale, e.Item.Enabled);
     }
 
     protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)

@@ -196,9 +196,9 @@ $scenarios = [ordered]@{
                   Setup = { Start-Video 'WinScreen perf video'; Send-WinScreen 'OpenPip' 'title:WinScreen perf video' } }
     smooth3  = @{ Text = 'Three Smooth views of videos, 60 frames'; Settings = @{ Pip = @{ Backend = 'Wgc'; FrameRate = 60 } }
                   Setup = { foreach ($i in 1..3) { Start-Video "WinScreen perf video $i" (60 * $i) (60 * $i); Send-WinScreen 'OpenPip' "title:WinScreen perf video $i" } } }
-    dark     = @{ Text = 'Dark on a scrolling page'; Settings = @{ ExperimentalFeatures = $true }
+    dark     = @{ Text = 'Dark on a scrolling page'; Settings = @{}
                   Setup = { Start-Video 'WinScreen perf page' -Scrolling; Send-WinScreen 'ToggleDark' 'title:WinScreen perf page' } }
-    darkpicture = @{ Text = 'Picture-keeping Dark on a scrolling page'; Settings = @{ ExperimentalFeatures = $true; Effects = @{ PictureSafeDark = $true } }
+    darkpicture = @{ Text = 'Picture-keeping Dark on a scrolling page'; Settings = @{ Effects = @{ PictureSafeDark = $true } }
                   Setup = { Start-Video 'WinScreen perf page' -Scrolling; Send-WinScreen 'ToggleDark' 'title:WinScreen perf page' } }
     visit    = @{ Text = 'One view with the pointer moving over it'; Settings = @{ Pip = @{ Backend = 'Dwm' } }
                   Setup = { Start-Video 'WinScreen perf page' -Scrolling; Send-WinScreen 'OpenPip' 'title:WinScreen perf page' } }
@@ -225,7 +225,7 @@ function New-Background([string]$kind) {
 }
 
 function Set-Glass([string]$kind) {
-    $extra = @{ ExperimentalFeatures = $true }
+    $extra = @{}
     if ($kind) { $extra.Backgrounds = @{ Everywhere = @{ File = (New-Background $kind) } } }
     $extra
 }

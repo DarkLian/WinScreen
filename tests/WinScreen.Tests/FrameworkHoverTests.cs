@@ -132,7 +132,7 @@ public sealed class FrameworkHoverTests(Xunit.Abstractions.ITestOutputHelper out
                 Assert.Equal(kind, PipEnhancedHover.Describe(window).App);
                 Assert.True(PipEnhancedHover.StartsOn(window));
 
-                using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = true };
+                using var view = new PipWindow(window, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(1000, 220);
                 view.SetInteractive(true); // Enhanced hover is never set here: it comes from Settings.

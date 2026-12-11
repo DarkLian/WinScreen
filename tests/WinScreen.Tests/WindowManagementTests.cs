@@ -117,7 +117,6 @@ public sealed class WindowManagementTests
             Assert.DoesNotContain(command, settings.Hotkeys.Keys);
             Assert.Contains(command, CommandCatalog.Extra);
             Assert.DoesNotContain(command, CommandCatalog.Ordered);
-            Assert.False(CommandCatalog.IsExperimental(command));
         }
         string path = Path.Combine(Path.GetDirectoryName(JournalPath())!, "settings.json");
         File.WriteAllText(path, "{\"WindowMenuGesture\":999,\"WindowMenuExclusions\":null}");

@@ -49,12 +49,6 @@
             <ToggleSwitch x:Name="PauseInFullScreen" />
         </tk:SettingsCard>
 
-        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.experimental}" />
-        <tk:SettingsCard x:Name="ExperimentalCard" Header="{local:T Key=settings.experimental.enable}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE945;" /></tk:SettingsCard.HeaderIcon>
-            <ToggleSwitch x:Name="Experimental" />
-        </tk:SettingsCard>
-
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.transfer.title}" />
         <tk:SettingsCard x:Name="TransferCard" Header="{local:T Key=settings.transfer.title}" Description="{local:T Key=settings.transfer.paths}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
@@ -64,7 +58,17 @@
             </StackPanel>
         </tk:SettingsCard>
 
-        <TextBlock x:Name="Version" Margin="1,24,0,0" Style="{StaticResource PageNote}" />
-        <Button x:Name="WhatsNew" Margin="0,6,0,0" Content="{local:T Key=whatsNew.open}" />
+        <TextBlock x:Name="Version" Style="{StaticResource SectionHeading}" />
+        <tk:SettingsCard x:Name="WhatsNew" Header="{local:T Key=whatsNew.open}" IsClickEnabled="True">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE789;" /></tk:SettingsCard.HeaderIcon>
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="Help" Header="{local:T Key=settings.help}" Description="{local:T Key=settings.help.about}" IsClickEnabled="True">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE897;" /></tk:SettingsCard.HeaderIcon>
+            <tk:SettingsCard.ActionIcon><FontIcon Glyph="&#xE8A7;" /></tk:SettingsCard.ActionIcon>
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="Feedback" Header="{local:T Key=settings.feedback}" Description="{local:T Key=settings.feedback.about}" IsClickEnabled="True">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xED15;" /></tk:SettingsCard.HeaderIcon>
+            <tk:SettingsCard.ActionIcon><FontIcon Glyph="&#xE8A7;" /></tk:SettingsCard.ActionIcon>
+        </tk:SettingsCard>
     </StackPanel>
 </UserControl>

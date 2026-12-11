@@ -71,7 +71,7 @@ public sealed class InteractiveViewTests
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source, windows ?? new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source, windows ?? new WindowController([]));
             var problems = new List<string>();
             view.Problem += problems.Add;
             view.Notice += problems.Add;

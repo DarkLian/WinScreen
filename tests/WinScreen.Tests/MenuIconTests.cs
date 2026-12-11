@@ -51,7 +51,7 @@ public sealed class MenuIconTests
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            WindowMenuBuilder Builder() => new(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+            WindowMenuBuilder Builder() => new(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
             {
                 OpacityPercent = _ => 90, SetOpacityPercent = (_, _) => { }, MoveToDisplay = (_, _) => { }, ResizeTo = (_, _) => { },
             };
@@ -59,8 +59,7 @@ public sealed class MenuIconTests
             Builder().Populate(menu.Items);
             Assert.NotNull(menu.Items.OfType<OpacityRow>().Single().Image);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == Localization.UiText.T("menu.effects"));
-            Assert.False(MenuParts.IsExperimental(effects));
-            Assert.DoesNotContain(effects.DropDownItems.OfType<ToolStripMenuItem>(), MenuParts.IsExperimental); // Dark mode left experimental in 1.5.0.
+            Assert.NotNull(effects.Image);
             Image?[] frames = [.. menu.Items.OfType<ToolStripMenuItem>()
                 .Where(item => item.Tag is AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill).Select(item => item.Image)];
             Assert.Equal(2, frames.Length);

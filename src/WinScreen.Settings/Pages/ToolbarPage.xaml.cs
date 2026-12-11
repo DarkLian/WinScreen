@@ -25,8 +25,6 @@ public sealed partial class ToolbarPage : UserControl, ISettingsPage
             var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             words.Children.Add(AppIcons.For(command));
             words.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
-            if (CommandCatalog.IsExperimental(command))
-                words.Children.Add(new TextBlock { Text = UiText.T("common.experimental"), Style = (Style)Application.Current.Resources["CardNote"], VerticalAlignment = VerticalAlignment.Center });
             var box = new CheckBox { Content = words };
             AutomationProperties.SetName(box, name);
             box.Click += (_, _) => Change(settings => settings.Toolbar = settings.Toolbar with

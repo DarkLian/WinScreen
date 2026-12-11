@@ -59,7 +59,7 @@ public sealed class PipOpenTests
         using var source = new TargetProcess(new(200, 160, 400, 300));
         OnUiThread(pump =>
         {
-            using var pip = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var pip = new PipWindow(source.Handle, new WindowController([]));
             try
             {
                 pip.ShowOnTop();

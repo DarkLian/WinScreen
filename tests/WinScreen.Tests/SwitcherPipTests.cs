@@ -26,7 +26,7 @@ public sealed class SwitcherPipTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             var windows = new WindowController([]);
-            using var pip = new PipWindow(source.Handle, windows) { AllowSwitcherHiding = true };
+            using var pip = new PipWindow(source.Handle, windows);
             pip.ShowOnTop();
             Pump(200);
             pip.SetOriginalHidden(true);
@@ -53,7 +53,7 @@ public sealed class SwitcherPipTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             var windows = new WindowController([]);
-            using var pip = new PipWindow(source.Handle, windows) { AllowSwitcherHiding = true };
+            using var pip = new PipWindow(source.Handle, windows);
             pip.ApplyPipPreferences(new PipPreferences { Backend = PipBackendPreference.Dwm });
             try
             {
@@ -124,7 +124,7 @@ public sealed class SwitcherPipTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             var windows = new WindowController([]);
-            using var pip = new PipWindow(source.Handle, windows) { AllowSwitcherHiding = true };
+            using var pip = new PipWindow(source.Handle, windows);
             pip.ApplyPipPreferences(new PipPreferences { Backend = preference, FrameRate = 30 });
             var problems = new List<string>();
             pip.Problem += problems.Add;

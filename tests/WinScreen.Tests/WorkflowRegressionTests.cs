@@ -44,25 +44,57 @@ public sealed class WorkflowRegressionTests
         finally { Directory.Delete(folder, true); }
     }
 
-    // Dark mode left experimental in 1.5.0: its shortcut is taken with the switch off.
+    // Reported on 1.7.0: another app held Ctrl+Alt+G, Glass's shortcut, and no change in Settings was taken any more. A
+    // shortcut that couldn't be had before stops nothing; one asked for now and not to be had still does.
     [Fact]
     [Trait("Category", "RealWindows")]
-    public void Dark_modes_shortcut_is_taken_without_experimental_features()
+    public void A_shortcut_another_app_holds_stops_only_the_change_that_asks_for_it()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-shortcuts-").FullName;
         try
         {
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                var settings = new AppSettings { WelcomeShown = true, Notifications = NotificationMode.Problems, ShowToolbar = false,
+                var settings = new AppSettings { WelcomeShown = true, Notifications = NotificationMode.Off, ShowToolbar = false,
                     Hotkeys = CommandCatalog.All.ToDictionary(command => command, _ => "") };
-                settings.Hotkeys[AppCommand.ToggleDark] = "Ctrl+Shift+F20";
-                using var app = new TrayApplication(new WindowController([]), settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
+                settings.Hotkeys[AppCommand.ToggleGlass] = "Ctrl+Shift+F20";
+                settings.Hotkeys[AppCommand.ToggleDark] = "Ctrl+Shift+F20"; // The same twice, as an edited file can have it.
+                settings.Hotkeys[AppCommand.TogglePin] = "Ctrl+Shift+F21";
                 using var other = new HotkeyHost();
+                Assert.True(other.TryRegister(100, 2 | 4, Keys.F20, out string? reason), reason);
+                Assert.True(other.TryRegister(101, 2 | 4, Keys.F19, out reason), reason);
+                string path = Path.Combine(folder, "settings.json");
+                using var app = new TrayApplication(new WindowController([]), settings, path, startup: Setup.OwnStartup());
+                IReadOnlyList<HotkeyProblem> Apply(Action<AppSettings> change)
+                {
+                    AppSettings changed = settings.Clone();
+                    change(changed);
+                    return (IReadOnlyList<HotkeyProblem>)typeof(TrayApplication)
+                        .GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [changed])!;
+                }
+                bool Taken(int id, Keys key)
+                {
+                    using var probe = new HotkeyHost();
+                    return !probe.TryRegister(id, 2 | 4, key, out _);
+                }
                 try
                 {
-                    Assert.False(settings.ExperimentalFeatures);
-                    Assert.False(other.TryRegister(100, 2 | 4, Keys.F20, out _), "Dark mode's shortcut was left free.");
+                    Assert.Empty(Apply(changed => changed.PipMiddleClickScroll = !changed.PipMiddleClickScroll));
+                    Assert.Equal(settings.PipMiddleClickScroll, AppSettings.Load(path).PipMiddleClickScroll);
+                    Assert.False(settings.PipMiddleClickScroll);
+                    Assert.Equal("Ctrl+Shift+F20", settings.Hotkeys[AppCommand.ToggleGlass]);
+
+                    Assert.Equal([AppCommand.TogglePin], Apply(changed => changed.Hotkeys[AppCommand.TogglePin] = "Ctrl+Shift+F19").Select(problem => problem.Command));
+                    Assert.Equal("Ctrl+Shift+F21", settings.Hotkeys[AppCommand.TogglePin]);
+                    Assert.True(Taken(102, Keys.F21), "A refused change gave up the shortcut it had.");
+
+                    Assert.Empty(Apply(changed => changed.Hotkeys[AppCommand.TogglePin] = "Ctrl+Shift+F18"));
+                    Assert.True(Taken(103, Keys.F18) && !Taken(104, Keys.F21), "The new shortcut wasn't taken in place of the old one.");
+
+                    // Let go by the other app, it is WinScreen's with the next change.
+                    other.UnregisterAll();
+                    Assert.Empty(Apply(changed => changed.PipMiddleClickScroll = true));
+                    Assert.True(Taken(105, Keys.F20), "The freed shortcut wasn't taken.");
                 }
                 finally { app.ExitThread(); }
             });
@@ -103,47 +135,6 @@ public sealed class WorkflowRegressionTests
 [Trait("Category", "RealWindows")]
 public sealed class ConcealmentOwnershipTests
 {
-    // The owner, 24 Nov: commands work without the experimental switch, and turning it off leaves them. Dark mode, the
-    // last experimental command, left it in 1.5.0.
-    [Fact]
-    public void No_command_is_experimental_and_the_switch_leaves_them()
-    {
-        Assert.DoesNotContain(Enum.GetValues<AppCommand>(), CommandCatalog.IsExperimental);
-        string folder = Directory.CreateTempSubdirectory("winscreen-experimental-").FullName;
-        try
-        {
-            using var target = new Support.TargetProcess(new Rectangle(200, 200, 400, 300));
-            target.UseFrame();
-            WindowMenuBuilderTests.OnUiThread(() =>
-            {
-                var settings = new AppSettings { WelcomeShown = true, Notifications = NotificationMode.Problems, ShowToolbar = false,
-                    Hotkeys = CommandCatalog.All.ToDictionary(command => command, _ => "") };
-                var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
-                using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
-                try
-                {
-                    static string Field(TrayApplication app) => (string)typeof(TrayApplication).GetField("_lastStatus", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
-                    void Run(AppCommand command) => typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [command, target.Handle]);
-                    Run(AppCommand.ToggleRollUp);
-                    Assert.True(controller.IsRolledUp(target.Handle), Field(app));
-                    foreach (bool on in new[] { true, false })
-                    {
-                        var changed = settings.Clone();
-                        changed.ExperimentalFeatures = on;
-                        Assert.Empty((IReadOnlyList<HotkeyProblem>)typeof(TrayApplication)
-                            .GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [changed])!);
-                    }
-                    Assert.False(settings.ExperimentalFeatures);
-                    Assert.True(controller.IsRolledUp(target.Handle));
-                    Run(AppCommand.ToggleRollUp);
-                    Assert.False(controller.IsRolledUp(target.Handle));
-                }
-                finally { app.ExitThread(); }
-            });
-        }
-        finally { Directory.Delete(folder, true); }
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -156,7 +147,7 @@ public sealed class ConcealmentOwnershipTests
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
-                var settings = new AppSettings { ExperimentalFeatures = true, ShowToolbar = false,
+                var settings = new AppSettings { ShowToolbar = false,
                     Notifications = NotificationMode.Problems, WelcomeShown = true,
                     Hotkeys = CommandCatalog.All.ToDictionary(command => command, _ => "") };
                 using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());

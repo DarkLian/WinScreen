@@ -51,22 +51,6 @@ internal sealed class PipEnhancedHover(WindowIdentity sourceIdentity) : IDisposa
         }
     }
 
-    internal static bool InteractiveWithoutSwitch(nint window)
-    {
-        User32.GetWindowThreadProcessId(window, out uint pid);
-        try
-        {
-            using var process = Process.GetProcessById((int)pid);
-            return Compatibility.AppProfiles.InteractiveWithoutSwitch(process.ProcessName,
-                WindowInfo.ClassName(User32.GetAncestor(window, User32.GA_ROOT)),
-                HasElectronLayout(Path.GetDirectoryName(process.MainModule!.FileName) ?? ""));
-        }
-        catch (Exception e) when (e is Win32Exception or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
     internal static Compatibility.DragHandOver DragsOf(nint window)
     {
         User32.GetWindowThreadProcessId(window, out uint pid);

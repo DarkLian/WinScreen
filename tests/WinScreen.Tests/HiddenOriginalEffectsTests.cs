@@ -55,7 +55,7 @@ public sealed class HiddenOriginalEffectsTests(Xunit.Abstractions.ITestOutputHel
             {
                 var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
                 var settings = new AppSettings { ShowToolbar = true, Notifications = NotificationMode.Problems, WelcomeShown = true, ModifierDrag = true, WindowMenu = true,
-                    ExperimentalFeatures = true, PipMiddleClickScroll = true, HighlightPinned = true,
+                    PipMiddleClickScroll = true, HighlightPinned = true,
                     PipViews = new PipViewPreferences { HoverPreview = WinScreen.Settings.PipHoverPreview.Lens } };
                 using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
                 MethodInfo run = typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;

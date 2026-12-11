@@ -67,7 +67,7 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                 var windows = new WindowController([]) { ParkedPlaceSteps = new() };
                 Point pointer = Desktop.CursorPosition();
                 Desktop.MoveMouse(new Point(screen.Left + 40, screen.Bottom - 120));
-                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                using var view = new PipWindow(window, windows);
                 view.Problem += problem => log.AppendLine("problem: " + problem);
                 view.Notice += notice => log.AppendLine("notice: " + notice);
                 view.ShowOnTop();
@@ -188,7 +188,7 @@ public sealed class FullScreenPageTests(Xunit.Abstractions.ITestOutputHelper out
                 var windows = new WindowController([]);
                 Point pointer = Desktop.CursorPosition();
                 Desktop.MoveMouse(new Point(screen.Left + 40, screen.Bottom - 120));
-                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                using var view = new PipWindow(window, windows);
                 view.Problem += problem => log.AppendLine("problem: " + problem);
                 view.ShowOnTop();
                 view.Location = new Point(screen.Right - 560, screen.Top + 200);

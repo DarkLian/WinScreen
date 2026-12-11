@@ -119,7 +119,7 @@ public sealed class SourceConcealmentTests
         Desktop.Activate(source.Handle);
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(source.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, new WindowController([]));
             view.ApplyPipPreferences(new PipPreferences { Backend = backend });
             view.ShowOnTop();
             view.Location = new Point(screen.Right - view.Width - 80, screen.Bottom - view.Height - 80);

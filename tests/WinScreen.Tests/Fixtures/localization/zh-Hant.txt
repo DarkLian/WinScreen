@@ -47,7 +47,6 @@ actions.search 43988E4D0B0155E0
 actions.search.none 57EB62D631ABD59C
 actions.sheet E7FD0951CAC7DF98
 actions.sheet.title 979193C39875B768
-actions.state.experimental 6B77F595234DCB5D
 actions.unavailable 51203519E79208CF
 actions.uncrop F3E50899522F449A
 actions.unpin 2254627F44965D0B
@@ -101,7 +100,6 @@ common.cancel 2CD0F3BE8738A86C
 common.change 52F74C781B76EB95
 common.close C7FDDDF79EAA8C4F
 common.copy BB6DAD578C8142AD
-common.experimental FF0F1DC4E87CE64A
 common.no 0C70665B6EB65F1A
 common.ok 20DB9F87B8606C53
 common.open F290F9167AD0D837
@@ -135,7 +133,6 @@ errors.dark.filterUnavailable 8F12437D7FC4DA35
 errors.effects.glassFirst A5DD8E0E19A71014
 errors.effects.otherStayed EE2280A5563AAB12
 errors.effects.stoppedPresses CBFE1E3F4E799544
-errors.experimental.enableFirst 0730FC9732ACE6E6
 errors.fullScreen.exclusiveView 655475BC183F82DE
 errors.fullScreen.paused DE8017F3DA113BA2
 errors.glass.backdropMissing C35D8C0D1457421F
@@ -576,11 +573,13 @@ settings.effects.textColor.dark A6B75D0680322A61
 settings.effects.textColor.light DEE60AEE2501C623
 settings.effects.textColorHelp 7159BD47FEA6122B
 settings.effects.title 91626AFF4237C4DB
-settings.experimental 5B00B4A97282B8B8
-settings.experimental.enable B2F1E885F1430C5B
+settings.feedback 1C99E8CBE760FB65
+settings.feedback.about A903220E1C56B41A
 settings.fullScreen.pause 0533994D4EE99C8C
 settings.fullScreen.pauseHelp 9E8285B40DEDCEB3
 settings.general 91E25F4DDC6F6CD8
+settings.help 6D3C9336BF4CA6EF
+settings.help.about FC45147B93BB19A8
 settings.hotkeys.captureHelp D91DD91C455200B8
 settings.keptAreas.empty ABB8BDE25543E3E3
 settings.keptAreas.help 69F96FA63B1E562A
@@ -627,7 +626,7 @@ settings.pip.hover.explorer B36444CF128BEB71
 settings.pip.hover.firefox 2F26233595D165E6
 settings.pip.hover.programsHelp 7CBA154C8AA2ADC6
 settings.pip.hover.unsupported 0A3459525DF5B57A
-settings.pip.interactive.about 2FBB90159173B49A
+settings.pip.interactive.about 627CB145530A5075
 settings.pip.middleScroll 34E4F2571FBE99EC
 settings.pip.middleScrollHelp C1A086A6C5D2109B
 settings.pip.moving F34FAD05819C09A0
@@ -701,7 +700,7 @@ time.minutes 40A8F80E55123165
 time.seconds 523FB6184D48298D
 time.short.minutes 40A8F80E55123165
 time.short.seconds 523FB6184D48298D
-toolbar.buttons.help C400057EC9B58FF6
+toolbar.buttons.help 2A4C4B43A6F2FE75
 toolbar.buttons.label CDF9EF49C4C2BF50
 toolbar.delay.label 702E8710F8C0A313
 toolbar.placement.centre 94D2D71DF566F563

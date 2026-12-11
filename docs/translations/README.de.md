@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Stabile Version.</strong> Als <em>experimentell</em> markierte Funktionen können sich noch ändern. Dein Feedback hilft uns gerade am meisten.
+  <strong>Stabile Version.</strong> Dein Feedback hilft uns gerade am meisten.
 </p>
 
 <p align="center">
@@ -77,12 +77,12 @@ Die Symbolleiste direkt auf der Titelleiste: Fenster im Vordergrund fixieren, in
 
 Drück **Strg+Alt+P** auf einem beliebigen Fenster, um eine kompakte Live-Ansicht zu öffnen, die immer im Vordergrund
 bleibt. Aktivierst du im Menü der Ansicht **Interactive**, kannst du die App direkt darin bedienen – klicken, tippen,
-scrollen, Text markieren und Menüs öffnen. Das funktioniert direkt mit Chrome, Edge, Brave, Vivaldi, Firefox,
-Electron-Apps und dem Datei-Explorer; für andere Programme ist die Funktion *(experimentell)*. Das eigentliche Fenster
+scrollen, Text markieren und Menüs öffnen. Am besten klappt das mit Chrome, Edge, Brave, Vivaldi, Firefox,
+Electron-Apps und dem Datei-Explorer; die meisten anderen Programme funktionieren ebenfalls. Das eigentliche Fenster
 bleibt dabei diskret im Hintergrund versteckt, sodass Video, Chat oder Referenzdokument platzsparend in einer Ecke
 griffbereit bleiben, während du arbeitest.
 
-**Enhanced hover** *(experimentell)* sorgt dafür, dass Hover-Effekte auch in Browsern sowie Apps wie VS Code und
+**Enhanced hover** sorgt dafür, dass Hover-Effekte auch in Browsern sowie Apps wie VS Code und
 Discord zuverlässig greifen. Bei Anwendungen, die sich nicht gut über eine Ansicht steuern lassen – etwa Spielen –,
 holt ein Klick auf die Ansicht auf Wunsch stattdessen das echte Fenster nach vorn und blendet es wieder aus, sobald du
 wegwechselst. Alle Details findest du unter [Was wo funktioniert](../FEATURE_COMPATIBILITY.md) (auf Englisch).
@@ -117,7 +117,7 @@ Medien auch direkt per Weblink einbinden.
 - Replay-Puffer: die letzten 30 Sekunden (bis zu 10 Minuten) im Speicher behalten und bei Bedarf sofort sichern
 - Ansichten gezielt vor Bildschirmfreigaben und Screenshots verbergen – oder Bildschirmansichten darin sichtbar lassen
 - Drag-and-Drop in beide Richtungen: Dateien, Bilder oder Text auf eine Ansicht ziehen, um sie an die App zu übergeben, sowie Dateien oder Links herausziehen
-- Apps direkt über eine Ansicht bedienen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps und Datei-Explorer; weitere Apps, Enhanced hover und Scrollen per Mittelklick *(experimentell)*
+- Apps direkt über eine Ansicht bedienen: Chrome, Edge, Brave, Vivaldi, Firefox, Electron-Apps, Datei-Explorer und die meisten anderen Apps, mit Enhanced hover und Scrollen per Mittelklick
 - Bildraten-Limit, Deckkraft, Positionssperre und Klick-Durchlass pro Ansicht
 - Ansichten in die Taskleiste minimieren, Vorschau beim Darüberfahren und Leselupe
 - Smarte Ansichten, die Texten und Bildern automatisch ausweichen
@@ -220,8 +220,8 @@ Alle Funktionen im Detail erklärt das **[Benutzerhandbuch](../USER_GUIDE.md)** 
 WinScreen ist aus echter Leidenschaft entstanden, um Alltagsprobleme zu lösen, die mich selbst gestört haben – und es
 entsteht mit reichlich Unterstützung durch KI-Agenten. Das sage ich lieber offen von Anfang an.
 
-Wofür ich gerade stehe, ist die Qualitätssicherung: Änderungen werden unter Windows 10 und Windows 11 getestet, alles,
-was noch nicht bombenfest läuft, ist als *experimentell* gekennzeichnet, und gemeldete Bugs werden behoben statt
+Wofür ich gerade stehe, ist die Qualitätssicherung: Änderungen werden unter Windows 10 und Windows 11 getestet,
+und gemeldete Bugs werden behoben statt
 ignoriert. Allein kann ich aber unmöglich jede Windows-Version, jede Hardware und jede Drittanbieter-App abdecken.
 Genau da ist deine Rückmeldung Gold wert: Wenn bei dir etwas hakt, [eröffne bitte ein Issue](https://github.com/DarkLian/WinScreen/issues).
 

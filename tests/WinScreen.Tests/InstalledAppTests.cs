@@ -240,7 +240,7 @@ public sealed partial class AppCompatibilityTests
             {
                 Desktop.GainForegroundRights();
                 var windows = new WindowController([]);
-                using var view = new PipWindow(window, windows) { AllowInteractive = true };
+                using var view = new PipWindow(window, windows);
                 view.ShowOnTop();
                 view.Location = new Point(900, 200);
                 view.SetInteractive(true);

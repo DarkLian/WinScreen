@@ -357,7 +357,7 @@ public sealed class LocalizationSurfaceTests
                 UiText.Initialize(language);
                 var catalog = UiText.GetCatalog(language);
                 using var menu = new ContextMenuStrip();
-                var builder = new Tray.WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true,
+                var builder = new Tray.WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { },
                     (_, _) => true, (_, _) => false, () => { });
                 builder.Populate(menu.Items);
                 foreach (string key in new[] { "window.restore", "window.borderless", "pip.open", "menu.more", "menu.effects", "window.arrange" })

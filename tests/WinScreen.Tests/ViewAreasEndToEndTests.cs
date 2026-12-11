@@ -18,7 +18,7 @@ public sealed class ViewAreasEndToEndTests
         {
             var red = Color.FromArgb(0xC8, 0x1E, 0x1E);
             var blue = Color.FromArgb(0x1E, 0x64, 0xC8);
-            using var view = new PipWindow(target.Handle, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(target.Handle, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(900, 160);
             Application.DoEvents();

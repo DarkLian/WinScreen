@@ -26,7 +26,6 @@ settings.WindowMenu = true;
 settings.WindowMenuGesture = WindowMenuGesture.CtrlMiddleClick;
 settings.DefaultOpacityPercent = 60;
 settings.Language = "zh-Hans";
-settings.ExperimentalFeatures = true;
 settings.Toolbar = settings.Toolbar with
 {
     Placement = ToolbarPlacement.Right,

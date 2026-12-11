@@ -265,7 +265,7 @@ public sealed class SettingsWindowTests : IDisposable
     [
         nameof(AppSettings.ExcludedPrograms), nameof(AppSettings.IncludedPrograms),
         nameof(AppSettings.ShowToolbar), nameof(AppSettings.ShortcutSheet), nameof(AppSettings.MenuTransparency),
-        nameof(AppSettings.ExperimentalFeatures), nameof(AppSettings.RunAsAdministrator), nameof(AppSettings.PauseInFullScreen),
+        nameof(AppSettings.RunAsAdministrator), nameof(AppSettings.PauseInFullScreen),
         nameof(AppSettings.ModifierDrag), nameof(AppSettings.SnapWhileDragging),
         nameof(AppSettings.WindowMenu), nameof(AppSettings.PausePinWhenMaximized), nameof(AppSettings.OpaqueOnHover),
         nameof(AppSettings.HighlightPinned), nameof(AppSettings.PipAutoMove), nameof(AppSettings.PipMiddleClickScroll),
@@ -282,10 +282,10 @@ public sealed class SettingsWindowTests : IDisposable
         var settings = new AppSettings
         {
             ExcludedPrograms = ["steam"], IncludedPrograms = ["obs64"],
-            ShowToolbar = false, ShortcutSheet = false, MenuTransparency = false, ExperimentalFeatures = true,
+            ShowToolbar = false, ShortcutSheet = false, MenuTransparency = false,
             RunAsAdministrator = true, PauseInFullScreen = false, ModifierDrag = true,
             SnapWhileDragging = false, WindowMenu = true, PausePinWhenMaximized = true, OpaqueOnHover = true,
-            HighlightPinned = true, PipAutoMove = true, PipMiddleClickScroll = true, OpacityWheel = true,
+            HighlightPinned = true, PipAutoMove = true, PipMiddleClickScroll = false, OpacityWheel = true,
             DetectAlreadyDark = false, HideCaptureBorder = false, StopEffectsWithoutClicks = false,
             Toolbar = new ToolbarPreferences { Placement = ToolbarPlacement.Right, Trigger = ToolbarTrigger.Either,
                 HoverDelayMilliseconds = 900, Buttons = [AppCommand.ToggleDark, AppCommand.TogglePin] },

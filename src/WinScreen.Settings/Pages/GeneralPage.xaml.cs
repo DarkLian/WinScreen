@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
@@ -57,10 +58,12 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         Notifications.SelectionChanged += (_, _) => Change(settings => settings.Notifications = (NotificationMode)Math.Max(0, Notifications.SelectedIndex));
         UpdateMode.SelectionChanged += (_, _) => Change(settings => settings.Updates = (UpdateMode)Math.Max(0, UpdateMode.SelectedIndex));
         PauseInFullScreen.Toggled += (_, _) => Change(settings => settings.PauseInFullScreen = PauseInFullScreen.IsOn);
-        Experimental.Toggled += (_, _) => Change(settings => settings.ExperimentalFeatures = Experimental.IsOn);
         CheckNow.Click += (_, _) => session.Send(new SettingsMessage(SettingsKind.CheckForUpdates));
         RestartToUpdate.Click += (_, _) => session.Send(new SettingsMessage(SettingsKind.RestartToUpdate));
         WhatsNew.Click += (_, _) => session.Send(new SettingsMessage(SettingsKind.Run, Text: SettingsAction.WhatsNew));
+        // Not through WinScreen: the browser comes to the front for the program in front.
+        Help.Click += (_, _) => OpenPage(Updates.ProjectPages.UserGuide(UiText.Language));
+        Feedback.Click += (_, _) => OpenPage(Updates.ProjectPages.Feedback);
         Export.Click += async (_, _) => await ExportFile();
         Import.Click += async (_, _) => await ImportFile();
         session.Received += message =>
@@ -79,8 +82,9 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         (UiText.T("settings.menus.transparency"), Transparency), (UiText.T("settings.startWithWindows"), StartWithWindows),
         (UiText.T("settings.admin"), RunAsAdministrator), (UiText.T("settings.notifications"), Notifications),
         (UiText.T("updates.mode.label"), UpdateMode), (UiText.T("updates.check"), CheckNow),
-        (UiText.T("settings.fullScreen.pause"), PauseInFullScreen), (UiText.T("settings.experimental.enable"), Experimental),
+        (UiText.T("settings.fullScreen.pause"), PauseInFullScreen),
         (UiText.T("settings.transfer.title"), Export), (UiText.T("whatsNew.open"), WhatsNew),
+        (UiText.T("settings.help"), Help), (UiText.T("settings.feedback"), Feedback),
     ];
 
     public void Load()
@@ -96,7 +100,6 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         Notifications.SelectedIndex = (int)settings.Notifications;
         UpdateMode.SelectedIndex = (int)settings.Updates;
         PauseInFullScreen.IsOn = settings.PauseInFullScreen;
-        Experimental.IsOn = settings.ExperimentalFeatures;
         _loading = false;
     }
 
@@ -105,6 +108,12 @@ public sealed partial class GeneralPage : UserControl, ISettingsPage
         if (_loading) return;
         _session.Change(change, this);
         if (look) App.Windows?.LookChanged();
+    }
+
+    private static void OpenPage(Uri page)
+    {
+        try { Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception failure) { Diagnostics.Log.Swallowed(failure); }
     }
 
     private async Task ExportFile()

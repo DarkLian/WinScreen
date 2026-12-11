@@ -14,7 +14,7 @@ internal static class PageParts
         if (root is Panel panel)
             foreach (UIElement child in panel.Children) NameCardControls(child);
         if (root is not SettingsCard { Header: string header } card) return;
-        Control? control = card.Content switch { Level level => level.Slider, Control other => other, _ => null };
+        Control? control = card.IsClickEnabled ? card : card.Content switch { Level level => level.Slider, Control other => other, _ => null };
         if (control is null) return;
         if (string.IsNullOrEmpty(AutomationProperties.GetName(control))) AutomationProperties.SetName(control, header.TrimEnd(':', '：'));
         if (card.Description is string description && string.IsNullOrEmpty(AutomationProperties.GetHelpText(control)))

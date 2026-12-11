@@ -20,16 +20,12 @@ public sealed partial class PipWindow
             (_, _) => SetAutoMove(!_autoMoveItem!.Checked));
         _interactiveItem = new ToolStripMenuItem(T("menu.view.interactive"), null,
             (_, _) => SetInteractive(!_interactiveItem!.Checked));
-        // Tagged Experimental unless this kind of app was verified for it. Its two options are experimental for every
-        // app; under an untagged Interactive they carry the tag themselves.
-        if (!_interactiveWithoutSwitch) _interactiveItem.Experimental();
         _interactiveItem.OneOf();
         _middleScrollItem = new ToolStripMenuItem(T("menu.view.middleScroll"), null,
             (_, _) => SetMiddleClickScroll(!_middleScrollItem!.Checked)) { ToolTipText = T("menu.view.middleScroll.tip") };
         _enhancedHoverItem = new ToolStripMenuItem(T("menu.view.hover"), null,
             (_, _) => { _hoverChosen = true; SetEnhancedHover(!_enhancedHoverItem!.Checked); })
             { ToolTipText = T("pip.enhancedHover.description"), Checked = PipEnhancedHover.StartsOn(_source) };
-        if (_interactiveWithoutSwitch) { _middleScrollItem.Experimental(); _enhancedHoverItem.Experimental(); }
         _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), MenuParts.Icon(MenuParts.Monitor), (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
         _interactiveItem.Image = MenuParts.Icon(MenuParts.Pointer);
         _middleScrollItem.Margin = _enhancedHoverItem.Margin = new Padding(MenuParts.Scale(16), 0, 0, 0);
@@ -170,9 +166,8 @@ public sealed partial class PipWindow
         _viewOnlyItem.Available = _interactiveItem.Available = canInteract;
         _useSeparator.Available = _retryItem.Available && canInteract;
         _viewOnlyItem.Checked = !_interactiveItem.Checked;
-        // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet. The two
-        // options are experimental, also for a kind of app that can be used directly without the switch.
-        bool showInteractionOptions = canInteract && _interactiveItem.Checked && _allowInteractive;
+        // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet.
+        bool showInteractionOptions = canInteract && _interactiveItem.Checked;
         _middleScrollItem.Available = showInteractionOptions;
         _enhancedHoverItem.Available = showInteractionOptions;
         _enhancedHoverItem.Enabled = _enhancedHoverItem.Checked || PipEnhancedHover.CanAttempt(_source);

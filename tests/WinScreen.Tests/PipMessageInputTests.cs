@@ -22,7 +22,7 @@ public sealed class PipMessageInputTests(Xunit.Abstractions.ITestOutputHelper ou
             var windows = new WindowController([]);
             Point home = Desktop.CursorPosition();
             Desktop.MoveMouse(restAt ?? new Point(860, 230));
-            using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, windows);
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetCrop(new Rectangle(100, 80, 400, 300));
@@ -476,7 +476,6 @@ public sealed class PipMessageInputTests(Xunit.Abstractions.ITestOutputHelper ou
             Desktop.Alpha(source.Handle) == (expected ? 1 : 0));
     }
 
-    /// <summary>Chrome and Edge, with experimental features off: the wheel is one of the inputs they graduated with (P1-3).</summary>
     [Theory]
     [MemberData(nameof(BrowserInputTests.BrowserCases), MemberType = typeof(BrowserInputTests))]
     public void A_browser_scrolls_under_the_wheel_in_a_view_used_directly(string path)
@@ -502,7 +501,7 @@ public sealed class PipMessageInputTests(Xunit.Abstractions.ITestOutputHelper ou
             Thread.Sleep(1000);
             WindowMenuBuilderTests.OnUiThread(() =>
             {
-                using var view = new PipWindow(edge, new WindowController([])) { AllowInteractive = false };
+                using var view = new PipWindow(edge, new WindowController([]));
                 view.ShowOnTop();
                 view.Location = new Point(1000, 250);
                 view.SetInteractive(true);

@@ -81,7 +81,7 @@ public sealed class SettingsSchemaTests : IDisposable
     [Fact]
     public void A_file_from_a_newer_version_is_kept_aside_before_it_is_written_over()
     {
-        const string newer = """{ "SchemaVersion": 7, "ShowToolbar": false, "SomethingNew": { "Level": 3 } }""";
+        const string newer = """{ "SchemaVersion": 8, "ShowToolbar": false, "SomethingNew": { "Level": 3 } }""";
         File.WriteAllText(SettingsFile, newer);
 
         AppSettings loaded = AppSettings.Load(SettingsFile);
@@ -89,7 +89,7 @@ public sealed class SettingsSchemaTests : IDisposable
         Assert.Equal(newer, File.ReadAllText(SettingsFile)); // loading alone changes nothing
 
         loaded.Save(SettingsFile);
-        string kept = SettingsFile + ".from-schema-7";
+        string kept = SettingsFile + ".from-schema-8";
         Assert.Equal(newer, File.ReadAllText(kept));
         Assert.Equal(AppSettings.CurrentSchemaVersion, AppSettings.Load(SettingsFile).SchemaVersion);
 
@@ -441,6 +441,22 @@ public sealed class SettingsSchemaTests : IDisposable
             Assert.True(saved.RootElement.GetProperty("AutomaticUpdates").GetBoolean());
         // The switch an older copy writes back is only read from an older file, never over the choice.
         Assert.Equal(UpdateMode.Off, AppSettings.Parse("""{ "SchemaVersion": 2, "Updates": 0, "AutomaticUpdates": true }""").Updates);
+    }
+
+    // While the old switch for experimental features was off, middle-click scrolling was greyed: off there isn't a choice.
+    [Theory]
+    [InlineData(6, "\"ExperimentalFeatures\": false, \"PipMiddleClickScroll\": false", true)]
+    [InlineData(6, "\"PipMiddleClickScroll\": false", true)]
+    [InlineData(6, "\"ExperimentalFeatures\": true, \"PipMiddleClickScroll\": false", false)]
+    [InlineData(6, "\"ExperimentalFeatures\": true, \"PipMiddleClickScroll\": true", true)]
+    [InlineData(7, "\"PipMiddleClickScroll\": false", false)]
+    public void Middle_click_scrolling_is_on_unless_it_was_turned_off(int version, string rest, bool expected)
+    {
+        AppSettings loaded = AppSettings.Parse($$"""{ "SchemaVersion": {{version}}, {{rest}} }""");
+        Assert.Equal(expected, loaded.PipMiddleClickScroll);
+        loaded.Save(SettingsFile);
+        Assert.DoesNotContain("Experimental", File.ReadAllText(SettingsFile));
+        Assert.Equal(expected, AppSettings.Load(SettingsFile).PipMiddleClickScroll);
     }
 
     [Theory]

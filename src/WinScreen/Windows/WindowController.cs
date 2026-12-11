@@ -1648,37 +1648,6 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         }
     }
 
-    public int EndSwitcherHiding()
-    {
-        lock (_gate)
-        {
-            int failed = 0;
-            foreach (var (window, state) in _changed.ToArray())
-            {
-                if (!state.Identity.Matches()) continue;
-                try
-                {
-                    if (state.SwitcherBits is not null) RestoreSwitcher(window, state);
-                }
-                catch (WindowOperationException)
-                {
-                    failed++;
-                }
-            }
-
-            try
-            {
-                SaveJournal();
-            }
-            catch (WindowOperationException)
-            {
-                failed++;
-            }
-
-            return failed;
-        }
-    }
-
     private void Prepare(nint window, ChangedWindow state, long styles = 0, bool journal = true)
     {
         state.Identity.Require();

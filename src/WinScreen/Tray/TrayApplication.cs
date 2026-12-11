@@ -106,7 +106,7 @@ public sealed partial class TrayApplication : ApplicationContext
             if (_settings.Notifications == NotificationMode.All)
                 Balloon(T("updates.title"), message, ToolTipIcon.None);
         }, TellAboutVersion);
-        _toolbar = new WindowToolbar(CanUseToolbar, IsOn, IsAvailable, Run) { OpenMenu = ShowToolbarMenu, ByPosition = ToolbarByPosition };
+        _toolbar = new WindowToolbar(CanUseToolbar, IsOn, Run) { OpenMenu = ShowToolbarMenu, ByPosition = ToolbarByPosition };
         _ = _toolbar.Handle;
         _updates.ReadyChanged += () =>
         {
@@ -229,7 +229,7 @@ public sealed partial class TrayApplication : ApplicationContext
         };
         _tray.ContextMenuStrip = BuildMenu();
         // A view being used directly has its original under it, ready for clicks. Opening WinScreen's own
-        // menu or Settings ends that first, and they stay above every view.
+        // menu ends that first, and it stays above every view.
         _tray.ContextMenuStrip.Opening += (_, _) => EndVisits();
         WinScreen.Windows.TopLayer.Above = AppWindowsAbove;
         // A backstop for anything lifted to the top while the menu is open, by WinScreen or anyone else.
@@ -398,7 +398,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _settings.Hotkeys.TryGetValue(command, out string? keys) && !string.IsNullOrWhiteSpace(keys) ? keys : null;
 
     private WindowMenuBuilder CreateWindowMenuBuilder(Func<WindowIdentity?> target) => new(target,
-        Run, (window, bounds) => RunOnDisplay(AppCommand.ToggleBorderlessFill, window, bounds), IsAvailable,
+        Run, (window, bounds) => RunOnDisplay(AppCommand.ToggleBorderlessFill, window, bounds),
         (command, window) => command == AppCommand.RestoreWindow ||
                              FullScreenDecision(command, window) == FullScreenAction.Run && _windows.CanControl(window),
         IsOn, () => Alert(T("errors.operation.title"),
@@ -598,13 +598,12 @@ public sealed partial class TrayApplication : ApplicationContext
             Alert(T("errors.settings.saveFailed"), failure.Message);
         }
 
-        ApplyPreferences(_settings.ExperimentalFeatures);
+        ApplyPreferences();
         return problems;
     }
 
     private IReadOnlyList<HotkeyProblem> Apply(AppSettings settings)
     {
-        bool experimentalBefore = _settings.ExperimentalFeatures;
         string themeBefore = _settings.Theme;
         // A shortcut that already couldn't be used, such as one another app holds, must not refuse every other change.
         HotkeyProblem[] problems = [.. ReadHotkeys(settings, out var desired).Except(ReadHotkeys(_settings, out _))];
@@ -645,7 +644,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _settings.CopyFrom(settings);
         _setupNone.Clear();
         RulesChanged();
-        ApplyPreferences(experimentalBefore, before);
+        ApplyPreferences(before);
         Native.Translucency.Allowed = _settings.MenuTransparency;
         if (_settings.Theme != themeBefore) ChangeTheme();
         if (_helper is not null && !HelperWanted) StopHelper();
@@ -788,7 +787,7 @@ public sealed partial class TrayApplication : ApplicationContext
     // With the settings in effect before, only parts whose settings changed are touched: Settings applies each change
     // as it is made, and resetting the toolbar or every view for an unrelated switch would be felt.
     // Each part is applied on its own, so one that fails doesn't leave the others as they were.
-    private void ApplyPreferences(bool experimentalBefore, AppSettings? before = null)
+    private void ApplyPreferences(AppSettings? before = null)
     {
         bool Changed<T>(Func<AppSettings, T> part) => before is null ||
             System.Text.Json.JsonSerializer.Serialize(part(before)) != System.Text.Json.JsonSerializer.Serialize(part(_settings));
@@ -797,7 +796,6 @@ public sealed partial class TrayApplication : ApplicationContext
             try { apply(); }
             catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.operation.title"), failure.Message); }
         }
-        bool experimentalChanged = before is null || experimentalBefore != _settings.ExperimentalFeatures;
         _hookForeground = 0;
         Part(() =>
         {
@@ -809,7 +807,7 @@ public sealed partial class TrayApplication : ApplicationContext
         });
         if (Changed(settings => settings.PinBorder)) Part(() => _borders.Configure(_settings.PinBorder));
         Part(() => _toolbar.Enable(_settings.ShowToolbar && !_toolbarHidden));
-        if (Changed(settings => settings.Toolbar) || experimentalChanged) Part(() => _toolbar.Configure(_settings.Toolbar));
+        if (Changed(settings => settings.Toolbar)) Part(() => _toolbar.Configure(_settings.Toolbar));
         if (Changed(settings => settings.Anchors)) Part(() =>
         {
             _anchors.Configure(_settings.Anchors);
@@ -854,18 +852,7 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             if (pipChanged) Part(() => pip.ApplyPipPreferences(_settings.Pip));
             if (viewsChanged) Part(() => pip.ApplyViewPreferences(_settings.PipViews));
-            if (!experimentalChanged) continue;
-            Part(() =>
-            {
-                // Ends direct use, unless this kind of app may be used without the switch; then it only loses
-                // Enhanced hover and middle-click scrolling.
-                pip.AllowInteractive = _settings.ExperimentalFeatures;
-                pip.AllowSwitcherHiding = _settings.ExperimentalFeatures;
-            });
         }
-
-        if (experimentalBefore && !_settings.ExperimentalFeatures && _windows.EndSwitcherHiding() > 0)
-            Alert(T("recovery.attention"), T("errors.recovery.someFailed"));
     }
 
     private static List<HotkeyProblem> ReadHotkeys(AppSettings settings,
@@ -876,8 +863,6 @@ public sealed partial class TrayApplication : ApplicationContext
         var used = new Dictionary<(uint, Keys), AppCommand>();
         foreach (AppCommand command in CommandCatalog.All)
         {
-            if (CommandCatalog.IsExperimental(command) && !settings.ExperimentalFeatures)
-                continue; // Keep the saved choice without reserving a disabled command's keys.
             string value = settings.Hotkeys.GetValueOrDefault(command, "");
             if (value.Length == 0)
                 continue;
@@ -958,9 +943,6 @@ public sealed partial class TrayApplication : ApplicationContext
         _ruleOf.TryGetValue(window, out var rule) && rule.ToolbarByPosition && !rule.NoToolbar &&
         _setupDone.GetValueOrDefault(window)?.Matches() == true;
 
-    private bool IsAvailable(AppCommand command) =>
-        _settings.ExperimentalFeatures || !CommandCatalog.IsExperimental(command);
-
     private bool IsOn(AppCommand command, nint window) => HelperSaysOn(command, window) ?? _commands.IsOn(command, window);
 
     private nint TargetOf(nint foreground)
@@ -1002,7 +984,7 @@ public sealed partial class TrayApplication : ApplicationContext
         FollowModifierHook(foreground);
         FollowCropControls();
         _windows.Refresh(Cursor.Position, _settings.OpaqueOnHover, _settings.PausePinWhenMaximized);
-        // Dialogs and Settings have no guard of their own, and a window unpinned while they were open is pinned again here.
+        // Dialogs have no guard of their own, and a window unpinned while they were open is pinned again here.
         if (WinScreen.Windows.TopLayer.AnyUnpinnedForNow || AppWindowsAbove().Any()) WinScreen.Windows.TopLayer.KeepAbove();
         FollowLookPresses();
         FollowBackgroundPause();
@@ -2110,13 +2092,6 @@ public sealed partial class TrayApplication : ApplicationContext
             return CommandOutcome.Refused;
         }
 
-        if (!recovery && !IsAvailable(command))
-        {
-            LogCommand(command, window, CommandOutcome.NotTurnedOn);
-            Alert(T("errors.operation.title"), T("errors.experimental.enableFirst"));
-            return CommandOutcome.NotTurnedOn;
-        }
-
         LogCommand(command, window, CommandOutcome.Started);
         try
         {
@@ -2284,8 +2259,6 @@ public sealed partial class TrayApplication : ApplicationContext
     private void OpenView(PipWindow pip)
     {
         pip.Pictures = Pictures;
-        pip.AllowInteractive = _settings.ExperimentalFeatures;
-        pip.AllowSwitcherHiding = _settings.ExperimentalFeatures;
         _viewsInOrder.Add(pip);
         pip.FormClosed += (_, _) => _viewsInOrder.Remove(pip);
         pip.Problem += text => Alert(T("errors.operation.title"), text);
@@ -2315,7 +2288,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _dark.Ignore(pip.Handle);
         if (_settings.PipAutoMove)
             pip.SetAutoMove(true);
-        if (_settings.ExperimentalFeatures && _settings.PipMiddleClickScroll)
+        if (_settings.PipMiddleClickScroll)
             pip.SetMiddleClickScroll(true);
     }
 

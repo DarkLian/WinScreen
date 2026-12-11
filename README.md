@@ -5,7 +5,7 @@
 <h1 align="center">WinScreen</h1>
 
 <p align="center">
-  <strong>Stable release.</strong> Features marked <em>experimental</em> may still change. Your feedback is what helps most right now.
+  <strong>Stable release.</strong> Your feedback is what helps most right now.
 </p>
 
 <p align="center">
@@ -74,11 +74,11 @@ The title-bar toolbar: pin a window on top, snap it to a corner, toggle transpar
 ## Use apps through a floating mini-view
 
 Press **Ctrl+Alt+P** on any window to open a compact, always-on-top live view. Enable **Interactive** in the view's
-menu to use the app directly inside that view—click, type, scroll, select text, and open menus. It works out of the box
-with Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer; support for other apps is *(experimental)*.
+menu to use the app directly inside that view—click, type, scroll, select text, and open menus. It works best with
+Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer; most other apps work too.
 The original window stays hidden out of the way, keeping a video, chat, or reference doc tucked neatly in a corner while you work.
 
-**Enhanced hover** *(experimental)* preserves hover effects in browsers and apps like VS Code and Discord. For apps
+**Enhanced hover** preserves hover effects in browsers and apps like VS Code and Discord. For apps
 that don't play nicely inside a live view (such as games), clicking the view can bring the real window to the front
 instead and automatically hide it again once you switch away. See [What works where](docs/FEATURE_COMPATIBILITY.md) for full details.
 
@@ -111,7 +111,7 @@ backgrounds and even load media directly from a web link.
 - Replay buffer: keep the last 30 seconds (up to 10 minutes) and save a clip whenever something happens
 - Hide views from screen sharing and screenshots, or let screen-capture views appear in them
 - Full drag-and-drop: drop files, images, or text onto a view to pass them to its app, or drag files and links out
-- Interactive views for Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, and File Explorer—plus other apps, Enhanced hover, and middle-click scrolling *(experimental)*
+- Interactive views for Chrome, Edge, Brave, Vivaldi, Firefox, Electron apps, File Explorer, and most other apps, with Enhanced hover and middle-click scrolling
 - Per-view frame-rate cap, opacity, position lock, and click-through
 - Minimize views to the taskbar, hover previews, and a reading lens
 - Auto-dodge views that move out of the way of text and images
@@ -212,8 +212,8 @@ See the **[User Guide](docs/USER_GUIDE.md)** for a full walkthrough of every fea
 WinScreen started as a passion project to solve everyday annoyances I ran into myself, and it's built with heavy help
 from AI coding agents. I'd rather be upfront about that.
 
-What I can guarantee is that I verify the work: changes are tested on both Windows 10 and Windows 11, anything that
-isn't rock-solid yet is clearly labeled *experimental*, and reported bugs get fixed instead of sitting ignored. What I
+What I can guarantee is that I verify the work: changes are tested on both Windows 10 and Windows 11, and
+reported bugs get fixed instead of sitting ignored. What I
 can't test alone is every Windows build, hardware setup, and third-party app out there. That's where your feedback
 matters most—if something breaks on your machine, please [open an issue](https://github.com/DarkLian/WinScreen/issues).
 

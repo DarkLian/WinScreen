@@ -39,7 +39,7 @@ public sealed class AppEndToEndTests : IDisposable
     {
         Assert.True(Desktop.FindWindow(null, HotkeyHost.WindowTitle) == 0,
             "Close the running WinScreen before these tests.");
-        var settings = new AppSettings { ExperimentalFeatures = true };
+        var settings = new AppSettings();
         settings.Hotkeys[AppCommand.SaveWindowSetup] = "Ctrl+Alt+S"; // The Hotkey helper presses Ctrl+Alt+key.
         settings.Save(Path.Combine(_data, "settings.json"));
         _app = Start();
@@ -54,14 +54,12 @@ public sealed class AppEndToEndTests : IDisposable
         Thread.Sleep(2000); // Input-idle can occur while the notification-area startup still pumps messages.
     }
 
-    /// <param name="experimental">Experimental features on, as for most tests here; off for what people get by default.</param>
-    private void RestartWith(AppSettings settings, bool experimental = true)
+    private void RestartWith(AppSettings settings)
     {
         Desktop.PostMessage(_appWindow, User32.WM_CLOSE, 0, 0);
         Assert.True(_app.WaitForExit(4000));
         _app.Dispose();
 
-        settings.ExperimentalFeatures = experimental;
         settings.Save(Path.Combine(_data, "settings.json"));
         _app = Start();
         _appWindow = WaitForAppWindow();
@@ -405,7 +403,7 @@ public sealed class AppEndToEndTests : IDisposable
         if (!Glass.ContentOverlay.GraphicsCardPresent) { Skipped.Because("Glass levels needs layered Glass, which needs a graphics card."); return; }
         RestartWith(new AppSettings
         {
-            WelcomeShown = true, ExperimentalFeatures = true,
+            WelcomeShown = true,
             Toolbar = new ToolbarPreferences { Buttons = [AppCommand.ToggleGlass, .. CommandCatalog.AddedToolbarButtons] },
         });
         using var target = new TargetProcess(Spot, "E8E8E8");
@@ -2053,7 +2051,7 @@ public sealed class AppEndToEndTests : IDisposable
     [Fact]
     public void Visits_that_keep_ending_at_once_leave_one_suspect_line_in_the_log()
     {
-        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false }, experimental: false);
+        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false });
         string path = (string)BrowserInputTests.BrowserCases().First()[0];
         const string page = "<!doctype html><title>Suspect</title><body style='margin:0;background:#2a6'>";
         var (browser, window, root) = BrowserInputTests.Open(page, "Suspect", app: true, path);
@@ -2109,19 +2107,19 @@ public sealed class AppEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// Roadmap P1-3's recovery check, the way most people will meet it: experimental features off, a view of Chrome or
+    /// Roadmap P1-3's recovery check, the way most people meet it: a view of Chrome or
     /// Edge used directly from its own menu, a real click and typing that land in the page, then WinScreen ends without
-    /// warning during the visit. The browser comes back where it was and as it was, and the helper was never in it,
-    /// although Choose for me is on.
+    /// warning during the visit. The browser comes back where it was and as it was, without the helper Choose
+    /// for me put in it.
     /// </summary>
     [Theory]
     [MemberData(nameof(BrowserInputTests.BrowserCases), MemberType = typeof(BrowserInputTests))]
-    public void A_browser_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit(string path)
+    public void A_browser_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit(string path)
     {
-        // Without the helper beside the program, "it was never in the browser" would say nothing.
+        // Without the helper beside the program, "it left the browser" would say nothing.
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Program))!, "WinScreen.Hover.dll")),
             "The program under test has no WinScreen.Hover.dll.");
-        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false }, experimental: false);
+        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false });
         const string page = """
             <!doctype html><title>Kept c=0 val=</title>
             <style>body{margin:0;font:22px sans-serif}#b{position:fixed;left:0;top:0;width:100vw;height:50vh}
@@ -2143,7 +2141,7 @@ public sealed class AppEndToEndTests : IDisposable
             Rectangle view = Desktop.BoundsOf(pip);
             Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
             Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
-            Desktop.Press(Keys.I); // Interactive, offered for Chrome and Edge with experimental features off.
+            Desktop.Press(Keys.I); // Interactive.
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.IsConcealed(window)), "Interactive wasn't offered, or didn't hide the browser.");
             Assert.True(Desktop.WaitFor(() => Copies() == 2), "The watcher didn't start.");
             // The menu stays open after a choice, for the next one. Closed, it may leave the focus with WinScreen.
@@ -2163,7 +2161,10 @@ public sealed class AppEndToEndTests : IDisposable
             Desktop.Press(Keys.A); Desktop.Press(Keys.B); Desktop.Press(Keys.C);
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.Title(window) == "Kept c=1 val=abc", 3000),
                 "The typing didn't land: " + Windows.WindowInfo.Title(window) + "\n" + LogTail());
-            Assert.Equal(0, User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty));
+            // Choose for me put Enhanced hover's helper in it. A pointer that moves, as a hand's does, is asked again.
+            int nudge = 1;
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) != 0, 5000,
+                () => { Desktop.NudgeMouse(nudge, 0); nudge = -nudge; Thread.Sleep(40); }), "Enhanced hover never came on.\n" + LogTail());
 
             _app.Kill(); // During the visit: the pointer is still on the view.
             Assert.True(Desktop.WaitFor(() => !Windows.WindowInfo.IsConcealed(window) && Desktop.BoundsOf(window) == originalBounds &&
@@ -2171,6 +2172,7 @@ public sealed class AppEndToEndTests : IDisposable
                 $"The browser didn't come back: concealed={Windows.WindowInfo.IsConcealed(window)} bounds={Desktop.BoundsOf(window)} " +
                 $"(was {originalBounds}) style=0x{Desktop.ExStyle(window):X} (was 0x{style:X}) alpha={Desktop.Alpha(window)}");
             Assert.True(Desktop.WaitFor(() => Copies() == 0, 3000), "The watcher stayed.");
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) == 0, 3000), "Enhanced hover's mark stayed on the window.");
         }
         finally
         {
@@ -2180,16 +2182,16 @@ public sealed class AppEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// The same recovery check for Firefox (roadmap P1-3, 14 Nov 2026): experimental features off, a view used directly
+    /// The same recovery check for Firefox (roadmap P1-3, 14 Nov 2026): a view used directly
     /// from its own menu, a click and typing that land in the page, then WinScreen ends without warning during the
-    /// visit. Firefox comes back where it was and as it was, and the helper was never in it.
+    /// visit. Firefox comes back where it was and as it was, without the helper.
     /// </summary>
     [Fact]
-    public void Firefox_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit()
+    public void Firefox_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit()
     {
         string firefox = Path.Combine(AppContext.BaseDirectory, "test-apps", "firefox", "firefox.exe");
         if (!File.Exists(firefox)) { Skipped.Because("Firefox isn't in test-apps."); return; }
-        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false }, experimental: false);
+        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false });
         const string page = """
             <!doctype html><title>Kept c=0 val=</title>
             <style>body{margin:0;font:22px sans-serif}#b{position:fixed;left:0;top:0;width:100vw;height:50vh}
@@ -2213,7 +2215,7 @@ public sealed class AppEndToEndTests : IDisposable
             Rectangle view = Desktop.BoundsOf(pip);
             Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
             Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
-            Desktop.Press(Keys.I); // Interactive, offered for Firefox with experimental features off.
+            Desktop.Press(Keys.I); // Interactive.
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.IsConcealed(window)), "Interactive wasn't offered, or didn't hide Firefox.");
             Assert.True(Desktop.WaitFor(() => Copies() == 2), "The watcher didn't start.");
             Desktop.Press(Keys.Escape);
@@ -2232,7 +2234,10 @@ public sealed class AppEndToEndTests : IDisposable
             Desktop.Press(Keys.A); Desktop.Press(Keys.B); Desktop.Press(Keys.C);
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.Title(window).StartsWith("Kept c=1 val=abc", StringComparison.Ordinal), 3000),
                 "The typing didn't land: " + Windows.WindowInfo.Title(window) + "\n" + LogTail());
-            Assert.Equal(0, User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty));
+            // Choose for me put Enhanced hover's helper in it. A pointer that moves, as a hand's does, is asked again.
+            int nudge = 1;
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) != 0, 5000,
+                () => { Desktop.NudgeMouse(nudge, 0); nudge = -nudge; Thread.Sleep(40); }), "Enhanced hover never came on.\n" + LogTail());
 
             _app.Kill(); // During the visit: the pointer is still on the view.
             Assert.True(Desktop.WaitFor(() => !Windows.WindowInfo.IsConcealed(window) && Desktop.BoundsOf(window) == originalBounds &&
@@ -2240,6 +2245,7 @@ public sealed class AppEndToEndTests : IDisposable
                 $"Firefox didn't come back: concealed={Windows.WindowInfo.IsConcealed(window)} bounds={Desktop.BoundsOf(window)} " +
                 $"(was {originalBounds}) style=0x{Desktop.ExStyle(window):X} (was 0x{style:X}) alpha={Desktop.Alpha(window)}");
             Assert.True(Desktop.WaitFor(() => Copies() == 0, 3000), "The watcher stayed.");
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) == 0, 3000), "Enhanced hover's mark stayed on the window.");
         }
         finally
         {
@@ -2249,14 +2255,14 @@ public sealed class AppEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// The same recovery check for an Electron app (roadmap P1-3, 14 Nov 2026): experimental features off, a view used directly
+    /// The same recovery check for an Electron app (roadmap P1-3, 14 Nov 2026): a view used directly
     /// from its own menu, a click and typing that land in the page, then WinScreen ends without warning during the
-    /// visit. The app comes back where it was and as it was, and the helper was never in it.
+    /// visit. The app comes back where it was and as it was, without the helper.
     /// </summary>
     [Fact]
-    public void An_electron_app_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit()
+    public void An_electron_app_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit()
     {
-        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false }, experimental: false);
+        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false });
         const string page = """
             <!doctype html><title>Kept c=0 val=</title>
             <style>body{margin:0;font:22px sans-serif}#b{position:fixed;left:0;top:0;width:100vw;height:50vh}
@@ -2280,7 +2286,7 @@ public sealed class AppEndToEndTests : IDisposable
             Rectangle view = Desktop.BoundsOf(pip);
             Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
             Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
-            Desktop.Press(Keys.I); // Interactive, offered for Electron apps with experimental features off.
+            Desktop.Press(Keys.I); // Interactive.
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.IsConcealed(window)), "Interactive wasn't offered, or didn't hide the app.");
             Assert.True(Desktop.WaitFor(() => Copies() == 2), "The watcher didn't start.");
             Desktop.Press(Keys.Escape);
@@ -2299,7 +2305,10 @@ public sealed class AppEndToEndTests : IDisposable
             Desktop.Press(Keys.A); Desktop.Press(Keys.B); Desktop.Press(Keys.C);
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.Title(window).StartsWith("Kept c=1 val=abc", StringComparison.Ordinal), 3000),
                 "The typing didn't land: " + Windows.WindowInfo.Title(window) + "\n" + LogTail());
-            Assert.Equal(0, User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty));
+            // Choose for me put Enhanced hover's helper in it. A pointer that moves, as a hand's does, is asked again.
+            int nudge = 1;
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) != 0, 5000,
+                () => { Desktop.NudgeMouse(nudge, 0); nudge = -nudge; Thread.Sleep(40); }), "Enhanced hover never came on.\n" + LogTail());
 
             _app.Kill(); // During the visit: the pointer is still on the view.
             Assert.True(Desktop.WaitFor(() => !Windows.WindowInfo.IsConcealed(window) && Desktop.BoundsOf(window) == originalBounds &&
@@ -2307,6 +2316,7 @@ public sealed class AppEndToEndTests : IDisposable
                 $"The Electron app didn't come back: concealed={Windows.WindowInfo.IsConcealed(window)} bounds={Desktop.BoundsOf(window)} " +
                 $"(was {originalBounds}) style=0x{Desktop.ExStyle(window):X} (was 0x{style:X}) alpha={Desktop.Alpha(window)}");
             Assert.True(Desktop.WaitFor(() => Copies() == 0, 3000), "The watcher stayed.");
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) == 0, 3000), "Enhanced hover's mark stayed on the window.");
         }
         finally
         {
@@ -2316,14 +2326,14 @@ public sealed class AppEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// The same recovery check for File Explorer (roadmap P1-3, 14 Nov 2026): experimental features off, a view used
+    /// The same recovery check for File Explorer (roadmap P1-3, 14 Nov 2026): a view used
     /// directly from its own menu, a click on it, then WinScreen ends without warning during the visit.
     /// The folder window comes back where it was and as it was, and the helper was never in it.
     /// </summary>
     [Fact]
-    public void File_explorer_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit()
+    public void File_explorer_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit()
     {
-        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false }, experimental: false);
+        RestartWith(new AppSettings { WelcomeShown = true, ShowToolbar = false });
         string root = Directory.CreateTempSubdirectory("WinScreenExplorer-").FullName;
         File.WriteAllText(Path.Combine(root, "kept"), "x");
         nint window = 0;
@@ -2345,7 +2355,7 @@ public sealed class AppEndToEndTests : IDisposable
             Rectangle view = Desktop.BoundsOf(pip);
             Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
             Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
-            Desktop.Press(Keys.I); // Interactive, offered for File Explorer with experimental features off.
+            Desktop.Press(Keys.I); // Interactive.
             Assert.True(Desktop.WaitFor(() => Windows.WindowInfo.IsConcealed(window)), "Interactive wasn't offered, or didn't hide Explorer.");
             Assert.True(Desktop.WaitFor(() => Copies() == 2), "The watcher didn't start.");
             Desktop.Press(Keys.Escape);
@@ -2362,7 +2372,7 @@ public sealed class AppEndToEndTests : IDisposable
             Thread.Sleep(300);
             Desktop.MouseButton(true); Thread.Sleep(40); Desktop.MouseButton(false);
             Thread.Sleep(300);
-            Assert.Equal(0, User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty));
+            Assert.Equal(0, User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty)); // Never chosen for it.
 
             _app.Kill(); // During the visit: the pointer is still on the view.
             Assert.True(Desktop.WaitFor(() => !Windows.WindowInfo.IsConcealed(window) && Desktop.BoundsOf(window) == originalBounds &&
@@ -2370,6 +2380,7 @@ public sealed class AppEndToEndTests : IDisposable
                 $"Explorer didn't come back: concealed={Windows.WindowInfo.IsConcealed(window)} bounds={Desktop.BoundsOf(window)} " +
                 $"(was {originalBounds}) style=0x{Desktop.ExStyle(window):X} (was 0x{style:X}) alpha={Desktop.Alpha(window)}");
             Assert.True(Desktop.WaitFor(() => Copies() == 0, 3000), "The watcher stayed.");
+            Assert.True(Desktop.WaitFor(() => User32.GetProp(window, Windows.WindowController.EnhancedHoverOwnerProperty) == 0, 3000), "Enhanced hover's mark stayed on the window.");
         }
         finally
         {

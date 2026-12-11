@@ -67,16 +67,16 @@ public sealed class ViewStateTests
     public static TheoryData<int> EveryModeCombination()
     {
         var all = new TheoryData<int>();
-        for (int bits = 0; bits < 4096; bits++) all.Add(bits);
+        for (int bits = 0; bits < 1024; bits++) all.Add(bits);
         return all;
     }
 
     /// <summary>
-    /// Every combination of the view's twelve modes: none of the forbidden pairs passes as fine, and a combination with
+    /// Every combination of the view's ten modes: none of the forbidden pairs passes as fine, and a combination with
     /// none of them is fine. The forbidden pairs, as ARCHITECTURE.md lists them under INV-20:
     /// used directly with the original shown; a visit without direct use, or while minimized or paused; "use it, then
-    /// hide again" with the original hidden or visited, or while minimized; direct use not allowed for the app; a visit
-    /// with experimental help while experimental features are off; the original out for a drop during a visit, while
+    /// hide again" with the original hidden or visited, or while minimized; direct use where it isn't possible; the
+    /// original out for a drop during a visit, while
     /// Keep hidden is off or while minimized; hidden while away with Keep hidden on or while the original is in use;
     /// hidden while minimized with Keep hidden on, while away or while the original is in use.
     /// </summary>
@@ -92,7 +92,6 @@ public sealed class ViewStateTests
         if (m.UsingOriginal && (m.Hidden || m.Visiting)) broken.Add(PipStateProblem.UsingHiddenOriginal);
         if (m.UsingOriginal && m.Suspended) broken.Add(PipStateProblem.UsingOriginalWhileMinimized);
         if (m.Interactive && !m.MayInteract) broken.Add(PipStateProblem.InteractiveNotAllowed);
-        if (m.Visiting && !m.ExperimentalSwitch && m.VisitUsesExperimental) broken.Add(PipStateProblem.ExperimentalVisitWithoutSwitch);
         if (m.TakingDrop && m.Visiting) broken.Add(PipStateProblem.DropDuringVisit);
         if (m.TakingDrop && (!m.Hidden || m.Suspended)) broken.Add(PipStateProblem.DropWithoutHiding);
         if (m.Away && (m.Hidden || m.UsingOriginal)) broken.Add(PipStateProblem.AwayWhileHiddenOrInUse);
@@ -107,13 +106,12 @@ public sealed class ViewStateTests
     {
         bool B(int i) => (bits & (1 << i)) != 0;
         return new Modes(Interactive: B(0), Hidden: B(1), Visiting: B(2), Suspended: B(3), InputPaused: B(4),
-            UsingOriginal: B(5), MayInteract: B(6), ExperimentalSwitch: B(7), VisitUsesExperimental: B(8), TakingDrop: B(9),
-            Away: B(10), OriginalMinimized: B(11));
+            UsingOriginal: B(5), MayInteract: B(6), TakingDrop: B(7), Away: B(8), OriginalMinimized: B(9));
     }
 
     /// <summary>
     /// Every allowed combination of modes, every request, Keep hidden before direct use either way: no request leads
-    /// to a combination that must never happen (4096 × 16 × 2, the allowed ones only).
+    /// to a combination that must never happen (1024 × 16 × 2, the allowed ones only).
     /// </summary>
     [Theory]
     [MemberData(nameof(EveryModeCombination))]
@@ -134,7 +132,7 @@ public sealed class ViewStateTests
     public void The_requests_do_what_the_menu_and_chip_say()
     {
         var shownView = new Modes(Interactive: false, Hidden: false, Visiting: false, Suspended: false, InputPaused: false,
-            UsingOriginal: false, MayInteract: true, ExperimentalSwitch: false, VisitUsesExperimental: false);
+            UsingOriginal: false, MayInteract: true);
         Modes hidden = Apply(shownView, Request.KeepHiddenOn);
         Assert.True(hidden.Hidden);
         Modes used = Apply(hidden, Request.InteractiveOn);
@@ -150,7 +148,7 @@ public sealed class ViewStateTests
         Modes minimized = Apply(hidden, Request.Minimize);
         Assert.Equal(minimized, Apply(minimized, Request.UseOriginal));
         Assert.Equal(minimized, Apply(minimized, Request.VisitStarts));
-        // Not where the app may not be used directly.
+        // Not where the view may not be used directly.
         Assert.Equal(hidden with { MayInteract = false }, Apply(hidden with { MayInteract = false }, Request.InteractiveOn));
     }
 
@@ -162,7 +160,7 @@ public sealed class ViewStateTests
     public void Drops_and_desktops_go_through_the_table_too()
     {
         var shownView = new Modes(Interactive: false, Hidden: false, Visiting: false, Suspended: false, InputPaused: false,
-            UsingOriginal: false, MayInteract: true, ExperimentalSwitch: false, VisitUsesExperimental: false);
+            UsingOriginal: false, MayInteract: true);
         Modes hidden = Apply(shownView, Request.KeepHiddenOn);
         // A drop needs the original hidden by the person, the view on the screen and the original not otherwise in use.
         Assert.Equal(shownView, Apply(shownView, Request.DropStarts));
@@ -199,7 +197,7 @@ public sealed class ViewStateTests
     public void A_minimized_original_kept_on_the_taskbar_goes_through_the_table_too()
     {
         var shownView = new Modes(Interactive: false, Hidden: false, Visiting: false, Suspended: false, InputPaused: false,
-            UsingOriginal: false, MayInteract: true, ExperimentalSwitch: false, VisitUsesExperimental: false);
+            UsingOriginal: false, MayInteract: true);
         Modes minimized = Apply(shownView, Request.OriginalMinimized);
         Assert.True(minimized is { OriginalMinimized: true, Hidden: false });
         Modes hidden = Apply(shownView, Request.KeepHiddenOn);

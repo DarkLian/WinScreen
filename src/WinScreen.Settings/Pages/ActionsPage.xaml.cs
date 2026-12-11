@@ -134,13 +134,6 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
         string name = CommandCatalog.Name(command).Replace("&", "");
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         header.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
-        if (CommandCatalog.IsExperimental(command))
-            header.Children.Add(new Border
-            {
-                Child = new TextBlock { Text = UiText.T("common.experimental"), Style = (Style)Application.Current.Resources["CardNote"] },
-                Padding = new Thickness(6, 1, 6, 2), CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
-                Style = (Style)Application.Current.Resources["Tag"],
-            });
         var box = new TextBox { IsReadOnly = true, Width = 170, IsSpellCheckEnabled = false };
         AutomationProperties.SetName(box, name);
         var reset = new Button
@@ -281,8 +274,7 @@ public sealed partial class ActionsPage : UserControl, ISettingsPage
 
     private string StateOf(AppCommand command, string shortcut, AppSettings settings) =>
         _problems.GetValueOrDefault(command) ??
-        (CommandCatalog.IsExperimental(command) && !settings.ExperimentalFeatures ? UiText.T("actions.state.experimental") :
-         shortcut.Length == 0 ? UiText.T("features.unassigned") :
+        (shortcut.Length == 0 ? UiText.T("features.unassigned") :
          _session.Registered.Contains(command.ToString()) ? UiText.T("actions.registered") : UiText.T("actions.unavailable"));
 
     private bool NotWorking(AppCommand command, string shortcut) =>

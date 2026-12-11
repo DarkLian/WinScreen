@@ -27,7 +27,6 @@ public sealed class WindowToolbar : Form
 
     private readonly Func<nint, bool> _canUse;
     private readonly Func<AppCommand, nint, bool> _isOn;
-    private readonly Func<AppCommand, bool> _isAvailable;
     private readonly Action<AppCommand, nint> _run;
     private readonly Dictionary<AppCommand, Button> _buttons = [];
     private readonly System.Windows.Forms.Timer _watch = new() { Interval = Interval };
@@ -54,12 +53,10 @@ public sealed class WindowToolbar : Form
         _watch.Enabled = _enabled && _preferences.Buttons.Count > 0;
     }
 
-    public WindowToolbar(Func<nint, bool> canUse, Func<AppCommand, nint, bool> isOn, Func<AppCommand, bool> isAvailable,
-        Action<AppCommand, nint> run)
+    public WindowToolbar(Func<nint, bool> canUse, Func<AppCommand, nint, bool> isOn, Action<AppCommand, nint> run)
     {
         _canUse = canUse;
         _isOn = isOn;
-        _isAvailable = isAvailable;
         _run = run;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -116,7 +113,7 @@ public sealed class WindowToolbar : Form
     internal Func<nint, bool> ByPosition { get; init; } = _ => false;
 
     internal IReadOnlySet<AppCommand> ShownButtons =>
-        _buttons.Keys.Where(command => _preferences.Buttons.Contains(command) && _isAvailable(command)).ToHashSet();
+        _buttons.Keys.Where(_preferences.Buttons.Contains).ToHashSet();
 
     public nint Window => Visible ? _window : 0;
 
@@ -177,8 +174,8 @@ public sealed class WindowToolbar : Form
 
     private void Arrange(int dpi)
     {
-        AppCommand[] available = _buttons.Keys.Where(command => _preferences.Buttons.Contains(command) && _isAvailable(command)).ToArray();
-        string arrangement = dpi + ":" + string.Join(",", available);
+        AppCommand[] chosen = _buttons.Keys.Where(_preferences.Buttons.Contains).ToArray();
+        string arrangement = dpi + ":" + string.Join(",", chosen);
         if (arrangement == _arrangement)
             return;
 
@@ -191,7 +188,7 @@ public sealed class WindowToolbar : Form
         foreach ((AppCommand command, Button button) in _buttons)
         {
             // Read from the list: a button reports itself as hidden until the toolbar is on screen.
-            bool shown = available.Contains(command);
+            bool shown = chosen.Contains(command);
             button.Image = ColorIcons.Of(ButtonIcon(command), iconPixels);
             button.Visible = shown;
             if (shown)
@@ -209,7 +206,7 @@ public sealed class WindowToolbar : Form
             }
         }
 
-        HasButtons = available.Length > 0;
+        HasButtons = chosen.Length > 0;
         ClientSize = new Size(Math.Max(1, right), size);
     }
 
@@ -232,7 +229,6 @@ public sealed class WindowToolbar : Form
 
         int dpi = Dpi.Of(foreground);
         Arrange(dpi);
-        // The chosen buttons can all be unavailable, such as only Dark mode with Experimental off.
         if (!HasButtons)
         {
             _hoverTime = 0;

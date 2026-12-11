@@ -8,7 +8,7 @@ namespace WinScreen.Tray;
 
 // One command list and target check for the tray and pointer menus.
 internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<AppCommand, nint> run,
-    Action<nint, Rectangle> fill, Func<AppCommand, bool> available, Func<AppCommand, nint, bool> enabled,
+    Action<nint, Rectangle> fill, Func<AppCommand, nint, bool> enabled,
     Func<AppCommand, nint, bool> isOn, Action staleTarget)
 {
     private sealed record Utility(bool NeedsPath);
@@ -45,13 +45,13 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         items.Add(Command(AppCommand.MinimizeToAnchor));
 
         items.Add(new ToolStripSeparator());
-        items.Add(Entry(AppCommand.ToggleGlass));
-        items.Add(Entry(AppCommand.ToggleDark));
+        items.Add(Command(AppCommand.ToggleGlass));
+        items.Add(Command(AppCommand.ToggleDark));
         items.Add(Command(AppCommand.ToggleBorderless));
         items.Add(new FillDisplay(WithTarget, fill, staleTarget, Hotkey?.Invoke(AppCommand.ToggleBorderlessFill)));
         var effects = new ToolStripMenuItem(T("menu.effects")) { Tag = new Group() }.WithIcon(MenuParts.Repair);
         foreach (AppCommand? command in new AppCommand?[] { AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, null, AppCommand.ToggleDarkTitleBar })
-            effects.DropDownItems.Add(command is { } entry ? Entry(entry) : new ToolStripSeparator());
+            effects.DropDownItems.Add(command is { } entry ? Command(entry) : new ToolStripSeparator());
         items.Add(effects);
 
         items.Add(new ToolStripSeparator());
@@ -114,7 +114,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             items.Add(sizes);
         }
         foreach (AppCommand? action in CommandCatalog.ArrangeMenu.SkipWhile(action => action is { } place && CommandCatalog.AnchorOf(place) is not null).Skip(1))
-            items.Add(action is { } entry ? Entry(entry) : new ToolStripSeparator());
+            items.Add(action is { } entry ? Command(entry) : new ToolStripSeparator());
     }
 
     // Made again when the displays changed, as FillDisplay is: the tray menu is made once and kept.
@@ -233,8 +233,6 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         while (items.Count > 0 && items[0] is ToolStripSeparator first) { items.RemoveAt(0); first.Dispose(); }
     }
 
-    private ToolStripMenuItem Entry(AppCommand command) => CommandCatalog.IsExperimental(command) ? Command(command).Experimental() : Command(command);
-
     private ToolStripMenuItem Command(AppCommand command) => new(CommandCatalog.Name(command),
         MenuParts.IconOf(command) is { } glyph ? MenuParts.Icon(glyph) : null, (_, _) =>
     {
@@ -270,7 +268,6 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             if (entry is not ToolStripMenuItem item) continue;
             if (item.Tag is AppCommand command)
             {
-                item.Available = available(command);
                 item.Checked = IsOn(command, window);
                 item.Enabled = command == AppCommand.RestoreAll || window != 0 && enabled(command, window);
                 MenuParts.ShowKeys(item, Hotkey?.Invoke(command));

@@ -44,7 +44,7 @@ public sealed class NamedProgramHoverTests(Xunit.Abstractions.ITestOutputHelper 
             var windows = new WindowController([]);
             Point home = Desktop.CursorPosition();
             Desktop.MoveMouse(new Point(860, 230));
-            using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, windows);
             view.ShowOnTop();
             view.Location = new Point(900, 250);
             view.SetInteractive(true); // Enhanced hover is never set here: it comes from Settings.

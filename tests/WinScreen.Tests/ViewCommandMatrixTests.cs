@@ -72,7 +72,7 @@ public sealed class ViewCommandMatrixTests(Xunit.Abstractions.ITestOutputHelper 
             {
                 var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
                 var settings = new AppSettings { ShowToolbar = true, Notifications = NotificationMode.Problems, WelcomeShown = true, ModifierDrag = true, WindowMenu = true,
-                    ExperimentalFeatures = true, PipMiddleClickScroll = true, HighlightPinned = true,
+                    PipMiddleClickScroll = true, HighlightPinned = true,
                     PipViews = new PipViewPreferences { HoverPreview = WinScreen.Settings.PipHoverPreview.Lens, KeepHiddenOnNewViews = false } };
                 using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
                 app.Pictures = new PictureShelf { Saves = () => false, PutPicture = _ => { }, PutText = _ => { }, ShowFile = _ => { },

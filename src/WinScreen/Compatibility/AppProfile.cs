@@ -22,7 +22,6 @@ internal sealed record AppProfile(string Name)
     public bool ShowsOriginalOnClick { get; init; }
     public bool SharedHost { get; init; }
     public bool WindowsOwnsTaskbarButton { get; init; }
-    public bool InteractiveWithoutSwitch { get; init; }
 
     public Verification[] VerifiedBy { get; init; } = [];
     public DragHandOver Drags { get; init; }
@@ -68,21 +67,21 @@ internal static class AppProfiles
         {
             Programs = ["chrome", "msedge"],
             Hover = PipHoverApp.Browser, ChosenForMe = true, SideEdgeAlways = true, ScrollsWithHover = true,
-            InteractiveWithoutSwitch = true, Drags = DragHandOver.Links,
+            Drags = DragHandOver.Links,
             VerifiedBy =
             [
                 new("BrowserInputTests.A_browser_used_through_a_view_shows_its_own_pointer_and_takes_clicks_selection_and_keys", Both),
                 new("BrowserInputTests.A_double_click_selects_a_word_in_a_page_used_through_a_view", Both),
                 new("BrowserInputTests.Two_pages_in_two_views_take_drags_double_clicks_and_menus_each_on_its_own", Both),
                 new("PipMessageInputTests.A_browser_scrolls_under_the_wheel_in_a_view_used_directly", Both),
-                new("BrowserInputTests.A_browser_view_is_used_directly_without_experimental_features_and_never_gets_the_helper", Both),
+                new("BrowserInputTests.A_browser_view_with_enhanced_hover_off_never_gets_the_helper", Both),
                 new("BrowserInputTests.Enhanced_hover_keeps_css_previews_and_dom_state_and_clears_on_leave_and_disable", Both),
                 new("BrowserInputTests.A_browsers_own_middle_click_scrolling_works_with_enhanced_hover", Both),
                 new("BrowserInputTests.A_link_is_dragged_out_of_a_view_into_another_window", Both),
             ],
             RecoveredBy =
             [
-                new("AppEndToEndTests.A_browser_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
+                new("AppEndToEndTests.A_browser_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
                 new("BrowserInputTests.A_hook_owner_crash_restores_a_parked_browser_and_clears_hover", Both),
             ],
         },
@@ -90,27 +89,26 @@ internal static class AppProfiles
         {
             Programs = ["brave", "vivaldi"],
             Hover = PipHoverApp.Browser, ChosenForMe = true, SideEdgeAlways = true, ScrollsWithHover = true,
-            InteractiveWithoutSwitch = true, Drags = DragHandOver.Links,
+            Drags = DragHandOver.Links,
             VerifiedBy =
             [
                 new("BrowserInputTests.A_browser_used_through_a_view_shows_its_own_pointer_and_takes_clicks_selection_and_keys", Both),
                 new("BrowserInputTests.A_double_click_selects_a_word_in_a_page_used_through_a_view", Both),
                 new("BrowserInputTests.Two_pages_in_two_views_take_drags_double_clicks_and_menus_each_on_its_own", Both),
                 new("PipMessageInputTests.A_browser_scrolls_under_the_wheel_in_a_view_used_directly", Both),
-                new("BrowserInputTests.A_browser_view_is_used_directly_without_experimental_features_and_never_gets_the_helper", Both),
+                new("BrowserInputTests.A_browser_view_with_enhanced_hover_off_never_gets_the_helper", Both),
                 new("BrowserInputTests.Enhanced_hover_keeps_css_previews_and_dom_state_and_clears_on_leave_and_disable", Both),
                 new("BrowserInputTests.A_link_is_dragged_out_of_a_view_into_another_window", Both),
             ],
             RecoveredBy =
             [
-                new("AppEndToEndTests.A_browser_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
+                new("AppEndToEndTests.A_browser_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
             ],
         },
         new("Firefox")
         {
             Programs = ["firefox"],
             Hover = PipHoverApp.Firefox, ChosenForMe = true, SideEdgeAlways = true, ScrollsWithHover = true,
-            InteractiveWithoutSwitch = true,
             VerifiedBy =
             [
                 new("AppCompatibilityTests.Firefox_takes_clicks_and_a_double_click_through_a_view", Both),
@@ -121,14 +119,13 @@ internal static class AppProfiles
             ],
             RecoveredBy =
             [
-                new("AppEndToEndTests.Firefox_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
+                new("AppEndToEndTests.Firefox_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
             ],
         },
         new("File Explorer")
         {
             Programs = ["explorer"], WindowClass = "CabinetWClass",
             Hover = PipHoverApp.FileExplorer,  // Not ChosenForMe: its tab menus stop responding with the helper on.
-            InteractiveWithoutSwitch = true,
             Drags = DragHandOver.Items,
             VerifiedBy =
             [
@@ -143,7 +140,7 @@ internal static class AppProfiles
             ],
             RecoveredBy =
             [
-                new("AppEndToEndTests.File_explorer_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
+                new("AppEndToEndTests.File_explorer_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
             ],
         },
         new("The Windows shell: desktop and taskbar")
@@ -155,7 +152,6 @@ internal static class AppProfiles
         {
             WindowClass = "Chrome_WidgetWin_1", ElectronFiles = true,
             Hover = PipHoverApp.Electron, ChosenForMe = true, SideEdgeAlways = true, ScrollsWithHover = true,
-            InteractiveWithoutSwitch = true,
             VerifiedBy =
             [
                 new("FrameworkHoverTests.An_electron_app_keeps_css_hover_when_chosen_in_settings", Both),
@@ -168,7 +164,7 @@ internal static class AppProfiles
             ],
             RecoveredBy =
             [
-                new("AppEndToEndTests.An_electron_app_used_without_experimental_features_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
+                new("AppEndToEndTests.An_electron_app_used_through_a_view_comes_back_when_WinScreen_is_ended_during_a_visit", Both),
             ],
         },
         new("Java apps, such as IntelliJ IDEA")
@@ -227,9 +223,6 @@ internal static class AppProfiles
 
     internal static DragHandOver DragsOf(string program, string windowClass, bool electronFiles) =>
         Find(program, windowClass, electronFiles)?.Drags ?? DragHandOver.None;
-
-    internal static bool InteractiveWithoutSwitch(string program, string windowClass, bool electronFiles) =>
-        Find(program, windowClass, electronFiles)?.InteractiveWithoutSwitch == true;
 
     internal static bool IsSharedHost(string program)
     {

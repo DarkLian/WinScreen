@@ -57,7 +57,7 @@ public sealed class ScaledDisplayInputTests(Xunit.Abstractions.ITestOutputHelper
         log.AppendLine($"[{mode}] window dpi {GetDpiForWindow(window)}, bounds {Desktop.BoundsOf(window)}");
         WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var view = new PipWindow(window, new WindowController([])) { AllowInteractive = true };
+            using var view = new PipWindow(window, new WindowController([]));
             view.ShowOnTop();
             view.Location = new Point(1150, 250);
             view.SetInteractive(true);

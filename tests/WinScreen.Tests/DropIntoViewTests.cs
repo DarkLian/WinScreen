@@ -56,7 +56,7 @@ public sealed class DropIntoViewTests
         {
             Desktop.GainForegroundRights();
             var windows = new WindowController([]);
-            using var view = new PipWindow(source.Handle, windows) { AllowInteractive = true };
+            using var view = new PipWindow(source.Handle, windows);
             view.ShowOnTop();
             view.Location = new Point(760, 80);
             if (interactive) view.SetInteractive(true);

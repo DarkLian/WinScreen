@@ -138,7 +138,6 @@ public class SettingsFixtureTests
             Assert.Equal(WindowMenuGesture.CtrlMiddleClick, settings.WindowMenuGesture);
             Assert.Equal(60, settings.DefaultOpacityPercent);
             Assert.Equal("zh-Hans", settings.Language);
-            Assert.True(settings.ExperimentalFeatures);
             Assert.Equal(AnchorSide.Left, settings.Anchors.Side);
             Assert.True(settings.Anchors.Automatic);
 

@@ -49,7 +49,7 @@ public sealed class MixedScaleSurfaceTests(ITestOutputHelper output)
     {
         WithBothScales(() => WindowMenuBuilderTests.OnUiThread(() =>
         {
-            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, _ => true, (_, _) => { });
+            using var toolbar = new WindowToolbar(_ => true, (_, _) => false, (_, _) => { });
             toolbar.Configure(new ToolbarPreferences());
             MethodInfo arrange = typeof(WindowToolbar).GetMethod("Arrange", BindingFlags.Instance | BindingFlags.NonPublic)!;
             // Back and forth, as the bar follows windows from one display to the other.

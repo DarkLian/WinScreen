@@ -24,7 +24,7 @@ public sealed class MultiViewTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             var windows = new WindowController([]); // One controller for all, as in the app.
-            PipWindow[] views = sources.Select(source => new PipWindow(source, windows) { AllowInteractive = true }).ToArray();
+            PipWindow[] views = sources.Select(source => new PipWindow(source, windows)).ToArray();
             try
             {
                 int x = 40;

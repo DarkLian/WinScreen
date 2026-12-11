@@ -33,7 +33,7 @@ public sealed class WindowMenuBuilderTests
         {
             UiText.Initialize("en");
             using var menu = new ContextMenuStrip();
-            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                 { MoveToDisplay = (_, _) => { } };
             builder.Populate(menu.Items);
             ToolStripMenuItem moves = Commands(menu.Items).Single(item =>
@@ -63,7 +63,7 @@ public sealed class WindowMenuBuilderTests
                 if (shown is not null)
                     menu.Items.Add(new ToolStripMenuItem(shown) { Enabled = false, Name = MenuRenderer.TitleName });
                 menu.Items.Add(new ToolStripSeparator());
-                var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
+                var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { });
                 builder.Populate(menu.Items);
                 MenuRenderer.Apply(menu);
                 if (shown is not null)
@@ -120,7 +120,7 @@ public sealed class WindowMenuBuilderTests
         {
             UiText.Initialize("en");
             using var menu = new ContextMenuStrip();
-            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { });
             builder.Populate(menu.Items);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == UiText.T("menu.effects"));
             Assert.Equal([AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
@@ -153,7 +153,7 @@ public sealed class WindowMenuBuilderTests
             ToolStripItemCollection Built(IReadOnlySet<AppCommand> onBar)
             {
                 var menu = new ContextMenuStrip();
-                var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+                var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                     { OpacityPercent = _ => 100, SetOpacityPercent = (_, _) => { } };
                 builder.Populate(menu.Items);
                 WindowMenuBuilder.LeaveOut(menu.Items, onBar);
@@ -211,7 +211,7 @@ public sealed class WindowMenuBuilderTests
         OnUiThread(() =>
         {
             using var menu = new ContextMenuStrip();
-            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                 { OpacityPercent = _ => 100, SetOpacityPercent = (_, _) => { } };
             builder.Populate(menu.Items);
             AppCommand[] inMenu = [.. Commands(menu.Items).Select(item => item.Tag).OfType<AppCommand>()];
@@ -240,7 +240,7 @@ public sealed class WindowMenuBuilderTests
             {
                 using var menu = new ContextMenuStrip();
                 var builder = new WindowMenuBuilder(() => null, (_, _) => Assert.Fail("No target"), (_, _) => Assert.Fail("No target"),
-                    command => !CommandCatalog.IsExperimental(command), (_, _) => true, (_, _) => false, () => { });
+                    (_, _) => true, (_, _) => false, () => { });
                 builder.Populate(menu.Items);
                 builder.Refresh(menu.Items);
                 var commands = Commands(menu.Items).Where(item => item.Tag is AppCommand).ToArray();
@@ -320,7 +320,7 @@ public sealed class WindowMenuBuilderTests
             using var menu = new ContextMenuStrip();
             int stale = 0;
             var builder = new WindowMenuBuilder(() => null, (_, _) => Assert.Fail("Stale target dispatched"), (_, _) => Assert.Fail("Stale target dispatched"),
-                _ => true, (_, _) => true, (_, _) => false, () => stale++);
+                (_, _) => true, (_, _) => false, () => stale++);
             builder.Populate(menu.Items);
             Assert.Single(Commands(menu.Items), item => Equals(item.Tag, AppCommand.TogglePin)).PerformClick();
             Assert.Equal(1, stale);
@@ -355,9 +355,9 @@ public sealed class WindowMenuBuilderTests
                 using var menu = new ContextMenuStrip();
                 int opacity = 100;
                 var builder = slider
-                    ? new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { })
+                    ? new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { })
                         { OpacityPercent = _ => opacity, SetOpacityPercent = (_, value) => opacity = value }
-                    : new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => { });
+                    : new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { });
                 builder.Populate(menu.Items);
                 var found = new HashSet<AppCommand>();
                 void Walk(ToolStripItemCollection items)
@@ -391,7 +391,7 @@ public sealed class WindowMenuOnScreenTests
             UiText.Initialize("en");
             int stale = 0;
             using var menu = new ContextMenuStrip();
-            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, _ => true, (_, _) => true, (_, _) => false, () => stale++)
+            var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => stale++)
                 { OpacityPercent = _ => 80, SetOpacityPercent = (_, _) => { }, MoveToDisplay = (_, _) => { }, ResizeTo = (_, _) => { } };
             builder.Populate(menu.Items);
             MenuRenderer.Apply(menu);
