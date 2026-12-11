@@ -94,7 +94,7 @@ public sealed class HoverChoiceTests(Xunit.Abstractions.ITestOutputHelper output
                             Assert.False(File.Exists(file) && Saved().Programs.Contains(Program), "Cancel was remembered.");
 
                             Click();
-                            Answer(Keys.Tab, Keys.Enter); // Cancel has the focus first.
+                            Answer(Keys.Enter); // OK has the focus first.
                             Assert.True(Desktop.WaitFor(() => Checked(one), 2000), "Not turned on.");
                             Assert.True(Checked(two), "The app's other view didn't follow.");
                             Assert.Equal([Program], Saved().Programs);

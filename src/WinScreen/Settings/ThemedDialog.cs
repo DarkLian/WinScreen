@@ -147,7 +147,7 @@ internal sealed class ThemedMessage : ThemedDialog
     private ThemedMessage(string title, string text, bool okCancel) : base(title)
     {
         Whole(new SoftLabel { Text = text, AutoSize = true, UseMnemonic = false, MaximumSize = new Size(520, 0) });
-        Buttons(T("common.ok"), okCancel ? T("common.cancel") : null);
+        ActiveControl = Buttons(T("common.ok"), okCancel ? T("common.cancel") : null); // Enter does what the highlight shows.
     }
 
     // Shown alone, it can come up without the keys: a closing menu gives them back to the app it took them from.
