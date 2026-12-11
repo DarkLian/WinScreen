@@ -121,19 +121,20 @@ public sealed class AnchorPolishTests
     }
 
     [Fact]
-    public void Older_settings_keep_todays_look_and_values_stay_in_range()
+    public void Settings_without_a_look_get_no_background_a_saved_look_stays_and_values_stay_in_range()
     {
         AnchorPreferences old = AppSettings.Parse("{}").Anchors;
         Assert.Equal(AnchorSide.Right, old.Side);
         Assert.Equal(8, old.MaxAutomatic);
         Assert.Equal(48, old.Size);
-        Assert.Equal(AnchorLook.Dark, old.Style);
+        Assert.Equal(AnchorLook.NoBackground, old.Style); // The owner, 12 Dec 2026.
         Assert.False(old.AvoidContent);
+        Assert.Equal(AnchorLook.Dark, AppSettings.Parse("""{"Anchors":{"Style":0}}""").Anchors.Style);
         AnchorPreferences wild = AppSettings.Parse("""{"Anchors":{"MaxAutomatic":99,"Size":4,"Side":7,"Style":9}}""").Anchors;
         Assert.Equal(10, wild.MaxAutomatic);
         Assert.Equal(32, wild.Size);
         Assert.Equal(AnchorSide.Right, wild.Side);
-        Assert.Equal(AnchorLook.Dark, wild.Style);
+        Assert.Equal(AnchorLook.NoBackground, wild.Style);
     }
 
 }
@@ -210,12 +211,15 @@ public sealed class AutomaticAnchorTests
         {
             bool hasView = false;
             using var anchors = new AnchorSet { HasView = _ => hasView };
+            // A look with a background: DrawToBitmap can't see the layered picture of No background.
+            var dark = new AnchorPreferences { Style = AnchorLook.Dark };
+            anchors.Configure(dark);
             anchors.Toggle(target.Handle);
             Form button = Buttons()[0];
             using var plain = new Bitmap(button.Width, button.Height);
             button.DrawToBitmap(plain, new Rectangle(Point.Empty, button.Size));
             hasView = true;
-            anchors.Configure(new AnchorPreferences());
+            anchors.Configure(dark);
             using var marked = new Bitmap(button.Width, button.Height);
             button.DrawToBitmap(marked, new Rectangle(Point.Empty, button.Size));
             Assert.NotEqual(plain.GetPixel(button.Width - 2, button.Height - 2), marked.GetPixel(button.Width - 2, button.Height - 2));

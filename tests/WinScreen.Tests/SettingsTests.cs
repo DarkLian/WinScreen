@@ -40,6 +40,7 @@ public class SettingsTests
         Assert.True(settings.OpacityWheel);
         Assert.True(settings.ModifierDrag);
         Assert.True(settings.WindowMenu);
+        Assert.Equal(AnchorLook.NoBackground, settings.Anchors.Style);
     }
 
     // The helper used to hand over its whole settings, putting back anything the ordinary copy changed meanwhile.

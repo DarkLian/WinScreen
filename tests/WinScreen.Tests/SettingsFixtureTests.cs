@@ -170,7 +170,7 @@ public class SettingsFixtureTests
         JsonElement root = file.RootElement;
         foreach (string path in new[] { "PauseInFullScreen", "ModifierDrag", "WindowMenu", "OpacityWheel", "StopEffectsWithoutClicks",
                      "Notifications", "Pip.FrameRate", "Pip.ShowDiagnostics", "PipViews.RecordSound", "Effects.ShadowWidth",
-                     "Backgrounds.PauseInFullScreen", "Backgrounds.PauseOnBatterySaver" })
+                     "Backgrounds.PauseInFullScreen", "Backgrounds.PauseOnBatterySaver", "Anchors.Style" })
         {
             object loaded = Read(settings, path)!;
             object value = loaded is Enum ? Convert.ToInt32(loaded) : loaded;

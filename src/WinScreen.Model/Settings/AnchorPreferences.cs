@@ -14,7 +14,7 @@ public sealed record AnchorPreferences
     public AnchorSide Side { get; init; }
     public int MaxAutomatic { get; init; } = DefaultLimit;
     public int Size { get; init; } = 48;
-    public AnchorLook Style { get; init; }
+    public AnchorLook Style { get; init; } = AnchorLook.NoBackground;
     public bool RecencyEmphasis { get; init; } = true;
     public bool AvoidContent { get; init; }
     public bool HoverPreview { get; init; } = true;
@@ -28,7 +28,7 @@ public sealed record AnchorPreferences
         Side = Enum.IsDefined(Side) ? Side : AnchorSide.Right,
         MaxAutomatic = Math.Clamp(MaxAutomatic, 1, 10),
         Size = Math.Clamp(Size, 32, 72),
-        Style = Enum.IsDefined(Style) ? Style : AnchorLook.Dark,
+        Style = Enum.IsDefined(Style) ? Style : AnchorLook.NoBackground,
     };
 
     private static List<string> Clean(List<string>? names) =>
