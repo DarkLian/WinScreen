@@ -93,7 +93,7 @@ public sealed class NewSettingsTests : IDisposable
     private static bool SameFile(Process process, string path)
     {
         try { return string.Equals(process.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase); }
-        catch (System.ComponentModel.Win32Exception) { return false; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; } // Ended meanwhile.
     }
 
     private static Rectangle Control(nint window, string name) => Found(window, name).Bounds;
@@ -286,15 +286,42 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.Activate(window);
         Thread.Sleep(800);
         nint[] before = ShownWindows(settings.Id);
+        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        var page = Rectangle.FromLTRB(frame.Left, frame.Top, frame.Right, frame.Bottom);
+        using Bitmap closed = Screenshot(page);
         Click(window, Control(window, English("settings.theme")));
         Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40)
             .Any(control => control.Name == English("settings.theme.light") && !control.Bounds.IsEmpty), 3000), "The list didn't open.");
         Thread.Sleep(600);
         nint[] open = ShownWindows(settings.Id);
         nint pointer = PointerShape.Now();
+        using Bitmap opened = Screenshot(page);
+        Rectangle list = BrowserAccessibility.Read(window, maxDepth: 40)
+            .Where(control => new[] { "settings.theme.light", "settings.theme.dark", "settings.theme.system" }.Select(English).Contains(control.Name) &&
+                !control.Bounds.IsEmpty)
+            .Select(control => control.Bounds).Aggregate(Rectangle.Union);
         Desktop.Press(Keys.Escape);
         Assert.True(before.ToHashSet().SetEquals(open), $"The list opened in a window of its own: {open.Length} windows, {before.Length} before.");
         Assert.True(pointer == PointerShape.Arrow, $"The pointer over the open list isn't the arrow ({pointer}).");
+        // No shadow (owner, 12 Dec 2026): over Mica the monitor showed it as a light frame around the list, which no capture
+        // shows. Under the list the page is as it was before it opened; a shadow darkens it.
+        var below = Rectangle.Intersect(Rectangle.FromLTRB(list.Left, list.Bottom + 10, list.Right, list.Bottom + 26), page);
+        int darker = 0;
+        for (int y = below.Top; y < below.Bottom; y++)
+            for (int x = below.Left; x < below.Right; x++)
+            {
+                Color was = closed.GetPixel(x - page.Left, y - page.Top), now = opened.GetPixel(x - page.Left, y - page.Top);
+                if (was.R + was.G + was.B - (now.R + now.G + now.B) > 9) darker++;
+            }
+        Assert.True(darker <= below.Width * below.Height / 20, $"The open list casts a shadow: {darker} of {below.Width * below.Height} pixels under it are darker.");
+    }
+
+    private static Bitmap Screenshot(Rectangle area)
+    {
+        var picture = new Bitmap(area.Width, area.Height);
+        using Graphics graphics = Graphics.FromImage(picture);
+        graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+        return picture;
     }
 
     private static nint[] ShownWindows(int process)
