@@ -23,7 +23,7 @@ internal static class SettingsIcons
         {
             bool standIn = false;
             Image? picture = AppIcon.CommandOf(name) is { } command ? Glyph(MenuParts.IconOf(command) ?? MenuParts.More, pixels)
-                : AppIcon.GlyphOf(name) is { } glyph ? Glyph(glyph, pixels)
+                : AppIcon.GlyphOf(name) is { } glyph ? Glyph(glyph, pixels, filled: true)
                 : name.Split('|').Select(one => one.Length == 0 ? null : ProgramIcons.Of(one, pixels)).FirstOrDefault(found => found is not null);
             if (picture is null && AppIcon.CommandOf(name) is null && AppIcon.GlyphOf(name) is null)
                 (picture, standIn) = (Glyph(MenuParts.Page, pixels), true);
@@ -40,5 +40,5 @@ internal static class SettingsIcons
         }
     }
 
-    private static Image? Glyph(char glyph, int pixels) => ColorIcons.Of(glyph, pixels) ?? MenuParts.Icon(glyph);
+    private static Image? Glyph(char glyph, int pixels, bool filled = false) => ColorIcons.Of(glyph, pixels, filled) ?? MenuParts.Icon(glyph);
 }

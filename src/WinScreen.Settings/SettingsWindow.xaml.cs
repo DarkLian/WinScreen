@@ -55,8 +55,6 @@ public sealed partial class SettingsWindow : Window
 
     internal bool IsShown { get; private set; }
 
-    internal bool Maximized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
-
     internal FrameworkElement Over => Root;
 
     internal SettingsWindow(SettingsSession session, int page, bool quiet)
@@ -81,7 +79,7 @@ public sealed partial class SettingsWindow : Window
         Root.ActualThemeChanged += (_, _) => FollowTheme();
         Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FitColumn(PageArea, null!); // Another display's scale.
         foreach ((int index, Func<string> title, string glyph, _) in PageKinds)
-            PageList.MenuItems.Add(new NavigationViewItem { Content = title(), Tag = index, Icon = AppIcons.Glyph(glyph, 16) }); // In colour, as the old window's list.
+            PageList.MenuItems.Add(new NavigationViewItem { Content = title(), Tag = index, Icon = AppIcons.Glyph(glyph, 20) });
         ShowPage(page);
         ApplyLook();
         FollowTheme();
@@ -128,6 +126,7 @@ public sealed partial class SettingsWindow : Window
         // restore holds.
         if (!_openMaximized && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } presenter)
             presenter.Restore(activateWindow: !_quiet);
+        if (!_quiet) NativeMethods.RaiseOnce(Handle);
     }
 
     // Opened again while hidden: as it was left, on the page asked for. WinScreen's activate follows.
@@ -137,6 +136,7 @@ public sealed partial class SettingsWindow : Window
         if (IsShown) return;
         IsShown = true;
         AppWindow.Show();
+        NativeMethods.RaiseOnce(Handle);
     }
 
     internal void BringForward()
@@ -144,6 +144,7 @@ public sealed partial class SettingsWindow : Window
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         Activate();
         NativeMethods.SetForegroundWindow(Handle);
+        NativeMethods.RaiseOnce(Handle);
     }
 
     // Where it was last, if that is still on a screen; otherwise 1000 x 660 centred on its display.

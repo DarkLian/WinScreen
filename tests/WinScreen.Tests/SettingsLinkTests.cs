@@ -687,6 +687,15 @@ public sealed class SettingsIconsTests
         Assert.Null(AppIcon.CommandOf("command:NoSuchCommand"));
     }
 
+    // General's Help opens the guide in WinScreen's language; a language without one of its own gets the English one.
+    [Theory]
+    [InlineData("en", "docs/USER_GUIDE.md")]
+    [InlineData("zh-Hans", "docs/translations/USER_GUIDE.zh-CN.md")]
+    [InlineData("zh-Hant", "docs/translations/USER_GUIDE.zh-TW.md")]
+    [InlineData("fr", "docs/USER_GUIDE.md")]
+    public void Help_is_the_guide_in_the_language_shown(string language, string guide) =>
+        Assert.Equal("https://github.com/DarkLian/WinScreen/blob/main/" + guide, Updates.ProjectPages.UserGuide(language).AbsoluteUri);
+
     // The side list's pages show their glyphs in colour; Window menu has the toolbar's picture, not none; an app that
     // can't be found shows a stand-in, marked so Settings asks for its own picture again later.
     [Fact]
@@ -696,6 +705,10 @@ public sealed class SettingsIconsTests
         Assert.NotNull(home);
         Assert.False(home!.StandIn);
         Assert.Equal(MenuParts.Home, AppIcon.GlyphOf(home.Name));
+        // As Windows Settings' own: the drawing reaches the edges of the size asked for.
+        using (var stream = new MemoryStream(Convert.FromBase64String(Tray.SettingsIcons.Make(AppIcon.Glyph(MenuParts.Apps), 20)!.Png)))
+        using (var apps = new Bitmap(stream))
+            Assert.True(apps.Size == new Size(20, 20) && apps.GetPixel(1, 5).A > 200 && apps.GetPixel(18, 14).A > 200, "The icon leaves room around itself.");
         Assert.Null(AppIcon.GlyphOf("glyph:XYZW"));
         Assert.Null(AppIcon.GlyphOf("glyph:E80F0"));
 

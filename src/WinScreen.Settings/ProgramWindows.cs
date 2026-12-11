@@ -7,7 +7,7 @@ namespace WinScreen.SettingsApp;
 
 // The program's windows: Settings, info windows, the update window and the picker. It runs while one of them is open: Settings
 // closed with another still open is only hidden (its pages hold handlers on the session), and shown again as it was.
-// WinScreen is told which are shown, for its top layer.
+// WinScreen is told which are shown, Settings aside, for its top layer.
 internal sealed class ProgramWindows
 {
     private readonly SettingsSession _session;
@@ -146,16 +146,23 @@ internal sealed class ProgramWindows
         }
     }
 
-    // Over Settings when it is shown, else the update window (Restart now asks first when views are open), else the
-    // newest info window. With none, the answer is no.
+    // Over the update window (Restart now asks first when views are open), else Settings when it is shown, else the newest
+    // info window. With none, the answer is no. Asked because views are open, so Settings goes over them meanwhile.
     private async Task Ask(int id, string question)
     {
-        SmallWindow? small = Settings is { IsShown: true } ? null : Update?.Window ?? _infos.LastOrDefault()?.Window;
-        FrameworkElement? over = Settings is { IsShown: true } settings ? settings.Over : small?.Over;
+        SettingsWindow? settings = Update is null && Settings is { IsShown: true } shown ? shown : null;
+        SmallWindow? small = settings is null ? Update?.Window ?? _infos.LastOrDefault()?.Window : null;
+        FrameworkElement? over = settings?.Over ?? small?.Over;
+        settings?.BringForward();
+        bool onTop = settings is not null && NativeMethods.PutOnTop(settings.Handle);
         Action putBack = small?.MakeRoom(560, 360) ?? (() => { });
         bool yes;
         try { yes = over is not null && await Dialogs.Ask(over, "WinScreen", question); }
-        finally { putBack(); }
+        finally
+        {
+            putBack();
+            if (onTop) NativeMethods.TakeOffTop(settings!.Handle);
+        }
         if (yes) NativeMethods.AllowSetForegroundWindow(App.Options.Parent); // A yes can restart WinScreen.
         _session.Send(new SettingsMessage(SettingsKind.Answer, Id: id, Flag: yes));
     }
@@ -192,13 +199,11 @@ internal sealed class ProgramWindows
         Application.Current.Exit();
     }
 
-    // Maximized, Settings is an ordinary window (UI_ELEMENTS "What stays above what"): only its lists and dialogs go up.
-    // WinScreen lifted it while it wasn't, so it comes down here (the old Settings did the same).
+    // Settings is an ordinary window (UI_ELEMENTS "What stays above what"), and so is what it owns, such as a file picker.
     private void ReportWindows()
     {
-        nint below = Settings is { Maximized: true } settings ? settings.Handle : 0;
-        if (below != 0) NativeMethods.NotOnTop(below);
-        long[] now = [.. NativeMethods.OwnWindowsLowestFirst().Where(window => window != below)];
+        nint below = Settings?.Handle ?? 0;
+        long[] now = [.. NativeMethods.OwnWindowsLowestFirst().Where(window => below == 0 || NativeMethods.RootOwner((nint)window) != below)];
         if (now.SequenceEqual(_reported)) return;
         _reported = now;
         _session.Send(new SettingsMessage(SettingsKind.Windows, Windows: now));

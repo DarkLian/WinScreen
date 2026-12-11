@@ -462,6 +462,7 @@ internal sealed class SettingsHost : IDisposable
         if (_child == 0) return false;
         int id = ++_nextQuestion;
         _questions[id] = answer;
+        User32.AllowSetForegroundWindow(_child);
         Deliver(new SettingsMessage(SettingsKind.Ask, Text: question, Id: id));
         return true;
     }

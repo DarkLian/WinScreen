@@ -12,7 +12,7 @@ internal static class ColorIcons
 
     internal static char Place(WinScreen.Windows.WindowAnchor place) => (char)(FirstPlace + (int)place);
 
-    private static readonly Dictionary<(char, int), Image> Made = [];
+    private static readonly Dictionary<(char, int, bool), Image> Made = [];
 
     private static readonly (Color Top, Color Bottom) Blue = (Rgb(0x6CCBFF), Rgb(0x0F6CBD)), DeepBlue = (Rgb(0x3A9BE6), Rgb(0x10529F)),
         Teal = (Rgb(0x5FE3D0), Rgb(0x00968C)), Grey = (Rgb(0xE2E4E8), Rgb(0x868B93)), Mid = (Rgb(0xB4B9C1), Rgb(0x6A6F78)), Slate = (Rgb(0x7A7F88), Rgb(0x3C4048)),
@@ -24,17 +24,20 @@ internal static class ColorIcons
 
     internal static bool Has(char glyph) => Drawings.ContainsKey(glyph);
 
-    internal static Image? Of(char glyph, int size)
+    // filled: without the unit of room most drawings leave around themselves, so the picture is size across.
+    internal static Image? Of(char glyph, int size, bool filled = false)
     {
         if (!Drawings.TryGetValue(glyph, out Action<Painter>? draw)) return null;
-        if (Made.TryGetValue((glyph, size), out Image? made)) return made;
+        if (Made.TryGetValue((glyph, size, filled), out Image? made)) return made;
         int big = size * 4;
         using var large = new Bitmap(big, big);
         using (Graphics g = Graphics.FromImage(large))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            draw(new Painter(g, big / 16f));
+            float unit = big / (filled ? 14f : 16f);
+            if (filled) g.TranslateTransform(-unit, -unit);
+            draw(new Painter(g, unit));
         }
         var picture = new Bitmap(size, size);
         using (Graphics g = Graphics.FromImage(picture))
@@ -44,7 +47,7 @@ internal static class ColorIcons
             g.CompositingQuality = CompositingQuality.HighQuality;
             g.DrawImage(large, new Rectangle(0, 0, size, size));
         }
-        return Made[(glyph, size)] = picture;
+        return Made[(glyph, size, filled)] = picture;
     }
 
     private sealed class Painter(Graphics g, float unit)
@@ -334,12 +337,12 @@ internal static class ColorIcons
         },
         [MenuParts.Palette] = p =>
         {
-            p.Circle(1, 1.5f, 14, (Rgb(0xF4E3C8), Rgb(0xD9BC92)));
-            p.Cut(9.4f, 9.2f, 3.6f);
-            p.Dot(Rgb(0xE5484D), 4.8f, 6.4f, 2.4f);
-            p.Dot(Rgb(0x2E8BDC), 8, 4.4f, 2.4f);
-            p.Dot(Rgb(0x2FB36A), 11.4f, 6.4f, 2.4f);
-            p.Dot(Rgb(0xF2B01E), 5.2f, 10.2f, 2.4f);
+            p.Circle(1, 1, 14, (Rgb(0xF4E3C8), Rgb(0xD9BC92)));
+            p.Cut(9.4f, 8.7f, 3.6f);
+            p.Dot(Rgb(0xE5484D), 4.8f, 5.9f, 2.4f);
+            p.Dot(Rgb(0x2E8BDC), 8, 3.9f, 2.4f);
+            p.Dot(Rgb(0x2FB36A), 11.4f, 5.9f, 2.4f);
+            p.Dot(Rgb(0xF2B01E), 5.2f, 9.7f, 2.4f);
         },
         [MenuParts.Picture] = p =>
         {

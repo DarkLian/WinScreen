@@ -41,7 +41,7 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     internal static partial nint GetDesktopWindow();
 
-    private const uint GW_HWNDLAST = 1, GW_HWNDPREV = 3, GW_CHILD = 5;
+    private const uint GW_HWNDLAST = 1, GW_HWNDPREV = 3, GW_CHILD = 5, GA_ROOTOWNER = 3;
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static partial nint GetWindowLongPtr(nint window, int index);
@@ -54,12 +54,24 @@ internal static partial class NativeMethods
     private const long WS_EX_TOPMOST = 0x8;
     private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
 
-    // WinScreen keeps the program's windows on top; one that leaves that layer has to come down itself.
-    internal static void NotOnTop(nint window)
+    // Over every ordinary window, without staying there: Windows can refuse to activate a window a person asked for from
+    // the notification area or an installer, which then opens behind what they were using.
+    internal static void RaiseOnce(nint window)
     {
-        if ((GetWindowLongPtr(window, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)
-            SetWindowPos(window, -2, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+        if (PutOnTop(window)) TakeOffTop(window);
     }
+
+    // False when it was always on top already.
+    internal static bool PutOnTop(nint window) => (GetWindowLongPtr(window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0 &&
+        SetWindowPos(window, -1, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+
+    internal static void TakeOffTop(nint window) => SetWindowPos(window, -2, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetAncestor(nint window, uint flags);
+
+    // Itself, or the window at the end of the chain of owners: a dialog's dialog counts as the first window's.
+    internal static nint RootOwner(nint window) => GetAncestor(window, GA_ROOTOWNER);
 
     // This process's shown top-level windows, lowest first.
     internal static long[] OwnWindowsLowestFirst()

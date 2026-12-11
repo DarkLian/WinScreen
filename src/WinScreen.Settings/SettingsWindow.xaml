@@ -30,9 +30,10 @@
             PaneDisplayMode="Left"
             OpenPaneLength="280"
             SelectionChanged="PageChosen">
-            <!-- As Windows 11 Settings: the pages sit on the window's own colour, with no layer of their own (two
-                 colours, not three). -->
+            <!-- As Windows 11 Settings: 20 px icons, and the pages sit on the window's own colour, with no layer of their
+                 own (two colours, not three). -->
             <NavigationView.Resources>
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
                 <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
             </NavigationView.Resources>
