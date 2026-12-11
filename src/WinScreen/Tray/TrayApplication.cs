@@ -606,15 +606,18 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         bool experimentalBefore = _settings.ExperimentalFeatures;
         string themeBefore = _settings.Theme;
-        List<HotkeyProblem> problems = ReadHotkeys(settings, out var desired);
-        if (problems.Count > 0)
+        // A shortcut that already couldn't be used, such as one another app holds, must not refuse every other change.
+        HotkeyProblem[] problems = [.. ReadHotkeys(settings, out var desired).Except(ReadHotkeys(_settings, out _))];
+        if (problems.Length > 0)
             return problems;
+        bool Unchanged(int command) =>
+            settings.Hotkeys.GetValueOrDefault((AppCommand)command, "") == _settings.Hotkeys.GetValueOrDefault((AppCommand)command, "");
 
         object? startupValue = _startup.ReadValue();
         bool adminChanged = settings.RunAsAdministrator != _settings.RunAsAdministrator;
         bool startupChanged = settings.StartWithWindows is { } requestedStartup &&
             (adminChanged || requestedStartup != (startupValue is not null));
-        if (!_hotkeys.TryReplaceBindings(desired, () =>
+        if (!_hotkeys.TryReplaceBindings(desired, Unchanged, () =>
             {
                 try
                 {

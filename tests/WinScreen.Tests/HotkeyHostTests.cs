@@ -110,13 +110,13 @@ public class HotkeyHostTests
             Assert.True(host.TryRegister(1, Modifiers, Keys.F24, out _));
             Assert.True(blocker.TryRegister(2, Modifiers, Keys.F23, out _));
             bool persisted = false;
-            Assert.False(host.TryReplaceBindings(new Dictionary<int, (uint, Keys)> { [1] = (Modifiers, Keys.F23) },
+            Assert.False(host.TryReplaceBindings(new Dictionary<int, (uint, Keys)> { [1] = (Modifiers, Keys.F23) }, _ => false,
                 () => persisted = true, out var conflicts));
             Assert.Equal([1], conflicts);
             Assert.False(persisted);
             Assert.False(probe.TryRegister(3, Modifiers, Keys.F24, out _));
             Assert.Throws<IOException>(() => host.TryReplaceBindings(
-                new Dictionary<int, (uint, Keys)> { [1] = (Modifiers, Keys.F22) },
+                new Dictionary<int, (uint, Keys)> { [1] = (Modifiers, Keys.F22) }, _ => false,
                 () => throw new IOException("Injected write failure"), out _));
             Assert.False(probe.TryRegister(3, Modifiers, Keys.F24, out _));
             Assert.True(probe.TryRegister(4, Modifiers, Keys.F22, out _));

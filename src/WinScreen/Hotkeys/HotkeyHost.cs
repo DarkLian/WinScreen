@@ -95,9 +95,9 @@ public sealed class HotkeyHost : NativeWindow, IDisposable
     }
 
     // New combinations are reserved while every old binding stays active; preferences are committed before obsolete
-    // bindings are released.
-    internal bool TryReplaceBindings(IReadOnlyDictionary<int, (uint Modifiers, Keys Key)> desired, Action persist,
-        out IReadOnlyList<int> conflicts)
+    // bindings are released. mayBeTaken: the commands that go without their combination when another program has it.
+    internal bool TryReplaceBindings(IReadOnlyDictionary<int, (uint Modifiers, Keys Key)> desired, Func<int, bool> mayBeTaken,
+        Action persist, out IReadOnlyList<int> conflicts)
     {
         var reserved = new List<int>();
         var dispatch = new Dictionary<int, int>();
@@ -118,7 +118,7 @@ public sealed class HotkeyHost : NativeWindow, IDisposable
                 if (!User32.RegisterHotKey(Handle, nativeId, combination.Modifiers | User32.MOD_NOREPEAT,
                         (uint)combination.Key))
                 {
-                    problems.Add(command);
+                    if (!mayBeTaken(command)) problems.Add(command);
                     continue;
                 }
 
