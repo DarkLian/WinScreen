@@ -134,7 +134,7 @@ public sealed partial class TrayApplication
     // went is started again, a few times.
     private void StartHelper()
     {
-        if (!HelperWanted) return;
+        if (Exiting || !HelperWanted) return;
         if (_helper is null)
         {
             _helper = new HelperLink.OrdinaryEnd();
@@ -143,6 +143,7 @@ public sealed partial class TrayApplication
             {
                 Diagnostics.Log.Event("helper.link", ("connected", connected));
                 _watchSent = -1;
+                _helperWaitsUntil = 0; // One that goes later is started again at once.
                 if (!connected) _helperState = null;
                 // A helper started since anchors or the toolbar were hidden hides them too.
                 else foreach (AppCommand hide in new[] { AppCommand.HideAnchors, AppCommand.HideToolbar })
@@ -151,6 +152,7 @@ public sealed partial class TrayApplication
             _helper.Start();
         }
         _helperStarts = 0;
+        _helperWaitsUntil = 0;
         if (_helperCheck is null)
         {
             _helperCheck = new System.Windows.Forms.Timer { Interval = HelperCheckMilliseconds };
@@ -170,12 +172,15 @@ public sealed partial class TrayApplication
     }
 
     private bool _askingForHelper;
+    // A helper the person said yes to takes a moment to show itself, longer on a slow PC.
+    private const int HelperStartMilliseconds = 10_000;
+    private long _helperWaitsUntil;
 
     private void FollowHelper()
     {
         if (_helper is not { } link || link.Connected) return;
         // Windows' question doesn't stop the timer: a tick while it is open would ask again.
-        if (_askingForHelper) return;
+        if (_askingForHelper || Environment.TickCount64 < _helperWaitsUntil) return;
         if (HelperLink.FindCopy(AppRoles.HelperHostTitle, elevated: true) != 0) return; // Starting, or about to connect.
         if (_helperStarts >= HelperStartsAllowed)
         {
@@ -185,8 +190,12 @@ public sealed partial class TrayApplication
         _helperStarts++;
         Diagnostics.Log.Event("helper.starting", ("attempt", _helperStarts));
         _askingForHelper = true;
-        try { if (StartHelperCopy(_startup.Tasks, _startup.Copy)) return; }
+        HelperStart started;
+        try { started = StartHelperCopy(_startup.Tasks, _startup.Copy); }
         finally { _askingForHelper = false; }
+        if (Exiting) return; // Closed while Windows asked.
+        if (started == HelperStart.Asked) _helperWaitsUntil = Environment.TickCount64 + HelperStartMilliseconds;
+        if (started != HelperStart.None) return;
         // Windows asked and the person said no: as before, the choice goes back to off.
         StopHelper();
         _settings.RunAsAdministrator = false;

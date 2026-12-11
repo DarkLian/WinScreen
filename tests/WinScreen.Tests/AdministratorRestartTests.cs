@@ -137,8 +137,10 @@ public sealed class AdministratorRestartTests
     /// The two-second check on the helper goes on while Windows asks (the call that asks lets timers run), and asked
     /// again each time: three questions in a row for anyone who took over two seconds to answer (11 Dec 2026).
     /// </summary>
-    [Fact]
-    public void Windows_is_asked_once_for_the_helper_however_long_the_answer_takes()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // Said yes: a helper that takes a moment to show itself isn't asked for again.
+    public void Windows_is_asked_once_for_the_helper_however_long_the_answer_takes(bool yes)
     {
         if (!Native.ProcessInfo.CanElevate) { Skipped.Because("This account can't run anything as administrator."); return; }
         InFolder(path =>
@@ -157,15 +159,21 @@ public sealed class AdministratorRestartTests
                         Application.DoEvents();
                         Thread.Sleep(20);
                     }
-                    return false;
+                    return yes ? HelperStart.Asked : HelperStart.None;
                 },
             };
             try
             {
                 settings.RunAsAdministrator = true;
                 typeof(TrayApplication).GetMethod("StartHelper", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, null);
+                var after = System.Diagnostics.Stopwatch.StartNew();
+                while (after.ElapsedMilliseconds < 5000)
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(20);
+                }
                 Assert.Equal(1, asked);
-                Assert.False(settings.RunAsAdministrator, "Turned down, it stays off.");
+                Assert.Equal(yes, settings.RunAsAdministrator); // Turned down, it stays off.
             }
             finally { if (!app.Exiting) app.ExitThread(); }
         });

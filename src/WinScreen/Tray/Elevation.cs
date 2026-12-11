@@ -132,6 +132,9 @@ internal sealed class SchtasksScheduler : ITaskScheduler
     }
 }
 
+// How a helper was started: not at all, by the sign-in task, or by Windows asking the person.
+internal enum HelperStart { None, ByTask, Asked }
+
 internal static class Elevation
 {
     // It doesn't ask again if Windows still said no.
@@ -223,7 +226,7 @@ internal static class Elevation
     public static string CurrentUser => WindowsIdentity.GetCurrent().Name;
 
     // The sign-in task runs as administrator without asking; otherwise Windows asks the person first.
-    public static bool StartHelper(ITaskScheduler tasks, ProtectedCopy? copy)
+    public static HelperStart StartHelper(ITaskScheduler tasks, ProtectedCopy? copy)
     {
         // The task only when it starts the protected copy of this very program and version: another copy (an installed
         // one, beside a portable one) would start its own helper, a stale copy an older one, and a task that starts a
@@ -234,7 +237,7 @@ internal static class Elevation
         if (dataFolder is null && string.Equals(Path.GetFileName(command), ProtectedCopy.StarterName, StringComparison.OrdinalIgnoreCase) &&
             copy?.Read(command) is { } copied && copied.Version == Updates.AppInfo.Version &&
             string.Equals(copied.Source, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) && tasks.Run(StartWithWindows.TaskName))
-            return true;
+            return HelperStart.ByTask;
         try
         {
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
@@ -242,9 +245,9 @@ internal static class Elevation
                 UseShellExecute = true, Verb = "runas",
                 Arguments = (AppRoles.HelperArgument + " " + DataFolderArguments()).Trim(),
             })?.Dispose();
-            return true;
+            return HelperStart.Asked;
         }
-        catch (Win32Exception) { return false; } // Including "The operation was canceled by the user."
+        catch (Win32Exception) { return HelperStart.None; } // Including "The operation was canceled by the user."
     }
 
     // Windows gives a copy it starts the person's own environment, so a data folder elsewhere is passed as an argument.
