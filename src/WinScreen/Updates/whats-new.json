@@ -1,4 +1,63 @@
 {
+  "1.7.1": {
+    "en": [
+      "# New features",
+      "Any app can be used through a view: Interactive views are no longer experimental.",
+      "A new switch in Settings starts new views in Interactive mode.",
+      "Enhanced hover is turned on or off in a view's menu, and kept for that app.",
+      "Uninstalling puts back the windows WinScreen changed, and asks whether to delete your settings.",
+      "General in Settings ends with What's new, Help and Send feedback.",
+      "# Changes",
+      "New installs start with new defaults, among them: notifications for problems only, shortcuts that keep working in games and full-screen apps, background videos that pause behind them, and Anchors without a background. Settings you already have stay as they are.",
+      "Middle-click scrolling speeds up the further you move from where you clicked, as in Chrome.",
+      "Settings is an ordinary window and no longer stays on top of others.",
+      "A view of a Show original app brings up the original on a click only in Interactive mode.",
+      "# Bug fixes",
+      "Dragging a file out of a File Explorer view works reliably.",
+      "Run as administrator asks only once when WinScreen starts.",
+      "A shortcut another app holds no longer blocks every change in Settings.",
+      "Enter presses OK in WinScreen's questions.",
+      "4 other fixes."
+    ],
+    "zh-Hans": [
+      "# 新功能",
+      "任何应用都可以通过画中画使用：交互式画中画不再是实验功能。",
+      "设置中新增开关，可让新的画中画以交互模式打开。",
+      "增强悬停改为在画中画的菜单中开关，并按应用记住。",
+      "卸载时会还原 WinScreen 改动过的窗口，并询问是否删除你的设置。",
+      "设置的常规页末尾新增新功能、帮助和发送反馈。",
+      "# 变更",
+      "新安装使用新的默认设置，其中包括：只通知问题、在游戏和全屏应用中快捷键照常可用、背景视频在其后方暂停、浮动锚点没有背景。你已有的设置保持不变。",
+      "中键滚动离点击位置越远越快，与 Chrome 相同。",
+      "设置现在是普通窗口，不再总在其他窗口之上。",
+      "“显示原窗口”列表中应用的画中画，只在交互模式下点击时才会打开原窗口。",
+      "# 问题修复",
+      "从文件资源管理器画中画中拖出文件现在稳定可靠。",
+      "以管理员身份运行在 WinScreen 启动时只询问一次。",
+      "其他应用占用的快捷键不再阻止设置中的所有更改。",
+      "在 WinScreen 的提示中按 Enter 即为确定。",
+      "另有 4 项修复。"
+    ],
+    "zh-Hant": [
+      "# 新功能",
+      "任何應用程式都可以透過子母畫面使用：互動式子母畫面不再是實驗功能。",
+      "設定中新增開關，可讓新的子母畫面以互動模式開啟。",
+      "增強停留改為在子母畫面的選單中開關，並依應用程式記住。",
+      "解除安裝時會還原 WinScreen 改動過的視窗，並詢問是否刪除你的設定。",
+      "設定的一般頁末尾新增新功能、說明和傳送意見反應。",
+      "# 變更",
+      "新安裝使用新的預設設定，其中包括：只通知問題、在遊戲和全螢幕應用程式中快捷鍵照常可用、背景影片在其後方暫停、浮動錨點沒有背景。你已有的設定保持不變。",
+      "中鍵捲動離點選位置越遠越快，與 Chrome 相同。",
+      "設定現在是一般視窗，不再總在其他視窗之上。",
+      "「顯示原視窗」清單中應用程式的子母畫面，只在互動模式下點選時才會開啟原視窗。",
+      "# 問題修正",
+      "從檔案總管子母畫面中拖出檔案現在穩定可靠。",
+      "以系統管理員身分執行在 WinScreen 啟動時只詢問一次。",
+      "其他應用程式佔用的快捷鍵不再阻擋設定中的所有變更。",
+      "在 WinScreen 的提示中按 Enter 即為確定。",
+      "另有 4 項修正。"
+    ]
+  },
   "1.7.0": {
     "en": [
       "# New features",
