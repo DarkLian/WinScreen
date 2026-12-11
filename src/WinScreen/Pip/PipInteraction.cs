@@ -152,7 +152,8 @@ internal sealed class PipInteraction : IDisposable
     private long _leftWaiting; // That press's number.
     private readonly LeftPress _left = new();
 
-    internal volatile string PressedItem = "";
+    // The pressed item, and where a press takes it again from the original's corner; null on a link.
+    internal volatile ItemGrab? PressedItem;
 
     // 1 yes, 0 no, -1 not known yet.
     private volatile int _pressOnItem = -1;
@@ -754,7 +755,7 @@ internal sealed class PipInteraction : IDisposable
             _heldDelivered == MouseButtons.None && _pendingClick == MouseButtons.None)
         {
             Interlocked.Increment(ref _itemQuery);
-            PressedItem = "";
+            PressedItem = null;
             _pressOnItem = 1;
             _pressAt = point; // Click or drag: the next moves or the release say which.
             _leftWaitsForDrag = true;
@@ -767,6 +768,7 @@ internal sealed class PipInteraction : IDisposable
             _pressAt = point; // Click or drag: the next moves or the release say which.
             _leftWaitsForDrag = true;
             _leftWaiting = press;
+            PressedItem = null;
             _pressOnItem = -1;
             int query = Interlocked.Increment(ref _itemQuery);
             long asked = Environment.TickCount64;
@@ -776,9 +778,9 @@ internal sealed class PipInteraction : IDisposable
                     {
                         if (query != Volatile.Read(ref _itemQuery)) return;
                         LastItemAnswer = $"{result.What} after {Environment.TickCount64 - asked} ms";
-                        bool item = result.Done && result.What.StartsWith("item:", StringComparison.Ordinal);
-                        PressedItem = item ? result.What["item:".Length..] : "";
-                        _pressOnItem = item ? 1 : 0;
+                        ItemGrab? item = result.Done ? DragAndDrop.ItemAt(result.What) : null;
+                        PressedItem = item;
+                        _pressOnItem = item is null ? 0 : 1;
                     }))
                 _pressOnItem = 0;
             return;

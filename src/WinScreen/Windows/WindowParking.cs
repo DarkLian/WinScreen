@@ -96,21 +96,17 @@ public sealed partial class WindowController
     // pointer. Its home and record stay, so recovery and closing the view put it back.
     // holdReveal: kept nearly see-through (still taking the pointer) until RevealShownForDrop; once held, later calls
     // keep it so until then.
-    internal void ShowParkedForDrop(nint window, Point topLeft, Size? size = null, bool holdReveal = false)
+    internal void ShowParkedForDrop(nint window, Point topLeft, bool holdReveal = false)
     {
         lock (_gate)
         {
             if (!_changed.TryGetValue(window, out var state) || !state.Parked || !User32.IsWindow(window)) return;
             state.Identity.Require();
-            if (size is not null && state.SizeBeforeDrop is null && User32.GetWindowRect(window, out Rect own))
-                state.SizeBeforeDrop = new Size(own.Right - own.Left, own.Bottom - own.Top);
-            Size wanted = size ?? state.SizeBeforeDrop ?? Size.Empty;
-            if (size is null) state.SizeBeforeDrop = null;
             state.ShownForDrop = true;
             state.LooseSince = 0;
-            if (!User32.SetWindowPos(window, User32.HWND_TOPMOST, topLeft.X, topLeft.Y, wanted.Width, wanted.Height,
-                    (wanted.IsEmpty ? User32.SWP_NOSIZE : 0) | User32.SWP_NOACTIVATE)) throw Failure(T("actions.move"), window);
-            Diagnostics.Log.Event("window.shownForDrop", PlaceFields(window, new Rectangle(topLeft, wanted)));
+            if (!User32.SetWindowPos(window, User32.HWND_TOPMOST, topLeft.X, topLeft.Y, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOACTIVATE))
+                throw Failure(T("actions.move"), window);
+            Diagnostics.Log.Event("window.shownForDrop", PlaceFields(window, new Rectangle(topLeft, Size.Empty)));
             state.RevealHeld |= holdReveal;
             ApplyAlpha(window, state, state.RevealHeld ? ReachableOpacity : state.AlphaBeforeHiding);
             WriteExStyle(window, ReadExStyle(window) & ~User32.WS_EX_TRANSPARENT);
@@ -134,19 +130,6 @@ public sealed partial class WindowController
         lock (_gate) return _changed.TryGetValue(window, out var state) && state.ShownForDrop && state.RevealHeld;
     }
 
-    // For one that was maximized, the size it goes back to (its parked size is the whole screen's).
-    internal Size? NormalSize(nint window)
-    {
-        lock (_gate)
-        {
-            if (!_changed.TryGetValue(window, out var state) || !User32.IsWindow(window)) return null;
-            if (state.PlacementBeforePeek is { ShowCommand: ShowMaximized } home)
-                return new Size(home.NormalPosition.Right - home.NormalPosition.Left, home.NormalPosition.Bottom - home.NormalPosition.Top);
-            if (state.SizeBeforeDrop is { } own) return own;
-            return User32.GetWindowRect(window, out Rect r) ? new Size(r.Right - r.Left, r.Bottom - r.Top) : null;
-        }
-    }
-
     internal bool IsShownForDrop(nint window)
     {
         lock (_gate) return _changed.TryGetValue(window, out var state) && state.ShownForDrop;
@@ -163,11 +146,6 @@ public sealed partial class WindowController
             state.Identity.Require();
             // Hidden first: given its own size back while still on the screen, it showed at that size for a moment.
             Conceal(window, state);
-            if (state.SizeBeforeDrop is { } own)
-            {
-                state.SizeBeforeDrop = null;
-                User32.SetWindowPos(window, 0, 0, 0, own.Width, own.Height, User32.SWP_NOMOVE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
-            }
             Repark(window);
             if (state.HoverParking) SetParkedHoverSurface(window, true);
         }

@@ -89,4 +89,15 @@ public sealed class DragArrivalTests
         for (long now = 0; now < 1000; now += 50) arrival.Step(Start + now, true, () => FromExplorer, () => true);
         Assert.Equal(4, asked); // At 50, 300, 550 and 800.
     }
+
+    // The answer to the press's question: where a press takes the item from the original's corner, then its name,
+    // which may itself hold commas and colons.
+    [Fact]
+    public void A_pressed_item_is_read_with_where_it_is_pressed_again()
+    {
+        Assert.Equal(new ItemGrab("a, b: c.txt", new System.Drawing.Point(140, -20)), DragAndDrop.ItemAt("item:140,-20|a, b: c.txt"));
+        Assert.Null(DragAndDrop.ItemAt("none"));
+        Assert.Null(DragAndDrop.ItemAt("item:drag-me"));
+        Assert.Null(DragAndDrop.ItemAt("item:1|x"));
+    }
 }

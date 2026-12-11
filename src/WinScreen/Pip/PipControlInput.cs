@@ -19,15 +19,13 @@ internal sealed class PipControlInput
         DoubleClick,
         ContextMenu,
         Scroll,
-        // Nothing is done: "item:" and its name, or "none".
+        // Nothing is done: "item:", where a press takes it from the window's corner "x,y", "|" and its name; or "none".
         IsItem,
-        // Nothing is done: the named item's "left,top,width,height", or not done.
-        FindItem,
     }
 
     internal readonly record struct Result(bool Done, string What, bool Unsupported = false);
 
-    private readonly BlockingCollection<(WindowIdentity Identity, nint Host, Point At, Request Kind, int Lines, bool Horizontal, Action<Result> Done, string Name)> _requests = new(16);
+    private readonly BlockingCollection<(WindowIdentity Identity, nint Host, Point At, Request Kind, int Lines, bool Horizontal, Action<Result> Done)> _requests = new(16);
     private readonly Lazy<Thread> _thread;
     private nint _automation;
 
@@ -43,29 +41,13 @@ internal sealed class PipControlInput
     internal bool Submit(WindowIdentity identity, nint host, Point at, Request kind, Action<Result> done)
     {
         _ = _thread.Value;
-        return _requests.TryAdd((identity, host, at, kind, 0, false, done, ""));
-    }
-
-    internal Rectangle? ItemBounds(WindowIdentity identity, string name, int waitMilliseconds)
-    {
-        _ = _thread.Value;
-        using var answered = new ManualResetEventSlim();
-        Rectangle? found = null;
-        if (!_requests.TryAdd((identity, identity.Window, Point.Empty, Request.FindItem, 0, false, result =>
-            {
-                string[] parts = result.What.Split(',');
-                if (result.Done && parts.Length == 4 && parts.All(p => int.TryParse(p, out _)))
-                    found = new Rectangle(int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(parts[2]), int.Parse(parts[3]));
-                try { answered.Set(); }
-                catch (ObjectDisposedException late) { Diagnostics.Log.Swallowed(late); }
-            }, name))) return null;
-        return answered.Wait(waitMilliseconds) ? found : null;
+        return _requests.TryAdd((identity, host, at, kind, 0, false, done));
     }
 
     internal bool Scroll(WindowIdentity identity, nint host, Point at, int lines, bool horizontal, Action<Result> done)
     {
         _ = _thread.Value;
-        return _requests.TryAdd((identity, host, at, Request.Scroll, lines, horizontal, done, ""));
+        return _requests.TryAdd((identity, host, at, Request.Scroll, lines, horizontal, done));
     }
 
     private void Run()
@@ -78,7 +60,6 @@ internal sealed class PipControlInput
                 result = request.Kind switch
                 {
                     Request.Scroll => ScrollAt(request.Identity, request.Host, request.At, request.Lines, request.Horizontal),
-                    Request.FindItem => FindItem(request.Identity, request.Name),
                     _ => Activate(request.Identity, request.Host, request.At, request.Kind),
                 };
             }
@@ -168,7 +149,8 @@ internal sealed class PipControlInput
                 {
                     int type = 0;
                     ((delegate* unmanaged[Stdcall]<nint, int*, int>)Slot(path[i], 21))(path[i], &type);
-                    if (type is ListItem or TreeItem or DataItem) return new(true, "item:" + NameOf(path[i]));
+                    if (type is ListItem or TreeItem or DataItem && Grab(path, i, at, identity.Window) is { } grab)
+                        return new(true, $"item:{grab.X},{grab.Y}|{NameOf(path[i])}");
                 }
                 return new(true, "none");
             }
@@ -223,8 +205,25 @@ internal sealed class PipControlInput
         }
     }
 
-    private const int ListItem = 50007, TreeItem = 50024, DataItem = 50029, Tree = 50023, ToolBar = 50021, MenuBar = 50010,
-        TitleBar = 50037;
+    // On its name near the start of the row (elsewhere in a row Windows 10 starts a selection box), at the press's height,
+    // and within the list showing it.
+    private static unsafe Point? Grab(List<nint> path, int item, Point at, nint window)
+    {
+        if (!User32.GetWindowRect(window, out Rect w)) return null;
+        Rect b = default, list = default;
+        if (((delegate* unmanaged[Stdcall]<nint, Rect*, int>)Slot(path[item], 43))(path[item], &b) < 0) return null;
+        int left = b.Left, right = b.Right;
+        if (item >= 2 && ((delegate* unmanaged[Stdcall]<nint, Rect*, int>)Slot(path[item - 1], 43))(path[item - 1], &list) >= 0 &&
+            list.Right > list.Left)
+        {
+            left = Math.Max(left, list.Left);
+            right = Math.Min(right, list.Right);
+        }
+        int x = right > left ? Math.Min(at.X, left + Math.Min(28, (right - left) / 2)) : at.X;
+        return new Point(x - w.Left, at.Y - w.Top);
+    }
+
+    private const int ListItem = 50007, TreeItem = 50024, DataItem = 50029;
 
     private static unsafe string NameOf(nint element)
     {
@@ -232,68 +231,6 @@ internal sealed class PipControlInput
         if (((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(element, 23))(element, &text) < 0 || text == 0) return ""; // get_CurrentName
         try { return Marshal.PtrToStringBSTR(text); }
         finally { Marshal.FreeBSTR(text); }
-    }
-
-    private unsafe Result FindItem(WindowIdentity identity, string name)
-    {
-        if (name.Length == 0 || !Valid(identity, identity.Window, out _)) return new(false, "window gone");
-        if (!User32.GetWindowRect(identity.Window, out Rect w)) return new(false, "window gone");
-        Rectangle window = Rectangle.FromLTRB(w.Left, w.Top, w.Right, w.Bottom);
-        nint automation = Automation(), walker = 0, root = 0;
-        if (automation == 0) return new(false, "no UI Automation");
-        var pending = new Stack<nint>();
-        try
-        {
-            if (((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(automation, 14))(automation, &walker) < 0 || walker == 0)
-                return new(false, "no tree walker");
-            if (((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)Slot(automation, 6))(automation, identity.Window, &root) < 0 || root == 0)
-                return new(false, "no element");
-            pending.Push(root);
-            root = 0;
-            int seen = 0;
-            while (pending.Count > 0 && seen++ < 3000)
-            {
-                nint element = pending.Pop();
-                try
-                {
-                    Rect b = default;
-                    ((delegate* unmanaged[Stdcall]<nint, Rect*, int>)Slot(element, 43))(element, &b);
-                    Rectangle bounds = Rectangle.FromLTRB(b.Left, b.Top, b.Right, b.Bottom);
-                    if (seen > 1 && !bounds.IntersectsWith(window)) continue;
-                    int type = 0;
-                    ((delegate* unmanaged[Stdcall]<nint, int*, int>)Slot(element, 21))(element, &type);
-                    // Never inside a tree (the navigation pane), a toolbar, a menu bar or a title bar: those are left
-                    // out, as
-                    // they are most of what a slow walk would read.
-                    if (seen > 1 && type is Tree or ToolBar or MenuBar or TitleBar) continue;
-                    if (type is ListItem or TreeItem or DataItem && bounds.Width > 0 && NameOf(element) == name)
-                    {
-                        Rectangle shown = Rectangle.Intersect(bounds, window);
-                        return new(true, $"{shown.Left},{shown.Top},{shown.Width},{shown.Height}");
-                    }
-                    nint child = 0;
-                    if (((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)Slot(walker, 4))(walker, element, &child) < 0) continue;
-                    var children = new List<nint>();
-                    while (child != 0 && children.Count < 500)
-                    {
-                        children.Add(child);
-                        nint next = 0;
-                        ((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)Slot(walker, 6))(walker, child, &next);
-                        child = next;
-                    }
-                    if (child != 0) Marshal.Release(child);
-                    for (int i = children.Count - 1; i >= 0; i--) pending.Push(children[i]); // First child first.
-                }
-                finally { Marshal.Release(element); }
-            }
-            return new(false, "not found");
-        }
-        finally
-        {
-            while (pending.Count > 0) Marshal.Release(pending.Pop());
-            if (root != 0) Marshal.Release(root);
-            if (walker != 0) Marshal.Release(walker);
-        }
     }
 
     private unsafe Result ScrollAt(WindowIdentity identity, nint host, Point at, int lines, bool horizontal)

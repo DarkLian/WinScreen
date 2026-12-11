@@ -350,7 +350,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
     /// Opens a folder in Explorer, a view of it used directly, and runs the steps on
     /// another thread with a mapping from a point on the screen over the original to the view.
     /// </summary>
-    private static void InView(string root, Action<nint, PipWindow, Func<Point, Point>> steps, WindowController? windows = null)
+    private static void InView(string root, Action<nint, PipWindow, Func<Point, Point>> steps, WindowController? windows = null, bool maximized = false)
     {
         nint window = 0;
         try
@@ -358,7 +358,9 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             window = TestExplorer.Open(root);
             if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             User32.ShowWindow(window, 9);
-            User32.SetWindowPos(window, 0, 100, 80, 900, 640, 0x14);
+            // Maximized: as the owner's, 800 by 420 when restored, so it is picked up smaller and lays itself out again.
+            User32.SetWindowPos(window, 0, 100, 80, maximized ? 800 : 900, maximized ? 420 : 640, 0x14);
+            if (maximized) User32.ShowWindow(window, 3);
             Thread.Sleep(1200);
             WindowMenuBuilderTests.OnUiThread(() =>
             {
@@ -504,13 +506,21 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
     [Theory]
     [InlineData("to another window")]
     [InlineData("to another window, quickly")] // 200 ms from the press to letting go, without a pause.
+    // A maximized original is picked up at a smaller size, so Explorer lays its list out again first.
+    [InlineData("to another window, from a maximized window")]
+    [InlineData("to another window, quickly, from a maximized window")]
+    // Far down a fuller folder, where the list moves most when the window is laid out at another size.
+    [InlineData("to another window, from a maximized window, down a full folder")]
+    [InlineData("to another window, quickly, from a maximized window, down a full folder")]
     [InlineData("to another view")]
     // To the desktop: runs where the desktop can be reached (the VM).
     [InlineData("to the desktop")]
     public void A_file_is_dragged_out_of_a_view(string how)
     {
-        bool quickly = how.EndsWith(", quickly", StringComparison.Ordinal);
-        string where = quickly ? how[..^", quickly".Length] : how;
+        bool quickly = how.Contains(", quickly", StringComparison.Ordinal);
+        bool maximized = how.Contains(", from a maximized window", StringComparison.Ordinal);
+        bool full = how.EndsWith(", down a full folder", StringComparison.Ordinal);
+        string where = how.Split(',')[0];
         // The desktop: the file lands where it is let go (it once landed offset by the original's parked place), and
         // no other icon is selected on the way (the owner saw a drag select icons there).
         nint desktopList = DesktopList();
@@ -518,6 +528,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         Point desktopSpot = Point.Empty;
         if (where == "to the desktop")
         {
+            // Only in the test VM: on the owner's PC the spot can be an app's icon, which opens with the file.
+            if (!DisplayScale.Allowed) { Skipped.Because("A drop on the desktop runs only in the test VM, with a desktop of its own."); return; }
             if (desktopList == 0 || File.Exists(onDesktop) || Directory.Exists(onDesktop)) { Skipped.Because("No desktop to drop on, or a drag-me there already."); return; }
             desktopSpot = OpenDesktopSpot();
             if (desktopSpot == Point.Empty) { Skipped.Because("Windows cover every part of the desktop."); return; }
@@ -525,6 +537,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
         string root = Directory.CreateTempSubdirectory("WinScreenExplorer-").FullName;
         string other = Directory.CreateTempSubdirectory("WinScreenTarget-").FullName;
         File.WriteAllText(Path.Combine(root, "drag-me"), "x");
+        if (full)
+            for (int filler = 0; filler < 25; filler++) File.WriteAllText(Path.Combine(root, $"a-filler-{filler:00}"), "x");
         nint target = 0;
         PipWindow? second = null;
         var shared = new WindowController([]);
@@ -565,12 +579,16 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                 if (quickly)
                 {
                     Thread.Sleep(60);
+                    uint explorerThread = User32.GetWindowThreadProcessId(window, out _);
+                    bool carried = false;
                     for (int step = 1; step <= 25; step++)
                     {
                         Desktop.SlideMouse(new Point(start.X + (end.X - start.X) * step / 25, start.Y + (end.Y - start.Y) * step / 25));
                         Thread.Sleep(8);
+                        carried |= DragAndDrop.Running(explorerThread);
                     }
-                    Thread.Sleep(400);
+                    for (int wait = 0; wait < 8; wait++) { Thread.Sleep(50); carried |= DragAndDrop.Running(explorerThread); }
+                    log.Append($"Windows carried it {carried}; ");
                     Desktop.MouseButton(false);
                     Thread.Sleep(2500);
                     string[] landed = Directory.GetFileSystemEntries(other).Select(Path.GetFileName).OfType<string>().ToArray();
@@ -588,8 +606,8 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                 Desktop.SlideMouse(new Point(onward.X + 6, onward.Y + 4));
                 Thread.Sleep(300);
                 log.Append($"picked {view.DragsPickedUp} ({view.LastPickup}) press {view.LastPickupPress} (view {view.Bounds}) end {end}; ");
-                // Found by name at the original's own size, and pressed there.
-                Assert.StartsWith("item found", view.LastPickup);
+                // Pressed on the file the view showed, at the original's own size.
+                Assert.Equal("on drag-me", view.LastPickup);
                 // Never shown: no picture grows into its place, and with Windows carrying the drag it is out of sight.
                 Assert.Equal(0, view.GrowsStarted);
                 Assert.True(Desktop.WaitFor(() => !view.HandingOverDrop && WindowInfo.IsConcealed(window), 1000),
@@ -636,7 +654,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                 Assert.True(second?.KeepsUpdating != false, "The other view's original didn't hide again: " + log);
                 Assert.True(second is null || second.GrowsStarted == (WindowsAnimations.On ? 1 : 0), "No picture grew into the other original's place: " + log);
                 Assert.Equal(0, User32.FindWindow(null, "WinScreen.GrowingPicture")); // Gone once it has grown.
-            }, shared);
+            }, shared, maximized);
         }
         finally
         {
@@ -720,6 +738,20 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                     if (fromDesktop && step % 5 == 0) everDragged |= DragThreads(source) != "none";
                     if (step % 10 == 0)
                         log.Append($"[{step}: under={WindowInfo.ClassName(Desktop.TopWindowAt(Desktop.CursorPosition()))} handing={view.HandingOverDrop} live={view.LiveInteraction is not null} original={Desktop.BoundsOf(window)} dnd={DragAndDrop.Running(User32.GetWindowThreadProcessId(source, out _))} dndAny={DragThreads(source)} fg={WindowInfo.ClassName(User32.GetForegroundWindow())}] ");
+                }
+                // The original comes up with the view's spot under the pointer, kept on the screen: on with the drag to its
+                // file list, as a hand would (with a wide folder pane the spot can be over a folder).
+                if (view.HandingOverDrop &&
+                    ChildWindows.Of(window, 200).FirstOrDefault(c => WindowInfo.ClassName(c) == "SHELLDLL_DefView") is var list and not 0)
+                {
+                    Rectangle files = Desktop.BoundsOf(list);
+                    Point from = Desktop.CursorPosition(), into = new(files.Left + files.Width * 2 / 3, files.Top + files.Height * 2 / 3);
+                    for (int step = 1; step <= 10; step++)
+                    {
+                        Desktop.SlideMouse(new Point(from.X + (into.X - from.X) * step / 10, from.Y + (into.Y - from.Y) * step / 10));
+                        Thread.Sleep(30);
+                    }
+                    log.Append($"on to the file list {files} at {into}; ");
                 }
                 for (int wait = 0; wait < 10; wait++) { Desktop.NudgeMouse(wait % 2 == 0 ? 2 : -2, 0); Thread.Sleep(80); everHanded |= view.HandingOverDrop; }
                 log.Append($"before release: handing={view.HandingOverDrop} under={WindowInfo.ClassName(Desktop.TopWindowAt(Desktop.CursorPosition()))} original={Desktop.BoundsOf(window)}; ");

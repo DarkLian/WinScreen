@@ -101,62 +101,30 @@ public sealed partial class PipWindow
         if (IsDisposed || _live is not { } live || _dropSince != 0 || !_origin.IsAvailable || !_windows.IsParked(_source)) return;
         ViewState.Modes modesBefore = CurrentModes();
         if (ViewState.Apply(modesBefore, ViewState.Request.DropStarts) == modesBefore) return;
-        Point spot = SourceSpotAt(pressed);
+        // Where the press takes the pressed item in the original as the view shows it: its own size, so it isn't laid
+        // out again.
+        Point grab = live.PressedItem?.FromCorner ?? SourceSpotAt(pressed);
         if (!User32.GetWindowRect(_source, out Rect bounds)) return;
-        string item = live.PressedItem;
         nint before = _foregroundBeforeLive;
         EndLive(keepFocus: true); // The hook goes first: the press given below must reach the window.
         // The press was the hook's, so Windows doesn't know the button is down: let go meanwhile, there is nothing to
         // hand on.
         if (live.HandedOverReleased) return;
-        // The original is resized below, and the view would show that.
+        // The original moves below, and the view would show that.
         _pickingUp = true;
         StepAside(true);
         // Never shown: nearly see-through, it takes the press, and goes back out of sight once Windows carries the drag
-        // (FollowDrop). Shown at its own size around the hand, it covered where a quick hand let go.
-        const bool hold = true;
+        // (FollowDrop). Shown as it is around the hand, it covered where a quick hand let go.
         Point pointer = Cursor.Position;
-        Rectangle area = Screen.FromPoint(pointer).WorkingArea;
-        Point? press = null;
-        bool itemFound = false;
-        long pickupStarted = Environment.TickCount64;
+        Point press;
         try
         {
-            // Never filling the screen: a maximized original, or one at the view's smaller size, lays itself out
-            // differently, so the pressed item is found anew and the window moves to bring it under the pointer.
-            if (item.Length > 0 && live.Identity is { } identity && _windows.NormalSize(_source) is { } normal)
-            {
-                Rectangle place = DragAndDrop.PickupPlace(normal, pointer, area);
-                _windows.ShowParkedForDrop(_source, place.Location, place.Size, hold);
-                for (long until = Environment.TickCount64 + PickupFindFor; press is null && Environment.TickCount64 < until;)
-                {
-                    Application.DoEvents();
-                    // Messages run here: the view can close, or its original go back, before the item is found.
-                    if (IsDisposed || !_windows.IsParked(_source)) break;
-                    // On its name, near the start of the row: elsewhere in a row Windows 10 starts a selection box
-                    // instead.
-                    if (PipControlInput.Shared.ItemBounds(identity, item, 150) is { } found &&
-                        new Point(found.Left + Math.Min(28, found.Width / 2), found.Top + found.Height / 2) is var onName &&
-                        place.Contains(onName))
-                    {
-                        // Under the hand as it is now: it goes on moving while the item is found.
-                        Rectangle moved = DragAndDrop.DropPlace(Cursor.Position, new Point(onName.X - place.Left, onName.Y - place.Top), place.Size, area);
-                        if (moved.Location != place.Location) _windows.ShowParkedForDrop(_source, moved.Location, place.Size, hold);
-                        press = onName + new Size(moved.Left - place.Left, moved.Top - place.Top);
-                    }
-                }
-            }
-            itemFound = press is not null;
-            if (press is null)
-            {
-                // Not found (scrolled away at the smaller size, or no name), or a page's link: at its own size with the
-                // pressed spot under the pointer.
-                // A window as big as the screen can't be moved to put it there: the press goes where the spot really
-                // is, the pointer going there and back below, or the press misses the link.
-                Rectangle at = DragAndDrop.DropPlace(Cursor.Position, spot, new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top), area);
-                _windows.ShowParkedForDrop(_source, at.Location, holdReveal: hold);
-                press = User32.GetWindowRect(_source, out Rect shownAt) ? new Point(shownAt.Left + spot.X, shownAt.Top + spot.Y) : pointer;
-            }
+            // With the pressed spot under the pointer. A window as big as the screen can't be moved to put it there:
+            // the press goes where the spot really is, the pointer going there and back below.
+            Rectangle at = DragAndDrop.DropPlace(pointer, grab, new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top),
+                Screen.FromPoint(pointer).WorkingArea);
+            _windows.ShowParkedForDrop(_source, at.Location, holdReveal: true);
+            press = User32.GetWindowRect(_source, out Rect shownAt) ? new Point(shownAt.Left + grab.X, shownAt.Top + grab.Y) : pointer;
         }
         catch (WindowOperationException failure)
         {
@@ -172,12 +140,12 @@ public sealed partial class PipWindow
             Diagnostics.Log.Event("view.pickupAbandoned");
             return;
         }
-        LastPickup = item.Length == 0 ? "at its own size" : $"{(itemFound ? "item found" : "item not found")} after {Environment.TickCount64 - pickupStarted} ms";
-        LastPickupPress = press.Value;
+        LastPickup = live.PressedItem is { } item ? "on " + item.Name : "where pressed";
+        LastPickupPress = press;
         // The pressed item is under the press now: the real window gets it, and the drag is its own from here. The press
         // is made at the item and the pointer goes straight back to the hand, in one batch of input: set apart, the
         // press could land where the hand had moved to by then (a quick hand once picked up a folder beside the file).
-        DragAndDrop.PressThenBack(press.Value, Cursor.Position);
+        DragAndDrop.PressThenBack(press, Cursor.Position);
         _pickingUp = false;
         _dropSince = Environment.TickCount64;
         _dropReleasedAt = 0;
@@ -226,8 +194,6 @@ public sealed partial class PipWindow
     private GrowingPicture? _growing;
 
     internal int GrowsStarted { get; private set; }
-
-    private const long PickupFindFor = 600;
 
     internal string LastPickup { get; private set; } = "";
 
