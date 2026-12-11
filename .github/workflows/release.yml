@@ -87,7 +87,7 @@ jobs:
           PREVIOUS_PACKAGE: ${{ steps.previous.outputs.package }}
         run: |
           Write-Output '::warning::Code signing is not set up, so the installer is unsigned.'
-          $delta = if ($env:PREVIOUS_PACKAGE) { @('-PreviousPackage', $env:PREVIOUS_PACKAGE) } else { @() }
+          $delta = if ($env:PREVIOUS_PACKAGE) { @{ PreviousPackage = $env:PREVIOUS_PACKAGE } } else { @{} }
           ./build.ps1 -CI -Release -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
           if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
 
@@ -135,7 +135,7 @@ jobs:
         run: |
           Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Model.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
           Copy-Item 'signing/program-signed/x64/Settings/WinScreen.Settings.exe', 'signing/program-signed/x64/Settings/WinScreen.Settings.dll', 'signing/program-signed/x64/Settings/WinScreen.Model.dll' 'dist/win-x64/Settings' -Force
-          $delta = if ($env:PREVIOUS_PACKAGE) { @('-PreviousPackage', $env:PREVIOUS_PACKAGE) } else { @() }
+          $delta = if ($env:PREVIOUS_PACKAGE) { @{ PreviousPackage = $env:PREVIOUS_PACKAGE } } else { @{} }
           ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
           if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
           $folder = New-Item -ItemType Directory -Force 'signing/installers'
