@@ -165,7 +165,7 @@ In **Settings → Effects**, pick images, animated GIFs, or videos to display be
 
 Add multiple items to cycle through them **In order** or **Shuffle**. With **Switch** set to **When a video ends**, each video plays through once before advancing while images stay for the duration you choose; on **On a timer**, every item stays for that duration. Each item has its own **Fit**, **Sound**, **Speed**, and **Brightness**, and can even override **Own Glass levels for this picture or video** (for example, increasing page opacity behind a very bright photo). Click **Apply to all** to copy the selected item's settings across the entire list. If a file is moved or deleted, Settings flags it as **(not found)** and Glass skips to the next item, resuming it automatically once the file returns.
 
-Videos play with sound; turn **Sound** down to mute one. Only the window you interacted with most recently plays audio, and only while that window is in the foreground. Videos pause automatically when their window is minimized or on another virtual desktop, or while Windows Battery Saver is active. Under **For every app**, you can also pause them behind games and full-screen apps, keep them playing during Battery Saver, or allow audio to continue in the background.
+Videos play with sound; turn **Sound** down to mute one. Only the window you interacted with most recently plays audio, and only while that window is in the foreground. Videos pause automatically when their window is minimized, on another virtual desktop, or behind a game or full-screen app. Under **For every app**, you can also keep them playing behind full-screen apps, pause them while Windows Battery Saver is active, or allow audio to continue in the background.
 
 ### Keep pictures and video solid
 

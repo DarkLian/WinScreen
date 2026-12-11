@@ -35,7 +35,8 @@ public class SettingsTests
         Assert.Equal((2, 2), (new AppGlassLevels().ShadowWidth, new ItemGlass().ShadowWidth));
         Assert.Equal((100, 100), (new BackgroundItem().Volume, settings.Backgrounds.Everywhere.Volume));
         Assert.False(settings.StopEffectsWithoutClicks);
-        Assert.False(settings.Backgrounds.PauseInFullScreen);
+        Assert.True(settings.Backgrounds.PauseInFullScreen);
+        Assert.False(settings.Backgrounds.PauseOnBatterySaver);
         Assert.True(settings.OpacityWheel);
         Assert.True(settings.ModifierDrag);
         Assert.True(settings.WindowMenu);

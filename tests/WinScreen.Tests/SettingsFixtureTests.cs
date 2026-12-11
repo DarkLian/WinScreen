@@ -42,7 +42,7 @@ public class SettingsFixtureTests
         ("Theme", "dark"), ("StopEffectsWithoutClicks", true), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
         ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120), ("PipViews.HideFromSharing", true),
         ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
-        ("Backgrounds.PauseInFullScreen", true), ("Backgrounds.PauseOnBatterySaver", false),
+        ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", true),
     ];
 
     [Fact]
@@ -159,7 +159,7 @@ public class SettingsFixtureTests
         }
     }
 
-    // The owner, 11 Dec 2026: new defaults. A file keeps what it holds, its version's default or not.
+    // The owner, 11 and 12 Dec 2026: new defaults. A file keeps what it holds, its version's default or not.
     [Theory]
     [MemberData(nameof(Versions))]
     public void Settings_saved_by_an_earlier_version_keep_what_were_its_defaults(string version)
@@ -170,7 +170,7 @@ public class SettingsFixtureTests
         JsonElement root = file.RootElement;
         foreach (string path in new[] { "PauseInFullScreen", "ModifierDrag", "WindowMenu", "OpacityWheel", "StopEffectsWithoutClicks",
                      "Notifications", "Pip.FrameRate", "Pip.ShowDiagnostics", "PipViews.RecordSound", "Effects.ShadowWidth",
-                     "Backgrounds.PauseInFullScreen" })
+                     "Backgrounds.PauseInFullScreen", "Backgrounds.PauseOnBatterySaver" })
         {
             object loaded = Read(settings, path)!;
             object value = loaded is Enum ? Convert.ToInt32(loaded) : loaded;

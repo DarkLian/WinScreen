@@ -148,7 +148,7 @@ Medien auch direkt per Weblink einbinden.
 - Anpassungsmodi: Ausfüllen, Anpassen, Strecken, Kacheln oder Zentrieren
 - Große Vorschau: anklicken zur Dateiauswahl oder Datei einfach per Drag-and-Drop hineinziehen
 - Eigene Lautstärke für den Videoton – spielt nur aus dem zuletzt genutzten Fenster, solange es im Vordergrund liegt
-- Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop sowie im Windows-Stromsparmodus – auf Wunsch auch hinter Spielen/Vollbild-Apps
+- Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop sowie hinter Spielen/Vollbild-Apps – auf Wunsch auch im Windows-Stromsparmodus
 
 **Für den Alltag**
 - Symbolleiste auf Titelleisten, Fenstermenü per Strg+Rechtsklick und vollständiges Infobereich-Menü

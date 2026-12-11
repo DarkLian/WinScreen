@@ -148,7 +148,7 @@ charger des médias depuis un lien web.
 - Modes de mise à l'échelle : remplir, ajuster, étirer, mosaïque ou centrer
 - Grand aperçu interactif : cliquez pour parcourir vos fichiers ou glissez-en un directement dessus
 - Volume audio dédié pour la vidéo, lu depuis la dernière fenêtre utilisée tant qu'elle reste au premier plan
-- Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau ou lorsque l'économiseur de batterie Windows est actif, et en option derrière un jeu ou une app en plein écran
+- Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau ou derrière un jeu ou une app en plein écran, et en option lorsque l'économiseur de batterie Windows est actif
 
 **Au quotidien**
 - Barre d'outils dans la barre de titre, menu contextuel de fenêtre via Ctrl+clic droit et menu complet dans la zone de notification

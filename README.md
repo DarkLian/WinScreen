@@ -142,7 +142,7 @@ backgrounds and even load media directly from a web link.
 - Fill, fit, stretch, tile, or center scaling modes
 - Large preview pane: click to browse or drag and drop a file straight onto it
 - Dedicated video audio volume, playing from the most recently active window while it's in focus
-- Smart auto-pause when the window is minimized, on another desktop, or when Windows Battery Saver is active, and optionally behind a game or fullscreen app
+- Smart auto-pause when the window is minimized, on another desktop, or behind a game or fullscreen app, and optionally while Windows Battery Saver is active
 
 **Everyday use**
 - Title-bar toolbar, Ctrl+right-click window menu, and a complete system-tray menu

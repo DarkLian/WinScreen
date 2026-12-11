@@ -10,8 +10,8 @@ public sealed record BackgroundPreferences
     // As a desktop wallpaper app does it: sound only while that app is in front, and videos held still behind a
     // full-screen game or while Windows saves battery.
     public bool SoundOnlyInFront { get; init; } = true;
-    public bool PauseInFullScreen { get; init; }
-    public bool PauseOnBatterySaver { get; init; } = true;
+    public bool PauseInFullScreen { get; init; } = true;
+    public bool PauseOnBatterySaver { get; init; }
 
     internal BackgroundPreferences Validated()
     {

@@ -146,7 +146,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Modos de ajuste: preencher, ajustar, esticar, lado a lado ou centralizar
 - Prévia ampla: clique para escolher um arquivo ou arraste um arquivo direto para cima dela
 - Volume próprio para o áudio do vídeo, tocando da última janela usada enquanto ela estiver em foco
-- Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho ou com a economia de bateria do Windows ligada e, se você quiser, atrás de um jogo ou app em tela cheia
+- Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho ou atrás de um jogo ou app em tela cheia e, se você quiser, com a economia de bateria do Windows ligada
 
 **No dia a dia**
 - Barra de ferramentas nas barras de título, menu da janela com Ctrl+clique direito e menu completo na bandeja do sistema

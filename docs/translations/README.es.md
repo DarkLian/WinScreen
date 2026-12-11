@@ -147,7 +147,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Modos de ajuste: rellenar, ajustar, estirar, mosaico o centrar
 - Vista previa grande: haz clic para elegir un archivo o arrástralo directamente encima
 - Volumen independiente para el audio del vídeo, reproduciéndose desde la última ventana usada mientras siga en primer plano
-- Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio o con el ahorro de batería de Windows activo, y opcionalmente detrás de un juego o app a pantalla completa
+- Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio o detrás de un juego o app a pantalla completa, y opcionalmente con el ahorro de batería de Windows activo
 
 **Uso diario**
 - Barra de herramientas en las barras de título, menú de ventana con Ctrl+clic derecho y menú completo en la bandeja del sistema

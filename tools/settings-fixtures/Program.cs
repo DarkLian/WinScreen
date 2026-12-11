@@ -41,7 +41,7 @@ settings.Anchors = settings.Anchors with { Side = AnchorSide.Left, Automatic = t
     ("Theme", "dark"), ("StopEffectsWithoutClicks", true), ("PinBorder.ColorHex", "#12AB34"), ("PinBorder.Thickness", 5),
     ("PipViews.KeepHiddenOnNewViews", false), ("PipViews.HoverDelayMilliseconds", 900), ("PipViews.ReplaySeconds", 120), ("PipViews.HideFromSharing", true),
     ("PipHover.ChooseForMe", false), ("Effects.BackgroundPercent", 40), ("Effects.TextPercent", 70),
-    ("Backgrounds.PauseInFullScreen", true), ("Backgrounds.PauseOnBatterySaver", false),
+    ("Backgrounds.PauseInFullScreen", false), ("Backgrounds.PauseOnBatterySaver", true),
 ];
 foreach ((string path, object value) in later)
 {
