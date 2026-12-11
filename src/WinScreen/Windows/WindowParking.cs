@@ -106,7 +106,8 @@ public sealed partial class WindowController
             state.LooseSince = 0;
             if (!User32.SetWindowPos(window, User32.HWND_TOPMOST, topLeft.X, topLeft.Y, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOACTIVATE))
                 throw Failure(T("actions.move"), window);
-            Diagnostics.Log.Event("window.shownForDrop", PlaceFields(window, new Rectangle(topLeft, Size.Empty)));
+            Diagnostics.Log.Event("window.shownForDrop", PlaceFields(window, User32.GetWindowRect(window, out Rect shown)
+                ? Rectangle.FromLTRB(shown.Left, shown.Top, shown.Right, shown.Bottom) : new Rectangle(topLeft, Size.Empty)));
             state.RevealHeld |= holdReveal;
             ApplyAlpha(window, state, state.RevealHeld ? ReachableOpacity : state.AlphaBeforeHiding);
             WriteExStyle(window, ReadExStyle(window) & ~User32.WS_EX_TRANSPARENT);

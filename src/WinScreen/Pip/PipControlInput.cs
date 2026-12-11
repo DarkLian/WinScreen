@@ -149,7 +149,7 @@ internal sealed class PipControlInput
                 {
                     int type = 0;
                     ((delegate* unmanaged[Stdcall]<nint, int*, int>)Slot(path[i], 21))(path[i], &type);
-                    if (type is ListItem or TreeItem or DataItem && Grab(path, i, at, identity.Window) is { } grab)
+                    if (type is ListItem or TreeItem or DataItem && Grab(path, i, at, identity.Window, type != TreeItem) is { } grab)
                         return new(true, $"item:{grab.X},{grab.Y}|{NameOf(path[i])}");
                 }
                 return new(true, "none");
@@ -205,11 +205,12 @@ internal sealed class PipControlInput
         }
     }
 
-    // On its name near the start of the row (elsewhere in a row Windows 10 starts a selection box), at the press's height,
-    // and within the list showing it.
-    private static unsafe Point? Grab(List<nint> path, int item, Point at, nint window)
+    // A row: on its name near the row's start (elsewhere in a row Windows 10 starts a selection box), at the press's
+    // height, and within the list showing it. Anything else where it was pressed.
+    private static unsafe Point? Grab(List<nint> path, int item, Point at, nint window, bool row)
     {
         if (!User32.GetWindowRect(window, out Rect w)) return null;
+        if (!row) return new Point(at.X - w.Left, at.Y - w.Top);
         Rect b = default, list = default;
         if (((delegate* unmanaged[Stdcall]<nint, Rect*, int>)Slot(path[item], 43))(path[item], &b) < 0) return null;
         int left = b.Left, right = b.Right;
@@ -219,7 +220,7 @@ internal sealed class PipControlInput
             left = Math.Max(left, list.Left);
             right = Math.Min(right, list.Right);
         }
-        int x = right > left ? Math.Min(at.X, left + Math.Min(28, (right - left) / 2)) : at.X;
+        int x = right > left ? Math.Min(at.X, left + Math.Min(Dpi.Scale(28, Dpi.Of(window)), (right - left) / 2)) : at.X;
         return new Point(x - w.Left, at.Y - w.Top);
     }
 

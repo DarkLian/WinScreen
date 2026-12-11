@@ -90,6 +90,27 @@ public sealed class DragArrivalTests
         Assert.Equal(4, asked); // At 50, 300, 550 and 800.
     }
 
+    // A drag out of a view: the pressed spot under the pointer when the window fits the screen; when it doesn't, the
+    // spot still on the screen, the window covering it.
+    [Fact]
+    public void A_picked_up_window_puts_the_pressed_spot_on_the_screen()
+    {
+        var area = new System.Drawing.Rectangle(0, 0, 1920, 1040);
+        var pointer = new System.Drawing.Point(1500, 600);
+        Assert.Equal(new System.Drawing.Rectangle(1400, 500, 400, 300),
+            DragAndDrop.PickupPlace(pointer, new System.Drawing.Point(100, 100), new System.Drawing.Size(400, 300), area));
+        Assert.Equal(new System.Drawing.Rectangle(1520, 500, 400, 300),
+            DragAndDrop.PickupPlace(new System.Drawing.Point(1900, 600), new System.Drawing.Point(100, 100), new System.Drawing.Size(400, 300), area));
+        // 2576 by 1416 on 1920 by 1040: still covering the screen, a spot low and right is pressed on it.
+        System.Drawing.Rectangle big = DragAndDrop.PickupPlace(pointer, new System.Drawing.Point(2400, 1300), new System.Drawing.Size(2576, 1416), area);
+        Assert.True(area.Contains(big.Left + 2400, big.Top + 1300) && big.Left <= 0 && big.Right >= 1920 && big.Top <= 0 && big.Bottom >= 1040, big.ToString());
+        // A spot near the window's corner: the window goes as far as it can and the spot stays on the screen.
+        big = DragAndDrop.PickupPlace(new System.Drawing.Point(1900, 1030), new System.Drawing.Point(10, 10), new System.Drawing.Size(2576, 1416), area);
+        Assert.True(area.Contains(big.Left + 10, big.Top + 10) && big.Left == 0 && big.Top == 0, big.ToString());
+        // A spot past the window (a stale answer): no exception.
+        DragAndDrop.PickupPlace(pointer, new System.Drawing.Point(3000, -50), new System.Drawing.Size(2576, 1416), area);
+    }
+
     // The answer to the press's question: where a press takes the item from the original's corner, then its name,
     // which may itself hold commas and colons.
     [Fact]

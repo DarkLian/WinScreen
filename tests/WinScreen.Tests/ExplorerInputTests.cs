@@ -358,10 +358,11 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
             window = TestExplorer.Open(root);
             if (window == 0) { Skipped.Because(TestExplorer.OpenedAsATab); return; }
             User32.ShowWindow(window, 9);
-            // Maximized: as the owner's, 800 by 420 when restored, so it is picked up smaller and lays itself out again.
+            // Maximized as the owner's, 800 by 420 when restored (picked up at that size, the list was laid out again).
             User32.SetWindowPos(window, 0, 100, 80, maximized ? 800 : 900, maximized ? 420 : 640, 0x14);
             if (maximized) User32.ShowWindow(window, 3);
             Thread.Sleep(1200);
+            Assert.Equal(maximized, User32.IsZoomed(window));
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 using var view = new PipWindow(window, windows ?? new WindowController([]));
@@ -506,10 +507,11 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
     [Theory]
     [InlineData("to another window")]
     [InlineData("to another window, quickly")] // 200 ms from the press to letting go, without a pause.
-    // A maximized original is picked up at a smaller size, so Explorer lays its list out again first.
+    // The owner's: from a maximized original, which keeps its size (picked up smaller, it was laid out again and the
+    // file was lost).
     [InlineData("to another window, from a maximized window")]
     [InlineData("to another window, quickly, from a maximized window")]
-    // Far down a fuller folder, where the list moves most when the window is laid out at another size.
+    // Below 25 other files: at the restored size that row was out of sight.
     [InlineData("to another window, from a maximized window, down a full folder")]
     [InlineData("to another window, quickly, from a maximized window, down a full folder")]
     [InlineData("to another view")]
@@ -594,6 +596,7 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                     string[] landed = Directory.GetFileSystemEntries(other).Select(Path.GetFileName).OfType<string>().ToArray();
                     log.Append($"picked {view.DragsPickedUp} ({view.LastPickup}) press {view.LastPickupPress}; arrived [{string.Join(",", landed)}]; aside {view.SteppedAside}; concealed {WindowInfo.IsConcealed(window)}");
                     output.WriteLine(log.ToString());
+                    Assert.True(view.LastPickup == "on drag-me" && carried, "Not pressed on the file the view showed, or Windows didn't carry it: " + log);
                     Assert.True(landed.SequenceEqual(["drag-me"]), "The file didn't arrive: " + log);
                     Assert.True(!view.SteppedAside && view.KeepsUpdating && WindowInfo.IsConcealed(window), "The view or its original didn't go back: " + log);
                     return;
@@ -741,9 +744,11 @@ public sealed class ExplorerInputTests(Xunit.Abstractions.ITestOutputHelper outp
                 }
                 // The original comes up with the view's spot under the pointer, kept on the screen: on with the drag to its
                 // file list, as a hand would (with a wide folder pane the spot can be over a folder).
-                if (view.HandingOverDrop &&
-                    ChildWindows.Of(window, 200).FirstOrDefault(c => WindowInfo.ClassName(c) == "SHELLDLL_DefView") is var list and not 0)
+                if (what == "a file")
                 {
+                    Assert.True(view.HandingOverDrop, "The original didn't come up for the drop: " + log);
+                    nint list = ChildWindows.Of(window, 200).FirstOrDefault(c => WindowInfo.ClassName(c) == "SHELLDLL_DefView" && User32.IsWindowVisible(c));
+                    Assert.True(list != 0, "No file list in the original.");
                     Rectangle files = Desktop.BoundsOf(list);
                     Point from = Desktop.CursorPosition(), into = new(files.Left + files.Width * 2 / 3, files.Top + files.Height * 2 / 3);
                     for (int step = 1; step <= 10; step++)

@@ -36,6 +36,19 @@ internal static class DragAndDrop
         return new Rectangle(new Point(x, y), size);
     }
 
+    // As DropPlace, but the grabbed spot always on the area: a window bigger than it goes past its edges.
+    internal static Rectangle PickupPlace(Point pointer, Point grab, Size size, Rectangle area)
+    {
+        static int Place(int at, int spot, int length, int start, int end)
+        {
+            if (length <= end - start) return Math.Clamp(at - spot, start, end - length);
+            int least = Math.Max(end - length, start - spot), most = Math.Min(start, end - 1 - spot);
+            return Math.Max(least, Math.Min(at - spot, most));
+        }
+        return new Rectangle(Place(pointer.X, grab.X, size.Width, area.Left, area.Right),
+            Place(pointer.Y, grab.Y, size.Height, area.Top, area.Bottom), size.Width, size.Height);
+    }
+
     internal static ItemGrab? ItemAt(string answer)
     {
         if (!answer.StartsWith("item:", StringComparison.Ordinal)) return null;

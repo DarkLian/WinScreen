@@ -142,6 +142,7 @@ internal sealed class PipInteraction : IDisposable
 
     internal volatile Compatibility.DragHandOver HandsOverDrags;
     private int _itemQuery; // Each press's question, so a late answer to an earlier one is ignored.
+    private readonly Lock _itemGate = new();
 
     internal string LastItemAnswer { get; private set; } = "";
 
@@ -754,9 +755,12 @@ internal sealed class PipInteraction : IDisposable
         if (HandsOverDrags == Compatibility.DragHandOver.Links && onLink && button == MouseButtons.Left && !alt && hit == 1 &&
             _heldDelivered == MouseButtons.None && _pendingClick == MouseButtons.None)
         {
-            Interlocked.Increment(ref _itemQuery);
-            PressedItem = null;
-            _pressOnItem = 1;
+            lock (_itemGate)
+            {
+                _itemQuery++;
+                PressedItem = null;
+                _pressOnItem = 1;
+            }
             _pressAt = point; // Click or drag: the next moves or the release say which.
             _leftWaitsForDrag = true;
             _leftWaiting = press;
@@ -768,19 +772,26 @@ internal sealed class PipInteraction : IDisposable
             _pressAt = point; // Click or drag: the next moves or the release say which.
             _leftWaitsForDrag = true;
             _leftWaiting = press;
-            PressedItem = null;
-            _pressOnItem = -1;
-            int query = Interlocked.Increment(ref _itemQuery);
+            int query;
+            lock (_itemGate)
+            {
+                query = ++_itemQuery;
+                PressedItem = null;
+                _pressOnItem = -1;
+            }
             long asked = Environment.TickCount64;
             Point mapped = _messages.MappedScreen(point, map);
             if (!PipControlInput.Shared.Submit(_identity, _messages.TargetAt(mapped), mapped, PipControlInput.Request.IsItem,
                     result =>
                     {
-                        if (query != Volatile.Read(ref _itemQuery)) return;
-                        LastItemAnswer = $"{result.What} after {Environment.TickCount64 - asked} ms";
                         ItemGrab? item = result.Done ? DragAndDrop.ItemAt(result.What) : null;
-                        PressedItem = item;
-                        _pressOnItem = item is null ? 0 : 1;
+                        lock (_itemGate)
+                        {
+                            if (query != _itemQuery) return;
+                            LastItemAnswer = $"{result.What} after {Environment.TickCount64 - asked} ms";
+                            PressedItem = item;
+                            _pressOnItem = item is null ? 0 : 1;
+                        }
                     }))
                 _pressOnItem = 0;
             return;

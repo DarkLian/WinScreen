@@ -103,7 +103,8 @@ public sealed partial class PipWindow
         if (ViewState.Apply(modesBefore, ViewState.Request.DropStarts) == modesBefore) return;
         // Where the press takes the pressed item in the original as the view shows it: its own size, so it isn't laid
         // out again.
-        Point grab = live.PressedItem?.FromCorner ?? SourceSpotAt(pressed);
+        ItemGrab? item = live.PressedItem;
+        Point grab = item?.FromCorner ?? SourceSpotAt(pressed);
         if (!User32.GetWindowRect(_source, out Rect bounds)) return;
         nint before = _foregroundBeforeLive;
         EndLive(keepFocus: true); // The hook goes first: the press given below must reach the window.
@@ -119,10 +120,10 @@ public sealed partial class PipWindow
         Point press;
         try
         {
-            // With the pressed spot under the pointer. A window as big as the screen can't be moved to put it there:
-            // the press goes where the spot really is, the pointer going there and back below.
-            Rectangle at = DragAndDrop.DropPlace(pointer, grab, new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top),
-                Screen.FromPoint(pointer).WorkingArea);
+            // With the pressed spot under the pointer where it fits: otherwise the press goes where the spot really is,
+            // the pointer going there and back below.
+            Rectangle at = DragAndDrop.PickupPlace(pointer, grab, new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top),
+                PickupArea(pointer));
             _windows.ShowParkedForDrop(_source, at.Location, holdReveal: true);
             press = User32.GetWindowRect(_source, out Rect shownAt) ? new Point(shownAt.Left + grab.X, shownAt.Top + grab.Y) : pointer;
         }
@@ -140,7 +141,7 @@ public sealed partial class PipWindow
             Diagnostics.Log.Event("view.pickupAbandoned");
             return;
         }
-        LastPickup = live.PressedItem is { } item ? "on " + item.Name : "where pressed";
+        LastPickup = item is null ? "where pressed" : "on " + item.Name;
         LastPickupPress = press;
         // The pressed item is under the press now: the real window gets it, and the drag is its own from here. The press
         // is made at the item and the pointer goes straight back to the hand, in one batch of input: set apart, the
@@ -158,6 +159,16 @@ public sealed partial class PipWindow
         CheckRequest(modesBefore, ViewState.Request.DropStarts);
         DragsPickedUp++;
         Diagnostics.Log.Event("view.dragPickedUp", ("program", Diagnostics.LogValue.ProgramOf(_source)));
+    }
+
+    // The pointer's screen, unless its scale differs from the original's: moved there, the original would lay itself
+    // out again before the press. Then its own screen, where it is parked.
+    private Rectangle PickupArea(Point pointer)
+    {
+        nint monitor = User32.MonitorFromPoint(new NativePoint { X = pointer.X, Y = pointer.Y }, 2);
+        return Dpi.ScaleOf(monitor) == (int)Math.Round(Dpi.Of(_source) * 100.0 / Dpi.Default)
+            ? Screen.FromPoint(pointer).WorkingArea
+            : Screen.FromHandle(_source).WorkingArea;
     }
 
     private void StartGrowing()
@@ -243,6 +254,9 @@ public sealed partial class PipWindow
             else if (now - _dropOutsideSince >= DropPassedBy) EndDrop(keepFocus: _dropFromView);
             return;
         }
+        // Taken from the view and never carried by Windows (that ends it at once): no drop, nothing to wait for, and the
+        // original may be as big as the screen.
+        if (_dropFromView) { EndDrop(); return; }
         if (_dropReleasedAt == 0) _dropReleasedAt = now;
         nint foreground = User32.GetForegroundWindow();
         User32.GetWindowThreadProcessId(_source, out uint process);
