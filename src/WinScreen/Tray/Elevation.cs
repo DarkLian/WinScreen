@@ -43,7 +43,7 @@ internal sealed class SchtasksScheduler : ITaskScheduler
 
     public bool Run(string name) => Run("/Run", "/TN", name) == 0;
 
-    // Windows asks the person first. Velopack ends an uninstall hook after 30 seconds, so this waits 20 at most; a
+    // Windows asks the person first. Velopack ends an uninstall hook after 60 seconds, so this waits 20 at most; a
     // yes given later still removes the task.
     public bool DeleteAsAdministrator(string name, string? folder = null)
     {

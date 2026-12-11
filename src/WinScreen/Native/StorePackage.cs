@@ -26,6 +26,21 @@ internal static unsafe partial class StorePackage
     // folder is a package's.
     internal static bool HoldsPackage(string folder) => File.Exists(Path.Combine(folder, "AppxManifest.xml"));
 
+    // Whether the person has the Store's copy too; also when Windows can't say.
+    internal static bool InstalledBeside()
+    {
+        try
+        {
+            return new global::Windows.Management.Deployment.PackageManager().FindPackagesForUser("")
+                .Any(package => package.Id.Name.Contains("WinScreen", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            Diagnostics.Log.Swallowed(failure);
+            return true;
+        }
+    }
+
     private static bool Packaged()
     {
         uint length = 0;

@@ -70,6 +70,7 @@ internal static class Program
                 catch (IOException caught) { Diagnostics.Log.Swallowed(caught); }
                 RunningInstance.Close();
                 SettingsHost.EndLeftOver();
+                FinishUninstall();
             })
             .Run();
 
@@ -178,13 +179,39 @@ internal static class Program
         UiText.Initialize(settings.Language);
         // Called only once that copy is gone, so the log has a single writer.
         Log.Start(FilesFolder(role), "watcher", AppRoles.LogFile(role));
+        bool done = PutBackLeft(settings, role, out int left);
+        Log.Event("watcher.recovered", ("done", done), ("left", left));
+        Log.Flush(TimeSpan.FromSeconds(1));
+        return done;
+    }
+
+    private static bool PutBackLeft(AppSettings settings, AppRole role, out int left)
+    {
         var windows = new WindowController(settings.ExcludedPrograms, Journal(role));
         windows.RecoverFromJournal();
         // Sessions on a device that isn't there now wait for the next start; they don't keep the watcher going.
         ProgramSound.Recover(Native.AudioSessions.Instance, SoundJournal(role));
-        bool done = !windows.RecoveryBlocked && windows.PendingRestores == 0;
-        Log.Event("watcher.recovered", ("done", done), ("left", windows.PendingRestores));
-        Log.Flush(TimeSpan.FromSeconds(1));
-        return done;
+        left = windows.PendingRestores;
+        return !windows.RecoveryBlocked && left == 0;
+    }
+
+    private static void FinishUninstall()
+    {
+        ApplicationConfiguration.Initialize();
+        AppSettings settings = AppSettings.Load(Path.Combine(DataFolder, "settings.json"), keepDamaged: false);
+        UiText.Initialize(settings.Language);
+        MenuStyle.UseTheme(settings.Theme);
+
+        // The uninstaller ends WinScreen and its watcher before this runs, so nothing else puts their windows back.
+        bool allPutBack = PutBackLeft(settings, AppRole.Ordinary, out _);
+
+        new UninstallData(DataFolder)
+        {
+            Elapsed = () => DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime,
+            Quiet = () => Environment.GetEnvironmentVariable(AppRoles.DataFolderVariable) is not null ||
+                          UninstallData.AskedQuietly(Native.ParentProcess.CommandLineOf(Native.ParentProcess.Id)),
+            StoreCopy = Native.StorePackage.InstalledBeside,
+            Ask = UninstallQuestion.Delete,
+        }.Offer(allPutBack);
     }
 }

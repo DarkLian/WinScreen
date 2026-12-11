@@ -27,6 +27,7 @@ public sealed class ThemedDialogTests
                 Form[] dialogs =
                 [
                     new PlacementDialog("Exact", new Rectangle(10, 20, 300, 200)),
+                    new UninstallQuestion(TimeSpan.FromSeconds(30)),
                 ];
                 foreach (Form dialog in dialogs)
                     using (dialog)

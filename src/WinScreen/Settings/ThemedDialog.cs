@@ -107,7 +107,7 @@ internal class ThemedDialog : Form
         return box;
     }
 
-    protected void Buttons(string accept, string? cancel = null)
+    protected PlainButton Buttons(string accept, string? cancel = null)
     {
         var ok = new PlainButton { Text = accept, Primary = true, DialogResult = DialogResult.OK, Margin = new Padding(8, 0, 0, 0) };
         AcceptButton = ok;
@@ -119,6 +119,7 @@ internal class ThemedDialog : Form
         }
         else CancelButton = ok;
         _buttons.Controls.Add(ok);
+        return ok;
     }
 
     // For a window left open beside the work, where a button does something rather than answer.

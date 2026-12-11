@@ -720,6 +720,10 @@ tray.noTarget FA8773052FD038C2
 tray.openViews 347F250F25C9E65A
 tray.result DBC3A940CE8C0200
 tray.welcome A48743C18D41FA2A
+uninstall.delete E2D0A54968EAD24E
+uninstall.help 2C1163FDECAF664B
+uninstall.keep 183F00F483D3844E
+uninstall.question 154A1419A2544C32
 updates.available 433DDF5F3E25519C
 updates.availablePortable 72329108AA306F96
 updates.check F26F3275E735BDF6
