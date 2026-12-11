@@ -612,7 +612,6 @@
   "settings.pip.apps": "Interactive views",
   "settings.pip.apps.help": "For apps that don't work well inside a view. Clicking the view brings up the real window, which hides again when you switch away.",
   "settings.pip.apps.original": "Show original",
-  "settings.pip.apps.remove": "Remove {0} from this list",
   "settings.pip.autoMove": "Move Picture-in-Picture views away from text and images",
   "settings.pip.autoMoveHelp": "Views that move themselves don't appear in screenshots or screen sharing.",
   "settings.pip.interactive.about": "Interactive lets you control an app directly inside its view—clicks, typing, and scrolling go straight to the app. Enable it from a view's right-click menu. It works best with browsers, Electron apps like VS Code, and File Explorer.",

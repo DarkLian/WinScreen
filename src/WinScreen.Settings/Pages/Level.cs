@@ -19,7 +19,7 @@ public sealed partial class Level : StackPanel
         Children.Add(_number);
         _slider.ValueChanged += (_, args) =>
         {
-            _number.Text = ((int)Math.Round(args.NewValue)).ToString(System.Globalization.CultureInfo.CurrentCulture);
+            _number.Text = Text((int)Math.Round(args.NewValue));
             if (!_setting) Changed?.Invoke((int)Math.Round(args.NewValue));
         };
     }
@@ -36,6 +36,19 @@ public sealed partial class Level : StackPanel
 
     internal Slider Slider => _slider;
 
+    // What the number beside the slider says. It must fit the number's width, or the slider moves off the others' line.
+    internal Func<int, string>? Format
+    {
+        get;
+        set
+        {
+            field = value;
+            _number.Text = Text(Value);
+        }
+    }
+
+    private string Text(int value) => Format?.Invoke(value) ?? value.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
     internal int Value
     {
         get => (int)Math.Round(_slider.Value);
@@ -45,7 +58,7 @@ public sealed partial class Level : StackPanel
             try
             {
                 _slider.Value = value;
-                _number.Text = ((int)Math.Round(_slider.Value)).ToString(System.Globalization.CultureInfo.CurrentCulture);
+                _number.Text = Text((int)Math.Round(_slider.Value));
             }
             finally { _setting = false; }
         }

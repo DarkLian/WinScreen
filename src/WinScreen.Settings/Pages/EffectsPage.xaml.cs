@@ -222,7 +222,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
 
     private void AddTyped(string typed)
     {
-        NewApp.Text = "";
+        PageParts.Emptied(NewApp);
         Edit(() => _editor.Add(typed));
     }
 

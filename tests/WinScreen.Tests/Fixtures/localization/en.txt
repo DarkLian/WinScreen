@@ -614,7 +614,6 @@ settings.pin.thickness 7B5944144275EA10
 settings.pip.apps 81F7FA948BFE3A58
 settings.pip.apps.help 5904A3150D1B9A4B
 settings.pip.apps.original 16194A69C43D4F24
-settings.pip.apps.remove B4B6CEBAA86E34CE
 settings.pip.autoMove A639E11A5256B13D
 settings.pip.autoMoveHelp 88F4000EF33D366C
 settings.pip.interactive.about A2936CE2967DB2E5

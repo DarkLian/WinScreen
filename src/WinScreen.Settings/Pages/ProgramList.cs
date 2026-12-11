@@ -45,13 +45,13 @@ public sealed partial class ProgramList : StackPanel
         };
         _box.QuerySubmitted += (sender, args) => Add(args.ChosenSuggestion as string ?? sender.Text);
         _add.Click += (_, _) => Add(_box.Text);
-        _remove.Click += (_, _) => Remove();
+        _remove.Click += (_, _) => Remove(fromList: false);
         _list.SelectionChanged += (_, _) => _remove.IsEnabled = _list.SelectedIndex >= 0;
         _list.KeyDown += (_, args) =>
         {
             if (args.Key != VirtualKey.Delete || _list.SelectedIndex < 0) return;
             args.Handled = true;
-            Remove();
+            Remove(fromList: true);
         };
     }
 
@@ -101,25 +101,31 @@ public sealed partial class ProgramList : StackPanel
     private void Add(string typed)
     {
         string name = BackgroundPreferences.ProgramKey(typed);
-        _box.Text = "";
+        PageParts.Emptied(_box);
         if (name.Length == 0) return;
         List<string> names = [.. _read()];
         if (!names.Contains(name, StringComparer.OrdinalIgnoreCase)) _write([.. names, name]);
         Show();
     }
 
-    // The next name is chosen in its place; the keyboard goes back to the list when none is left to remove.
-    private void Remove()
+    // The next name is chosen in its place. Delete leaves the keyboard on it, Remove on itself: taking the chosen item
+    // away turns Remove off for a moment, which sends the keyboard on. Only the one item goes: items made anew can't
+    // take the keyboard until they are laid out. With none left the keyboard goes to the name box.
+    private void Remove(bool fromList)
     {
         int at = _list.SelectedIndex;
         if (at < 0) return;
         bool hadKeyboard = _remove.FocusState != FocusState.Unfocused;
         List<string> names = [.. _read()];
-        if (at >= names.Count) return;
+        if (at >= names.Count || at >= _list.Items.Count) return;
         names.RemoveAt(at);
+        _list.Items.RemoveAt(at);
+        _shown = [.. _shown.Where((_, index) => index != at)];
         _write(names);
         Show();
         if (names.Count > 0) _list.SelectedIndex = Math.Min(at, names.Count - 1);
-        if (hadKeyboard && !_remove.IsEnabled) _box.Focus(FocusState.Programmatic);
+        if (fromList && _list.SelectedItem is ListViewItem next) next.Focus(FocusState.Keyboard);
+        else if (hadKeyboard && _remove.IsEnabled) _remove.Focus(FocusState.Keyboard);
+        else if ((fromList || hadKeyboard) && !_remove.IsEnabled) _box.Focus(FocusState.Programmatic);
     }
 }

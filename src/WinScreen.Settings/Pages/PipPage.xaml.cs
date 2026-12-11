@@ -15,7 +15,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
 
     private readonly SettingsSession _session;
     private readonly List<int> _rates = [];
-    private string[]? _running;
     private bool _loading;
 
     internal PipPage(SettingsSession session)
@@ -33,11 +32,11 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         RecordingRate.ItemsSource = PipViewPreferences.RecordingRates.Select(rate => rate == 0 ? UiText.T("settings.pip.recordings.rate.view") : rate + " FPS").ToList();
         Replay.Minimum = PipViewPreferences.LeastReplaySeconds;
         Replay.Maximum = PipViewPreferences.MostReplaySeconds;
-        Replay.StepFrequency = Replay.SmallChange = PipViewPreferences.ReplayStep;
-        Replay.LargeChange = PipViewPreferences.ReplayStep * 6;
-        AutomationProperties.SetName(Replay, UiText.T("settings.pip.replay").TrimEnd(':', '：'));
-        AddApp.Content = PageParts.ButtonText(UiText.T("common.add"));
-        AutomationProperties.SetName(NewApp, UiText.T("programs.nameHint"));
+        Replay.Step = PipViewPreferences.ReplayStep;
+        Replay.Slider.LargeChange = PipViewPreferences.ReplayStep * 6;
+        Replay.Format = TimeText.Clock;
+        OriginalApps.Bind(UiText.T("settings.pip.apps.original"), UiText.T("programs.empty.excluded"), () => _session.Draft.Current.PipOriginalPrograms,
+            names => Change(settings => settings.PipOriginalPrograms = names));
 
         Load();
         Backend.SelectionChanged += (_, _) =>
@@ -81,11 +80,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
             RecordingFrameRate = PipViewPreferences.RecordingRates[Math.Max(0, RecordingRate.SelectedIndex)],
         });
         RecordSound.Toggled += (_, _) => Change(settings => settings.PipViews = settings.PipViews with { RecordSound = RecordSound.IsOn });
-        Replay.ValueChanged += (_, args) =>
-        {
-            ReplayText.Text = TimeText.Of((int)args.NewValue, brief: true);
-            Change(settings => settings.PipViews = settings.PipViews with { ReplaySeconds = (int)args.NewValue });
-        };
+        Replay.Changed += value => Change(settings => settings.PipViews = settings.PipViews with { ReplaySeconds = value });
         KeepHidden.Toggled += (_, _) => Change(settings => settings.PipViews = settings.PipViews with { KeepHiddenOnNewViews = KeepHidden.IsOn });
         MinimizedOriginals.Toggled += (_, _) => Change(settings => settings.PipViews = settings.PipViews with
         {
@@ -98,14 +93,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         {
             HoverPreview = (PipHoverPreview)Math.Max(0, Preview.SelectedIndex),
         });
-
-        NewApp.TextChanged += (sender, args) =>
-        {
-            AddApp.IsEnabled = sender.Text.Trim().Length > 0;
-            PageParts.Suggest(sender, args, ref _running);
-        };
-        NewApp.QuerySubmitted += (sender, args) => Add(args.ChosenSuggestion as string ?? sender.Text);
-        AddApp.Click += (_, _) => Add(NewApp.Text);
     }
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>
@@ -113,8 +100,9 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         (UiText.T("pip.rendering").TrimEnd(':', '：'), Backend), (UiText.T("pip.frameRate").TrimEnd(':', '：'), FrameRate),
         (UiText.T("pip.scaling").TrimEnd(':', '：'), Scaling), (UiText.T("pip.opacityPercent").TrimEnd(':', '：'), ViewOpacity),
         (UiText.T("pip.captureBorder.hide"), CaptureBorder), (UiText.T("pip.diagnostics.includeHardware"), Diagnostics),
-        (UiText.T("settings.pip.autoMove"), AutoMove), (UiText.T("settings.pip.apps"), NewApp),
-        (UiText.T("settings.pip.apps.original"), NewApp), (UiText.T("settings.pip.middleScroll"), MiddleScroll),
+        (UiText.T("settings.pip.autoMove"), AutoMove), (UiText.T("settings.pip.apps"), OriginalApps.Box),
+        (UiText.T("settings.pip.apps.original"), OriginalApps.Box),
+        (UiText.T("settings.pip.middleScroll"), MiddleScroll),
         (UiText.T("settings.pip.pictures.after").TrimEnd(':', '：'), PictureSave),
         (UiText.T("settings.pip.pictures.folder").TrimEnd(':', '：'), PictureFolderChange),
         (UiText.T("settings.pip.recordings.folder").TrimEnd(':', '：'), RecordingFolderChange),
@@ -149,7 +137,6 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         RecordingRate.SelectedIndex = Math.Max(0, Array.IndexOf(PipViewPreferences.RecordingRates, views.RecordingFrameRate));
         RecordSound.IsOn = views.RecordSound;
         Replay.Value = views.ReplaySeconds;
-        ReplayText.Text = TimeText.Of(views.ReplaySeconds, brief: true);
         KeepHidden.IsOn = views.KeepHiddenOnNewViews;
         MinimizedOriginals.IsOn = views.KeepMinimizedOriginalsOnTaskbar;
         Taskbar.IsOn = views.MinimizeToTaskbar;
@@ -158,7 +145,7 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         Preview.SelectedIndex = (int)views.HoverPreview;
         ShowBackend();
         ShowFolders();
-        RebuildApps();
+        OriginalApps.Show();
         _loading = false;
     }
 
@@ -191,62 +178,5 @@ public sealed partial class PipPage : UserControl, ISettingsPage
         if (App.Window is not { } window) return null;
         var picker = new FolderPicker(window.AppWindow.Id);
         return (await picker.PickSingleFolderAsync())?.Path is { Length: > 0 } path ? path : null;
-    }
-
-    private static string ProgramName(string program)
-    {
-        string name = program.Trim();
-        return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
-    }
-
-    private void Add(string program)
-    {
-        string name = ProgramName(program);
-        NewApp.Text = "";
-        if (name.Length == 0 || _session.Draft.Current.PipOriginalPrograms.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
-        Change(changed => changed.PipOriginalPrograms = [.. changed.PipOriginalPrograms, name]);
-        RebuildApps();
-    }
-
-    private void RebuildApps(int focusRemoveAt = -1)
-    {
-        AppRows.Children.Clear();
-        var removes = new List<Button>();
-        foreach (string program in _session.Draft.Current.PipOriginalPrograms)
-        {
-            int place = removes.Count;
-            var remove = new Button { Content = new FontIcon { Glyph = "\uE74D", FontSize = 14 }, Padding = new Thickness(8, 6, 8, 6) };
-            AutomationProperties.SetName(remove, string.Format(UiText.T("settings.pip.apps.remove"), program));
-            remove.Click += (_, _) =>
-            {
-                Change(changed => changed.PipOriginalPrograms =
-                    [.. changed.PipOriginalPrograms.Where(item => !item.Equals(program, StringComparison.OrdinalIgnoreCase))]);
-                // Not from inside the click of a button this removes.
-                DispatcherQueue.TryEnqueue(() => RebuildApps(place));
-            };
-            removes.Add(remove);
-            AppRows.Children.Add(Row(program, remove));
-        }
-        // The keyboard goes to the next remove button, or the name box when none is left.
-        if (focusRemoveAt >= 0)
-        {
-            if (removes.Count > 0) removes[Math.Min(focusRemoveAt, removes.Count - 1)].Focus(FocusState.Programmatic);
-            else NewApp.Focus(FocusState.Programmatic);
-        }
-    }
-
-    private static Grid Row(string program, Button remove)
-    {
-        var row = new Grid { MinHeight = 40, ColumnSpacing = 10 };
-        foreach (GridLength width in new[] { new GridLength(AppIcons.Size), new GridLength(1, GridUnitType.Star), GridLength.Auto })
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-        var label = new TextBlock { Text = program, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Grid.SetColumn(label, 1);
-        Grid.SetColumn(remove, 2);
-        remove.VerticalAlignment = VerticalAlignment.Center;
-        row.Children.Add(AppIcons.For(program));
-        row.Children.Add(label);
-        row.Children.Add(remove);
-        return row;
     }
 }

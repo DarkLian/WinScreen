@@ -612,7 +612,6 @@
   "settings.pip.apps": "互動式子母畫面",
   "settings.pip.apps.help": "適用於在子母畫面中無法正常使用的應用程式。點選子母畫面會開啟原視窗，切走後再次自動隱藏。",
   "settings.pip.apps.original": "顯示原視窗",
-  "settings.pip.apps.remove": "從此清單中移除 {0}",
   "settings.pip.autoMove": "讓子母畫面避開文字和影像",
   "settings.pip.autoMoveHelp": "自動移動的子母畫面不會出現在螢幕擷取和螢幕分享中。",
   "settings.pip.interactive.about": "開啟「互動」後，可直接在子母畫面內操作原應用程式——點選、輸入和捲動都會即時傳給原程式。以滑鼠右鍵點選子母畫面即可在選單中開啟。在瀏覽器、VS Code 等 Electron 應用程式以及檔案總管中效果最佳。",

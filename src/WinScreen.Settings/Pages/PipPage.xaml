@@ -45,11 +45,7 @@
             <StackPanel Spacing="8">
                 <TextBlock Style="{StaticResource ColumnHeading}" Text="{local:T Key=settings.pip.apps.original}" />
                 <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.pip.apps.help}" />
-                <StackPanel x:Name="AppRows" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <AutoSuggestBox x:Name="NewApp" Width="300" PlaceholderText="{local:T Key=programs.nameHint}" />
-                    <Button x:Name="AddApp" IsEnabled="False" />
-                </StackPanel>
+                <pages:ProgramList x:Name="OriginalApps" />
             </StackPanel>
         </Border>
         <tk:SettingsCard Header="{local:T Key=settings.pip.middleScroll}" Description="{local:T Key=settings.pip.middleScrollHelp}">
@@ -86,10 +82,7 @@
         </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=settings.pip.replay, Label=True}" Description="{local:T Key=settings.pip.replay.help}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <Slider x:Name="Replay" Width="200" VerticalAlignment="Center" IsThumbToolTipEnabled="False" />
-                <TextBlock x:Name="ReplayText" MinWidth="80" VerticalAlignment="Center" />
-            </StackPanel>
+            <pages:Level x:Name="Replay" />
         </tk:SettingsCard>
 
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=pip.hover.title}" />

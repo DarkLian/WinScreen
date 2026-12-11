@@ -322,17 +322,89 @@ public sealed class NewSettingsTests : IDisposable
         Desktop.GainForegroundRights();
         Desktop.Activate(window);
         Click(window, Control(window, English("pip.open")));
-        string Remove(string app) => string.Format(English("settings.pip.apps.remove"), app);
-        Rectangle third = Shown(window, Remove("app3")).Bounds;
+        // Show original is a list like the other app lists (owner, 12 Dec 2026): Delete takes the chosen app away, and
+        // the next one is chosen in its place.
+        Rectangle third = Shown(window, "app3").Bounds;
         SaveLook(window, "new-settings-show-original");
         Click(window, third);
+        Thread.Sleep(400);
+        Desktop.Press(Keys.Delete);
         Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app3"), 3000), "app3 wasn't removed.");
-        Assert.True(Desktop.WaitFor(() => BrowserAccessibility.Read(window, maxDepth: 40).Any(control => control.Focused && control.Name == Remove("app4")), 3000),
-            "The keyboard isn't on the remove button that took app3's place.");
+        Desktop.Press(Keys.Delete);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app4"), 3000),
+            "app4 wasn't chosen in app3's place: " + string.Join(", ", AppSettings.Load(SettingsFile).PipOriginalPrograms));
+        Assert.Equal(["app1", "app2", "app5", "app6", "app7", "app8"], AppSettings.Load(SettingsFile).PipOriginalPrograms);
+        // Remove keeps the keyboard, on the next app chosen.
+        Click(window, Shown(window, "app5").Bounds);
+        Click(window, Found(window, English("settings.pip.apps.original") + ": " + English("common.remove").Replace("&", "")).Bounds);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app5"), 3000), "Remove didn't remove app5.");
+        Desktop.Press(Keys.Space);
+        Assert.True(Desktop.WaitFor(() => !AppSettings.Load(SettingsFile).PipOriginalPrograms.Contains("app6"), 3000),
+            "Remove lost the keyboard: " + string.Join(", ", AppSettings.Load(SettingsFile).PipOriginalPrograms));
         List<BrowserAccessibility.Control> changes = [.. BrowserAccessibility.Read(window, maxDepth: 40)
             .Where(control => control.Name == English("settings.pip.pictures.change"))];
         Assert.Equal(2, changes.Count);
         Assert.Single(changes, control => !control.Enabled); // Pictures' folder; recordings still have theirs.
+    }
+
+    // Owner, 12 Dec 2026: a suggestion clicked was added, but its list stayed open over the page, and no click elsewhere
+    // closed it. On Effects, where it was seen, and on a list of apps. Explorer always runs.
+    [Fact]
+    public void A_suggestion_clicked_is_added_and_its_list_closes()
+    {
+        if (!Started(new AppSettings())) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        // The list opens above the box when the box is low in the window. A list of apps shows the one added as an item
+        // of the same name: listed is how many such items stay once it is added.
+        void AddByItsSuggestion(string box, Func<AppSettings, bool> added, int listed, string page)
+        {
+            Click(window, Shown(window, box).Bounds);
+            Thread.Sleep(400);
+            Desktop.TypeCharacters(window, "explore");
+            List<BrowserAccessibility.Control> Items() => [.. BrowserAccessibility.Read(window, maxDepth: 40)
+                .Where(control => control.Type == 50007 && control.Name == "explorer" && !control.Bounds.IsEmpty)];
+            Assert.True(Desktop.WaitFor(() => Items().Count > 0, 5000), $"explorer wasn't suggested on {page}.");
+            Click(window, Items()[0].Bounds);
+            Assert.True(Desktop.WaitFor(() => added(AppSettings.Load(SettingsFile)), 3000), $"explorer wasn't added on {page}.");
+            Thread.Sleep(500);
+            SaveLook(window, "new-settings-suggestion-added-" + page);
+            Assert.True(Items().Count == listed, $"The suggestions stayed open on {page} after explorer was added: " +
+                string.Join(", ", Items().Select(item => item.Bounds)));
+            Assert.DoesNotContain(BrowserAccessibility.Read(window, maxDepth: 40), control => control.Value == "explorer");
+        }
+        Click(window, Control(window, English("settings.backgrounds")));
+        AddByItsSuggestion(English("programs.nameHint"),
+            settings => settings.Backgrounds.Apps.Any(app => app.Program == "explorer"), 0, "effects");
+        Click(window, Control(window, English("pip.open")));
+        AddByItsSuggestion(English("settings.pip.apps.original") + ": " + English("programs.nameHint"),
+            settings => settings.PipOriginalPrograms.Contains("explorer"), 1, "pip");
+    }
+
+    // Owner, 12 Dec 2026: Keep a view's last sat left of every other slider, as its time took more room than a number.
+    // Its time fits a number's room now, at its longest too. Turn on interactive mode for new views saves.
+    [Fact]
+    public void Keep_a_views_last_lines_up_with_the_other_sliders_and_interactive_for_new_views_saves()
+    {
+        if (!Started(new AppSettings())) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("pip.open")));
+        Rectangle opacity = Shown(window, English("pip.opacityPercent")).Bounds;
+        Rectangle replay = Shown(window, English("settings.pip.replay")).Bounds; // The page moves down, never across.
+        // A slider's bounds reach 2 px further at its far end.
+        Assert.True(Math.Abs(replay.Left - opacity.Left) <= 1 && Math.Abs(replay.Right - opacity.Right) <= 2,
+            $"Keep a view's last {replay} isn't in line with View opacity {opacity}.");
+        Click(window, replay);
+        Thread.Sleep(300);
+        Desktop.Press(Keys.End);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).PipViews.ReplaySeconds == 600, 3000), "End didn't choose 10 minutes.");
+        Rectangle longest = Found(window, English("settings.pip.replay")).Bounds;
+        SaveLook(window, "new-settings-replay-longest");
+        Assert.True(Math.Abs(longest.Left - replay.Left) <= 1 && Math.Abs(longest.Right - replay.Right) <= 2,
+            $"At 10 minutes Keep a view's last moved from {replay} to {longest}.");
     }
 
     // As the old window: the side list's pages have coloured pictures, and a name box's suggestions show each running

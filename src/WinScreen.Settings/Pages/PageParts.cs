@@ -47,6 +47,15 @@ internal static class PageParts
         box.ItemsSource = text.Length == 0 ? null : running!.Where(name => name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
     }
 
+    // Once a name is added. Text set from code isn't typing, so Suggest leaves the list as it was, and it stayed open
+    // over the page.
+    internal static void Emptied(AutoSuggestBox box)
+    {
+        box.Text = "";
+        box.ItemsSource = null;
+        box.IsSuggestionListOpen = false;
+    }
+
     // Hover text is left out of WinScreen: a control that brings its own (the colour picker's colour names) has it
     // unseen. Taken away, the picker's own code fails on it.
     internal static void WithoutToolTips(DependencyObject root)

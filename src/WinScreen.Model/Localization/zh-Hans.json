@@ -612,7 +612,6 @@
   "settings.pip.apps": "交互式画中画",
   "settings.pip.apps.help": "适用于在画中画中无法正常使用的应用。点击画中画会打开原窗口，切走后再次自动隐藏。",
   "settings.pip.apps.original": "显示原窗口",
-  "settings.pip.apps.remove": "从此列表中删除 {0}",
   "settings.pip.autoMove": "让画中画避开文字和图像",
   "settings.pip.autoMoveHelp": "自动移动的画中画不会出现在截图和屏幕共享中。",
   "settings.pip.interactive.about": "开启“交互”后，可直接在画中画内操作原应用——点击、输入和滚动都会实时传给原程序。右键点击画中画即可在菜单中开启。在浏览器、VS Code 等 Electron 应用以及文件资源管理器中效果最佳。",

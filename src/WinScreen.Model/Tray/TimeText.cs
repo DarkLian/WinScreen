@@ -16,4 +16,8 @@ internal static class TimeText
             : string.Format(CultureInfo.CurrentCulture, brief ? T("time.short.seconds") : T("time.seconds"), rest);
         return whole is null ? part! : part is null ? whole : whole + " " + part;
     }
+
+    // "2:30", as a video's length: short enough to sit beside a slider without moving it.
+    internal static string Clock(int seconds) =>
+        string.Format(CultureInfo.CurrentCulture, "{0}:{1:00}", seconds / 60, seconds % 60);
 }
