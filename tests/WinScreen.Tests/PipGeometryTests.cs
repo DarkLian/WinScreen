@@ -71,6 +71,25 @@ public class PipGeometryTests
     }
 
     [Fact]
+    public void A_window_in_the_capture_is_read_by_what_is_round_it()
+    {
+        var anchor = new Rectangle(160, 160, 48, 48);
+
+        // Its own icon on a plain background: calm, and nothing else changes.
+        bool[,] plain = PipGeometry.ReadAround(Busy(anchor, new Rectangle(0, 0, 32, 32)), Screen, [anchor]);
+        Assert.Equal(Busy(new Rectangle(0, 0, 32, 32)), plain);
+
+        // In the middle of content: busy under it too.
+        bool[,] content = PipGeometry.ReadAround(Busy(new Rectangle(128, 128, 112, 112)), Screen, [anchor]);
+        Assert.Equal(Busy(new Rectangle(128, 128, 112, 112)), content);
+
+        // At the screen's edge, and partly off it, only the cells on the screen count.
+        var corner = new Rectangle(300, 300, 48, 48);
+        Assert.Equal(Busy(), PipGeometry.ReadAround(Busy(new Rectangle(304, 304, 16, 16)), Screen, [corner]));
+        Assert.Equal(Busy(), PipGeometry.ReadAround(Busy(), Screen, [new Rectangle(400, 400, 48, 48)]));
+    }
+
+    [Fact]
     public void A_full_screen_of_content_leaves_the_view_where_it_is()
     {
         Assert.Null(PipGeometry.CalmerSpot(Busy(Screen), Screen, new Rectangle(32, 32, 96, 96)));

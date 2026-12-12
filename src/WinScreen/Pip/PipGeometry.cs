@@ -232,6 +232,37 @@ public static class PipGeometry
             Math.Min(area.Top + best.Row * ContentCell, area.Bottom - view.Height));
     }
 
+    // The cells under windows the capture saw but that aren't content: busy when most of the cells round them are.
+    public static bool[,] ReadAround(bool[,] busy, Rectangle area, IEnumerable<Rectangle> hiding)
+    {
+        int rows = busy.GetLength(0), columns = busy.GetLength(1);
+        var cells = (bool[,])busy.Clone();
+        foreach (Rectangle window in hiding)
+        {
+            if (!window.IntersectsWith(area)) continue;
+            int top = Math.Max(0, (window.Top - area.Top) / ContentCell), left = Math.Max(0, (window.Left - area.Left) / ContentCell);
+            int bottom = Math.Min(rows - 1, (window.Bottom - 1 - area.Top) / ContentCell);
+            int right = Math.Min(columns - 1, (window.Right - 1 - area.Left) / ContentCell);
+            if (top > bottom || left > right) continue;
+            int round = 0, busyRound = 0;
+            for (int row = top - 1; row <= bottom + 1; row++)
+            {
+                for (int column = left - 1; column <= right + 1; column++)
+                {
+                    bool inside = row >= top && row <= bottom && column >= left && column <= right;
+                    if (inside || row < 0 || row >= rows || column < 0 || column >= columns) continue;
+                    round++;
+                    if (busy[row, column]) busyRound++;
+                }
+            }
+            bool under = round > 0 && busyRound * 2 >= round;
+            for (int row = top; row <= bottom; row++)
+                for (int column = left; column <= right; column++)
+                    cells[row, column] = under;
+        }
+        return cells;
+    }
+
     public static readonly RectangleF WholeView = new(0, 0, 1, 1);
 
     public static RectangleF ZoomAround(RectangleF view, PointF spot, double factor)

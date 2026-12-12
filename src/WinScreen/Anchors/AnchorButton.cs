@@ -128,13 +128,20 @@ internal sealed class AnchorButton : Form
             Invalidate();
         }
 
-        if (_excluded != excludeFromCapture && IsHandleCreated)
+        if (IsHandleCreated && (_excluded != excludeFromCapture || _kindChanged || _excluded && !_outOfCapture))
         {
             _excluded = excludeFromCapture;
+            _kindChanged = false;
             User32.SetWindowDisplayAffinity(Handle, excludeFromCapture ? User32.WDA_EXCLUDEFROMCAPTURE : User32.WDA_NONE);
+            // Windows 10 refuses this for a window drawn as a whole picture (No background).
+            _outOfCapture = User32.GetWindowDisplayAffinity(Handle, out uint affinity) && affinity == User32.WDA_EXCLUDEFROMCAPTURE;
         }
         if (plain) DrawPlain();
     }
+
+    private bool _outOfCapture, _kindChanged;
+
+    internal bool OutOfCapture => _outOfCapture;
 
     private bool _plain;
     private double _plainOpacity = 1;
@@ -149,6 +156,7 @@ internal sealed class AnchorButton : Form
         if (plain) Opacity = 1;
         _plain = plain;
         _drawnPlain = "";
+        _kindChanged = true;
         if (!IsHandleCreated) return;
         long style = User32.GetWindowLongPtr(Handle, User32.GWL_EXSTYLE);
         User32.SetWindowLongPtr(Handle, User32.GWL_EXSTYLE, (nint)(style & ~User32.WS_EX_LAYERED));

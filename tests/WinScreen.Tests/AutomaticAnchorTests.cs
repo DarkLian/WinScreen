@@ -156,7 +156,10 @@ public sealed class AutomaticAnchorTests
             anchors.Toggle(manualTarget.Handle);
             anchors.SyncAutomatic([automaticTarget.Handle]);
             Form manual = Buttons()[0], automatic = Buttons()[1];
-            Assert.True(User32.GetWindowDisplayAffinity(automatic.Handle, out uint affinity) && affinity == User32.WDA_EXCLUDEFROMCAPTURE);
+            // Windows 10 keeps a No background Anchor in the capture; the check then reads round it (test below).
+            bool outOfCapture = User32.GetWindowDisplayAffinity(automatic.Handle, out uint affinity) && affinity == User32.WDA_EXCLUDEFROMCAPTURE;
+            Assert.Equal(outOfCapture, ((AnchorButton)automatic).OutOfCapture);
+            Assert.True(outOfCapture || Environment.OSVersion.Version.Build < 22000, "Windows 11 left the Anchor in the capture.");
             Point manualAt = manual.Location, automaticAt = automatic.Location;
 
             bool[,] Busy(Rectangle area)
@@ -176,6 +179,35 @@ public sealed class AutomaticAnchorTests
 
             anchors.Configure(new AnchorPreferences());
             Assert.True(User32.GetWindowDisplayAffinity(automatic.Handle, out affinity) && affinity == User32.WDA_NONE);
+        });
+    }
+
+    [Fact]
+    public void An_Anchor_seen_in_the_capture_is_not_moved_by_its_own_icon()
+    {
+        using var target = new TargetProcess(Back);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var anchors = new AnchorSet();
+            // Avoid content off: the Anchor stays in the capture, as No background does on Windows 10.
+            anchors.Configure(new AnchorPreferences());
+            anchors.SyncAutomatic([target.Handle]);
+            var anchor = (AnchorButton)Buttons()[0];
+            Assert.False(anchor.OutOfCapture);
+            Point at = anchor.Location;
+
+            bool[,] OnlyItsIcon(Rectangle area)
+            {
+                var cells = new bool[area.Height / 16, area.Width / 16];
+                Rectangle icon = Rectangle.Intersect(anchor.Bounds, area);
+                for (int row = (icon.Top - area.Top) / 16; row <= (icon.Bottom - 1 - area.Top) / 16; row++)
+                    for (int column = (icon.Left - area.Left) / 16; column <= (icon.Right - 1 - area.Left) / 16; column++)
+                        cells[row, column] = true;
+                return cells;
+            }
+
+            anchors.AvoidContent(OnlyItsIcon);
+            Assert.Equal(at, anchor.Location);
         });
     }
 
@@ -277,7 +309,9 @@ public sealed class AutomaticAnchorTests
             Assert.Equal([hidden.Handle], anchors.Automatic);
             Assert.False(anchors.Has(hidden.Handle));
 
-            User32.SetWindowPos(hidden.Handle, 0, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
+            // Uncovered by lowering the cover: Windows 10 keeps another process's window from being raised over the
+            // window in front unless this one may bring windows forward, which depends on the tests run before.
+            User32.SetWindowPos(cover.Handle, User32.HWND_BOTTOM, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             Pump(2000, () => anchors.Automatic.Count == 0);
             Assert.Empty(anchors.Automatic);

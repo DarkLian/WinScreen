@@ -228,13 +228,17 @@ public sealed class AnchorSet : IDisposable
             HasView?.Invoke(anchor.Target) == true, _preferences.AvoidContent, TitleOf(anchor));
     }
 
-    // Anchors are left out of screen capture while this is on, so the check sees what's under them.
+    // Anchors are left out of screen capture while this is on, so the check sees what's under them. One Windows keeps
+    // in the capture (No background on Windows 10) is judged by what is round it, not by its own icon.
     internal void AvoidContent(Func<Rectangle, bool[,]> busyCells)
     {
         foreach (AnchorButton anchor in _anchors.Values.Where(anchor => anchor.Automatic && !anchor.Placed).ToArray())
         {
             Rectangle area = Screen.FromRectangle(anchor.Bounds).WorkingArea;
-            if (PipGeometry.CalmerSpot(busyCells(area), area, anchor.Bounds) is not { } spot)
+            List<Rectangle> seen = [.. _anchors.Values.Where(other => !other.IsDisposed && other.Visible && !other.OutOfCapture)
+                .Select(other => other.Bounds)];
+            bool[,] cells = seen.Count == 0 ? busyCells(area) : PipGeometry.ReadAround(busyCells(area), area, seen);
+            if (PipGeometry.CalmerSpot(cells, area, anchor.Bounds) is not { } spot)
                 continue;
             var moved = new Rectangle(spot, anchor.Size);
             if (!_anchors.Values.Any(other => !ReferenceEquals(other, anchor) && other.Bounds.IntersectsWith(moved)))
