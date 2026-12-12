@@ -17,7 +17,7 @@
       "Run as administrator asks only once when WinScreen starts.",
       "A shortcut another app holds no longer blocks every change in Settings.",
       "Enter presses OK in WinScreen's questions.",
-      "4 other fixes."
+      "5 other fixes."
     ],
     "zh-Hans": [
       "# 新功能",
@@ -36,7 +36,7 @@
       "以管理员身份运行在 WinScreen 启动时只询问一次。",
       "其他应用占用的快捷键不再阻止设置中的所有更改。",
       "在 WinScreen 的提示中按 Enter 即为确定。",
-      "另有 4 项修复。"
+      "另有 5 项修复。"
     ],
     "zh-Hant": [
       "# 新功能",
@@ -55,7 +55,7 @@
       "以系統管理員身分執行在 WinScreen 啟動時只詢問一次。",
       "其他應用程式佔用的快捷鍵不再阻擋設定中的所有變更。",
       "在 WinScreen 的提示中按 Enter 即為確定。",
-      "另有 4 項修正。"
+      "另有 5 項修正。"
     ]
   },
   "1.7.0": {
