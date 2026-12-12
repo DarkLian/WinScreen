@@ -11,8 +11,18 @@ namespace WinScreen.Tests;
 
 /// <summary>A Chromium browser used through a view: pointer shapes, clicks, selecting, typing and its tab strip.</summary>
 [Trait("Category", "Interactive")]
-public sealed class BrowserInputTests(Xunit.Abstractions.ITestOutputHelper output)
+public sealed class BrowserInputTests
 {
+    private readonly Xunit.Abstractions.ITestOutputHelper output;
+
+    public BrowserInputTests(Xunit.Abstractions.ITestOutputHelper output)
+    {
+        this.output = output;
+        // A test that started WinScreen in this process leaves its settings behind, where Enhanced hover is on in browsers
+        // and the browser then takes a middle click itself. Each test starts as in a run of its own, with nothing on.
+        PipHoverApps.Preferences = new WinScreen.Settings.PipHoverPreferences { ChooseForMe = false };
+    }
+
     private const string EdgePath = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
     [StructLayout(LayoutKind.Sequential)]
     private struct CursorInfo { public int Size; public int Flags; public nint Cursor; public int X, Y; }
