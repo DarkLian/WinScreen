@@ -1,13 +1,13 @@
 {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "description": "Keep any window, or part of one, in view while you work.",
     "homepage": "https://github.com/DarkLian/WinScreen",
     "license": "MIT",
     "notes": "WinScreen is in the tray. Scoop updates it.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/DarkLian/WinScreen/releases/download/v1.7.0/WinScreen-1.7.0-release-x64-Portable.zip",
-            "hash": "EE7FE064E334BAB78FF2A490AF54917068B083C2E5FA7299FD1B6D14971BFC03"
+            "url": "https://github.com/DarkLian/WinScreen/releases/download/v1.7.1/WinScreen-1.7.1-release-x64-Portable.zip",
+            "hash": "D4AE89304AEBDFEB99E225D200F119B1BEFE20CCCE5918822A181AF2C3431176"
         }
     },
     "shortcuts": [
