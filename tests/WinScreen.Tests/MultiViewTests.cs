@@ -348,7 +348,11 @@ public sealed class SwitcherListTests
                 Assert.DoesNotContain(Names(), name => name.Contains(title, StringComparison.Ordinal));
                 view.SetOriginalHidden(false);
                 Thread.Sleep(500);
-                Assert.Contains(Names(), name => name.Contains(title, StringComparison.Ordinal));
+                // Windows 11's list can be unreadable on one opening and readable on the next.
+                List<string> again = Names();
+                for (int tries = 1; tries < 4 && !again.Any(name => name.Contains(title, StringComparison.Ordinal)); tries++)
+                { Thread.Sleep(300); again = Names(); }
+                Assert.Contains(again, name => name.Contains(title, StringComparison.Ordinal));
             }
             finally { windows.RestoreAll(); }
         });

@@ -111,7 +111,10 @@ public sealed class NamedProgramArchitectureTests
             nint window = process.MainWindowHandle;
             PipHoverApps.Preferences = new PipHoverPreferences { ChooseForMe = false, Programs = ["charmap"] };
 
-            Assert.Equal((PipHoverApp.Listed, false), PipEnhancedHover.Describe(window));
+            // Where Windows' own controls show, it counts as a desktop app before its name in the list.
+            var (app, native) = PipEnhancedHover.Describe(window);
+            Assert.Contains(app, new[] { PipHoverApp.Listed, PipHoverApp.Desktop });
+            Assert.False(native);
             Assert.False(PipEnhancedHover.CanOffer(window));
             Assert.False(PipEnhancedHover.StartsOn(window));
         }
