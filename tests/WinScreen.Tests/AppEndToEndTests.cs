@@ -116,7 +116,7 @@ public sealed class AppEndToEndTests : IDisposable
         Assert.True(Desktop.WaitFor(() => Desktop.Alpha(target.Handle) == 0), "The new view didn't hide its original.");
         Rectangle view = Desktop.BoundsOf(pip);
         Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
-        Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
+        Assert.True(Desktop.WaitFor(ViewMenuOpen), $"The view's menu didn't open; in front {Windows.WindowInfo.Title(User32.GetForegroundWindow())}.");
         Desktop.Press(Keys.K); // Keep hidden, off
         Assert.True(Desktop.WaitFor(() => Desktop.Alpha(target.Handle) is null or 255),
             $"The original wasn't shown again: alpha {Desktop.Alpha(target.Handle)}, in front {Windows.WindowInfo.Title(User32.GetForegroundWindow())}\n" + LogTail());
@@ -1916,6 +1916,18 @@ public sealed class AppEndToEndTests : IDisposable
     {
         User32.GetWindowThreadProcessId(User32.GetForegroundWindow(), out uint owner);
         return owner == _app.Id;
+    }
+
+    // A menu is a window of its own, of the drop-shadow class; the view itself in front says nothing about it.
+    private bool ViewMenuOpen()
+    {
+        bool open = false;
+        Desktop.EachProcessWindow(_app.Id, window =>
+        {
+            string name = Windows.WindowInfo.ClassName(window);
+            open |= name.Contains(".Window.20808.", StringComparison.Ordinal) || name.Contains(".Window.808.", StringComparison.Ordinal);
+        });
+        return open;
     }
 
     [Fact]
