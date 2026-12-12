@@ -42,7 +42,7 @@ param(
     [string]$Published,
     [switch]$SkipBuild,
     [string]$ResultsDirectory,
-    [int]$TimeoutMinutes = 60,
+    [int]$TimeoutMinutes = 100,
     # Leave the VM running after the run, to look around. The next run still restores the checkpoint.
     [switch]$KeepRunning,
     # Runs the tests as administrator in the VM (the task runs at the highest level for this run only), for what

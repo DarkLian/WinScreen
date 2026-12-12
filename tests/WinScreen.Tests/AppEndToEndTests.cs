@@ -118,7 +118,8 @@ public sealed class AppEndToEndTests : IDisposable
         Desktop.RightClickOn(new Point(view.Left + 60, view.Top + 60), pip);
         Assert.True(Desktop.WaitFor(ForegroundIsApp), "The view's menu didn't open.");
         Desktop.Press(Keys.K); // Keep hidden, off
-        Assert.True(Desktop.WaitFor(() => Desktop.Alpha(target.Handle) is null or 255), "The original wasn't shown again.");
+        Assert.True(Desktop.WaitFor(() => Desktop.Alpha(target.Handle) is null or 255),
+            $"The original wasn't shown again: alpha {Desktop.Alpha(target.Handle)}, in front {Windows.WindowInfo.Title(User32.GetForegroundWindow())}\n" + LogTail());
         Focus(target);
     }
 

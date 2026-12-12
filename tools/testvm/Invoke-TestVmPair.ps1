@@ -23,7 +23,7 @@ param(
     [string[]]$Names = @('WinScreen-Rework', 'WinScreen-Win10'),
     # Left free for this PC itself while both VMs run.
     [int]$SpareGB = 3,
-    [int]$TimeoutMinutes = 60,
+    [int]$TimeoutMinutes = 100,
     [switch]$SkipBuild
 )
 
