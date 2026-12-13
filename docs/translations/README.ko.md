@@ -161,6 +161,9 @@ Firefox, Electron 앱, 파일 탐색기에서 가장 잘 동작하며, 그 밖�
 
 ## 설치
 
+[Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg)에서 설치할 수 있습니다(스토어 이름: **Win Screen**). 업데이트는 Microsoft Store가 자동으로
+처리합니다. 설치 프로그램을 쓰려면 아래 방법을 따르세요.
+
 [Releases](https://github.com/DarkLian/WinScreen/releases)에서 **WinScreen-…-x64-Setup.exe**를 내려받아 실행하세요.
 64비트 Intel 및 AMD PC(x64)의 Windows 10(버전 2004 이상)과 Windows 11을 지원합니다. 다른 환경과 기능별 제약 사항은
 [기능별 호환성](../FEATURE_COMPATIBILITY.md)(영어)을 참고해 주세요.

@@ -164,6 +164,9 @@ GIF или видео. В разделе **Settings → Effects** задаётс
 
 ## Установка
 
+WinScreen можно установить из [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg), где он называется **Win Screen**;
+обновления будут приходить автоматически через магазин. Также можно воспользоваться установщиком:
+
 Скачайте **WinScreen-…-x64-Setup.exe** со страницы [Releases](https://github.com/DarkLian/WinScreen/releases) и
 запустите установщик. Поддерживаются 64-разрядные ПК с процессорами Intel и AMD (x64) под управлением Windows 10
 (версия 2004 и новее) и Windows 11. О других системах и ограничениях функций читайте в разделе

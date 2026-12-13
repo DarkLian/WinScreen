@@ -163,6 +163,9 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 
 ## Instalação
 
+Você pode instalar o WinScreen pela [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg), onde ele aparece como
+**Win Screen**; as atualizações chegam automaticamente pela loja. Se preferir, use o instalador:
+
 Baixe **WinScreen-…-x64-Setup.exe** em [Releases](https://github.com/DarkLian/WinScreen/releases) e execute o
 instalador. Funciona em PCs 64 bits Intel ou AMD (x64) com Windows 10 (versão 2004 ou posterior) e Windows 11. Veja
 [O que funciona onde](../FEATURE_COMPATIBILITY.md) (em inglês) para outros cenários e limitações por recurso.

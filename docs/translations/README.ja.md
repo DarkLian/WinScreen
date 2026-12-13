@@ -154,6 +154,8 @@
 
 ## インストール
 
+[Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) からインストールできます（ストアでの名前は **Win Screen**）。アップデートは Microsoft Store が自動で行います。インストーラーを使う場合は、次の手順に従ってください。
+
 [Releases](https://github.com/DarkLian/WinScreen/releases) から **WinScreen-…-x64-Setup.exe** をダウンロードして実行してください。64 ビット版 Intel / AMD PC（x64）の Windows 10（バージョン 2004 以降）および Windows 11 で動作します。その他の環境や各機能の制限については、[対応状況一覧](../FEATURE_COMPATIBILITY.md)（英語）をご確認ください。
 
 追加ランタイムのインストールや管理者権限は不要です。起動するとシステムトレイに常駐します。

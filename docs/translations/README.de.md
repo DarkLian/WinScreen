@@ -165,6 +165,9 @@ Medien auch direkt per Weblink einbinden.
 
 ## Installation
 
+Du kannst WinScreen aus dem [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) installieren, dort heißt es **Win Screen**.
+Updates kommen dann automatisch über den Store. Alternativ gibt es den Installer:
+
 Lade **WinScreen-…-x64-Setup.exe** unter [Releases](https://github.com/DarkLian/WinScreen/releases) herunter und führe
 die Datei aus. WinScreen läuft auf 64-Bit-PCs mit Intel- oder AMD-Prozessor (x64) unter Windows 10 (Version 2004 oder
 neuer) und Windows 11. Details zu anderen Systemen und den Grenzen einzelner Funktionen findest du unter

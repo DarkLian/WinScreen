@@ -159,6 +159,9 @@ backgrounds and even load media directly from a web link.
 
 ## Install
 
+You can install WinScreen from the [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg), where it's listed as **Win Screen**; it then
+updates automatically through the Store. Or use the installer:
+
 Download **WinScreen-…-x64-Setup.exe** from [Releases](https://github.com/DarkLian/WinScreen/releases) and run it.
 WinScreen supports 64-bit Intel and AMD PCs (x64) running Windows 10 (version 2004 or later) and Windows 11. Check
 [What works where](docs/FEATURE_COMPATIBILITY.md) for other setups and per-feature limitations.

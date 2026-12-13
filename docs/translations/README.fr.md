@@ -165,6 +165,9 @@ charger des médias depuis un lien web.
 
 ## Installation
 
+Vous pouvez installer WinScreen depuis le [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg), où il s'appelle
+**Win Screen** ; les mises à jour arrivent alors automatiquement par le Store. Vous pouvez aussi utiliser l'installeur :
+
 Téléchargez **WinScreen-…-x64-Setup.exe** depuis la page [Releases](https://github.com/DarkLian/WinScreen/releases) puis
 lancez l'installeur. WinScreen fonctionne sur les PC 64 bits Intel et AMD (x64) sous Windows 10 (version 2004 ou
 ultérieure) et Windows 11. Consultez [Ce qui fonctionne où](../FEATURE_COMPATIBILITY.md) (en anglais) pour les autres

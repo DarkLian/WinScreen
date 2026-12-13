@@ -151,6 +151,8 @@
 
 ## 安装
 
+可以直接从 [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) 安装（商店中的名称为 **Win Screen**），之后由 Microsoft Store 自动更新。也可以使用安装包：
+
 前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下载 **WinScreen-…-x64-Setup.exe** 并直接运行即可。支持 64 位 Intel / AMD（x64）处理器上的 Windows 10（2004 及以上版本）和 Windows 11。其他环境支持情况及各功能限制详见[功能兼容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 无需安装额外运行库，也不需要管理员权限。启动后，WinScreen 会在系统托盘中安静运行。

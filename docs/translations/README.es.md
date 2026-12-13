@@ -164,6 +164,9 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 
 ## Instalación
 
+Puedes instalar WinScreen desde [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg), donde aparece como **Win Screen**;
+las actualizaciones llegan automáticamente a través de la tienda. También puedes usar el instalador:
+
 Descarga **WinScreen-…-x64-Setup.exe** desde [Releases](https://github.com/DarkLian/WinScreen/releases) y ejecútalo.
 Funciona en PCs de 64 bits con procesador Intel o AMD (x64) bajo Windows 10 (versión 2004 o posterior) y Windows 11.
 Consulta [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés) para otros sistemas y limitaciones de cada función.
