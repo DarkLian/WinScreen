@@ -705,7 +705,7 @@ public sealed class PageReaderTests
 }
 
 [Trait("Category", "RealWindows")]
-public sealed class ContentEffectTests
+public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly Rectangle Spot = new(300, 220, 420, 300);
 
@@ -803,6 +803,42 @@ public sealed class ContentEffectTests
                 Assert.Equal(0, windows.UnpinEverywhere());
                 Assert.Equal(0, Desktop.ExStyle(target.Handle) & User32.WS_EX_TOPMOST);
                 Assert.Empty(windows.VisiblePinnedWindows());
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // A desktop pet dancing at 144 frames a second showed about 60 under Glass: capture sends no more unless asked.
+    [GraphicsCardTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_effect_keeps_up_with_a_window_changing_at_its_display_s_rate(bool dark)
+    {
+        using var target = new TargetProcess(Spot, "E8E8E8");
+        int hz = Pip.PipDisplay.RefreshKnown(target.Handle).Result;
+        if (hz < 100) { Skipped.Because($"The display refreshes {hz} times a second."); return; }
+        if (!Pip.WgcInterop.CaptureGapSupported) { Skipped.Because("Capture can't be asked for more frames on this Windows."); return; }
+        target.Animate(hz);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, dark ? ContentLook.Dark : ContentLook.Glass));
+                Pump(() => false, 1000);
+                long before = effects.FramesOf(target.Handle);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Pump(() => false, 2000);
+                double rate = (effects.FramesOf(target.Handle) - before) / clock.Elapsed.TotalSeconds;
+                output.WriteLine($"{rate:0} frames a second on a {hz} Hz display.");
+                Assert.True(rate > hz * 0.75, $"{rate:0} frames a second on a {hz} Hz display.");
             }
             finally
             {
@@ -1247,16 +1283,57 @@ public sealed class ContentEffectTests
         finally { Directory.Delete(folder, true); }
     }
 
-    private static string ColourVideo(string folder, string name, Color colour)
+    private static string ColourVideo(string folder, string name, Color colour, int rate = 30, int seconds = 1)
     {
         string path = Path.Combine(folder, name);
         var size = new Size(320, 240);
         var frame = new byte[size.Width * size.Height * 4];
         for (int i = 0; i < frame.Length; i += 4) (frame[i], frame[i + 1], frame[i + 2], frame[i + 3]) = (colour.B, colour.G, colour.R, 255);
-        using var writer = WinScreen.Pip.VideoFileWriter.Open(path, size, 30, sound: false, softwareOnly: true, frame);
-        for (int tick = 1; tick < writer.Rate; tick++) writer.Write(tick);
+        using var writer = WinScreen.Pip.VideoFileWriter.Open(path, size, rate, sound: false, softwareOnly: true, frame);
+        for (int tick = 1; tick < writer.Rate * seconds; tick++) writer.Write(tick);
         writer.Finish();
         return path;
+    }
+
+    // A video behind Glass was looked at every 8 ms, which Windows' ordinary timer makes about every 15.6 ms: a fast
+    // video showed at about 64 frames a second. It is now looked at once a refresh.
+    [GraphicsCardFact]
+    public void A_fast_video_behind_glass_shows_each_frame_on_a_fast_display()
+    {
+        if (!WinScreen.Pip.ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Path.Combine(Path.GetTempPath(), "WinScreen background " + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        int hz = WinScreen.Pip.PipDisplay.RefreshKnown(target.Handle).Result;
+        if (hz < 100) { Skipped.Because($"The display refreshes {hz} times a second."); return; }
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                string video = ColourVideo(folder, "fast.mp4", Color.FromArgb(0x1E, 0x64, 0xC8), rate: 120, seconds: 4);
+                var windows = new WindowController([]);
+                using var effects = new ContentEffects(windows);
+                effects.SetBackgrounds(_ => new BackdropSet([new(video, BackdropFit.Fill)]));
+                try
+                {
+                    Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                    Pump(() => false, 1000);
+                    long before = effects.PresentsOf(target.Handle);
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    Pump(() => false, 2000);
+                    double rate = (effects.PresentsOf(target.Handle) - before) / clock.Elapsed.TotalSeconds;
+                    double expected = Math.Min(120, hz);
+                    output.WriteLine($"{rate:0} frames a second from a 120 frames a second video on a {hz} Hz display.");
+                    Assert.True(rate > expected * 0.75, $"{rate:0} frames a second from a 120 frames a second video on a {hz} Hz display.");
+                }
+                finally
+                {
+                    effects.TurnAllOff();
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     // The owner, 24 Nov: like a media player, the next shows when a video ends. Nothing plain shows in between, and

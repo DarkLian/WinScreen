@@ -12,6 +12,13 @@ internal static unsafe partial class WgcInterop
 
     private const int CreateForWindow = 3, CreateForMonitor = 4;
 
+    // Without it, capture sends at most about 60 frames a second whatever the display's rate.
+    internal static readonly bool CaptureGapSupported = global::Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent(
+        "Windows.Graphics.Capture.GraphicsCaptureSession", "MinUpdateInterval");
+
+    // Half a refresh, so a frame on time is never one too early.
+    internal static TimeSpan CaptureGap(int hz) => TimeSpan.FromSeconds(Math.Clamp(0.5 / Math.Max(1, hz), .001, .016));
+
     internal static GraphicsCaptureItem Item(nint hwnd) => CreateItem(hwnd, CreateForWindow);
 
     internal static GraphicsCaptureItem ItemForMonitor(nint monitor) => CreateItem(monitor, CreateForMonitor);

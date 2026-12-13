@@ -81,6 +81,10 @@ internal sealed class ContentEffects : IDisposable
 
     internal int RestacksOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.Restacks : 0;
 
+    internal long FramesOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.Frames : 0;
+
+    internal long PresentsOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.Presents : 0;
+
     internal nint OverlayOf(nint window) =>
         _overlays.TryGetValue(window, out ContentOverlay? overlay) && overlay.IsHandleCreated ? overlay.Handle : 0;
 

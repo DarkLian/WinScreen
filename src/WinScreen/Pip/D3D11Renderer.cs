@@ -134,7 +134,7 @@ internal sealed class D3D11Renderer : IDisposable
             bool compute = level >= FeatureLevel.Level_11_0 &&
                 (Device.CheckFormatSupport(Format.R8G8B8A8_UNorm) & computeFormat) == computeFormat;
             Capabilities = new(true, !software, level.ToString(), compute, supported, null,
-                global::Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "MinUpdateInterval"),
+                WgcInterop.CaptureGapSupported,
                 description.Description, description.Luid);
             _diagnostics.Capabilities = Capabilities;
 

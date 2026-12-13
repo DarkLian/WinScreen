@@ -31,6 +31,10 @@ internal sealed unsafe class ContentOverlay : Form
     private readonly PageReader _page = new();
     private readonly AutoResetEvent _arrived = new(false);
     private readonly ManualResetEvent _stop = new(false);
+    private readonly DeadlineTimer _deadline = new();
+    private readonly WaitHandle[] _untimed, _timed;
+    private volatile int _refresh = 60;
+    private bool _refreshAsked;
     private readonly User32.WinEventProc _eventProc;
     private readonly List<nint> _hooks = [];
     private const uint NextBelow = 2; // GW_HWNDNEXT
@@ -77,6 +81,8 @@ internal sealed unsafe class ContentOverlay : Form
         _backdrop = backdrop;
         _kept = kept ?? [];
         _eventProc = OnWindowEvent;
+        _untimed = [_arrived, _stop];
+        _timed = [_arrived, _stop, _deadline.Handle];
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -113,6 +119,8 @@ internal sealed unsafe class ContentOverlay : Form
     public ContentLook Look => _look;
 
     internal long Frames { get; private set; }
+
+    internal long Presents { get; private set; }
 
     internal int Restacks { get; private set; }
 
@@ -271,6 +279,7 @@ internal sealed unsafe class ContentOverlay : Form
             return;
         }
         Hidden(false);
+        LookUpRefresh();
 
         if (WindowInfo.TryGetFrameBounds(_source, out Rectangle frame, out _) && frame.Location != Location)
             Location = frame.Location;
@@ -365,6 +374,33 @@ internal sealed unsafe class ContentOverlay : Form
         if (_hidden == hidden) return;
         _hidden = hidden;
         Wake();
+    }
+
+    // On this thread only. The window's display, which a move can change; until Windows says its rate, 60.
+    private void LookUpRefresh()
+    {
+        if (_stopping || IsDisposed) return;
+        Task<int> known = PipDisplay.RefreshKnown(_source);
+        if (!known.IsCompleted && !_refreshAsked)
+        {
+            _refreshAsked = true;
+            known.ContinueWith(_ => Post(() => { _refreshAsked = false; LookUpRefresh(); }), TaskScheduler.Default);
+        }
+        int hz = known.IsCompletedSuccessfully ? known.Result : 60;
+        if (hz == _refresh) return;
+        _refresh = hz;
+        Wake();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_DISPLAYCHANGE = 0x007E;
+        if (m.Msg == WM_DISPLAYCHANGE)
+        {
+            PipDisplay.InvalidateRefresh();
+            LookUpRefresh();
+        }
+        base.WndProc(ref m);
     }
 
     // Capture and the follower call this from threads of their own, which can be just past the check as Dispose
@@ -481,21 +517,26 @@ internal sealed unsafe class ContentOverlay : Form
         BackdropSet? shown = null;
         var turns = new Turns();
         bool drawn = false;
+        int gapFor = 0;
         try
         {
             while (true)
             {
-                int wait = backdrop?.Wait ?? Timeout.Infinite;
+                int hz = _refresh;
+                if (hz != gapFor)
+                {
+                    gapFor = hz;
+                    SetCaptureGap(hz);
+                }
+                TimeSpan wait = Milliseconds(backdrop?.Wait ?? Timeout.Infinite);
+                if (backdrop is { AsksEachRefresh: true }) wait = Sooner(wait, TimeSpan.FromSeconds(1.0 / hz));
                 // Nothing could be opened: a drive or the internet may come back, so it is tried again now and then.
                 if (backdrop is null && !_hidden && !_held && turns.RetryAt != long.MaxValue)
-                    wait = (int)Math.Clamp(turns.RetryAt - Environment.TickCount64, 1, int.MaxValue);
+                    wait = Milliseconds((int)Math.Clamp(turns.RetryAt - Environment.TickCount64, 1, int.MaxValue));
                 // Hidden or held, nothing changes until it shows again.
                 if (backdrop is not null && !_hidden && !_held && turns.ChangeAt != long.MaxValue)
-                {
-                    int due = (int)Math.Clamp(turns.ChangeAt - Environment.TickCount64, 1, int.MaxValue);
-                    wait = wait == Timeout.Infinite ? due : Math.Min(wait, due);
-                }
-                if (WaitHandle.WaitAny([_arrived, _stop], wait) == 1)
+                    wait = Sooner(wait, Milliseconds((int)Math.Clamp(turns.ChangeAt - Environment.TickCount64, 1, int.MaxValue)));
+                if (WaitForWork(wait) == 1)
                     break;
 
                 bool redraw = false;
@@ -742,6 +783,35 @@ internal sealed unsafe class ContentOverlay : Form
         }
     }
 
+    // On the drawing thread: Release waits for it before the session goes.
+    private void SetCaptureGap(int hz)
+    {
+        if (!WgcInterop.CaptureGapSupported || _session is not { } session) return;
+        try { session.MinUpdateInterval = WgcInterop.CaptureGap(hz); }
+        catch (COMException failure) { Diagnostics.Log.Swallowed(failure); }
+    }
+
+    // 1 for a stop.
+    private int WaitForWork(TimeSpan wait)
+    {
+        if (wait == Timeout.InfiniteTimeSpan) return WaitHandle.WaitAny(_untimed);
+        try
+        {
+            _deadline.Arm(wait);
+        }
+        catch (System.ComponentModel.Win32Exception failure)
+        {
+            Diagnostics.Log.Swallowed(failure);
+            return WaitHandle.WaitAny(_untimed, wait);
+        }
+        return WaitHandle.WaitAny(_timed);
+    }
+
+    private static TimeSpan Milliseconds(int wait) => wait == Timeout.Infinite ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(wait);
+
+    private static TimeSpan Sooner(TimeSpan wait, TimeSpan other) =>
+        wait == Timeout.InfiniteTimeSpan ? other : other == Timeout.InfiniteTimeSpan || wait < other ? wait : other;
+
     internal static (int Width, int Height) Copyable(Size content, Size surface) =>
         (Math.Min(content.Width, surface.Width), Math.Min(content.Height, surface.Height));
 
@@ -871,6 +941,7 @@ internal sealed unsafe class ContentOverlay : Form
         using (var back = _chain!.GetBuffer<ID3D11Texture2D>(0))
             context.CopyResource(back, shown);
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
+        Presents++;
     }
 
     private void Process(Size size, ID3D11ShaderResourceView cacheView, ID3D11UnorderedAccessView tilesView, ID3D11Texture2D tiles,
@@ -1074,6 +1145,7 @@ internal sealed unsafe class ContentOverlay : Form
             {
                 _arrived.Dispose();
                 _stop.Dispose();
+                _deadline.Dispose();
             }
             GC.KeepAlive(_eventProc);
         }

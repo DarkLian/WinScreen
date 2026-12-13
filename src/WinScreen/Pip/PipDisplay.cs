@@ -13,10 +13,16 @@ internal static partial class PipDisplay
 
     internal static int CachedRefresh(string device)
     {
-        // Display-driver queries can block for seconds. Never issue them from a WinForms timer.
-        var query = RefreshQueries.GetOrAdd(device, name => Task.Run(() => RefreshDevice(name)));
+        var query = RefreshQuery(device);
         return query.IsCompletedSuccessfully ? query.Result : 60;
     }
+
+    // Ends once CachedRefresh gives the display's own rate rather than 60 for not known yet.
+    internal static Task<int> RefreshKnown(nint hwnd) => RefreshQuery(Screen.FromHandle(hwnd).DeviceName);
+
+    // Display-driver queries can block for seconds. Never issue them from a WinForms timer.
+    private static Task<int> RefreshQuery(string device) =>
+        RefreshQueries.GetOrAdd(device, name => Task.Run(() => RefreshDevice(name)));
 
     internal static void InvalidateRefresh() => RefreshQueries.Clear();
 

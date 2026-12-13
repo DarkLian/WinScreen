@@ -114,6 +114,9 @@ internal abstract class Backdrop : IDisposable
     // How long the drawing thread may wait before the next frame could be due.
     public virtual int Wait => Timeout.Infinite;
 
+    // Asked once a refresh whether a new frame is ready, as a video player is.
+    public virtual bool AsksEachRefresh => false;
+
     // True when the picture changed and the window needs drawing again.
     public abstract bool Update(ID3D11Device device, ID3D11DeviceContext context);
 
@@ -526,7 +529,6 @@ internal sealed class LinkedPicture : Backdrop
 
 internal sealed class VideoBackdrop(string file, bool once = false, int speed = 100) : Backdrop
 {
-    private const int Poll = 8;
     private const int StallMilliseconds = 20_000;
     private static readonly Lazy<bool> Started = new(() => MediaFactory.MFStartup().Success);
     private IMFDXGIDeviceManager? _manager;
@@ -554,7 +556,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
 
     public override bool Ended => _ended;
 
-    public override int Wait => _paused && !_failed ? Timeout.Infinite : Poll;
+    public override bool AsksEachRefresh => !_paused || _failed;
 
     public override void Pause(bool paused)
     {

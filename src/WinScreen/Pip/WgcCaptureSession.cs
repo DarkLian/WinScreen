@@ -262,7 +262,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 {
                     pacer.SetRate(rate);
                     if (renderer.Capabilities.MinUpdateIntervalSupported)
-                        session.MinUpdateInterval = TimeSpan.FromSeconds(Math.Clamp(0.5 / Math.Max(rate, view.SourceHz), .001, .016));
+                        session.MinUpdateInterval = WgcInterop.CaptureGap(Math.Max(rate, view.SourceHz));
                     previousRate = rate; previousSourceHz = view.SourceHz;
                 }
                 bool sourcePaused = _source.IsMinimized;
