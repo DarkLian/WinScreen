@@ -55,6 +55,9 @@ public sealed class PinBorders : IDisposable
         _timer.Enabled = _borders.Count > 0;
     }
 
+    internal Rectangle? BoundsOf(nint window) =>
+        _borders.TryGetValue(window, out PinBorder? border) && border.Visible ? border.Bounds : null;
+
     public void Dispose()
     {
         Show([]);
@@ -73,15 +76,21 @@ internal sealed class PinBorder : Form
     private PinBorderPreferences _preferences = new();
     private int _lastDpi;
 
+    private const uint LocationChange = 0x800B, OutOfContext = 0;
+
     private readonly nint _target;
     private readonly Func<nint, nint> _overlayOf;
     private readonly WindowIdentity _identity;
+    private readonly User32.WinEventProc _moved;
+    private nint _hook;
 
+    // The timer keeps up with order, hiding and scale; a move is followed as Windows reports it, frame by frame.
     public PinBorder(nint target, Func<nint, nint>? overlayOf = null)
     {
         _target = target;
         _overlayOf = overlayOf ?? (_ => 0);
         _identity = WindowIdentity.Capture(target);
+        _moved = OnMoved;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -89,6 +98,26 @@ internal sealed class PinBorder : Form
         Text = "WinScreen pin border";
         _ = Handle;
         Follow();
+        User32.GetWindowThreadProcessId(target, out uint process);
+        _hook = User32.SetWinEventHook(LocationChange, LocationChange, 0,
+            System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(_moved), process, 0, OutOfContext);
+    }
+
+    private void OnMoved(nint hook, uint kind, nint window, int item, int child, uint thread, uint time)
+    {
+        if (window == _target && item == 0 && child == 0 && !IsDisposed) Follow();
+    }
+
+    // On the thread that made it: UnhookWinEvent works only there.
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && _hook != 0)
+        {
+            User32.UnhookWinEvent(_hook);
+            _hook = 0;
+        }
+        base.Dispose(disposing);
+        GC.KeepAlive(_moved);
     }
 
     protected override bool ShowWithoutActivation => true;

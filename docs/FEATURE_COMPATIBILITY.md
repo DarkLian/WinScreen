@@ -171,6 +171,12 @@ On a PC with a graphics card, Dark mode and Glass hide the window and draw it ag
 click. WinScreen treats it as a window on screen, with these exceptions. (On a PC without one, Dark mode's plain filter
 and one-color Glass leave the window itself on screen, and nothing here applies.)
 
+The picture keeps up with the window at its display's refresh rate, and a video behind Glass plays at its own rate up
+to that (144 and 120 frames a second on a 144 Hz display: `ContentEffectTests.An_effect_keeps_up_with_a_window_changing_at_its_display_s_rate`,
+`A_fast_video_behind_glass_shows_each_frame_on_a_fast_display`). Where Windows can't be asked for more frames, it sets
+the window's pace, about 60 a second. A pinned window's border moves with the window as it is dragged
+(`PinBorderFollowTests`).
+
 | Feature | While Dark or Glass is on |
 |---|---|
 | Opacity | ✅ The effect is drawn at the opacity chosen. |
