@@ -49,8 +49,8 @@ public sealed partial class TrayApplication
     private IEnumerable<CommandDefinition> ArrangeCommands() =>
     [
         Define(AppCommand.Arrange, window => ShowArrangeMenu(window)) with { Opens = Always },
-        .. Enum.GetValues<AppCommand>().Where(command => CommandCatalog.AnchorOf(command) is not null).Select(command =>
-            Define(command, window => _placer.Align(window, CommandCatalog.AnchorOf(command)!.Value))),
+        .. Enum.GetValues<AppCommand>().Where(command => CommandCatalog.PlaceOf(command) is not null).Select(command =>
+            Define(command, window => _placer.Align(window, CommandCatalog.PlaceOf(command)!.Value))),
         Define(AppCommand.MoveToNextDisplay, window => _placer.MoveToNextDisplay(window)),
         Define(AppCommand.PlaceExactly, window => PlaceExactly(window)) with { Opens = Always },
         Define(AppCommand.RestorePlacement, window =>

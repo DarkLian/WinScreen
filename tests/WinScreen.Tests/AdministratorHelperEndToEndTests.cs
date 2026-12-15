@@ -426,7 +426,7 @@ public sealed class AdministratorHelperEndToEndTests(ITestOutputHelper output) :
                 if (!closed && !elevated) Desktop.PostMessage(front, User32.WM_CLOSE, 0, 0);
             }
             // A place is put back by Restore placement; everything else by Restore window.
-            bool placement = CommandCatalog.AnchorOf(command) is not null || command is AppCommand.MoveToNextDisplay or AppCommand.RestorePlacement;
+            bool placement = CommandCatalog.PlaceOf(command) is not null || command is AppCommand.MoveToNextDisplay or AppCommand.RestorePlacement;
             if (command != AppCommand.RestorePlacement) Run(placement ? "RestorePlacement" : "RestoreWindow", "title:" + title);
             Thread.Sleep(900);
             Look back = LookOf(window);

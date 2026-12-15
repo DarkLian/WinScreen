@@ -209,7 +209,7 @@ internal static class MenuParts
         AppCommand.ViewCover => Hide,
         AppCommand.ViewRecord => Record,
         AppCommand.ViewSaveReplay => History,
-        _ => CommandCatalog.AnchorOf(command) is { } place ? ColorIcons.Place(place) : null,
+        _ => CommandCatalog.PlaceOf(command) is { } place ? ColorIcons.Place(place) : null,
     };
 }
 
@@ -595,7 +595,7 @@ internal static class StayingOpen
     }
 
     internal static bool Keeps(ToolStripItem item) =>
-        Marked.TryGetValue(item, out _) || item.Tag is AppCommand command && (Commands.Contains(command) || CommandCatalog.AnchorOf(command) is not null);
+        Marked.TryGetValue(item, out _) || item.Tag is AppCommand command && (Commands.Contains(command) || CommandCatalog.PlaceOf(command) is not null);
 
     internal static void Follow(ToolStripDropDown menu, Action refresh) => Hook(menu, new Choice(refresh));
 

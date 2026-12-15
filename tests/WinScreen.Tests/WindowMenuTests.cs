@@ -247,19 +247,19 @@ public sealed class WindowMenuBuilderTests
                 // The nine places are the grid at the top of Arrange, not rows; everything else is a command row.
                 foreach (AppCommand command in CommandCatalog.Ordered.Where(command => command != AppCommand.RestoreAll))
                     Assert.Contains(commands, item => Equals(item.Tag, command));
-                Assert.DoesNotContain(commands, item => item.Tag is AppCommand command && CommandCatalog.AnchorOf(command) is not null);
+                Assert.DoesNotContain(commands, item => item.Tag is AppCommand command && CommandCatalog.PlaceOf(command) is not null);
                 ToolStripMenuItem arrange = Commands(menu.Items).Single(item => Equals(item.Tag, AppCommand.Arrange));
                 Assert.IsType<PlacementRow>(arrange.DropDownItems[0]);
                 Assert.IsType<ToolStripSeparator>(arrange.DropDownItems[1]);
                 AccessibleObject places = ((PlacementRow)arrange.DropDownItems[0]).Control.AccessibilityObject;
-                Assert.Equal(CommandCatalog.All.Where(command => CommandCatalog.AnchorOf(command) is not null).Select(CommandCatalog.Name).Order(),
+                Assert.Equal(CommandCatalog.All.Where(command => CommandCatalog.PlaceOf(command) is not null).Select(CommandCatalog.Name).Order(),
                     Enumerable.Range(0, places.GetChildCount()).Select(index => places.GetChild(index)!.Name).Order());
                 foreach (AppCommand command in new[] { AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDarkTitleBar, AppCommand.ShowWindowInfo })
                     Assert.Contains(commands, item => Equals(item.Tag, command));
                 Assert.All(commands.Where(item => !Equals(item.Tag, AppCommand.RestoreAll)), item => Assert.False(item.Enabled));
                 Assert.DoesNotContain(commands, item => Equals(item.Tag, AppCommand.RestoreAll));
                 Assert.Single(commands, item => Equals(item.Tag, AppCommand.ShowWindowInfo));
-                AppCommand[] rest = [.. CommandCatalog.ArrangeMenu.OfType<AppCommand>().Where(command => CommandCatalog.AnchorOf(command) is null)];
+                AppCommand[] rest = [.. CommandCatalog.ArrangeMenu.OfType<AppCommand>().Where(command => CommandCatalog.PlaceOf(command) is null)];
                 Assert.Equal(rest, arrange.DropDownItems.OfType<ToolStripMenuItem>().Select(item => (AppCommand)item.Tag!));
                 // The toolbar's Arrange button opens the same menu.
                 using var toolbar = new ContextMenuStrip();
@@ -365,7 +365,7 @@ public sealed class WindowMenuBuilderTests
                     foreach (ToolStripItem item in items)
                     {
                         if (item is PlacementRow)
-                            foreach (AppCommand place in CommandCatalog.All.Where(command => CommandCatalog.AnchorOf(command) is not null)) found.Add(place);
+                            foreach (AppCommand place in CommandCatalog.All.Where(command => CommandCatalog.PlaceOf(command) is not null)) found.Add(place);
                         else if (item is OpacityRow) { found.Add(AppCommand.OpacityUp); found.Add(AppCommand.OpacityDown); }
                         else if (item.Tag is AppCommand command) found.Add(command);
                         if (item is ToolStripMenuItem { HasDropDownItems: true } parent) Walk(parent.DropDownItems);

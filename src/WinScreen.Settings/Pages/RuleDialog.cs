@@ -36,7 +36,7 @@ internal sealed class RuleDialog
         AutomationProperties.SetName(_opacity.Slider, UiText.T("rule.opacity").TrimEnd(':', '：'));
         _dark.IsChecked = rule.Dark;
         _place.Items.Add(UiText.T("rule.asItIs"));
-        foreach (AppCommand command in Enum.GetValues<AppCommand>().Where(command => CommandCatalog.AnchorOf(command) is not null))
+        foreach (AppCommand command in Enum.GetValues<AppCommand>().Where(command => CommandCatalog.PlaceOf(command) is not null))
             _place.Items.Add(CommandCatalog.Name(command));
         _place.SelectedIndex = rule.Place is { } place ? (int)place + 1 : 0;
         (string Device, int Width, int Height)[] displays = NativeMethods.Displays();
@@ -105,7 +105,7 @@ internal sealed class RuleDialog
         int percent = Math.Clamp(_opacity.Value, AppSettings.LowestOpacityPercent, 100);
         _rule.Alpha = (byte)Math.Round(percent * 255 / 100.0);
         _rule.Dark = _dark.IsChecked == true;
-        _rule.Place = _place.SelectedIndex > 0 ? (WindowAnchor)(_place.SelectedIndex - 1) : null;
+        _rule.Place = _place.SelectedIndex > 0 ? (WindowPlace)(_place.SelectedIndex - 1) : null;
         _rule.Display = _display.SelectedIndex > 0 ? _displays[_display.SelectedIndex - 1] : null;
         _rule.Borderless = _borderless.IsChecked == true;
         _rule.Anchor = _anchor.IsChecked == true;

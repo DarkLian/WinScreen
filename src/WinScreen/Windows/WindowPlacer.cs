@@ -17,13 +17,13 @@ public sealed class WindowPlacer(WindowController windows)
 
     private readonly Dictionary<nint, (WindowIdentity Identity, List<WindowPlacement> Earlier)> _history = [];
 
-    public void Align(nint window, WindowAnchor anchor)
+    public void Align(nint window, WindowPlace place)
     {
         Check(window);
         Remember(window);
         Screen screen = Screen.FromHandle(window);
         Rectangle frame = FrameOf(window, screen);
-        Place(window, new Rectangle(PlacementGeometry.Align(frame.Size, screen.WorkingArea, anchor), frame.Size), screen, unmaximize: true);
+        Place(window, new Rectangle(PlacementGeometry.Align(frame.Size, screen.WorkingArea, place), frame.Size), screen, unmaximize: true);
     }
 
     public void SetFrame(nint window, Rectangle frame)

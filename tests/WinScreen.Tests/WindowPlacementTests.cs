@@ -12,21 +12,21 @@ public sealed class PlacementGeometryTests
     private static readonly Size Frame = new(400, 300);
 
     [Theory]
-    [InlineData(WindowAnchor.TopLeft, -1920, 40)]
-    [InlineData(WindowAnchor.Top, -1160, 40)]
-    [InlineData(WindowAnchor.TopRight, -400, 40)]
-    [InlineData(WindowAnchor.Left, -1920, 390)]
-    [InlineData(WindowAnchor.Center, -1160, 390)]
-    [InlineData(WindowAnchor.Right, -400, 390)]
-    [InlineData(WindowAnchor.BottomLeft, -1920, 740)]
-    [InlineData(WindowAnchor.Bottom, -1160, 740)]
-    [InlineData(WindowAnchor.BottomRight, -400, 740)]
-    public void Nine_anchors_work_on_a_monitor_with_negative_coordinates(WindowAnchor anchor, int x, int y) =>
+    [InlineData(WindowPlace.TopLeft, -1920, 40)]
+    [InlineData(WindowPlace.Top, -1160, 40)]
+    [InlineData(WindowPlace.TopRight, -400, 40)]
+    [InlineData(WindowPlace.Left, -1920, 390)]
+    [InlineData(WindowPlace.Center, -1160, 390)]
+    [InlineData(WindowPlace.Right, -400, 390)]
+    [InlineData(WindowPlace.BottomLeft, -1920, 740)]
+    [InlineData(WindowPlace.Bottom, -1160, 740)]
+    [InlineData(WindowPlace.BottomRight, -400, 740)]
+    public void Nine_anchors_work_on_a_monitor_with_negative_coordinates(WindowPlace anchor, int x, int y) =>
         Assert.Equal(new Point(x, y), PlacementGeometry.Align(Frame, Work, anchor));
 
     [Fact]
     public void A_frame_bigger_than_the_screen_starts_at_the_corner() =>
-        Assert.Equal(Work.Location, PlacementGeometry.Align(new Size(3000, 2000), Work, WindowAnchor.BottomRight));
+        Assert.Equal(Work.Location, PlacementGeometry.Align(new Size(3000, 2000), Work, WindowPlace.BottomRight));
 
     [Fact]
     public void Invisible_margins_are_added_back_so_the_visible_frame_lands_on_target()
@@ -57,11 +57,11 @@ public sealed class PlacementGeometryTests
     [Fact]
     public void Every_alignment_command_maps_to_its_anchor()
     {
-        Assert.Equal(WindowAnchor.TopLeft, CommandCatalog.AnchorOf(AppCommand.AlignTopLeft));
-        Assert.Equal(WindowAnchor.Center, CommandCatalog.AnchorOf(AppCommand.AlignCenter));
-        Assert.Equal(WindowAnchor.BottomRight, CommandCatalog.AnchorOf(AppCommand.AlignBottomRight));
-        Assert.Null(CommandCatalog.AnchorOf(AppCommand.Arrange));
-        Assert.Null(CommandCatalog.AnchorOf(AppCommand.TogglePin));
+        Assert.Equal(WindowPlace.TopLeft, CommandCatalog.PlaceOf(AppCommand.AlignTopLeft));
+        Assert.Equal(WindowPlace.Center, CommandCatalog.PlaceOf(AppCommand.AlignCenter));
+        Assert.Equal(WindowPlace.BottomRight, CommandCatalog.PlaceOf(AppCommand.AlignBottomRight));
+        Assert.Null(CommandCatalog.PlaceOf(AppCommand.Arrange));
+        Assert.Null(CommandCatalog.PlaceOf(AppCommand.TogglePin));
     }
 
     [Fact]
@@ -99,16 +99,16 @@ public sealed class WindowPlacementTests
     }
 
     [Theory]
-    [InlineData(WindowAnchor.TopLeft)]
-    [InlineData(WindowAnchor.Top)]
-    [InlineData(WindowAnchor.TopRight)]
-    [InlineData(WindowAnchor.Left)]
-    [InlineData(WindowAnchor.Center)]
-    [InlineData(WindowAnchor.Right)]
-    [InlineData(WindowAnchor.BottomLeft)]
-    [InlineData(WindowAnchor.Bottom)]
-    [InlineData(WindowAnchor.BottomRight)]
-    public void The_visible_frame_lands_on_the_anchor(WindowAnchor anchor)
+    [InlineData(WindowPlace.TopLeft)]
+    [InlineData(WindowPlace.Top)]
+    [InlineData(WindowPlace.TopRight)]
+    [InlineData(WindowPlace.Left)]
+    [InlineData(WindowPlace.Center)]
+    [InlineData(WindowPlace.Right)]
+    [InlineData(WindowPlace.BottomLeft)]
+    [InlineData(WindowPlace.Bottom)]
+    [InlineData(WindowPlace.BottomRight)]
+    public void The_visible_frame_lands_on_the_anchor(WindowPlace anchor)
     {
         using var target = new TargetProcess(Spot);
         var placer = new WindowPlacer(new WindowController([]));
@@ -173,7 +173,7 @@ public sealed class WindowPlacementTests
         var windows = new WindowController(["WinScreen.TestTarget"]);
         var placer = new WindowPlacer(windows);
         Rectangle before = FrameOf(target.Handle);
-        Assert.Throws<WindowOperationException>(() => placer.Align(target.Handle, WindowAnchor.TopLeft));
+        Assert.Throws<WindowOperationException>(() => placer.Align(target.Handle, WindowPlace.TopLeft));
         Assert.Equal(before, FrameOf(target.Handle));
     }
 
@@ -192,13 +192,13 @@ public sealed class WindowPlacementTests
             windows.ConcealSolid(target.Handle);
             placer.SetFrame(target.Handle, new Rectangle(500, 300, 500, 350));
             Assert.Equal(new Rectangle(500, 300, 500, 350), FrameOf(target.Handle));
-            placer.Align(target.Handle, WindowAnchor.TopLeft);
+            placer.Align(target.Handle, WindowPlace.TopLeft);
             Assert.Equal(Screen.FromHandle(target.Handle).WorkingArea.Location, FrameOf(target.Handle).Location);
             windows.Show(target.Handle);
 
             windows.Hide(target.Handle);
             Rectangle hidden = FrameOf(target.Handle);
-            Assert.Throws<WindowOperationException>(() => placer.Align(target.Handle, WindowAnchor.BottomRight));
+            Assert.Throws<WindowOperationException>(() => placer.Align(target.Handle, WindowPlace.BottomRight));
             Assert.Equal(hidden, FrameOf(target.Handle));
         }
         finally
@@ -239,7 +239,7 @@ public sealed class WindowPlacementTests
         Rectangle area = Screen.FromHandle(target.Handle).WorkingArea;
         Rectangle wanted = exact ? new Rectangle(area.Left + 100, area.Top + 80, 500, 320) : new Rectangle(area.Location, usual.Size);
         if (exact) placer.SetFrame(target.Handle, wanted);
-        else placer.Align(target.Handle, WindowAnchor.TopLeft);
+        else placer.Align(target.Handle, WindowPlace.TopLeft);
         Assert.False(User32.IsZoomed(target.Handle), "Still maximized.");
         Rectangle after = FrameOf(target.Handle);
         Assert.InRange(Math.Abs(after.X - wanted.X), 0, 1);
@@ -481,10 +481,10 @@ public sealed class WindowPlacementTests
         User32.ShowWindow(target.Handle, User32.SW_MAXIMIZE);
         Assert.True(Desktop.WaitFor(() => User32.IsZoomed(target.Handle), 2000));
         Assert.Equal(display.DeviceName, DisplayOf(target.Handle));
-        placer.Align(target.Handle, WindowAnchor.BottomRight);
+        placer.Align(target.Handle, WindowPlace.BottomRight);
         Assert.False(User32.IsZoomed(target.Handle), "Still maximized.");
         Assert.Equal(display.DeviceName, DisplayOf(target.Handle));
-        Near(new Rectangle(PlacementGeometry.Align(usual.Size, display.WorkingArea, WindowAnchor.BottomRight), usual.Size), FrameOf(target.Handle));
+        Near(new Rectangle(PlacementGeometry.Align(usual.Size, display.WorkingArea, WindowPlace.BottomRight), usual.Size), FrameOf(target.Handle));
         Assert.True(placer.RestorePrior(target.Handle));
         Assert.True(Desktop.WaitFor(() => User32.IsZoomed(target.Handle), 2000), "Back to previous position didn't maximize it again.");
         Assert.Equal(display.DeviceName, DisplayOf(target.Handle));

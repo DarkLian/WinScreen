@@ -93,7 +93,7 @@ public sealed class ProgramSetup
 
     public string? TitleContains { get; set; }
     public string? WindowClass { get; set; }
-    public Windows.WindowAnchor? Place { get; set; }
+    public Windows.WindowPlace? Place { get; set; }
     public string? Display { get; set; }
     public bool Borderless { get; set; }
     public bool Anchor { get; set; }
@@ -268,9 +268,9 @@ public static class CommandCatalog
         AppCommand.RestorePlacement, null, AppCommand.ToggleRollUp, AppCommand.SendToBottom,
     ];
 
-    public static Windows.WindowAnchor? AnchorOf(AppCommand command) =>
+    public static Windows.WindowPlace? PlaceOf(AppCommand command) =>
         command is >= AppCommand.AlignTopLeft and <= AppCommand.AlignBottomRight
-            ? (Windows.WindowAnchor)(command - AppCommand.AlignTopLeft)
+            ? (Windows.WindowPlace)(command - AppCommand.AlignTopLeft)
             : null;
 
     public static IEnumerable<AppCommand> All => Ordered.Concat(Extra).Concat(Everywhere);
@@ -286,7 +286,7 @@ public static class CommandCatalog
             AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill => ActionGroup.Effects,
         AppCommand.Arrange or AppCommand.MoveToNextDisplay or AppCommand.PlaceExactly or AppCommand.RestorePlacement or
             AppCommand.SendToBottom or AppCommand.ToggleRollUp => ActionGroup.Place,
-        _ when AnchorOf(command) is not null => ActionGroup.Place,
+        _ when PlaceOf(command) is not null => ActionGroup.Place,
         _ => ActionGroup.Window,
     };
 

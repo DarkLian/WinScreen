@@ -24,9 +24,9 @@ public static class PlacementGeometry
         return new Rectangle(left, top, fitted.Width, fitted.Height);
     }
 
-    public static Point Align(Size frame, Rectangle area, WindowAnchor anchor)
+    public static Point Align(Size frame, Rectangle area, WindowPlace place)
     {
-        int column = (int)anchor % 3, row = (int)anchor / 3;
+        int column = (int)place % 3, row = (int)place / 3;
         return new Point(
             area.Left + Math.Max(0, area.Width - frame.Width) * column / 2,
             area.Top + Math.Max(0, area.Height - frame.Height) * row / 2);

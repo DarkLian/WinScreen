@@ -113,7 +113,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
                     (_, _) => WithTarget(window => resize(window, size))).Tag = new Resize(size);
             items.Add(sizes);
         }
-        foreach (AppCommand? action in CommandCatalog.ArrangeMenu.SkipWhile(action => action is { } place && CommandCatalog.AnchorOf(place) is not null).Skip(1))
+        foreach (AppCommand? action in CommandCatalog.ArrangeMenu.SkipWhile(action => action is { } place && CommandCatalog.PlaceOf(place) is not null).Skip(1))
             items.Add(action is { } entry ? Command(entry) : new ToolStripSeparator());
     }
 

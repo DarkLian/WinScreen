@@ -327,13 +327,13 @@ public sealed class StateMatrixTests
             windows.ToggleBorderless(window);
             Rectangle start = FrameOf(window);
             Rectangle work = Screen.FromHandle(window).WorkingArea;
-            placer.Align(window, WindowAnchor.BottomRight);
-            Near(new Rectangle(PlacementGeometry.Align(start.Size, work, WindowAnchor.BottomRight), start.Size), FrameOf(window), 1, "Aligned: ");
+            placer.Align(window, WindowPlace.BottomRight);
+            Near(new Rectangle(PlacementGeometry.Align(start.Size, work, WindowPlace.BottomRight), start.Size), FrameOf(window), 1, "Aligned: ");
             var exact = new Rectangle(work.Left + 120, work.Top + 90, 420, 260);
             placer.SetFrame(window, exact);
             Near(exact, FrameOf(window), 1, "Placed: ");
             Assert.True(placer.RestorePrior(window));
-            Near(new Rectangle(PlacementGeometry.Align(start.Size, work, WindowAnchor.BottomRight), start.Size), FrameOf(window), 1, "Put back: ");
+            Near(new Rectangle(PlacementGeometry.Align(start.Size, work, WindowPlace.BottomRight), start.Size), FrameOf(window), 1, "Put back: ");
             Assert.True(windows.IsBorderless(window));
             Assert.Equal(0, User32.GetWindowLongPtr(window, User32.GWL_STYLE) & WindowController.BorderlessMask);
         }

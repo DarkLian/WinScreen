@@ -160,7 +160,7 @@ public class InvariantTests
         ["WinScreen.Settings.ToolbarTrigger"] = "TitleBar=0 MinimizeButton=1 Either=2",
         ["WinScreen.Settings.UpdateMode"] = "Off=0 TellMe=1 Install=2",
         ["WinScreen.Settings.WindowMenuGesture"] = "CtrlRightClick=0 CtrlShiftRightClick=1 CtrlMiddleClick=2",
-        ["WinScreen.Windows.WindowAnchor"] = "TopLeft=0 Top=1 TopRight=2 Left=3 Center=4 Right=5 BottomLeft=6 Bottom=7 BottomRight=8",
+        ["WinScreen.Windows.WindowPlace"] = "TopLeft=0 Top=1 TopRight=2 Left=3 Center=4 Right=5 BottomLeft=6 Bottom=7 BottomRight=8",
     };
 
     internal static string Describe(Type enumType) => string.Join(' ',
@@ -496,7 +496,7 @@ public class InvariantTests
                 problems.Add($"{name}: not in CommandCatalog.All, so it can't get a hotkey or a menu place.");
             bool handled = everywhereSet.Contains(command)
                 ? Regex.IsMatch(runEverywhere, $@"case\s+AppCommand\.{name}\s*:")
-                : Regex.IsMatch(runOnDisplay, $@"\bAppCommand\.{name}\b") || CommandCatalog.AnchorOf(command) is not null;
+                : Regex.IsMatch(runOnDisplay, $@"\bAppCommand\.{name}\b") || CommandCatalog.PlaceOf(command) is not null;
             if (!handled) problems.Add($"{name}: nothing runs it.");
         }
         return problems;

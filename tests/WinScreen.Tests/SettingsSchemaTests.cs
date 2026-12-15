@@ -370,7 +370,7 @@ public sealed class SettingsSchemaTests : IDisposable
         var found = new HashSet<Type>();
         Visit(new AppSettings(), found, new HashSet<object>(ReferenceEqualityComparer.Instance));
         // A rule's place is empty by default; its newer-value case is its own test below.
-        found.Add(typeof(WinScreen.Windows.WindowAnchor));
+        found.Add(typeof(WinScreen.Windows.WindowPlace));
         Type[] missing = InvariantTests.PersistedEnums(typeof(AppSettings)).Where(type => !found.Contains(type)).ToArray();
         Assert.True(missing.Length == 0,
             "Give these a value in the defaults, or a case of their own in SettingsSchemaTests: " + string.Join(", ", missing.Select(type => type.Name)));

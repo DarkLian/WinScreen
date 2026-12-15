@@ -10,7 +10,7 @@ internal static class ColorIcons
 
     internal const char Displays = '\uF8E9', WindowSize = '\uF8EA', Exact = '\uF8EB', RollUp = '\uF8EC', ToBottom = '\uF8ED', FirstPlace = '\uF8F0';
 
-    internal static char Place(WinScreen.Windows.WindowAnchor place) => (char)(FirstPlace + (int)place);
+    internal static char Place(WinScreen.Windows.WindowPlace place) => (char)(FirstPlace + (int)place);
 
     private static readonly Dictionary<(char, int, bool), Image> Made = [];
 
@@ -551,7 +551,7 @@ internal static class ColorIcons
     // A screen with the window where the command puts it.
     private static Dictionary<char, Action<Painter>> WithPlaces(Dictionary<char, Action<Painter>> drawings)
     {
-        foreach (WinScreen.Windows.WindowAnchor place in Enum.GetValues<WinScreen.Windows.WindowAnchor>())
+        foreach (WinScreen.Windows.WindowPlace place in Enum.GetValues<WinScreen.Windows.WindowPlace>())
         {
             int column = (int)place % 3, row = (int)place / 3;
             drawings[Place(place)] = p =>

@@ -40,7 +40,7 @@ public sealed class RuleWindowTests
                     Hotkeys = CommandCatalog.All.ToDictionary(command => command, _ => ""),
                     SavedSetups = [new ProgramSetup
                     {
-                        Program = "WinScreen.TestTarget", TitleContains = "CHAT", Pinned = true, Place = WindowAnchor.TopRight,
+                        Program = "WinScreen.TestTarget", TitleContains = "CHAT", Pinned = true, Place = WindowPlace.TopRight,
                         Borderless = true, NoToolbar = true,
                     }],
                 };
@@ -126,7 +126,7 @@ public sealed class RuleWindowTests
         {
             InApp(folder, new ProgramSetup
             {
-                Program = "WinScreen.TestTarget", TitleContains = "frameless", Pinned = true, Borderless = true, Place = WindowAnchor.TopRight, EveryTime = true,
+                Program = "WinScreen.TestTarget", TitleContains = "frameless", Pinned = true, Borderless = true, Place = WindowPlace.TopRight, EveryTime = true,
             }, (app, controller) =>
             {
                 FieldInfo status = typeof(TrayApplication).GetField("_lastStatus", BindingFlags.Instance | BindingFlags.NonPublic)!;
