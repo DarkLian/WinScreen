@@ -88,8 +88,7 @@ public sealed class MixedScaleSurfaceTests(ITestOutputHelper output)
                     using var anchors = new AnchorSet();
                     Assert.True(anchors.Toggle(target.Handle));
                     Pump(600);
-                    AnchorButton anchor = ((Dictionary<nint, AnchorButton>)typeof(AnchorSet).GetField("_anchors",
-                        BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(anchors)!)[target.Handle];
+                    AnchorButton anchor = anchors.ButtonOf(target.Handle)!;
                     int dpi = Dpi.Of(target.Handle);
                     int wanted = Dpi.Scale(new AnchorPreferences().Size, dpi);
                     output.WriteLine($"{screen.DeviceName}: window at {dpi} dpi, Anchor {anchor.ClientSize} on {Screen.FromControl(anchor).DeviceName} at {anchor.DeviceDpi} dpi, want {wanted}");

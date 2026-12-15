@@ -35,7 +35,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private readonly NotifyIcon _tray = new();
     private readonly StartWithWindows _startup;
     private readonly DarkMode _dark = new();
-    private readonly AnchorSet _anchors = new();
+    private readonly AnchorSet _anchors;
     private readonly AutomaticAnchors _automaticAnchors;
     private readonly RecoveryWatcher _recoveryWatcher;
     private readonly AppRole _role;
@@ -162,25 +162,24 @@ public sealed partial class TrayApplication : ApplicationContext
         _content.Created += handle => _dark.Ignore(handle);
         _content.LevelsChanged += () => _dark.SetLevels(_content.LevelsOf);
         _dark.SetLevels(_content.LevelsOf);
+        _anchors = new AnchorSet(new AnchorHost
+        {
+            Show = window =>
+            {
+                if (_pips.TryGetValue(window, out var pip)) pip.GoToSource();
+                else AnchorHost.Bring(window);
+            },
+            HasStandIn = _pips.ContainsKey,
+            SetOffTaskbar = (window, off) =>
+            {
+                if (off) _windows.TakeOffTaskbar(window);
+                else _windows.PutBackOnTaskbar(window);
+            },
+            IsOffTaskbar = _windows.IsOffTaskbar,
+            Created = handle => _dark.Ignore(handle),
+        });
         _automaticAnchors = new AutomaticAnchors(_anchors, CanHaveAutomaticAnchor, () => FullScreenNow() != FullScreenState.None,
             _windows.LiftedWhileCovered);
-        _anchors.Created += _dark.Ignore;
-        _anchors.HasView = _pips.ContainsKey;
-        _anchors.SetOffTaskbar = (window, off) =>
-        {
-            if (off) _windows.TakeOffTaskbar(window);
-            else _windows.PutBackOnTaskbar(window);
-        };
-        _anchors.IsOffTaskbar = _windows.IsOffTaskbar;
-        _anchors.ShowRequested += window =>
-        {
-            if (_pips.TryGetValue(window, out var pip)) pip.GoToSource();
-            else if (!WindowInfo.IsHiddenForView(window))
-            {
-                if (User32.IsIconic(window)) User32.ShowWindow(window, User32.SW_RESTORE);
-                User32.SetForegroundWindow(window);
-            }
-        };
 
         _hotkeys.Pressed += id =>
         {
@@ -930,7 +929,7 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             AppCommand.OpenPip => _pips.ContainsKey(window),
             AppCommand.ToggleShrink => _shrunk.ContainsKey(window),
-            AppCommand.ToggleAnchor => _anchors.Has(window),
+            AppCommand.ToggleAnchor => _anchors.HasManual(window),
             _ => false,
         };
         return FullScreenPolicy.Decide(command, FullScreenNow(), _settings.PauseInFullScreen,
@@ -1198,7 +1197,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 () => _placer.MoveToDisplay(window, setup.Display!));
             Do(SetupPart.Place, setup.Place is not null, () => _placer.Align(window, setup.Place!.Value));
             Do(SetupPart.Dark, setup.Dark && DarkLook(window) == Look.None, () => ToggleDark(window));
-            Do(SetupPart.Anchor, setup.Anchor && !_anchors.Has(window), () => _anchors.Toggle(window));
+            Do(SetupPart.Anchor, setup.Anchor && !_anchors.HasManual(window), () => _anchors.Toggle(window));
             Do(SetupPart.View, true, () => RestoreSavedView(window, setup));
 
             // One part refused doesn't hold back the others. It may only have been the window starting up, so it is

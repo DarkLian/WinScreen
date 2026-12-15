@@ -242,7 +242,7 @@ public sealed class AutomaticAnchorTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             bool hasView = false;
-            using var anchors = new AnchorSet { HasView = _ => hasView };
+            using var anchors = new AnchorSet(new AnchorHost { HasStandIn = _ => hasView });
             // A look with a background: DrawToBitmap can't see the layered picture of No background.
             var dark = new AnchorPreferences { Style = AnchorLook.Dark };
             anchors.Configure(dark);
@@ -307,7 +307,7 @@ public sealed class AutomaticAnchorTests
             User32.SetWindowPos(hidden.Handle, cover.Handle, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
             automatic.Configure(true);
             Assert.Equal([hidden.Handle], anchors.Automatic);
-            Assert.False(anchors.Has(hidden.Handle));
+            Assert.False(anchors.HasManual(hidden.Handle));
 
             // Uncovered by lowering the cover: Windows 10 keeps another process's window from being raised over the
             // window in front unless this one may bring windows forward, which depends on the tests run before.
@@ -334,9 +334,9 @@ public sealed class AutomaticAnchorTests
             using var anchors = new AnchorSet();
             anchors.SyncAutomatic([hidden.Handle]);
             Assert.True(anchors.Toggle(hidden.Handle));
-            Assert.True(anchors.Has(hidden.Handle));
+            Assert.True(anchors.HasManual(hidden.Handle));
             anchors.SyncAutomatic([]);
-            Assert.True(anchors.Has(hidden.Handle));
+            Assert.True(anchors.HasManual(hidden.Handle));
             Assert.False(anchors.Toggle(hidden.Handle));
 
             anchors.SyncAutomatic([hidden.Handle]);

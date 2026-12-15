@@ -36,8 +36,7 @@ public sealed class PipRecoveryTests
         {
             var windows = new WindowController([]);
             using var pip = new PipWindow(target.Handle, windows);
-            using var anchors = new AnchorSet();
-            anchors.ShowRequested += _ => pip.GoToSource();
+            using var anchors = new AnchorSet(new WinScreen.Anchors.AnchorHost { Show = _ => pip.GoToSource() });
             try
             {
                 pip.ShowOnTop();

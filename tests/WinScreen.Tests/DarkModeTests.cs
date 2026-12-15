@@ -259,14 +259,16 @@ public class DarkModeTests
         {
             Desktop.Activate(target.Handle);
             using var dark = new DarkMode();
-            using var anchors = new AnchorSet();
             var created = new List<nint>();
-            anchors.Created += window =>
+            using var anchors = new AnchorSet(new AnchorHost
             {
-                Assert.False(Native.User32.IsWindowVisible(window));
-                created.Add(window);
-                dark.Ignore(window);
-            };
+                Created = window =>
+                {
+                    Assert.False(Native.User32.IsWindowVisible(window));
+                    created.Add(window);
+                    dark.Ignore(window);
+                },
+            });
             dark.Toggle(target.Handle);
             Assert.True(Shows(target, Desktop.DarkPage, pump));
             anchors.Toggle(target.Handle);

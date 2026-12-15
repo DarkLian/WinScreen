@@ -7,14 +7,11 @@ namespace WinScreen.Anchors;
 
 internal sealed class AnchorButton : Form
 {
-    public const int ButtonSize = 48;
-
-    private const int IconInset = 8;
-    private const int IconSize = 32;
     private const int DragThreshold = 4;
     private const int SW_MINIMIZE = 6;
 
     private readonly nint _target;
+    private readonly Action<nint> _show;
     private readonly WindowIdentity _identity;
     private readonly Icon? _icon;
     private Rectangle _iconBounds;
@@ -24,25 +21,26 @@ internal sealed class AnchorButton : Form
     private readonly System.Windows.Forms.Timer _previewTimer = new() { Interval = 100 };
     private Pip.PipHoverPreview? _preview;
     private long _hoverSince;
-    private int _size = ButtonSize;
+    private int _size;
     private string? _title;
     private Point _pressedAt;
     private bool _pressed;
     private bool _dragged;
 
-    public AnchorButton(nint target)
+    // Made at its real size: one resized after it was placed would sit off its spot.
+    public AnchorButton(nint target, int size, Action<nint> show)
     {
         _target = target;
+        _show = show;
         _identity = WindowIdentity.Capture(target);
         (_icon, Program) = LoadIcon(target);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(32, 32, 32);
-        int dpi = Dpi.Of(target);
-        ClientSize = new Size(Dpi.Scale(ButtonSize, dpi), Dpi.Scale(ButtonSize, dpi));
-        _iconBounds = new Rectangle(Dpi.Scale(IconInset, dpi), Dpi.Scale(IconInset, dpi), Dpi.Scale(IconSize, dpi),
-            Dpi.Scale(IconSize, dpi));
+        _size = size;
+        ClientSize = new Size(size, size);
+        _iconBounds = IconBounds(size);
         AllowDrop = true;
         DoubleBuffered = true;
         Text = T("anchor.titlePrefix") + WindowInfo.Title(target);
@@ -73,9 +71,6 @@ internal sealed class AnchorButton : Form
 
     public nint Target => _target;
 
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    public bool Automatic { get; set; }
-
     public bool Placed { get; private set; }
 
     // The button's name (screen readers, the switcher) is the window's title as it is now, not as it was when made.
@@ -100,8 +95,7 @@ internal sealed class AnchorButton : Form
             _size = size;
             ClientSize = new Size(width, size);
             if (keepRight) Left = right - Width;
-            int inset = Math.Max(2, size / 6);
-            _iconBounds = new Rectangle(inset, inset, size - 2 * inset, size - 2 * inset);
+            _iconBounds = IconBounds(size);
             Invalidate();
         }
 
@@ -137,6 +131,26 @@ internal sealed class AnchorButton : Form
             _outOfCapture = User32.GetWindowDisplayAffinity(Handle, out uint affinity) && affinity == User32.WDA_EXCLUDEFROMCAPTURE;
         }
         if (plain) DrawPlain();
+    }
+
+    private static Rectangle IconBounds(int size)
+    {
+        int inset = Math.Max(2, size / 6);
+        return new Rectangle(inset, inset, size - 2 * inset, size - 2 * inset);
+    }
+
+    // Both ways of drawing (painted, and No background's picture) share this.
+    private RectangleF WordsIn(Size client)
+    {
+        int left = _size - _iconBounds.Left / 2;
+        return new RectangleF(left, 2, client.Width - left - _iconBounds.Left, client.Height - 4);
+    }
+
+    private Point[] NotchIn(Size client, int edge)
+    {
+        int notch = Math.Max(6, _size / 4);
+        int right = client.Width - edge, bottom = client.Height - edge;
+        return [new(right, bottom - notch), new(right, bottom), new(right - notch, bottom)];
     }
 
     private bool _outOfCapture, _kindChanged;
@@ -200,8 +214,7 @@ internal sealed class AnchorButton : Form
             using var outline = new Pen(Color.FromArgb(200, 0, 0, 0), Math.Max(2f, _size / 16f)) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
             if (_title is not null)
             {
-                int left = _size - _iconBounds.Left / 2;
-                var words = new RectangleF(left, 2, size.Width - left - _iconBounds.Left, size.Height - 4);
+                RectangleF words = WordsIn(size);
                 using var path = new System.Drawing.Drawing2D.GraphicsPath();
                 using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
                 path.AddString(_title, Tray.MenuStyle.Font.FontFamily, (int)FontStyle.Regular, Math.Max(7f, _size / 4.4f), words, format);
@@ -210,9 +223,7 @@ internal sealed class AnchorButton : Form
             }
             if (_marksView)
             {
-                int notch = Math.Max(6, _size / 4);
-                int right = size.Width - 1, bottom = size.Height - 1;
-                Point[] corner = [new(right, bottom - notch), new(right, bottom), new(right - notch, bottom)];
+                Point[] corner = NotchIn(size, 1);
                 g.DrawPolygon(outline, corner);
                 g.FillPolygon(Brushes.White, corner);
             }
@@ -228,9 +239,6 @@ internal sealed class AnchorButton : Form
     }
     public bool TargetAlive => _identity.Matches();
 
-    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    internal Action<nint>? ShowTarget { get; init; }
-
     protected override bool ShowWithoutActivation => true;
 
     protected override void OnPaint(PaintEventArgs e)
@@ -240,8 +248,7 @@ internal sealed class AnchorButton : Form
         e.Graphics.DrawIcon(_icon ?? SystemIcons.Application, _iconBounds);
         if (_title is not null)
         {
-            int left = _size - _iconBounds.Left / 2;
-            var words = new Rectangle(left, 2, ClientSize.Width - left - _iconBounds.Left, ClientSize.Height - 4);
+            Rectangle words = Rectangle.Truncate(WordsIn(ClientSize));
             using var font = new Font(Tray.MenuStyle.Font.FontFamily, Math.Max(7f, _size / 4.4f), GraphicsUnit.Pixel);
             TextRenderer.DrawText(e.Graphics, _title, font, words, BackColor.GetBrightness() > 0.5 ? Color.Black : Color.White,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis |
@@ -249,10 +256,8 @@ internal sealed class AnchorButton : Form
         }
         if (_marksView)
         {
-            int notch = Math.Max(6, _size / 4);
-            int right = ClientSize.Width, bottom = ClientSize.Height;
             using var brush = new SolidBrush(BackColor.GetBrightness() > 0.5 ? Color.Black : Color.White);
-            e.Graphics.FillPolygon(brush, [new Point(right, bottom - notch), new Point(right, bottom), new Point(right - notch, bottom)]);
+            e.Graphics.FillPolygon(brush, NotchIn(ClientSize, 0));
         }
     }
 
@@ -423,18 +428,7 @@ internal sealed class AnchorButton : Form
             return;
         }
 
-        if (ShowTarget is { } show)
-        {
-            show(_target);
-            return;
-        }
-
-        // A standalone Anchor cannot safely reveal a source owned by a view.
-        if (WindowInfo.IsHiddenForView(_target)) return;
-
-        if (User32.IsIconic(_target))
-            User32.ShowWindow(_target, User32.SW_RESTORE);
-        User32.SetForegroundWindow(_target);
+        _show(_target);
     }
 
     private static (Icon? Icon, string? Program) LoadIcon(nint target)

@@ -4,23 +4,36 @@ using WinScreen.Settings;
 
 namespace WinScreen.Anchors;
 
+internal enum AnchorKind { Manual, Automatic }
+
 // Columns start below the top of the screen, where a maximized window keeps its close button.
-public sealed class AnchorSet : IDisposable
+internal sealed class AnchorSet : IDisposable
 {
     private const int Margin = 16;
     private const int FirstTop = 120;
     private const int Gap = 8;
     private const int PreviewDelay = 600;
 
-    private readonly Dictionary<nint, AnchorButton> _anchors = [];
-    private readonly HashSet<nint> _dismissed = [];
+    private sealed class Entry(AnchorButton button, AnchorKind kind)
+    {
+        public AnchorButton Button { get; } = button;
+        public AnchorKind Kind { get; set; } = kind;
+        public bool Automatic => Kind == AnchorKind.Automatic;
+    }
+
+    private readonly AnchorHost _host;
+    private readonly Dictionary<nint, Entry> _entries = [];
+    private readonly HashSet<nint> _dismissed = [];  // Automatic ones the person removed: not again until their window was in sight.
     private readonly HashSet<nint> _offTaskbar = [];
     private readonly HashSet<nint> _keepsTaskbar = [];  // Refused to give up their taskbar button once; not asked again.
     private readonly System.Windows.Forms.Timer _watch = new() { Interval = 500 };
     private AnchorPreferences _preferences = new();
+    private List<nint> _recency = [];
+    private bool _hidden, _automaticPaused, _disposed;
 
-    public AnchorSet()
+    public AnchorSet(AnchorHost? host = null)
     {
+        _host = host ?? new AnchorHost();
         _watch.Tick += (_, _) =>
         {
             DropClosedWindows();
@@ -29,14 +42,15 @@ public sealed class AnchorSet : IDisposable
         };
     }
 
-    public bool Has(nint window) => _anchors.TryGetValue(window, out AnchorButton? anchor) && !anchor.Automatic;
+    public bool HasManual(nint window) => _entries.TryGetValue(window, out Entry? entry) && !entry.Automatic;
 
-    internal IReadOnlyCollection<nint> Automatic => _anchors.Where(pair => pair.Value.Automatic).Select(pair => pair.Key).ToArray();
+    public bool HasAny(nint window) => _entries.ContainsKey(window);
 
-    internal Func<nint, bool>? HasView { get; set; }
+    internal IReadOnlyCollection<nint> Automatic => [.. _entries.Where(pair => pair.Value.Automatic).Select(pair => pair.Key)];
 
-    public event Action<nint>? Created;
-    public event Action<nint>? ShowRequested;
+    internal IReadOnlyCollection<AnchorButton> Buttons => [.. _entries.Values.Select(entry => entry.Button)];
+
+    internal AnchorButton? ButtonOf(nint window) => _entries.TryGetValue(window, out Entry? entry) ? entry.Button : null;
 
     public bool Hidden
     {
@@ -45,22 +59,132 @@ public sealed class AnchorSet : IDisposable
         {
             if (_hidden == value) return;
             _hidden = value;
-            foreach (AnchorButton anchor in _anchors.Values.Where(anchor => !anchor.IsDisposed))
-                anchor.Visible = ShowsNow(anchor);
+            foreach (Entry entry in _entries.Values.Where(entry => !entry.Button.IsDisposed))
+                entry.Button.Visible = ShowsNow(entry);
             SyncTaskbar();  // No taskbar button and no Anchor in sight would leave the window hard to find.
         }
     }
 
-    internal Action<nint, bool>? SetOffTaskbar { get; set; }
+    internal void Configure(AnchorPreferences preferences)
+    {
+        _preferences = preferences.Validated();
+        Restyle();
+        SyncTaskbar();
+    }
 
-    // Asked each time: a view closing, for one, may have put the button back.
-    internal Func<nint, bool>? IsOffTaskbar { get; set; }
+    // The Anchor command: adds one, keeps an automatic one, or removes one the person added.
+    public bool Toggle(nint window)
+    {
+        if (!_entries.TryGetValue(window, out Entry? entry))
+        {
+            Add(window, AnchorKind.Manual);
+            return true;
+        }
+        if (entry.Automatic) return Keep(window);
+        Remove(window, byPerson: true);
+        return false;
+    }
+
+    internal bool Keep(nint window)
+    {
+        if (!_entries.TryGetValue(window, out Entry? entry) || !entry.Automatic) return false;
+        entry.Kind = AnchorKind.Manual;
+        Restyle();
+        SyncTaskbar();
+        return true;
+    }
+
+    public void RemoveManual(nint window)
+    {
+        if (HasManual(window)) Remove(window, byPerson: true);
+    }
+
+    internal void SyncAutomatic(IReadOnlyList<nint> covered)
+    {
+        _dismissed.IntersectWith(covered);
+        List<nint> wanted = covered.Where(window => !_dismissed.Contains(window) && !HasManualOrGone(window))
+            .Take(_preferences.MaxAutomatic).ToList();
+        foreach ((nint window, Entry entry) in _entries.ToArray())
+            if (entry.Automatic && !wanted.Contains(window))
+                Remove(window, byPerson: false, restyle: false);
+
+        foreach (nint window in wanted.Where(window => !_entries.ContainsKey(window)))
+        {
+            try { Add(window, AnchorKind.Automatic, restyle: false); }
+            catch (Windows.WindowOperationException caught) { Diagnostics.Log.Swallowed(caught); }
+        }
+
+        _recency = wanted;
+        Restyle();
+    }
+
+    private bool HasManualOrGone(nint window) =>
+        _entries.TryGetValue(window, out Entry? entry) && (!entry.Automatic || entry.Button.IsDisposed);
+
+    // A pause only hides them: what the person removed or dragged must still hold after a game.
+    internal void PauseAutomatic(bool paused)
+    {
+        if (_automaticPaused == paused) return;
+        _automaticPaused = paused;
+        foreach (Entry entry in _entries.Values.Where(entry => entry.Automatic && !entry.Button.IsDisposed))
+            entry.Button.Visible = ShowsNow(entry);
+    }
+
+    private void Add(nint window, AnchorKind kind, bool restyle = true)
+    {
+        Rectangle area = Screen.FromHandle(window).WorkingArea;
+        int dpi = Dpi.Of(window);
+        var button = new AnchorButton(window, Dpi.Scale(_preferences.Size, dpi), _host.Show)
+        {
+            PreviewDelay = _preferences.HoverPreview ? PreviewDelay : 0,
+        };
+        button.Location = StartPosition(window, area, dpi);
+        var entry = new Entry(button, kind);
+        _entries[window] = entry;
+        // Close is how the person removes it (its menu, a middle click, Alt+F4); the form disposes itself after.
+        button.FormClosed += (_, _) => Remove(window, byPerson: true, only: button, dispose: false);
+        _host.Created?.Invoke(button.Handle);
+        Style(entry);
+        if (ShowsNow(entry)) button.Show();
+        _watch.Enabled = true;
+        if (!restyle) return;
+        Restyle();
+        SyncTaskbar();
+    }
+
+    // The one way an Anchor goes. Dispose doesn't raise FormClosed, so nothing here may rely on that handler.
+    private void Remove(nint window, bool byPerson, AnchorButton? only = null, bool restyle = true, bool dispose = true)
+    {
+        if (!_entries.TryGetValue(window, out Entry? entry) || only is not null && !ReferenceEquals(entry.Button, only)) return;
+        _entries.Remove(window);
+        if (byPerson && entry.Automatic) _dismissed.Add(window);
+        if (dispose && !entry.Button.IsDisposed) entry.Button.Dispose();
+        _watch.Enabled = _entries.Count > 0;
+        if (_disposed) return;
+        if (restyle) Restyle();
+        SyncTaskbar();
+    }
+
+    public void RemoveAll()
+    {
+        foreach (nint window in _entries.Keys.ToArray())
+            Remove(window, byPerson: false, restyle: false);
+        SyncTaskbar();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        RemoveAll();
+        _disposed = true;
+        _watch.Dispose();
+    }
 
     private void SyncTaskbar()
     {
-        if (SetOffTaskbar is not { } set) return;
+        if (_host.SetOffTaskbar is not { } set) return;
         HashSet<nint> wanted = _preferences.OffTaskbar && !_hidden
-            ? [.. _anchors.Where(pair => !pair.Value.Automatic && !pair.Value.IsDisposed && pair.Value.TargetAlive).Select(pair => pair.Key)]
+            ? [.. _entries.Where(pair => !pair.Value.Automatic && !pair.Value.Button.IsDisposed && pair.Value.Button.TargetAlive).Select(pair => pair.Key)]
             : [];
         foreach (nint window in _offTaskbar.Except(wanted).ToArray())
         {
@@ -68,7 +192,7 @@ public sealed class AnchorSet : IDisposable
             try { set(window, false); }
             catch (Windows.WindowOperationException caught) { Diagnostics.Log.Swallowed(caught); }
         }
-        if (IsOffTaskbar is { } isOff) _offTaskbar.RemoveWhere(window => wanted.Contains(window) && !isOff(window));
+        if (_host.IsOffTaskbar is { } isOff) _offTaskbar.RemoveWhere(window => wanted.Contains(window) && !isOff(window));
         _keepsTaskbar.IntersectWith(wanted);
         foreach (nint window in wanted.Except(_offTaskbar).Except(_keepsTaskbar).ToArray())
         {
@@ -81,135 +205,31 @@ public sealed class AnchorSet : IDisposable
         }
     }
 
-    private bool _hidden;
-
-    internal void Configure(AnchorPreferences preferences)
-    {
-        _preferences = preferences.Validated();
-        Restyle();
-        SyncTaskbar();
-    }
-
-    public bool Toggle(nint window)
-    {
-        if (_anchors.TryGetValue(window, out AnchorButton? existing))
-        {
-            if (existing.Automatic)
-            {
-                existing.Automatic = false;
-                Restyle();
-                SyncTaskbar();
-                return true;
-            }
-
-            _anchors.Remove(window);
-            existing.Dispose();
-            _watch.Enabled = _anchors.Count > 0;
-            Restyle();
-            SyncTaskbar();
-            return false;
-        }
-
-        Add(window, automatic: false);
-        Restyle();
-        SyncTaskbar();
-        return true;
-    }
-
-    internal void SyncAutomatic(IReadOnlyList<nint> covered)
-    {
-        _dismissed.IntersectWith(covered);
-        List<nint> wanted = covered.Where(window => !_dismissed.Contains(window) && !HasManualOrDead(window))
-            .Take(_preferences.MaxAutomatic).ToList();
-        foreach ((nint window, AnchorButton anchor) in _anchors.ToArray())
-        {
-            if (anchor.Automatic && !wanted.Contains(window))
-            {
-                _anchors.Remove(window);
-                anchor.Dispose();
-            }
-        }
-
-        foreach (nint window in wanted.Where(window => !_anchors.ContainsKey(window)))
-        {
-            try { Add(window, automatic: true); }
-            catch (Windows.WindowOperationException caught) { Diagnostics.Log.Swallowed(caught); }
-        }
-
-        _recency = wanted;
-        Restyle();
-        _watch.Enabled = _anchors.Count > 0;
-    }
-
-    private List<nint> _recency = [];
-
-    private bool HasManualOrDead(nint window) =>
-        _anchors.TryGetValue(window, out AnchorButton? anchor) && (!anchor.Automatic || anchor.IsDisposed);
-
-    private void Add(nint window, bool automatic)
-    {
-        Rectangle area = Screen.FromHandle(window).WorkingArea;
-        var anchor = new AnchorButton(window)
-        {
-            Location = StartPosition(window, area, Dpi.Of(window)),
-            ShowTarget = ShowRequested is null ? null : target => ShowRequested?.Invoke(target),
-            Automatic = automatic,
-            PreviewDelay = _preferences.HoverPreview ? PreviewDelay : 0,
-        };
-        _anchors[window] = anchor;
-        anchor.FormClosed += (_, _) =>
-        {
-            if (_anchors.TryGetValue(window, out var current) && ReferenceEquals(current, anchor))
-            {
-                _anchors.Remove(window);
-                if (anchor.Automatic) _dismissed.Add(window);
-            }
-
-            _watch.Enabled = _anchors.Count > 0;
-            if (!_disposing) Restyle();
-            SyncTaskbar();
-        };
-        Created?.Invoke(anchor.Handle);
-        Style(anchor);
-        if (ShowsNow(anchor)) anchor.Show();
-        _watch.Enabled = true;
-    }
-
-    private bool _automaticPaused;
-
-    internal void PauseAutomatic(bool paused)
-    {
-        if (_automaticPaused == paused) return;
-        _automaticPaused = paused;
-        foreach (AnchorButton anchor in _anchors.Values.Where(anchor => anchor.Automatic && !anchor.IsDisposed))
-            anchor.Visible = ShowsNow(anchor);
-    }
-
-    private bool ShowsNow(AnchorButton anchor) =>
-        !_hidden && !(anchor.Automatic && _automaticPaused) &&
-        (_preferences.EveryDesktop || Native.VirtualDesktops.OnCurrentDesktop(anchor.Target));
+    private bool ShowsNow(Entry entry) =>
+        !_hidden && !(entry.Automatic && _automaticPaused) &&
+        (_preferences.EveryDesktop || Native.VirtualDesktops.OnCurrentDesktop(entry.Button.Target));
 
     private void FollowDesktops()
     {
         if (_hidden || _preferences.EveryDesktop) return;
-        foreach (AnchorButton anchor in _anchors.Values.ToArray())
+        foreach (Entry entry in _entries.Values.ToArray())
         {
-            if (anchor.IsDisposed) continue;
-            bool show = ShowsNow(anchor);
-            if (anchor.Visible != show) anchor.Visible = show;
+            if (entry.Button.IsDisposed) continue;
+            bool show = ShowsNow(entry);
+            if (entry.Button.Visible != show) entry.Button.Visible = show;
         }
     }
 
     private void Restyle()
     {
-        foreach (AnchorButton anchor in _anchors.Values)
-            Style(anchor);
+        foreach (Entry entry in _entries.Values.ToArray())
+            Style(entry);
     }
 
     private string? TitleOf(AnchorButton anchor)
     {
-        if (anchor.Program is not { } program || !_anchors.Values.Any(other => !ReferenceEquals(other, anchor) &&
-                !other.IsDisposed && string.Equals(other.Program, program, StringComparison.OrdinalIgnoreCase)))
+        if (anchor.Program is not { } program || !_entries.Values.Any(other => !ReferenceEquals(other.Button, anchor) &&
+                !other.Button.IsDisposed && string.Equals(other.Button.Program, program, StringComparison.OrdinalIgnoreCase)))
             return null;
         string title = Windows.WindowInfo.Title(anchor.Target).Trim();
         return title.Length == 0 ? null : AnchorTitles.Short(title, Path.GetFileNameWithoutExtension(program), Describe(program));
@@ -226,53 +246,37 @@ public sealed class AnchorSet : IDisposable
         return _descriptions[program] = name;
     }
 
-    private void Style(AnchorButton anchor)
+    private void Style(Entry entry)
     {
+        AnchorButton anchor = entry.Button;
+        if (anchor.IsDisposed) return;
         anchor.PreviewDelay = _preferences.HoverPreview ? PreviewDelay : 0;
-        int rank = anchor.Automatic ? _recency.IndexOf(anchor.Target) : -1;
+        int rank = entry.Automatic ? _recency.IndexOf(anchor.Target) : -1;
         (double size, double opacity) = rank >= 0 && _preferences.RecencyEmphasis
             ? AnchorEmphasis.For(rank, _recency.Count)
             : (1.0, 1.0);
         // The anchor's own screen: it can be moved to another one than its window's.
         int full = Dpi.Scale(_preferences.Size, Dpi.Of(anchor.Handle));
         anchor.Apply((int)Math.Round(full * size), opacity, _preferences.Style,
-            HasView?.Invoke(anchor.Target) == true, _preferences.AvoidContent, TitleOf(anchor));
+            _host.HasStandIn(anchor.Target), _preferences.AvoidContent, TitleOf(anchor));
     }
 
     // Anchors are left out of screen capture while this is on, so the check sees what's under them. One Windows keeps
     // in the capture (No background on Windows 10) is judged by what is round it, not by its own icon.
     internal void AvoidContent(Func<Rectangle, bool[,]> busyCells)
     {
-        foreach (AnchorButton anchor in _anchors.Values.Where(anchor => anchor.Automatic && !anchor.Placed).ToArray())
+        foreach (AnchorButton anchor in _entries.Values.Where(entry => entry.Automatic && !entry.Button.Placed).Select(entry => entry.Button).ToArray())
         {
             Rectangle area = Screen.FromRectangle(anchor.Bounds).WorkingArea;
-            List<Rectangle> seen = [.. _anchors.Values.Where(other => !other.IsDisposed && other.Visible && !other.OutOfCapture)
-                .Select(other => other.Bounds)];
+            List<Rectangle> seen = [.. _entries.Values.Select(other => other.Button)
+                .Where(other => !other.IsDisposed && other.Visible && !other.OutOfCapture).Select(other => other.Bounds)];
             bool[,] cells = seen.Count == 0 ? busyCells(area) : PipGeometry.ReadAround(busyCells(area), area, seen);
             if (PipGeometry.CalmerSpot(cells, area, anchor.Bounds) is not { } spot)
                 continue;
             var moved = new Rectangle(spot, anchor.Size);
-            if (!_anchors.Values.Any(other => !ReferenceEquals(other, anchor) && other.Bounds.IntersectsWith(moved)))
+            if (!_entries.Values.Any(other => !ReferenceEquals(other.Button, anchor) && other.Button.Bounds.IntersectsWith(moved)))
                 anchor.Location = spot;
         }
-    }
-
-    public void RemoveAll()
-    {
-        foreach (AnchorButton anchor in _anchors.Values.ToArray())
-            anchor.Dispose();
-        _anchors.Clear();
-        _watch.Enabled = false;
-        SyncTaskbar();
-    }
-
-    private bool _disposing;
-
-    public void Dispose()
-    {
-        _disposing = true;
-        RemoveAll();
-        _watch.Dispose();
     }
 
     private Point StartPosition(nint window, Rectangle area, int dpi)
@@ -288,7 +292,7 @@ public sealed class AnchorSet : IDisposable
             return null;
         int size = Dpi.Scale(_preferences.Size, dpi), gap = Dpi.Scale(Gap, dpi);
         return AnchorGeometry.NearWindow(Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom), size, gap, area,
-            candidate => !_anchors.Values.Any(anchor => anchor.Bounds.IntersectsWith(candidate)));
+            candidate => !_entries.Values.Any(entry => entry.Button.Bounds.IntersectsWith(candidate)));
     }
 
     private Point FreePosition(Rectangle area, int dpi)
@@ -304,7 +308,7 @@ public sealed class AnchorSet : IDisposable
             for (int top = area.Top + Dpi.Scale(FirstTop, dpi); top + size <= area.Bottom; top += step)
             {
                 var candidate = new Rectangle(left, top, size, size);
-                if (!_anchors.Values.Any(anchor => anchor.Bounds.IntersectsWith(candidate))) return candidate.Location;
+                if (!_entries.Values.Any(entry => entry.Button.Bounds.IntersectsWith(candidate))) return candidate.Location;
             }
         }
 
@@ -313,17 +317,11 @@ public sealed class AnchorSet : IDisposable
 
     private void DropClosedWindows()
     {
-        foreach ((nint window, AnchorButton anchor) in _anchors.ToArray())
-        {
-            if (anchor.IsDisposed || !anchor.TargetAlive)
-            {
-                _anchors.Remove(window);
-                anchor.Dispose();
-            }
-        }
+        foreach ((nint window, Entry entry) in _entries.ToArray())
+            if (entry.Button.IsDisposed || !entry.Button.TargetAlive)
+                Remove(window, byPerson: false, restyle: false);
 
-        _watch.Enabled = _anchors.Count > 0;
-        _offTaskbar.RemoveWhere(window => !_anchors.ContainsKey(window) && !User32.IsWindow(window));
+        _offTaskbar.RemoveWhere(window => !_entries.ContainsKey(window) && !User32.IsWindow(window));
         SyncTaskbar();
     }
 }

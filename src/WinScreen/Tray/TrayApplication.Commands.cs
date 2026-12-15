@@ -107,11 +107,11 @@ public sealed partial class TrayApplication
 
     private IEnumerable<CommandDefinition> AnchorCommands() =>
     [
-        Define(AppCommand.ToggleAnchor, window => _anchors.Toggle(window)) with { IsOn = window => _anchors.Has(window), Undoes = [WindowPart.Anchor] },
+        Define(AppCommand.ToggleAnchor, window => _anchors.Toggle(window)) with { IsOn = window => _anchors.HasManual(window), Undoes = [WindowPart.Anchor] },
         Define(AppCommand.MinimizeToAnchor, window =>
         {
-            if (!_anchors.Has(window)) _anchors.Toggle(window);
-            if (_anchors.Has(window)) Native.User32.ShowWindow(window, Native.User32.SW_MINIMIZE);
+            if (!_anchors.HasManual(window)) _anchors.Toggle(window);
+            if (_anchors.HasManual(window)) Native.User32.ShowWindow(window, Native.User32.SW_MINIMIZE);
         }) with { Undoes = [WindowPart.Anchor] },
     ];
 
@@ -231,7 +231,7 @@ public sealed partial class TrayApplication
         WindowPart.Tile => _shrunk.ContainsKey(window),
         WindowPart.FilterDark => _dark.IsDark(window),
         WindowPart.ContentEffect => _content.Has(window),
-        WindowPart.Anchor => _anchors.Has(window),
+        WindowPart.Anchor => _anchors.HasManual(window),
         WindowPart.WindowChanges => _windows.HasChanges(window),
         _ => false,
     };
@@ -246,7 +246,7 @@ public sealed partial class TrayApplication
             case WindowPart.Tile: if (_shrunk.TryGetValue(window, out var tile)) tile.Close(); break;
             case WindowPart.FilterDark: if (_dark.IsDark(window)) _dark.Toggle(window); break;
             case WindowPart.ContentEffect: _content.TurnOff(window); break;
-            case WindowPart.Anchor: if (_anchors.Has(window)) _anchors.Toggle(window); break;
+            case WindowPart.Anchor: _anchors.RemoveManual(window); break;
             case WindowPart.WindowChanges: return _windows.RestoreWindow(window);
         }
         return true;

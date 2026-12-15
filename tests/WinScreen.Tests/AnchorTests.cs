@@ -44,11 +44,10 @@ public sealed class AnchorTests
             anchors.Hidden = true;
             anchors.Toggle(second.Handle);
             // OpenForms lists only forms that have been shown, so the set itself is asked.
-            AnchorButton[] buttons = ((Dictionary<nint, AnchorButton>)typeof(AnchorSet).GetField("_anchors",
-                BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(anchors)!).Values.ToArray();
+            AnchorButton[] buttons = [.. anchors.Buttons];
             Assert.Equal(2, buttons.Length);
             Assert.All(buttons, button => Assert.False(User32.IsWindowVisible(button.Handle)));
-            Assert.True(anchors.Has(first.Handle) && anchors.Has(second.Handle));
+            Assert.True(anchors.HasManual(first.Handle) && anchors.HasManual(second.Handle));
 
             anchors.Hidden = false;
             Assert.All(buttons, button => Assert.True(User32.IsWindowVisible(button.Handle)));
@@ -81,7 +80,7 @@ public sealed class AnchorTests
             User32.PostMessage(anchor.Handle, 0x0208, 0, (nint)((10 << 16) | 10));
             PumpUntil(() => anchor.IsDisposed && closeRequests == 1);
             Assert.True(anchor.IsDisposed);
-            Assert.False(anchors.Has(targetHandle));
+            Assert.False(anchors.HasManual(targetHandle));
             Assert.True(User32.IsWindow(targetHandle));
             Assert.Equal(1, closeRequests);
             Assert.True(anchors.Toggle(targetHandle));
@@ -105,7 +104,7 @@ public sealed class AnchorTests
                 BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(anchor)!;
             ((ToolStripMenuItem)menu.Items[^1]).PerformClick();
             Assert.True(anchor.IsDisposed);
-            Assert.False(anchors.Has(target.Handle));
+            Assert.False(anchors.HasManual(target.Handle));
             Assert.Equal(0, closeRequests);
             Assert.True(target.Visible);
             Assert.True(anchors.Toggle(target.Handle));

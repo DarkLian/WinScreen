@@ -31,9 +31,7 @@ public sealed class AnchorTitleTests
 [Trait("Category", "RealWindows")]
 public sealed class AnchorExtrasTests
 {
-    private static AnchorButton[] Buttons(AnchorSet anchors) =>
-        [.. ((Dictionary<nint, AnchorButton>)typeof(AnchorSet).GetField("_anchors",
-            BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(anchors)!).Values];
+    private static AnchorButton[] Buttons(AnchorSet anchors) => [.. anchors.Buttons];
 
     /// <summary>
     /// A window with an Anchor the person added leaves the taskbar, and its button comes back whenever the Anchor
@@ -46,9 +44,11 @@ public sealed class AnchorExtrasTests
         WindowMenuBuilderTests.OnUiThread(() =>
         {
             var windows = new WindowController([]);
-            using var anchors = new AnchorSet();
-            anchors.SetOffTaskbar = (window, off) => { if (off) windows.TakeOffTaskbar(window); else windows.PutBackOnTaskbar(window); };
-            anchors.IsOffTaskbar = windows.IsOffTaskbar;
+            using var anchors = new AnchorSet(new AnchorHost
+            {
+                SetOffTaskbar = (window, off) => { if (off) windows.TakeOffTaskbar(window); else windows.PutBackOnTaskbar(window); },
+                IsOffTaskbar = windows.IsOffTaskbar,
+            });
             try
             {
                 anchors.Configure(new AnchorPreferences { OffTaskbar = true });
