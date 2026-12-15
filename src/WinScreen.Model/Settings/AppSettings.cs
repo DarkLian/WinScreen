@@ -76,14 +76,14 @@ public enum ModifierKey { Alt, Win }
 public enum ActionGroup { Window, Place, Effects, Views, Everywhere }
 public enum WindowMenuGesture { CtrlRightClick, CtrlShiftRightClick, CtrlMiddleClick }
 
-// Click-through and Glass are left out on purpose: a window that opens unreachable, or with its colours removed, is
-// never what someone wants.
 public sealed class ScreenSpot
 {
     public int X { get; set; }
     public int Y { get; set; }
 }
 
+// Click-through and Glass are left out on purpose: a window that opens unreachable, or with its colours removed, is
+// never what someone wants.
 public sealed class ProgramSetup
 {
     public string Program { get; set; } = "";

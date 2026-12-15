@@ -164,9 +164,11 @@ public sealed partial class TrayApplication : ApplicationContext
         _dark.SetLevels(_content.LevelsOf);
         _anchors = new AnchorSet(new AnchorHost
         {
+            // A view or a tile keeps its window hidden: it is the one to bring it back.
             Show = window =>
             {
                 if (_pips.TryGetValue(window, out var pip)) pip.GoToSource();
+                else if (_shrunk.TryGetValue(window, out var tile) && !tile.IsDisposed) tile.ShowWindowAndClose();
                 else AnchorHost.Bring(window);
             },
             ShowForDrop = window =>
@@ -176,6 +178,7 @@ public sealed partial class TrayApplication : ApplicationContext
                     if (view.IsSuspended) view.ResumeView();
                     TopLayer.Raise(view.Handle);
                 }
+                else if (_shrunk.TryGetValue(window, out var tile) && !tile.IsDisposed) tile.ShowWindowAndClose();
                 else AnchorHost.Bring(window);
             },
             HasStandIn = window => _pips.ContainsKey(window) || _shrunk.ContainsKey(window),

@@ -57,7 +57,6 @@ public sealed class ShrinkTile : Form
 
     public event Action<string>? Problem;
 
-    // A command for the window the tile stands in for (an Anchor for it), run as the app runs any.
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Action<Settings.AppCommand>? SourceCommand { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -172,7 +171,7 @@ public sealed class ShrinkTile : Form
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool BringBack { get; set; }
 
-    private void ShowWindowAndClose()
+    internal void ShowWindowAndClose()
     {
         BringBack = true;
         if (_hid && _identity.Matches())

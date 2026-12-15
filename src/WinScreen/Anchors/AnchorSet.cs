@@ -6,10 +6,10 @@ namespace WinScreen.Anchors;
 
 internal enum AnchorKind { Manual, Automatic }
 
-// Columns start below the top of the screen, where a maximized window keeps its close button.
 internal sealed class AnchorSet : IDisposable
 {
     private const int Margin = 16;
+    // Columns start below the top of the screen, where a maximized window keeps its close button.
     private const int FirstTop = 120;
     private const int Gap = 8;
     private const int PreviewDelay = 600;
@@ -89,20 +89,25 @@ internal sealed class AnchorSet : IDisposable
         return false;
     }
 
-    // A saved setup's Anchor: at the spot the person once put it, when that is still on a display.
+    // A saved setup's Anchor: at the spot the person once put it, when that is on a display and free. It is one spot
+    // for every window of the program, so a second window's Anchor goes where there is room.
     internal void AddManual(nint window, Point? at)
     {
-        if (at is { } spot && !_spots.ContainsKey(window)) _spots[window] = spot;
-        if (!_entries.ContainsKey(window)) Add(window, AnchorKind.Manual);
-        else if (Keep(window) && at is { } kept && ButtonOf(window) is { } button &&
-                 OnAScreen(new Rectangle(kept, button.Size)))
-            button.MoveTo(kept);
+        if (!_entries.ContainsKey(window)) Add(window, AnchorKind.Manual, hint: at);
+        else if (Keep(window) && at is { } spot && ButtonOf(window) is { } button && Free(new Rectangle(spot, button.Size), button))
+            button.MoveTo(spot);
     }
+
+    private bool Free(Rectangle bounds, AnchorButton? self = null) =>
+        OnAScreen(bounds) && !Elsewhere().Any(other => other.IntersectsWith(bounds)) &&
+        !_entries.Values.Any(other => !ReferenceEquals(other.Button, self) && other.Button.Bounds.IntersectsWith(bounds));
 
     internal bool Keep(nint window)
     {
         if (!_entries.TryGetValue(window, out Entry? entry) || !entry.Automatic) return false;
         entry.Kind = AnchorKind.Manual;
+        // Kept during a pause it was hidden as an automatic one; nothing else would show it again.
+        if (!entry.Button.IsDisposed) entry.Button.Visible = ShowsNow(entry);
         Restyle();
         SyncTaskbar();
         return true;
@@ -149,7 +154,7 @@ internal sealed class AnchorSet : IDisposable
             entry.Button.Visible = ShowsNow(entry);
     }
 
-    private Entry Add(nint window, AnchorKind kind, bool restyle = true)
+    private Entry Add(nint window, AnchorKind kind, bool restyle = true, Point? hint = null)
     {
         int dpi = Dpi.Of(window);
         var button = new AnchorButton(window, Dpi.Scale(_preferences.Size, dpi), _host)
@@ -162,6 +167,8 @@ internal sealed class AnchorSet : IDisposable
         button.TargetMoved += () => FollowTarget(entry);
         if (_spots.TryGetValue(window, out Point spot) && OnAScreen(new Rectangle(spot, button.Size)))
             button.MoveTo(spot);
+        else if (hint is { } saved && Free(new Rectangle(saved, button.Size)))
+            button.MoveTo(saved);
         else
             button.Location = SpotFor(entry, [.. Elsewhere(), .. _entries.Values.Select(other => other.Button.Bounds)]);
         _entries[window] = entry;
@@ -275,7 +282,8 @@ internal sealed class AnchorSet : IDisposable
         bool columns = _preferences.Side != AnchorSide.NearWindow;
         Entry[] live = [.. _entries.Values.Where(entry => !entry.Button.IsDisposed)];
         bool Flows(Entry entry) => columns && entry.Automatic && !entry.Button.Placed && !entry.Avoided;
-        foreach (Entry entry in live.Where(entry => !Flows(entry)).OrderBy(entry => entry.Order))
+        // Those the person put somewhere first: any other that lies on one is the one to move.
+        foreach (Entry entry in live.Where(entry => !Flows(entry)).OrderBy(entry => entry.Button.Placed ? 0 : 1).ThenBy(entry => entry.Order))
         {
             AnchorButton button = entry.Button;
             if (!button.Placed && taken.Any(other => other.IntersectsWith(button.Bounds)))
@@ -336,7 +344,7 @@ internal sealed class AnchorSet : IDisposable
     private void FollowTarget(Entry entry)
     {
         AnchorButton button = entry.Button;
-        if (button.IsDisposed || button.Placed || _preferences.Side != AnchorSide.NearWindow || User32.IsIconic(button.Target)) return;
+        if (button.IsDisposed || button.Placed || entry.Avoided || _preferences.Side != AnchorSide.NearWindow || User32.IsIconic(button.Target)) return;
         Point spot = SpotFor(entry, [.. Elsewhere(), .. _entries.Values.Where(other => !ReferenceEquals(other, entry)).Select(other => other.Button.Bounds)]);
         if (button.Location != spot) button.Location = spot;
     }
@@ -385,7 +393,8 @@ internal sealed class AnchorSet : IDisposable
         Rectangle area = Screen.FromHandle(window).WorkingArea;
         int dpi = button.IsHandleCreated ? Dpi.Of(button.Handle) : Dpi.Of(window);
         int square = Dpi.Scale(_preferences.Size, dpi), gap = Dpi.Scale(Gap, dpi);
-        if (_preferences.Side == AnchorSide.NearWindow && User32.GetWindowRect(window, out Rect bounds) &&
+        // A minimized window's rectangle is the far-off one Windows parks it at: nothing to sit beside.
+        if (_preferences.Side == AnchorSide.NearWindow && !User32.IsIconic(window) && User32.GetWindowRect(window, out Rect bounds) &&
             AnchorGeometry.NearWindow(Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom), square, gap, area,
                 candidate => !taken.Any(other => other.IntersectsWith(candidate))) is { } near)
             return near;
@@ -455,6 +464,7 @@ internal static class AnchorGeometry
         int left = window.Right + gap;
         if (left + size > area.Right)
             left = Math.Max(area.Left, window.Right - size - gap);
+        if (left < area.Left || left + size > area.Right) return null;
         for (int top = Math.Max(window.Top, area.Top); top + size <= area.Bottom; top += size + gap)
         {
             var candidate = new Rectangle(left, top, size, size);

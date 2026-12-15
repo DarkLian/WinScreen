@@ -206,6 +206,7 @@ public sealed partial class PipWindow
         _muteItem.Available = muted is not null;
         _muteItem.Checked = muted == true;
         _anchorItem.Available = _origin.IsWindow && SourceCommand is not null;
+        _anchorItem.Enabled = _origin.IsAvailable;
         _anchorItem.Checked = _anchorItem.Available && SourceCommandOn?.Invoke(AppCommand.ToggleAnchor) == true;
         if (_recording is { } recording && muted is not null) recording.Muted = muted == true;
         if (_replayPart is { } part && muted is not null) part.Muted = muted == true;
@@ -254,7 +255,6 @@ public sealed partial class PipWindow
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<AppCommand, string?>? Hotkey { get; set; }
 
-    // A command for the window the view shows (an Anchor for it, say), run as the app runs any.
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Action<AppCommand>? SourceCommand { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]

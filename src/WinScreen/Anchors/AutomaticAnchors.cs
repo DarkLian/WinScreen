@@ -38,8 +38,8 @@ internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAn
         {
             _events!.Dispose();
             _events = null;
-            anchors.PauseAutomatic(false);
             anchors.SyncAutomatic([]);
+            anchors.PauseAutomatic(false);
         }
     }
 

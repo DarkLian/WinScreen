@@ -31,7 +31,6 @@ internal sealed record AnchorHost
     public Func<IEnumerable<Rectangle>>? Elsewhere { get; init; }
     public Func<int>? AutomaticElsewhere { get; init; }
 
-    // After each arrangement: every Anchor's bounds and how many are automatic.
     public Action<IReadOnlyList<Rectangle>, int>? Arranged { get; init; }
 
     // A view's hidden original stays hidden: only its view brings it back.

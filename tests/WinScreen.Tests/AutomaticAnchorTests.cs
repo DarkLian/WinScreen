@@ -450,10 +450,11 @@ public sealed class AutomaticAnchorTests
     [Fact]
     public void Automatic_Anchors_stand_most_recent_first_and_close_up()
     {
-        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        var targets = new List<TargetProcess>();
         using var manual = new TargetProcess(new Rectangle(500, 200, 200, 150), "1E64C8", "A window of its own");
         try
         {
+            for (int i = 0; i < 3; i++) targets.Add(new TargetProcess(new Rectangle(200, 200, 200, 150)));
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 using var anchors = new AnchorSet();
@@ -480,9 +481,10 @@ public sealed class AutomaticAnchorTests
     [Fact]
     public void Anchors_that_grow_a_title_stay_apart()
     {
-        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        var targets = new List<TargetProcess>();
         try
         {
+            for (int i = 0; i < 3; i++) targets.Add(new TargetProcess(new Rectangle(200, 200, 200, 150)));
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 using var anchors = new AnchorSet();
@@ -528,9 +530,10 @@ public sealed class AutomaticAnchorTests
     [Fact]
     public void The_helpers_Anchors_keep_off_the_ordinary_copys_and_share_its_limit()
     {
-        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        var targets = new List<TargetProcess>();
         try
         {
+            for (int i = 0; i < 3; i++) targets.Add(new TargetProcess(new Rectangle(200, 200, 200, 150)));
             WindowMenuBuilderTests.OnUiThread(() =>
             {
                 Rectangle area = Screen.FromHandle(targets[0].Handle).WorkingArea;
@@ -641,11 +644,13 @@ public sealed class AutomaticAnchorTests
             User32.SetWindowPos(target.Handle, 0, 400, 300, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
             Assert.True(Desktop.WaitFor(() => button.Left == 700 + gap, 3000, Application.DoEvents), $"The Anchor stayed at {button.Location}.");
 
-            button.MoveTo(new Point(100, 700));
+            Rectangle area = Screen.FromHandle(target.Handle).WorkingArea;
+            var put = new Point(area.Left + 100, area.Top + 150);
+            button.MoveTo(put);
             anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
             User32.SetWindowPos(target.Handle, 0, 300, 250, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
             Desktop.WaitFor(() => false, 500, Application.DoEvents);
-            Assert.Equal(new Point(100, 700), button.Location);
+            Assert.Equal(put, button.Location);
 
             typeof(AnchorButton).GetMethod("OnDragEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
                 .Invoke(button, [new DragEventArgs(new DataObject(), 0, 0, 0, DragDropEffects.All, DragDropEffects.None)]);
@@ -671,9 +676,65 @@ public sealed class AutomaticAnchorTests
             anchors.AddManual(other.Handle, new Point(area.Right + 9000, area.Top));
             Assert.True(area.Contains(anchors.ButtonOf(other.Handle)!.Bounds));
 
+            // The setup's one spot, for a third window of the program: taken, so it goes where there is room.
+            using var third = new TargetProcess(new Rectangle(260, 260, 200, 150));
+            anchors.AddManual(third.Handle, put);
+            Assert.False(anchors.ButtonOf(third.Handle)!.Bounds.IntersectsWith(anchors.ButtonOf(target.Handle)!.Bounds));
+
             anchors.SyncAutomatic([]);
             Assert.True(anchors.HasManual(target.Handle) && anchors.HasManual(other.Handle));
         });
+    }
+
+    /// <summary>
+    /// An automatic Anchor kept while a full-screen app pauses them shows again when the pause ends (until 16 Dec 2026 it
+    /// stayed hidden for good: the pause only showed automatic ones again).
+    /// </summary>
+    [Fact]
+    public void An_Anchor_kept_during_a_pause_shows_when_it_ends()
+    {
+        using var hidden = new TargetProcess(Back);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var anchors = new AnchorSet();
+            anchors.SyncAutomatic([hidden.Handle]);
+            AnchorButton button = anchors.ButtonOf(hidden.Handle)!;
+            anchors.PauseAutomatic(true);
+            Assert.False(button.Visible);
+            Assert.True(anchors.Toggle(hidden.Handle));
+            Assert.True(anchors.HasManual(hidden.Handle));
+            Assert.True(button.Visible);
+            anchors.PauseAutomatic(false);
+            Assert.True(button.Visible);
+        });
+    }
+
+    /// <summary>
+    /// Near the window, a minimized window has nothing to sit beside (Windows parks it far off), so its Anchor goes in the
+    /// column: on a display, apart from the others, and it stays there.
+    /// </summary>
+    [Fact]
+    public void Near_the_window_Anchors_of_minimized_windows_stay_on_a_display()
+    {
+        var targets = new List<TargetProcess>();
+        try
+        {
+            for (int i = 0; i < 2; i++) targets.Add(new TargetProcess(new Rectangle(200 + 40 * i, 200, 200, 150)));
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                foreach (TargetProcess target in targets) User32.ShowWindow(target.Handle, 6); // SW_MINIMIZE
+                Assert.True(Desktop.WaitFor(() => targets.All(target => User32.IsIconic(target.Handle)), 3000, Application.DoEvents));
+                using var anchors = new AnchorSet();
+                anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
+                foreach (TargetProcess target in targets) anchors.Toggle(target.Handle);
+                anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
+                anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
+                Assert.All(anchors.Buttons, button => Assert.True(Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(button.Bounds)),
+                    $"{button.Bounds} is off every display."));
+                AssertApart(anchors);
+            });
+        }
+        finally { targets.ForEach(target => target.Dispose()); }
     }
 
     private static void AssertApart(AnchorSet anchors)

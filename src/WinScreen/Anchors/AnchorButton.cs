@@ -489,7 +489,8 @@ internal sealed class AnchorButton : Form
             {
                 if (window == _target && item == 0 && child == 0 && !IsDisposed) TargetMoved?.Invoke();
             };
-            User32.GetWindowThreadProcessId(_target, out uint process);
+            // Process 0 would hook every program's windows.
+            if (User32.GetWindowThreadProcessId(_target, out uint process) == 0 || process == 0) return;
             _moveHook = User32.SetWinEventHook(LocationChange, LocationChange, 0,
                 System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(_moved), process, 0, OutOfContext);
         }

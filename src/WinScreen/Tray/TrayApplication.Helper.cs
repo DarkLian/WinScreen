@@ -409,6 +409,7 @@ public sealed partial class TrayApplication
                 _ordinaryAnchors = message.SpotRectangles;
                 _ordinaryAutomatic = Math.Clamp(message.Command, 0, AnchorPreferences.MostAutomatic);
                 _anchors.Rearrange();
+                if (_automaticAnchors.Events is not null) _automaticAnchors.Pass(); // The shared limit may have shrunk.
                 break;
             case HelperLink.SettingsSaved:
                 ReloadSettings();
