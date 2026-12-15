@@ -18,6 +18,9 @@ internal sealed record AnchorHost
 
     public Action<nint>? Created { get; init; }
 
+    // The other copy's Anchors (the administrator helper's, or the ordinary copy's for the helper): spots taken.
+    public Func<IEnumerable<Rectangle>>? Elsewhere { get; init; }
+
     // A view's hidden original stays hidden: only its view brings it back.
     internal static void Bring(nint window)
     {

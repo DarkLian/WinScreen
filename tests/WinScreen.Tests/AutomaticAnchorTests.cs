@@ -120,6 +120,34 @@ public sealed class AnchorPolishTests
         Assert.Null(AnchorGeometry.NearWindow(new Rectangle(100, 100, 400, 300), 48, 8, area, _ => false));
     }
 
+    /// <summary>
+    /// Free spots are taken column by column from the side, keeping a gap. An Anchor widened by its title reaches over
+    /// the next columns, so nothing may go there in its row (until 16 Dec 2026 the next Anchor went under it). On the
+    /// right, an Anchor of any size sits the margin from the edge.
+    /// </summary>
+    [Fact]
+    public void Free_spots_keep_clear_of_wide_Anchors_and_the_margin_holds_for_any_size()
+    {
+        var area = new Rectangle(0, 0, 1920, 1032);
+        Point Free(bool left, Size size, params Rectangle[] taken) => AnchorGeometry.FreeSpot(area, left, size, 48, 16, 120, 8, taken);
+
+        Assert.Equal(new Point(1920 - 16 - 48, 120), Free(false, new Size(48, 48)));
+        Assert.Equal(new Point(1920 - 16 - 72, 120), Free(false, new Size(72, 72)));
+        Assert.Equal(new Point(16, 120), Free(true, new Size(48, 48)));
+
+        var wide = new Rectangle(1920 - 16 - 144, 120, 144, 48);
+        Point next = Free(false, new Size(48, 48), wide);
+        Assert.False(new Rectangle(next, new Size(48, 48)).IntersectsWith(wide));
+        Assert.Equal(new Point(1920 - 16 - 48, 176), next);
+
+        var wideOnTheLeft = new Rectangle(16, 120, 144, 48);
+        Point beside = Free(true, new Size(48, 48), wideOnTheLeft, new Rectangle(16, 176, 48, 48));
+        Assert.False(new Rectangle(beside, new Size(48, 48)).IntersectsWith(wideOnTheLeft));
+
+        Point wideToo = Free(false, new Size(144, 48), new Rectangle(1920 - 16 - 48, 120, 48, 48));
+        Assert.Equal(new Point(1920 - 16 - 144, 176), wideToo);
+    }
+
     [Fact]
     public void Settings_without_a_look_get_no_background_a_saved_look_stays_and_values_stay_in_range()
     {
@@ -400,6 +428,91 @@ public sealed class AutomaticAnchorTests
             Assert.True(moved.Visible);
             Assert.Equal(dropped, moved.Location);
         });
+    }
+
+    /// <summary>
+    /// Automatic Anchors stand in a column, the most recent at the top, and close up when one goes; an Anchor the
+    /// person added keeps its spot and the automatic ones flow round it.
+    /// </summary>
+    [Fact]
+    public void Automatic_Anchors_stand_most_recent_first_and_close_up()
+    {
+        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        using var manual = new TargetProcess(new Rectangle(500, 200, 200, 150), "1E64C8", "A window of its own");
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var anchors = new AnchorSet();
+                anchors.Configure(new AnchorPreferences { Style = AnchorLook.Dark, RecencyEmphasis = false });
+                anchors.Toggle(manual.Handle);
+                Rectangle manualAt = anchors.ButtonOf(manual.Handle)!.Bounds;
+                List<nint> handles = [.. targets.Select(target => target.Handle)];
+                anchors.SyncAutomatic(handles);
+                int[] tops = [.. handles.Select(handle => anchors.ButtonOf(handle)!.Top)];
+                Assert.True(tops[0] < tops[1] && tops[1] < tops[2], string.Join(", ", tops));
+                Assert.Equal((manualAt.Right, manualAt.Top), (anchors.ButtonOf(manual.Handle)!.Right, anchors.ButtonOf(manual.Handle)!.Top));
+                AssertApart(anchors);
+
+                anchors.SyncAutomatic([handles[2], handles[1]]);
+                Assert.Equal(tops[0], anchors.ButtonOf(handles[2])!.Top);
+                Assert.Equal(tops[1], anchors.ButtonOf(handles[1])!.Top);
+                AssertApart(anchors);
+            });
+        }
+        finally { targets.ForEach(target => target.Dispose()); }
+    }
+
+    /// <summary>Anchors that grow a title (two windows of one program) move apart rather than lie over each other.</summary>
+    [Fact]
+    public void Anchors_that_grow_a_title_stay_apart()
+    {
+        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var anchors = new AnchorSet();
+                anchors.Configure(new AnchorPreferences { Size = 72, Style = AnchorLook.Dark });
+                foreach (TargetProcess target in targets) anchors.Toggle(target.Handle);
+                Assert.All(anchors.Buttons, button => Assert.NotNull(button.Title));
+                AssertApart(anchors);
+                Rectangle area = Screen.FromHandle(targets[0].Handle).WorkingArea;
+                Assert.Contains(anchors.Buttons, button => button.Right == area.Right - Dpi.Scale(16, Dpi.Of(button.Handle)));
+            });
+        }
+        finally { targets.ForEach(target => target.Dispose()); }
+    }
+
+    /// <summary>An Anchor the person dragged comes back to the same spot when it goes and is made again.</summary>
+    [Fact]
+    public void A_dragged_Anchor_comes_back_where_it_was_put()
+    {
+        using var target = new TargetProcess(Back);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var anchors = new AnchorSet();
+            anchors.Toggle(target.Handle);
+            Rectangle area = Screen.FromHandle(target.Handle).WorkingArea;
+            Point put = new(area.Left + 400, area.Top + 300);
+            anchors.ButtonOf(target.Handle)!.MoveTo(put);
+            Assert.False(anchors.Toggle(target.Handle));
+            Assert.True(anchors.Toggle(target.Handle));
+            Assert.Equal(put, anchors.ButtonOf(target.Handle)!.Location);
+
+            anchors.ButtonOf(target.Handle)!.MoveTo(new Point(area.Right + 5000, area.Top + 300));
+            anchors.Configure(new AnchorPreferences());
+            Assert.True(Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(anchors.ButtonOf(target.Handle)!.Bounds)),
+                "An Anchor off every display wasn't brought back.");
+        });
+    }
+
+    private static void AssertApart(AnchorSet anchors)
+    {
+        AnchorButton[] all = [.. anchors.Buttons];
+        for (int i = 0; i < all.Length; i++)
+            for (int j = i + 1; j < all.Length; j++)
+                Assert.False(all[i].Bounds.IntersectsWith(all[j].Bounds), $"{all[i].Bounds} and {all[j].Bounds} overlap.");
     }
 
     [Fact]
