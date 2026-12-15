@@ -13,13 +13,15 @@ internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAn
 
     private WindowEvents? _events;
     private bool _avoidContent;
+    private bool _minimized;
     private long _nextContentCheck;
 
     internal WindowEvents? Events => _events;
 
-    public void Configure(bool on, bool avoidContent = false)
+    public void Configure(bool on, bool avoidContent = false, bool minimized = false)
     {
         _avoidContent = avoidContent;
+        _minimized = minimized;
         if (on == _events is not null)
         {
             if (on) Pass();
@@ -47,10 +49,12 @@ internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAn
         bool stopped = paused();
         anchors.PauseAutomatic(stopped);
         if (stopped) return;
+        uint other = partner?.Invoke() ?? 0;
+        bool Others(nint window) => other != 0 && Native.User32.GetWindowThreadProcessId(window, out uint process) != 0 && process == other;
         List<StackedWindow> stack = WindowStack.Read();
-        if (partner?.Invoke() is { } other and not 0)
-            stack.RemoveAll(window => Native.User32.GetWindowThreadProcessId(window.Handle, out uint process) != 0 && process == other);
-        anchors.SyncAutomatic(CoverTracker.FullyCovered(stack).Concat(alsoCovered?.Invoke() ?? [])
+        stack.RemoveAll(window => Others(window.Handle));
+        IEnumerable<nint> minimized = _minimized ? WindowStack.Minimized().Where(window => !Others(window)) : [];
+        anchors.SyncAutomatic(CoverTracker.FullyCovered(stack).Concat(alsoCovered?.Invoke() ?? []).Concat(minimized)
             .Distinct().Where(canAnchor).ToList());
         if (!_avoidContent || Environment.TickCount64 < _nextContentCheck || anchors.Automatic.Count == 0)
             return;

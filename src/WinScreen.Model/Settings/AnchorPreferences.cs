@@ -10,6 +10,7 @@ public sealed record AnchorPreferences
     public const int MostAutomatic = 10;
 
     public bool Automatic { get; init; }
+    public bool Minimized { get; init; }
     public List<string> OnlyPrograms { get; init; } = [];
     public List<string> ExcludedPrograms { get; init; } = [];
     public AnchorSide Side { get; init; }

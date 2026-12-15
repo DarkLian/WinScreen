@@ -8,10 +8,6 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <StackPanel Spacing="4">
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=anchors.settings.title}" />
-        <tk:SettingsCard Header="{local:T Key=anchors.auto.enable}" Description="{local:T Key=anchors.auto.help}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE840;" /></tk:SettingsCard.HeaderIcon>
-            <ToggleSwitch x:Name="Automatic" />
-        </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=anchors.side.label, Label=True}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8A0;" /></tk:SettingsCard.HeaderIcon>
             <ComboBox x:Name="Side" MinWidth="200" />
@@ -20,24 +16,10 @@
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
             <ComboBox x:Name="Look" MinWidth="200" />
         </tk:SettingsCard>
-        <tk:SettingsCard Header="{local:T Key=anchors.limit, Label=True}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8FD;" /></tk:SettingsCard.HeaderIcon>
-            <pages:Level x:Name="Limit" Minimum="1" Maximum="10" />
-        </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=anchors.size, Label=True}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></tk:SettingsCard.HeaderIcon>
             <pages:Level x:Name="AnchorSize" Minimum="32" Maximum="72" Step="4" />
         </tk:SettingsCard>
-        <tk:SettingsCard Header="{local:T Key=anchors.recency}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
-            <ToggleSwitch x:Name="Recency" />
-        </tk:SettingsCard>
-        <tk:SettingsCard Header="{local:T Key=anchors.avoid}" Description="{local:T Key=anchors.avoid.help}">
-            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B9;" /></tk:SettingsCard.HeaderIcon>
-            <ToggleSwitch x:Name="Avoid" />
-        </tk:SettingsCard>
-
-        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=anchors.every.title}" />
         <tk:SettingsCard Header="{local:T Key=anchors.preview}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE890;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="Preview" />
@@ -49,6 +31,28 @@
         <tk:SettingsCard Header="{local:T Key=anchors.everyDesktop}" Description="{local:T Key=anchors.everyDesktop.help}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7F4;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="EveryDesktop" />
+        </tk:SettingsCard>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=anchors.auto.title}" />
+        <tk:SettingsCard Header="{local:T Key=anchors.auto.enable}" Description="{local:T Key=anchors.auto.help}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE840;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Automatic" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="MinimizedCard" Header="{local:T Key=anchors.auto.minimized}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE921;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Minimized" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="LimitCard" Header="{local:T Key=anchors.limit, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8FD;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="Limit" Minimum="1" Maximum="10" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="RecencyCard" Header="{local:T Key=anchors.recency}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Recency" />
+        </tk:SettingsCard>
+        <tk:SettingsCard x:Name="AvoidCard" Header="{local:T Key=anchors.avoid}" Description="{local:T Key=anchors.avoid.help}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B9;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="Avoid" />
         </tk:SettingsCard>
 
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=anchors.auto.only}" />

@@ -9,6 +9,9 @@ internal sealed record AnchorHost
 {
     public Action<nint> Show { get; init; } = Bring;
 
+    // A file dragged over an Anchor: to where it can be dropped. A view takes drops itself, so its original stays parked.
+    public Action<nint>? ShowForDrop { get; init; }
+
     // A view or a tile stands in for the window: its Anchor says so.
     public Func<nint, bool> HasStandIn { get; init; } = _ => false;
 

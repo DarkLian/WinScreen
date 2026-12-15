@@ -26,6 +26,26 @@ internal static class WindowStack
         return found;
     }
 
+    private static readonly EnumCallback VisitMinimized = static (window, state) =>
+    {
+        if (User32.IsWindowVisible(window) && User32.IsIconic(window) && !IsCloaked(window) && !WindowController.IsShell(window) &&
+            User32.GetWindowThreadProcessId(window, out uint process) != 0 && !OwnProcess.Is(process))
+            ((List<nint>)GCHandle.FromIntPtr(state).Target!).Add(window);
+        return true;
+    };
+
+    private static readonly nint VisitMinimizedPointer = Marshal.GetFunctionPointerForDelegate(VisitMinimized);
+
+    // Minimized windows, top first, as Windows keeps them.
+    public static List<nint> Minimized()
+    {
+        var found = new List<nint>();
+        GCHandle handle = GCHandle.Alloc(found);
+        try { User32.EnumWindows(VisitMinimizedPointer, GCHandle.ToIntPtr(handle)); }
+        finally { handle.Free(); }
+        return found;
+    }
+
     private static StackedWindow? Describe(nint window)
     {
         if (!User32.IsWindowVisible(window) || User32.IsIconic(window) || IsCloaked(window) ||

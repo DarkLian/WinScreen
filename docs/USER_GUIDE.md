@@ -115,14 +115,15 @@ In **Settings → Picture-in-Picture**, you can enable a **Hover preview** (for 
 An Anchor is a compact floating button tied to a window. Press **Ctrl+Alt+A** to add or remove one.
 
 - **Left-click** restores and focuses the window.
-- **Right-click** opens a menu to show, minimize, or close the window.
+- **Right-click** opens a menu to show, minimize, or close the window, or to open a view or a tile for it.
 - **Middle-click** closes the window.
-- **Drag a file over an Anchor** to bring its window to the front so you can drop the file inside.
+- **Drag a file over an Anchor** to bring its window to the front so you can drop the file inside. If the window has a view, the view comes forward instead.
+- **Drag an Anchor** to put it somewhere else. It comes back to that spot if it goes and returns.
 - **Hover** over an Anchor for a live preview of the window. Anchors belonging to the same app display their window titles.
 
 Choosing **Minimize to an Anchor** in the window menu creates an Anchor and minimizes the window in one step.
 
-In **Settings → Anchors**, you can let WinScreen automatically add Anchors for completely covered windows and remove them once those windows become visible again. You can also configure where new Anchors appear, the maximum count, their size and visual style (dark, light, or icon-only), whether they dodge text and images, and whether manually anchored windows are hidden from the taskbar. A small notch on an Anchor indicates that its window currently has an open view. Choose **Hide all Anchors** in the tray menu to temporarily hide them until you show them again.
+In **Settings → Anchors**, you can let WinScreen automatically add Anchors for completely covered windows, and for minimized windows too if you like, and remove them once those windows become visible again. To keep an automatic Anchor, choose **Keep this Anchor** in its menu. You can also configure where new Anchors appear, the maximum count, their size and visual style (dark, light, or icon-only), whether they dodge text and images, and whether manually anchored windows are hidden from the taskbar. Anchors placed **Near the window** move with it. A small notch on an Anchor indicates that its window currently has a view or a tile. **Restore all windows** removes the Anchors you added and leaves automatic ones. Choose **Hide all Anchors** in the tray menu to temporarily hide them until you show them again.
 
 Anchors appear across all virtual desktops by default, and clicking one switches to its window's desktop. To show each Anchor only on its own desktop, turn off **Show Anchors on every desktop** in **Settings → Anchors**.
 

@@ -23,7 +23,12 @@ public sealed partial class AnchorsPage : UserControl, ISettingsPage
             names => Change(settings => settings.Anchors = settings.Anchors with { ExcludedPrograms = names }));
         Load();
 
-        Automatic.Toggled += (_, _) => Change(settings => settings.Anchors = settings.Anchors with { Automatic = Automatic.IsOn });
+        Automatic.Toggled += (_, _) =>
+        {
+            ShowAutomatic();
+            Change(settings => settings.Anchors = settings.Anchors with { Automatic = Automatic.IsOn });
+        };
+        Minimized.Toggled += (_, _) => Change(settings => settings.Anchors = settings.Anchors with { Minimized = Minimized.IsOn });
         Side.SelectionChanged += (_, _) =>
         {
             if (Side.SelectedIndex >= 0) Change(settings => settings.Anchors = settings.Anchors with { Side = (AnchorSide)Side.SelectedIndex });
@@ -43,7 +48,7 @@ public sealed partial class AnchorsPage : UserControl, ISettingsPage
 
     public IEnumerable<(string Text, FrameworkElement Target)> Searchable =>
     [
-        (UiText.T("anchors.auto.enable"), Automatic), (UiText.T("anchors.side.label").TrimEnd(':', '：'), Side),
+        (UiText.T("anchors.auto.enable"), Automatic), (UiText.T("anchors.auto.minimized"), Minimized), (UiText.T("anchors.side.label").TrimEnd(':', '：'), Side),
         (UiText.T("anchors.look.label").TrimEnd(':', '：'), Look), (UiText.T("anchors.limit").TrimEnd(':', '：'), Limit),
         (UiText.T("anchors.size").TrimEnd(':', '：'), AnchorSize), (UiText.T("anchors.recency"), Recency), (UiText.T("anchors.avoid"), Avoid),
         (UiText.T("anchors.preview"), Preview), (UiText.T("anchors.offTaskbar"), OffTaskbar), (UiText.T("anchors.everyDesktop"), EveryDesktop),
@@ -57,6 +62,7 @@ public sealed partial class AnchorsPage : UserControl, ISettingsPage
         {
             AnchorPreferences anchors = _session.Draft.Current.Anchors;
             Automatic.IsOn = anchors.Automatic;
+            Minimized.IsOn = anchors.Minimized;
             Side.SelectedIndex = (int)anchors.Side;
             Look.SelectedIndex = (int)anchors.Style;
             Limit.Value = anchors.MaxAutomatic;
@@ -68,9 +74,14 @@ public sealed partial class AnchorsPage : UserControl, ISettingsPage
             EveryDesktop.IsOn = anchors.EveryDesktop;
             OnlyApps.Show();
             ExcludedApps.Show();
+            ShowAutomatic();
         }
         finally { _loading = false; }
     }
+
+    // What only automatic Anchors use waits, dimmed, while they are off. The app lists stay open to fill in ahead.
+    private void ShowAutomatic() =>
+        MinimizedCard.IsEnabled = LimitCard.IsEnabled = RecencyCard.IsEnabled = AvoidCard.IsEnabled = Automatic.IsOn;
 
     private void Change(Action<AppSettings> change)
     {

@@ -169,6 +169,15 @@ public sealed partial class TrayApplication : ApplicationContext
                 if (_pips.TryGetValue(window, out var pip)) pip.GoToSource();
                 else AnchorHost.Bring(window);
             },
+            ShowForDrop = window =>
+            {
+                if (_pips.TryGetValue(window, out var view) && !view.IsDisposed)
+                {
+                    if (view.IsSuspended) view.ResumeView();
+                    TopLayer.Raise(view.Handle);
+                }
+                else AnchorHost.Bring(window);
+            },
             HasStandIn = window => _pips.ContainsKey(window) || _shrunk.ContainsKey(window),
             Run = (command, window) => Run(command, window),
             IsOn = (command, window) => _commands.IsOn(command, window),
@@ -816,7 +825,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (Changed(settings => settings.Anchors)) Part(() =>
         {
             _anchors.Configure(_settings.Anchors);
-            _automaticAnchors.Configure(_settings.Anchors.Automatic, _settings.Anchors.AvoidContent);
+            _automaticAnchors.Configure(_settings.Anchors.Automatic, _settings.Anchors.AvoidContent, _settings.Anchors.Minimized);
         });
         if (Changed(settings => settings.Effects)) Part(() => _content.SetLevels(_settings.Effects.LevelsFor));
         if (Changed(settings => settings.Backgrounds))
@@ -1202,7 +1211,8 @@ public sealed partial class TrayApplication : ApplicationContext
                 () => _placer.MoveToDisplay(window, setup.Display!));
             Do(SetupPart.Place, setup.Place is not null, () => _placer.Align(window, setup.Place!.Value));
             Do(SetupPart.Dark, setup.Dark && DarkLook(window) == Look.None, () => ToggleDark(window));
-            Do(SetupPart.Anchor, setup.Anchor && !_anchors.HasManual(window), () => _anchors.Toggle(window));
+            Do(SetupPart.Anchor, setup.Anchor && !_anchors.HasManual(window),
+                () => _anchors.AddManual(window, setup.AnchorAt is { } at ? new Point(at.X, at.Y) : null));
             Do(SetupPart.View, true, () => RestoreSavedView(window, setup));
 
             // One part refused doesn't hold back the others. It may only have been the window starting up, so it is
@@ -1320,9 +1330,11 @@ public sealed partial class TrayApplication : ApplicationContext
              (string.IsNullOrEmpty(saved.ExecutablePath) && string.Equals(saved.Program, program, StringComparison.OrdinalIgnoreCase)));
         if (_settings.SavedSetups.FirstOrDefault(Replaced) is { } old)
         {
-            (setup.Place, setup.Display, setup.Borderless, setup.Anchor, setup.NoToolbar, setup.ToolbarByPosition, setup.EveryTime, setup.Off) =
-                (old.Place, old.Display, old.Borderless, old.Anchor, old.NoToolbar, old.ToolbarByPosition, old.EveryTime, old.Off);
+            (setup.Place, setup.Display, setup.Borderless, setup.Anchor, setup.AnchorAt, setup.NoToolbar, setup.ToolbarByPosition, setup.EveryTime, setup.Off) =
+                (old.Place, old.Display, old.Borderless, old.Anchor, old.AnchorAt, old.NoToolbar, old.ToolbarByPosition, old.EveryTime, old.Off);
         }
+        if (setup.Anchor && _anchors.ButtonOf(window) is { Placed: true } anchor)
+            setup.AnchorAt = new ScreenSpot { X = anchor.Left, Y = anchor.Top };
         bool hadSetup = _settings.SavedSetups.RemoveAll(Replaced) > 0;
         if (!setup.ChangesAnything && !hadSetup)
         {

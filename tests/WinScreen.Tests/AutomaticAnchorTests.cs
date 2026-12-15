@@ -600,6 +600,82 @@ public sealed class AutomaticAnchorTests
         });
     }
 
+    /// <summary>With the choice on, a minimized window gets an automatic Anchor too; off, as before, it doesn't.</summary>
+    [Fact]
+    public void Minimized_windows_get_an_automatic_Anchor_when_asked()
+    {
+        using var target = new TargetProcess(Back);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            User32.ShowWindow(target.Handle, 6); // SW_MINIMIZE
+            Assert.True(Desktop.WaitFor(() => User32.IsIconic(target.Handle), 3000, Application.DoEvents));
+            using var anchors = new AnchorSet();
+            using var automatic = Automatic(anchors, target.Handle);
+            automatic.Configure(true);
+            Assert.Empty(anchors.Automatic);
+            automatic.Configure(true, minimized: true);
+            Assert.Equal([target.Handle], anchors.Automatic);
+            automatic.Configure(true);
+            Assert.Empty(anchors.Automatic);
+        });
+    }
+
+    /// <summary>
+    /// An Anchor set beside its window moves with the window, as Windows reports each move; one the person put somewhere
+    /// stays there. A file dragged over an Anchor goes to the host's drop handling (a view, when the window has one).
+    /// </summary>
+    [Fact]
+    public void An_Anchor_beside_its_window_follows_it_and_a_drag_goes_where_it_can_be_dropped()
+    {
+        using var target = new TargetProcess(new Rectangle(200, 200, 300, 200));
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var dropped = new List<nint>();
+            using var anchors = new AnchorSet(new AnchorHost { ShowForDrop = dropped.Add });
+            anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
+            anchors.Toggle(target.Handle);
+            AnchorButton button = anchors.ButtonOf(target.Handle)!;
+            int gap = button.Left - 500;
+            Assert.InRange(gap, 0, 40);
+
+            User32.SetWindowPos(target.Handle, 0, 400, 300, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            Assert.True(Desktop.WaitFor(() => button.Left == 700 + gap, 3000, Application.DoEvents), $"The Anchor stayed at {button.Location}.");
+
+            button.MoveTo(new Point(100, 700));
+            anchors.Configure(new AnchorPreferences { Side = AnchorSide.NearWindow, Style = AnchorLook.Dark });
+            User32.SetWindowPos(target.Handle, 0, 300, 250, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            Desktop.WaitFor(() => false, 500, Application.DoEvents);
+            Assert.Equal(new Point(100, 700), button.Location);
+
+            typeof(AnchorButton).GetMethod("OnDragEnter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .Invoke(button, [new DragEventArgs(new DataObject(), 0, 0, 0, DragDropEffects.All, DragDropEffects.None)]);
+            Assert.Equal([target.Handle], dropped);
+        });
+    }
+
+    /// <summary>A saved setup's Anchor comes back where the person had put it; a spot no longer on a display is ignored.</summary>
+    [Fact]
+    public void A_saved_setups_Anchor_goes_where_it_was_put()
+    {
+        using var target = new TargetProcess(Back);
+        using var other = new TargetProcess(Front);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Rectangle area = Screen.FromHandle(target.Handle).WorkingArea;
+            Point put = new(area.Left + 333, area.Top + 222);
+            using var anchors = new AnchorSet();
+            anchors.AddManual(target.Handle, put);
+            Assert.Equal(put, anchors.ButtonOf(target.Handle)!.Location);
+            Assert.True(anchors.ButtonOf(target.Handle)!.Placed);
+
+            anchors.AddManual(other.Handle, new Point(area.Right + 9000, area.Top));
+            Assert.True(area.Contains(anchors.ButtonOf(other.Handle)!.Bounds));
+
+            anchors.SyncAutomatic([]);
+            Assert.True(anchors.HasManual(target.Handle) && anchors.HasManual(other.Handle));
+        });
+    }
+
     private static void AssertApart(AnchorSet anchors)
     {
         AnchorButton[] all = [.. anchors.Buttons];

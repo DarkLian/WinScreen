@@ -424,7 +424,7 @@ Tested: Windows 10 VM (test windows, Edge, Calculator, Settings, and at 150% sca
 | Feature | Normal | Maximized | Minimized | Fills the screen | Excluded | Elevated |
 |---|---|---|---|---|---|---|
 | **Anchor** (manual) | ✅ | ✅ | ✅ ¹ | ⚠️ ² | ❌ | ⚠️ ⁶ |
-| **Automatic Anchors** | ✅ | ✅ | ✅ ¹ | ⚠️ ² | ⚠️ ³ | ⚠️ ⁶ |
+| **Automatic Anchors** | ✅ | ✅ | ⚠️ ⁸ | ⚠️ ² | ⚠️ ³ | ⚠️ ⁶ |
 | **Title-bar toolbar** | ✅ | ✅ | — | ❌ | ❌ | ⚠️ ⁶ |
 | **Window menu gesture** (Ctrl+right click) | ✅ | ✅ | ❌ | ⚠️ ² | ❌ ⁴ | ⚠️ ⁶ |
 | **Ctrl+Alt+wheel opacity** | ✅ | ✅ | ❌ | ⚠️ ² | ❌ | ⚠️ ⁶ |
@@ -452,6 +452,8 @@ Tested: Windows 10 VM (test windows, Edge, Calculator, Settings, and at 150% sca
    `ShortcutSheet.Elsewhere`). Over a full-screen app it shows unless the full-screen pause is on; never over a game in
    exclusive full screen (`FullScreenPolicy.ShowsShortcutSheet`). Can be turned off under **Settings → Actions and
    shortcuts**.
+8. Only with **Also add one for minimized windows** on (**Settings → Anchors**); otherwise an automatic Anchor goes when
+   its window is minimized. Clicking it brings the window back.
 
 **Apps that draw their own title bar.** The toolbar asks both the main window and any child window under the pointer
 what is there (so apps such as File Explorer and Windows Terminal open it), and treats an `HTCLIENT` ("content") hit in

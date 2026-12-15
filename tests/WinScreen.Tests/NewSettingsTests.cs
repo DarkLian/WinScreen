@@ -132,12 +132,21 @@ public sealed class NewSettingsTests : IDisposable
     // Scrolled into view with the wheel over the page, as a person would.
     private static BrowserAccessibility.Control Shown(nint window, string name)
     {
-        Assert.True(User32.GetWindowRect(window, out Rect frame));
+        Assert.True(User32.GetWindowRect(window, out Rect rect));
+        // Within the window and above the taskbar: a window taller than its display has a part a click can't reach.
+        Rectangle frame = Rectangle.Intersect(Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom),
+            Screen.FromHandle(window).WorkingArea);
         var page = new Point(frame.Right - 30, (frame.Top + frame.Bottom) / 2);
+        // A card's switch sits below the middle of its header: with only the header in sight, the switch isn't found
+        // and its header text is, which a click doesn't turn (16 Dec 2026, a switch at the foot of the page).
+        int room = Dpi.Scale(120, Dpi.Of(window));
+        Rectangle? before = null;
         for (int notch = 0; notch < 80; notch++)
         {
-            if (Named(BrowserAccessibility.Read(window, maxDepth: 40), name) is { } found &&
-                found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom)
+            BrowserAccessibility.Control? seen = Named(BrowserAccessibility.Read(window, maxDepth: 40), name);
+            bool atEnd = seen is not null && seen.Bounds == before; // The wheel moved nothing: the foot of the page.
+            before = seen?.Bounds;
+            if (seen is { } found && found.Bounds.Top >= frame.Top && found.Bounds.Bottom <= frame.Bottom - (atEnd ? 0 : room))
             {
                 // The page glides on after a turn of the wheel: where it stopped.
                 for (int look = 0; look < 10; look++)

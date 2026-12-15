@@ -78,6 +78,12 @@ public enum WindowMenuGesture { CtrlRightClick, CtrlShiftRightClick, CtrlMiddleC
 
 // Click-through and Glass are left out on purpose: a window that opens unreachable, or with its colours removed, is
 // never what someone wants.
+public sealed class ScreenSpot
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+}
+
 public sealed class ProgramSetup
 {
     public string Program { get; set; } = "";
@@ -97,6 +103,8 @@ public sealed class ProgramSetup
     public string? Display { get; set; }
     public bool Borderless { get; set; }
     public bool Anchor { get; set; }
+    // Where the person put the window's Anchor, when they had dragged it there as the setup was remembered.
+    public ScreenSpot? AnchorAt { get; set; }
     public bool NoToolbar { get; set; }
     public bool ToolbarByPosition { get; set; }
     public bool EveryTime { get; set; }

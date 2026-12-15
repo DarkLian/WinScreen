@@ -140,8 +140,10 @@ internal sealed class AnchorButton : Form
             Invalidate();
         }
 
-        if (IsHandleCreated && (_excluded != excludeFromCapture || _kindChanged || _excluded && !_outOfCapture))
+        // Windows 10 refuses it for good for No background: asked a few times, not on every restyle.
+        if (IsHandleCreated && (_excluded != excludeFromCapture || _kindChanged || _excluded && !_outOfCapture && _captureAsks < 3))
         {
+            _captureAsks = _excluded == excludeFromCapture && !_kindChanged ? _captureAsks + 1 : 0;
             _excluded = excludeFromCapture;
             _kindChanged = false;
             User32.SetWindowDisplayAffinity(Handle, excludeFromCapture ? User32.WDA_EXCLUDEFROMCAPTURE : User32.WDA_NONE);
@@ -172,6 +174,7 @@ internal sealed class AnchorButton : Form
     }
 
     private bool _outOfCapture, _kindChanged;
+    private int _captureAsks;
 
     internal bool OutOfCapture => _outOfCapture;
 
@@ -422,13 +425,15 @@ internal sealed class AnchorButton : Form
     protected override void OnDragEnter(DragEventArgs e)
     {
         base.OnDragEnter(e);
-        BringForward();
+        if (!_identity.Matches()) Close();
+        else (_host.ShowForDrop ?? _host.Show)(_target);
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            StopFollowing();
             DropPreview();
             _previewTimer.Dispose();
             _icon?.Dispose();
@@ -460,6 +465,43 @@ internal sealed class AnchorButton : Form
     internal Func<bool>? CanKeep { get; set; }
 
     internal event Action? KeepRequested;
+
+    private const uint LocationChange = 0x800B, OutOfContext = 0;
+    private User32.WinEventProc? _moved;
+    private nint _moveHook;
+
+    internal event Action? TargetMoved;
+
+    // Only while the Anchor sits beside its window: then each move of the window, as Windows reports it, moves it too.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool FollowsTarget
+    {
+        get => _moveHook != 0;
+        set
+        {
+            if (value == FollowsTarget || IsDisposed) return;
+            if (!value)
+            {
+                StopFollowing();
+                return;
+            }
+            _moved ??= (_, _, window, item, child, _, _) =>
+            {
+                if (window == _target && item == 0 && child == 0 && !IsDisposed) TargetMoved?.Invoke();
+            };
+            User32.GetWindowThreadProcessId(_target, out uint process);
+            _moveHook = User32.SetWinEventHook(LocationChange, LocationChange, 0,
+                System.Runtime.InteropServices.Marshal.GetFunctionPointerForDelegate(_moved), process, 0, OutOfContext);
+        }
+    }
+
+    // On the thread that made it: UnhookWinEvent works only there.
+    private void StopFollowing()
+    {
+        if (_moveHook == 0) return;
+        User32.UnhookWinEvent(_moveHook);
+        _moveHook = 0;
+    }
 
     private static (Icon? Icon, string? Program) LoadIcon(nint target)
     {

@@ -89,6 +89,16 @@ internal sealed class AnchorSet : IDisposable
         return false;
     }
 
+    // A saved setup's Anchor: at the spot the person once put it, when that is still on a display.
+    internal void AddManual(nint window, Point? at)
+    {
+        if (at is { } spot && !_spots.ContainsKey(window)) _spots[window] = spot;
+        if (!_entries.ContainsKey(window)) Add(window, AnchorKind.Manual);
+        else if (Keep(window) && at is { } kept && ButtonOf(window) is { } button &&
+                 OnAScreen(new Rectangle(kept, button.Size)))
+            button.MoveTo(kept);
+    }
+
     internal bool Keep(nint window)
     {
         if (!_entries.TryGetValue(window, out Entry? entry) || !entry.Automatic) return false;
@@ -149,6 +159,7 @@ internal sealed class AnchorSet : IDisposable
         var entry = new Entry(button, kind, _made++);
         button.CanKeep = () => entry.Automatic && _entries.TryGetValue(window, out Entry? now) && ReferenceEquals(now, entry);
         button.KeepRequested += () => Keep(window);
+        button.TargetMoved += () => FollowTarget(entry);
         if (_spots.TryGetValue(window, out Point spot) && OnAScreen(new Rectangle(spot, button.Size)))
             button.MoveTo(spot);
         else
@@ -321,10 +332,20 @@ internal sealed class AnchorSet : IDisposable
         return _descriptions[program] = name;
     }
 
+    // Beside its window, it stays beside it as the window moves, until the person puts it somewhere.
+    private void FollowTarget(Entry entry)
+    {
+        AnchorButton button = entry.Button;
+        if (button.IsDisposed || button.Placed || _preferences.Side != AnchorSide.NearWindow || User32.IsIconic(button.Target)) return;
+        Point spot = SpotFor(entry, [.. Elsewhere(), .. _entries.Values.Where(other => !ReferenceEquals(other, entry)).Select(other => other.Button.Bounds)]);
+        if (button.Location != spot) button.Location = spot;
+    }
+
     private void Style(Entry entry)
     {
         AnchorButton anchor = entry.Button;
         if (anchor.IsDisposed) return;
+        anchor.FollowsTarget = _preferences.Side == AnchorSide.NearWindow && !anchor.Placed;
         anchor.PreviewDelay = _preferences.HoverPreview ? PreviewDelay : 0;
         int rank = entry.Automatic ? _recency.IndexOf(anchor.Target) : -1;
         (double size, double opacity) = rank >= 0 && _preferences.RecencyEmphasis
