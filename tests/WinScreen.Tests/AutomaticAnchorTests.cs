@@ -361,7 +361,44 @@ public sealed class AutomaticAnchorTests
             anchors.SyncAutomatic([hidden.Handle]);
             using var automatic = new AutomaticAnchors(anchors, _ => true, () => true);
             automatic.Pass();
-            Assert.Empty(anchors.Automatic);
+            Assert.All(Buttons(), button => Assert.False(button.Visible));
+        });
+    }
+
+    /// <summary>
+    /// A full-screen app pauses automatic Anchors. Until 16 Dec 2026 the pause removed them all and forgot which ones the
+    /// person had removed, so those came back after every game, and a dragged one lost its place.
+    /// </summary>
+    [Fact]
+    public void A_pause_keeps_what_the_person_did_to_automatic_Anchors()
+    {
+        using var dismissed = new TargetProcess(Back);
+        using var dragged = new TargetProcess(new Rectangle(320, 260, 200, 150));
+        using var cover = new TargetProcess(Front, "1E64C8");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            User32.SetWindowPos(cover.Handle, 0, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
+            foreach (nint under in new[] { dismissed.Handle, dragged.Handle })
+                User32.SetWindowPos(under, cover.Handle, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
+            bool paused = false;
+            using var anchors = new AnchorSet();
+            using var automatic = new AutomaticAnchors(anchors, window => window == dismissed.Handle || window == dragged.Handle, () => paused);
+            automatic.Pass();
+            Assert.Equal(new[] { dismissed.Handle, dragged.Handle }.Order(), anchors.Automatic.Order());
+
+            Buttons().Cast<AnchorButton>().Single(button => button.Target == dismissed.Handle).Close();
+            AnchorButton moved = Buttons().Cast<AnchorButton>().Single(button => button.Target == dragged.Handle);
+            Point dropped = new(moved.Left - 200, moved.Top + 100);
+            moved.MoveTo(dropped);
+
+            paused = true;
+            automatic.Pass();
+            Assert.False(moved.Visible);
+            paused = false;
+            automatic.Pass();
+            Assert.Equal([dragged.Handle], anchors.Automatic);
+            Assert.True(moved.Visible);
+            Assert.Equal(dropped, moved.Location);
         });
     }
 

@@ -342,12 +342,18 @@ internal sealed class AnchorButton : Form
         if (_dragged || Math.Abs(e.X - _pressedAt.X) >= DragThreshold || Math.Abs(e.Y - _pressedAt.Y) >= DragThreshold)
         {
             _dragged = true;
-            Placed = true;
             var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-            Location = new Point(
+            MoveTo(new Point(
                 Math.Clamp(Left + e.X - _pressedAt.X, area.Left, Math.Max(area.Left, area.Right - Width)),
-                Math.Clamp(Top + e.Y - _pressedAt.Y, area.Top, Math.Max(area.Top, area.Bottom - Height)));
+                Math.Clamp(Top + e.Y - _pressedAt.Y, area.Top, Math.Max(area.Top, area.Bottom - Height))));
         }
+    }
+
+    // Where the person put it: nothing moves it from there again.
+    internal void MoveTo(Point at)
+    {
+        Placed = true;
+        Location = at;
     }
 
     // Capture taken away mid-press (a dialog, Alt+Tab) brings no release: a later move with the button down elsewhere

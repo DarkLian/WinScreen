@@ -162,7 +162,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _content.Created += handle => _dark.Ignore(handle);
         _content.LevelsChanged += () => _dark.SetLevels(_content.LevelsOf);
         _dark.SetLevels(_content.LevelsOf);
-        _automaticAnchors = new AutomaticAnchors(_anchors, CanHaveAutomaticAnchor, () => Paused || FullScreenNow() != FullScreenState.None,
+        _automaticAnchors = new AutomaticAnchors(_anchors, CanHaveAutomaticAnchor, () => FullScreenNow() != FullScreenState.None,
             _windows.LiftedWhileCovered);
         _anchors.Created += _dark.Ignore;
         _anchors.HasView = _pips.ContainsKey;

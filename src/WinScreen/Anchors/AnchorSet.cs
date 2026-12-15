@@ -45,8 +45,8 @@ public sealed class AnchorSet : IDisposable
         {
             if (_hidden == value) return;
             _hidden = value;
-            foreach ((nint window, AnchorButton anchor) in _anchors.Where(pair => !pair.Value.IsDisposed))
-                anchor.Visible = ShowsNow(window);
+            foreach (AnchorButton anchor in _anchors.Values.Where(anchor => !anchor.IsDisposed))
+                anchor.Visible = ShowsNow(anchor);
             SyncTaskbar();  // No taskbar button and no Anchor in sight would leave the window hard to find.
         }
     }
@@ -171,20 +171,31 @@ public sealed class AnchorSet : IDisposable
         };
         Created?.Invoke(anchor.Handle);
         Style(anchor);
-        if (ShowsNow(anchor.Target)) anchor.Show();
+        if (ShowsNow(anchor)) anchor.Show();
         _watch.Enabled = true;
     }
 
-    private bool ShowsNow(nint window) =>
-        !_hidden && (_preferences.EveryDesktop || Native.VirtualDesktops.OnCurrentDesktop(window));
+    private bool _automaticPaused;
+
+    internal void PauseAutomatic(bool paused)
+    {
+        if (_automaticPaused == paused) return;
+        _automaticPaused = paused;
+        foreach (AnchorButton anchor in _anchors.Values.Where(anchor => anchor.Automatic && !anchor.IsDisposed))
+            anchor.Visible = ShowsNow(anchor);
+    }
+
+    private bool ShowsNow(AnchorButton anchor) =>
+        !_hidden && !(anchor.Automatic && _automaticPaused) &&
+        (_preferences.EveryDesktop || Native.VirtualDesktops.OnCurrentDesktop(anchor.Target));
 
     private void FollowDesktops()
     {
         if (_hidden || _preferences.EveryDesktop) return;
-        foreach ((nint window, AnchorButton anchor) in _anchors.ToArray())
+        foreach (AnchorButton anchor in _anchors.Values.ToArray())
         {
             if (anchor.IsDisposed) continue;
-            bool show = ShowsNow(window);
+            bool show = ShowsNow(anchor);
             if (anchor.Visible != show) anchor.Visible = show;
         }
     }

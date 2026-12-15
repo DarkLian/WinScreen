@@ -34,16 +34,20 @@ internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAn
         {
             _events!.Dispose();
             _events = null;
+            anchors.PauseAutomatic(false);
             anchors.SyncAutomatic([]);
         }
     }
 
+    // A pause only hides them: what the person removed or dragged must still hold after a game.
     internal void Pass()
     {
         bool stopped = paused();
-        anchors.SyncAutomatic(stopped ? [] : CoverTracker.FullyCovered(WindowStack.Read()).Concat(alsoCovered?.Invoke() ?? [])
+        anchors.PauseAutomatic(stopped);
+        if (stopped) return;
+        anchors.SyncAutomatic(CoverTracker.FullyCovered(WindowStack.Read()).Concat(alsoCovered?.Invoke() ?? [])
             .Distinct().Where(canAnchor).ToList());
-        if (stopped || !_avoidContent || Environment.TickCount64 < _nextContentCheck || anchors.Automatic.Count == 0)
+        if (!_avoidContent || Environment.TickCount64 < _nextContentCheck || anchors.Automatic.Count == 0)
             return;
         _nextContentCheck = Environment.TickCount64 + ContentCheckMilliseconds;
         anchors.AvoidContent(Pip.ScreenContent.BusyCells);
