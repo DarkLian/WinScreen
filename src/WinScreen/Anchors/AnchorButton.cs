@@ -11,7 +11,7 @@ internal sealed class AnchorButton : Form
     private const int SW_MINIMIZE = 6;
 
     private readonly nint _target;
-    private readonly Action<nint> _show;
+    private readonly AnchorHost _host;
     private readonly WindowIdentity _identity;
     private readonly Icon? _icon;
     private Rectangle _iconBounds;
@@ -28,10 +28,10 @@ internal sealed class AnchorButton : Form
     private bool _dragged;
 
     // Made at its real size: one resized after it was placed would sit off its spot.
-    public AnchorButton(nint target, int size, Action<nint> show)
+    public AnchorButton(nint target, int size, AnchorHost host)
     {
         _target = target;
-        _show = show;
+        _host = host;
         _identity = WindowIdentity.Capture(target);
         (_icon, Program) = LoadIcon(target);
         FormBorderStyle = FormBorderStyle.None;
@@ -52,11 +52,29 @@ internal sealed class AnchorButton : Form
             else Close();
         });
         _menu.Items.Add(T("anchor.closeWindow"), null, (_, _) => CloseTarget());
+        // The other stand-ins for a window, a view and a tile, through the app's own commands.
+        var standIns = new ToolStripSeparator();
+        var view = new ToolStripMenuItem(CommandCatalog.Name(AppCommand.OpenPip), null, (_, _) => RunForTarget(AppCommand.OpenPip));
+        var tile = new ToolStripMenuItem(CommandCatalog.Name(AppCommand.ToggleShrink), null, (_, _) => RunForTarget(AppCommand.ToggleShrink));
+        _menu.Items.AddRange([standIns, view, tile]);
         _menu.Items.Add(new ToolStripSeparator());
+        var keep = new ToolStripMenuItem(T("anchor.keep"), null, (_, _) => KeepRequested?.Invoke());
+        _menu.Items.Add(keep);
         _menu.Items.Add(T("anchor.remove"), null, (_, _) => Close());
         Tray.MenuRenderer.Apply(_menu);
         ContextMenuStrip = _menu;
-        _menu.Opening += (_, _) => DropPreview();
+        _menu.Opening += (_, _) =>
+        {
+            DropPreview();
+            bool runs = _host.Run is not null;
+            standIns.Available = view.Available = tile.Available = runs;
+            if (runs)
+            {
+                view.Checked = _host.IsOn?.Invoke(AppCommand.OpenPip, _target) == true;
+                tile.Checked = _host.IsOn?.Invoke(AppCommand.ToggleShrink, _target) == true;
+            }
+            keep.Available = CanKeep?.Invoke() == true;
+        };
         _previewTimer.Tick += (_, _) => FollowPreview();
     }
 
@@ -428,8 +446,20 @@ internal sealed class AnchorButton : Form
             return;
         }
 
-        _show(_target);
+        _host.Show(_target);
     }
+
+    private void RunForTarget(AppCommand command)
+    {
+        if (_identity.Matches()) _host.Run?.Invoke(command, _target);
+        else Close();
+    }
+
+    // An automatic Anchor can be kept: it then stays when its window comes into sight.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<bool>? CanKeep { get; set; }
+
+    internal event Action? KeepRequested;
 
     private static (Icon? Icon, string? Program) LoadIcon(nint target)
     {

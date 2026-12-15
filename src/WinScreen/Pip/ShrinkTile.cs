@@ -40,6 +40,13 @@ public sealed class ShrinkTile : Form
         Size = new Size(_width, Dpi.Scale(TileHeight, dpi));
         AccessibleDescription = T("shrink.controls");
         _menu.Items.Add(T("window.show"), null, (_, _) => ShowWindowAndClose());
+        var anchor = new ToolStripMenuItem(T("anchor.toggle"), null, (_, _) => SourceCommand?.Invoke(Settings.AppCommand.ToggleAnchor));
+        _menu.Items.Add(anchor);
+        _menu.Opening += (_, _) =>
+        {
+            anchor.Available = SourceCommand is not null;
+            anchor.Checked = SourceCommandOn?.Invoke(Settings.AppCommand.ToggleAnchor) == true;
+        };
         Tray.MenuRenderer.Apply(_menu);
         ContextMenuStrip = _menu;
         _watch.Tick += (_, _) => FollowSource();
@@ -49,6 +56,12 @@ public sealed class ShrinkTile : Form
     }
 
     public event Action<string>? Problem;
+
+    // A command for the window the tile stands in for (an Anchor for it), run as the app runs any.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<Settings.AppCommand>? SourceCommand { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<Settings.AppCommand, bool>? SourceCommandOn { get; set; }
 
     protected override bool ShowWithoutActivation => true;
 

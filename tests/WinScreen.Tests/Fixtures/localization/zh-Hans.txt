@@ -52,6 +52,7 @@ actions.uncrop 7C6E927940080563
 actions.unpin C92179B74AF61689
 anchor.closeWindow A39AB29183CA1DCA
 anchor.controls 0040A7F658FDC91C
+anchor.keep 9B48A75314238BCF
 anchor.minimize 20DFD5C6807FF4E3
 anchor.remove DECDF62497E90071
 anchor.titlePrefix 17693A90E4A2BC30
@@ -62,7 +63,7 @@ anchors.auto.help DDB44E87D956BEE1
 anchors.auto.only AF0305732517511E
 anchors.avoid 46EAD280097941AC
 anchors.avoid.help 36C1DF455C84E928
-anchors.controls.view 28F74349682C4241
+anchors.controls.view 1B3D2738DBD7813C
 anchors.every.title 59F339524B3C656D
 anchors.everyDesktop E5F078A822094010
 anchors.everyDesktop.help 286B9BA028EAC766

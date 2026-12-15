@@ -56,6 +56,7 @@ public sealed partial class PipWindow : Form
     private ToolStripMenuItem _awayItem;
     private ToolStripItem _goToItem;
     private ToolStripMenuItem _muteItem;
+    private ToolStripMenuItem _anchorItem;
     private ToolStripItem _useOriginalItem;
     private readonly string _program;
     private readonly bool _javaSource;

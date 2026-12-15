@@ -1,4 +1,5 @@
 using WinScreen.Native;
+using WinScreen.Settings;
 using WinScreen.Windows;
 
 namespace WinScreen.Anchors;
@@ -17,6 +18,10 @@ internal sealed record AnchorHost
     public Func<nint, bool>? IsOffTaskbar { get; init; }
 
     public Action<nint>? Created { get; init; }
+
+    // A command for the window from its Anchor's menu, and whether it is on; through the app's own way of running one.
+    public Action<AppCommand, nint>? Run { get; init; }
+    public Func<AppCommand, nint, bool>? IsOn { get; init; }
 
     // The administrator helper's Anchors give way to the ordinary copy's: these are its spots and its automatic count.
     // The ordinary copy is told none, or the two would push each other back and forth.

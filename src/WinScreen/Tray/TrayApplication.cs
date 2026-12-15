@@ -169,7 +169,9 @@ public sealed partial class TrayApplication : ApplicationContext
                 if (_pips.TryGetValue(window, out var pip)) pip.GoToSource();
                 else AnchorHost.Bring(window);
             },
-            HasStandIn = _pips.ContainsKey,
+            HasStandIn = window => _pips.ContainsKey(window) || _shrunk.ContainsKey(window),
+            Run = (command, window) => Run(command, window),
+            IsOn = (command, window) => _commands.IsOn(command, window),
             SetOffTaskbar = (window, off) =>
             {
                 if (off) _windows.TakeOffTaskbar(window);
@@ -1367,7 +1369,11 @@ public sealed partial class TrayApplication : ApplicationContext
             : _content.Has(window, Glass.ContentLook.Glass) ? Glass.ContentLook.Glass : null;
         _content.TurnOff(window);
         if (_content.Has(window)) return;
-        var tile = new ShrinkTile(window, _windows);
+        var tile = new ShrinkTile(window, _windows)
+        {
+            SourceCommand = command => Run(command, window),
+            SourceCommandOn = command => _commands.IsOn(command, window),
+        };
         _shrunk[window] = tile;
         tile.FormClosed += (_, _) =>
         {
@@ -2280,6 +2286,8 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.AlwaysShowOriginal += ShowOriginalFor;
         pip.HoverChosen += RememberHover;
         pip.Hotkey = MenuHotkey;
+        pip.SourceCommand = command => Run(command, pip.SourceWindow);
+        pip.SourceCommandOn = command => _commands.IsOn(command, pip.SourceWindow);
         pip.Presets = () => _settings.PipPresets;
         pip.PresetSaved += preset => ChangePresets(presets =>
         {

@@ -142,11 +142,13 @@ internal sealed class AnchorSet : IDisposable
     private Entry Add(nint window, AnchorKind kind, bool restyle = true)
     {
         int dpi = Dpi.Of(window);
-        var button = new AnchorButton(window, Dpi.Scale(_preferences.Size, dpi), _host.Show)
+        var button = new AnchorButton(window, Dpi.Scale(_preferences.Size, dpi), _host)
         {
             PreviewDelay = _preferences.HoverPreview ? PreviewDelay : 0,
         };
         var entry = new Entry(button, kind, _made++);
+        button.CanKeep = () => entry.Automatic && _entries.TryGetValue(window, out Entry? now) && ReferenceEquals(now, entry);
+        button.KeepRequested += () => Keep(window);
         if (_spots.TryGetValue(window, out Point spot) && OnAScreen(new Rectangle(spot, button.Size)))
             button.MoveTo(spot);
         else
@@ -175,6 +177,15 @@ internal sealed class AnchorSet : IDisposable
         _watch.Enabled = _entries.Count > 0;
         if (_disposed) return;
         if (restyle) Restyle();
+        SyncTaskbar();
+    }
+
+    // Restore all: automatic Anchors are no change to a window, so they stay.
+    public void RemoveAllManual()
+    {
+        foreach (nint window in _entries.Where(pair => !pair.Value.Automatic).Select(pair => pair.Key).ToArray())
+            Remove(window, byPerson: false, restyle: false);
+        Restyle();
         SyncTaskbar();
     }
 

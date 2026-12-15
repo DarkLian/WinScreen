@@ -554,6 +554,52 @@ public sealed class AutomaticAnchorTests
         finally { targets.ForEach(target => target.Dispose()); }
     }
 
+    /// <summary>Restore all takes away the Anchors the person added; automatic ones are no change to a window and stay.</summary>
+    [Fact]
+    public void Restore_all_leaves_automatic_Anchors()
+    {
+        using var covered = new TargetProcess(Back);
+        using var added = new TargetProcess(Front);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            using var anchors = new AnchorSet();
+            anchors.Toggle(added.Handle);
+            anchors.SyncAutomatic([covered.Handle]);
+            anchors.RemoveAllManual();
+            Assert.False(anchors.HasAny(added.Handle));
+            Assert.Equal([covered.Handle], anchors.Automatic);
+        });
+    }
+
+    /// <summary>
+    /// An automatic Anchor's menu can keep it, and then it stays when its window comes into sight. Its menu also opens a
+    /// view or a tile for the window through the app's own commands.
+    /// </summary>
+    [Fact]
+    public void An_automatic_Anchor_can_be_kept_and_its_menu_offers_a_view_and_a_tile()
+    {
+        using var hidden = new TargetProcess(Back);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var ran = new List<(AppCommand, nint)>();
+            using var anchors = new AnchorSet(new AnchorHost { Run = (command, window) => ran.Add((command, window)), IsOn = (_, _) => false });
+            anchors.SyncAutomatic([hidden.Handle]);
+            AnchorButton button = anchors.ButtonOf(hidden.Handle)!;
+            ToolStripMenuItem Item(string text) => button.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == text);
+            Item(CommandCatalog.Name(AppCommand.OpenPip)).PerformClick();
+            Item(CommandCatalog.Name(AppCommand.ToggleShrink)).PerformClick();
+            Assert.Equal([(AppCommand.OpenPip, hidden.Handle), (AppCommand.ToggleShrink, hidden.Handle)], ran);
+            Assert.True(button.CanKeep!());
+
+            Item(Localization.UiText.T("anchor.keep")).PerformClick();
+            Assert.True(anchors.HasManual(hidden.Handle));
+            Assert.False(button.CanKeep!());
+            anchors.SyncAutomatic([]);
+            Assert.True(anchors.HasManual(hidden.Handle));
+            Assert.Same(button, anchors.ButtonOf(hidden.Handle));
+        });
+    }
+
     private static void AssertApart(AnchorSet anchors)
     {
         AnchorButton[] all = [.. anchors.Buttons];

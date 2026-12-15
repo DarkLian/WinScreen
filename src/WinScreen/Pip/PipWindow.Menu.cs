@@ -9,7 +9,7 @@ namespace WinScreen.Pip;
 
 public sealed partial class PipWindow
 {
-    [MemberNotNull(nameof(_hideItem), nameof(_awayItem), nameof(_goToItem), nameof(_muteItem), nameof(_useOriginalItem), nameof(_autoMoveItem), nameof(_removeCropItem), nameof(_viewOnlyItem),
+    [MemberNotNull(nameof(_hideItem), nameof(_awayItem), nameof(_goToItem), nameof(_muteItem), nameof(_anchorItem), nameof(_useOriginalItem), nameof(_autoMoveItem), nameof(_removeCropItem), nameof(_viewOnlyItem),
         nameof(_helpItem), nameof(_originalSeparator), nameof(_useSeparator), nameof(_retryItem), nameof(_interactiveItem), nameof(_middleScrollItem),
         nameof(_enhancedHoverItem), nameof(_freezeItem), nameof(_turnItem), nameof(_uprightItem))]
     private void BuildMenu()
@@ -58,6 +58,9 @@ public sealed partial class PipWindow
         _useOriginalItem = _menu.Items.Add(T("menu.original.use"), MenuParts.Icon(MenuParts.Undo), (_, _) => UseOriginal());
         _muteItem = new ToolStripMenuItem(T("menu.original.mute"), MenuParts.Icon(MenuParts.Volume), (_, _) => ChooseMute(!_muteItem!.Checked));
         _menu.Items.Add(_muteItem);
+        _anchorItem = new ToolStripMenuItem(T("anchor.toggle"), MenuParts.Icon(MenuParts.Pinned),
+            (_, _) => SourceCommand?.Invoke(AppCommand.ToggleAnchor));
+        _menu.Items.Add(_anchorItem);
 
         // The one-click actions stay on the menu itself; the rest of the picture and recording go one level down.
         _menu.Items.Add(_quickSeparator = new ToolStripSeparator());
@@ -202,6 +205,8 @@ public sealed partial class PipWindow
         bool? muted = _origin.IsWindow ? SoundState?.Invoke() : null;
         _muteItem.Available = muted is not null;
         _muteItem.Checked = muted == true;
+        _anchorItem.Available = _origin.IsWindow && SourceCommand is not null;
+        _anchorItem.Checked = _anchorItem.Available && SourceCommandOn?.Invoke(AppCommand.ToggleAnchor) == true;
         if (_recording is { } recording && muted is not null) recording.Muted = muted == true;
         if (_replayPart is { } part && muted is not null) part.Muted = muted == true;
         if (muted is not null)
@@ -248,6 +253,12 @@ public sealed partial class PipWindow
     // The keys set for the view commands, shown beside the items they do.
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<AppCommand, string?>? Hotkey { get; set; }
+
+    // A command for the window the view shows (an Anchor for it, say), run as the app runs any.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<AppCommand>? SourceCommand { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<AppCommand, bool>? SourceCommandOn { get; set; }
 
     // A view command from a key does what its menu item does, and only when the menu would offer it.
     internal void Run(AppCommand command)

@@ -262,7 +262,7 @@ public sealed partial class TrayApplication
             case WindowPart.Tile: foreach (var tile in _shrunk.Values.ToArray()) tile.Close(); break;
             case WindowPart.FilterDark: _dark.TurnAllOff(); break;
             case WindowPart.ContentEffect: _content.TurnAllOff(); break;
-            case WindowPart.Anchor: _anchors.RemoveAll(); break;
+            case WindowPart.Anchor: _anchors.RemoveAllManual(); break;
             case WindowPart.WindowChanges: return _windows.RestoreAll();
         }
         return 0;
