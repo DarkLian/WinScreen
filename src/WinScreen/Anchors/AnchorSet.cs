@@ -106,8 +106,9 @@ internal sealed class AnchorSet : IDisposable
     internal void SyncAutomatic(IReadOnlyList<nint> covered)
     {
         _dismissed.IntersectWith(covered);
+        int limit = Math.Max(0, _preferences.MaxAutomatic - (_host.AutomaticElsewhere?.Invoke() ?? 0));
         List<nint> wanted = covered.Where(window => !_dismissed.Contains(window) && !HasManualOrGone(window))
-            .Take(_preferences.MaxAutomatic).ToList();
+            .Take(limit).ToList();
         foreach ((nint window, Entry entry) in _entries.ToArray())
             if (entry.Automatic && !wanted.Contains(window))
                 Remove(window, byPerson: false, restyle: false);
@@ -266,7 +267,12 @@ internal sealed class AnchorSet : IDisposable
             if (entry.Button.Location != spot) entry.Button.Location = spot;
             taken.Add(new Rectangle(spot, entry.Button.Size));
         }
+
+        _host.Arranged?.Invoke([.. live.Select(entry => entry.Button.Bounds)], live.Count(entry => entry.Automatic));
     }
+
+    // The other copy's Anchors moved.
+    internal void Rearrange() => Restyle();
 
     private int Rank(Entry entry) => _recency.IndexOf(entry.Button.Target) is var rank and >= 0 ? rank : int.MaxValue;
 

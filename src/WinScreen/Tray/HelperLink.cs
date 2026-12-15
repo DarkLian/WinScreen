@@ -29,6 +29,8 @@ internal static class HelperLink
     public const string Opacity = "opacity";
     // The Ctrl+Alt sheet over an administrator app: Text is "show" or "hide".
     public const string Sheet = "sheet";
+    // The ordinary copy's Anchors (Spots) and how many are automatic (Command): the helper's give way to them.
+    public const string Anchors = "anchors";
 
     internal sealed record HelperView(long Handle, long Source, string Title, bool Suspended, bool SourceIsWindow,
         bool ClickThrough, bool CanRetry, long PointedAt, long SuspendedAt);
@@ -38,11 +40,21 @@ internal static class HelperLink
 
     internal sealed record Message(string Kind, int Command = 0, long Window = 0, int[]? Display = null, string? Title = null,
         string? Text = null, int Icon = 0, int[]? Counts = null, HelperView[]? Views = null, int[]? On = null, int Id = 0,
-        HelperItem[]? Tiles = null, HelperItem[]? Effects = null)
+        HelperItem[]? Tiles = null, HelperItem[]? Effects = null, int[]? Spots = null)
     {
         internal Rectangle? DisplayBounds => Display is [var x, var y, var width, var height] ? new Rectangle(x, y, width, height) : null;
 
         internal static int[]? From(Rectangle? display) => display is { } d ? [d.X, d.Y, d.Width, d.Height] : null;
+
+        private const int MostSpots = 64;
+
+        internal static int[] From(IEnumerable<Rectangle> spots) =>
+            [.. spots.Take(MostSpots).SelectMany(spot => new[] { spot.X, spot.Y, spot.Width, spot.Height })];
+
+        internal Rectangle[] SpotRectangles => Spots is { } spots
+            ? [.. spots.Chunk(4).Take(MostSpots).Where(part => part is [_, _, > 0 and <= 4096, > 0 and <= 4096])
+                .Select(part => new Rectangle(part[0], part[1], part[2], part[3]))]
+            : [];
     }
 
     internal static string PipeName(int ordinaryProcess) => "WinScreen.Ordinary." + ordinaryProcess;

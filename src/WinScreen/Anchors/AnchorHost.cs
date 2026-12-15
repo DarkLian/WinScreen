@@ -18,8 +18,13 @@ internal sealed record AnchorHost
 
     public Action<nint>? Created { get; init; }
 
-    // The other copy's Anchors (the administrator helper's, or the ordinary copy's for the helper): spots taken.
+    // The administrator helper's Anchors give way to the ordinary copy's: these are its spots and its automatic count.
+    // The ordinary copy is told none, or the two would push each other back and forth.
     public Func<IEnumerable<Rectangle>>? Elsewhere { get; init; }
+    public Func<int>? AutomaticElsewhere { get; init; }
+
+    // After each arrangement: every Anchor's bounds and how many are automatic.
+    public Action<IReadOnlyList<Rectangle>, int>? Arranged { get; init; }
 
     // A view's hidden original stays hidden: only its view brings it back.
     internal static void Bring(nint window)

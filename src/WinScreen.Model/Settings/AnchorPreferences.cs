@@ -7,6 +7,7 @@ public enum AnchorLook { Dark, Light, NoBackground }
 public sealed record AnchorPreferences
 {
     public const int DefaultLimit = 8;
+    public const int MostAutomatic = 10;
 
     public bool Automatic { get; init; }
     public List<string> OnlyPrograms { get; init; } = [];
@@ -26,7 +27,7 @@ public sealed record AnchorPreferences
         OnlyPrograms = Clean(OnlyPrograms),
         ExcludedPrograms = Clean(ExcludedPrograms),
         Side = Enum.IsDefined(Side) ? Side : AnchorSide.Right,
-        MaxAutomatic = Math.Clamp(MaxAutomatic, 1, 10),
+        MaxAutomatic = Math.Clamp(MaxAutomatic, 1, MostAutomatic),
         Size = Math.Clamp(Size, 32, 72),
         Style = Enum.IsDefined(Style) ? Style : AnchorLook.NoBackground,
     };

@@ -148,6 +148,19 @@ public sealed class AnchorPolishTests
         Assert.Equal(new Point(1920 - 16 - 144, 176), wideToo);
     }
 
+    /// <summary>The ordinary copy's Anchors travel to the helper as spots; anything out of shape or too many is left out.</summary>
+    [Fact]
+    public void Anchor_spots_travel_between_the_copies_and_odd_ones_are_dropped()
+    {
+        Rectangle[] spots = [new(1800, 120, 48, 48), new(-1300, 300, 144, 48)];
+        var sent = new HelperLink.Message(HelperLink.Anchors, 2, Spots: HelperLink.Message.From(spots));
+        HelperLink.Message received = HelperLink.Decode(HelperLink.Encode(sent))!;
+        Assert.Equal(spots, received.SpotRectangles);
+        Assert.Equal(2, received.Command);
+        Assert.Empty(new HelperLink.Message(HelperLink.Anchors, Spots: [1, 2, 0, 5, 1, 2, 3]).SpotRectangles);
+        Assert.Equal(64, HelperLink.Message.From(Enumerable.Repeat(new Rectangle(0, 0, 1, 1), 100)).Length / 4);
+    }
+
     [Fact]
     public void Settings_without_a_look_get_no_background_a_saved_look_stays_and_values_stay_in_range()
     {
@@ -505,6 +518,40 @@ public sealed class AutomaticAnchorTests
             Assert.True(Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(anchors.ButtonOf(target.Handle)!.Bounds)),
                 "An Anchor off every display wasn't brought back.");
         });
+    }
+
+    /// <summary>
+    /// With Run as administrator the helper's Anchors give way to the ordinary copy's: they keep off its spots, and
+    /// its automatic ones count against the one limit (until 16 Dec 2026 the two lay on each other and could show twice
+    /// the limit).
+    /// </summary>
+    [Fact]
+    public void The_helpers_Anchors_keep_off_the_ordinary_copys_and_share_its_limit()
+    {
+        var targets = Enumerable.Range(0, 3).Select(_ => new TargetProcess(new Rectangle(200, 200, 200, 150))).ToList();
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                Rectangle area = Screen.FromHandle(targets[0].Handle).WorkingArea;
+                int dpi = Dpi.Of(targets[0].Handle);
+                Rectangle[] ordinary = [new(area.Right - Dpi.Scale(16 + 48, dpi), area.Top + Dpi.Scale(120, dpi), Dpi.Scale(48, dpi), Dpi.Scale(48, dpi))];
+                int ordinaryAutomatic = 1;
+                using var anchors = new AnchorSet(new AnchorHost { Elsewhere = () => ordinary, AutomaticElsewhere = () => ordinaryAutomatic });
+                anchors.Configure(new AnchorPreferences { MaxAutomatic = 3, RecencyEmphasis = false });
+                anchors.SyncAutomatic([.. targets.Select(target => target.Handle)]);
+                Assert.Equal(2, anchors.Automatic.Count);
+                Assert.All(anchors.Buttons, button => Assert.False(button.Bounds.IntersectsWith(ordinary[0]), $"{button.Bounds} lies on {ordinary[0]}."));
+
+                ordinaryAutomatic = 0;
+                ordinary = [anchors.Buttons.First().Bounds];
+                anchors.Rearrange();
+                Assert.All(anchors.Buttons, button => Assert.False(button.Bounds.IntersectsWith(ordinary[0])));
+                anchors.SyncAutomatic([.. targets.Select(target => target.Handle)]);
+                Assert.Equal(3, anchors.Automatic.Count);
+            });
+        }
+        finally { targets.ForEach(target => target.Dispose()); }
     }
 
     private static void AssertApart(AnchorSet anchors)

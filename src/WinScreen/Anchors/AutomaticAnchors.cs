@@ -4,8 +4,10 @@ using WinScreen.Windows;
 namespace WinScreen.Anchors;
 
 // alsoCovered: windows that are covered though lifted over the rest, see-through, so their view keeps drawing.
+// partner: the other copy's process (the administrator helper, or the ordinary copy for the helper), whose views and
+// Anchors float like this copy's own and so hide nothing.
 internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAnchor, Func<bool> paused,
-    Func<IEnumerable<nint>>? alsoCovered = null) : IDisposable
+    Func<IEnumerable<nint>>? alsoCovered = null, Func<uint>? partner = null) : IDisposable
 {
     private const int ContentCheckMilliseconds = 3000;
 
@@ -45,7 +47,10 @@ internal sealed class AutomaticAnchors(AnchorSet anchors, Func<nint, bool> canAn
         bool stopped = paused();
         anchors.PauseAutomatic(stopped);
         if (stopped) return;
-        anchors.SyncAutomatic(CoverTracker.FullyCovered(WindowStack.Read()).Concat(alsoCovered?.Invoke() ?? [])
+        List<StackedWindow> stack = WindowStack.Read();
+        if (partner?.Invoke() is { } other and not 0)
+            stack.RemoveAll(window => Native.User32.GetWindowThreadProcessId(window.Handle, out uint process) != 0 && process == other);
+        anchors.SyncAutomatic(CoverTracker.FullyCovered(stack).Concat(alsoCovered?.Invoke() ?? [])
             .Distinct().Where(canAnchor).ToList());
         if (!_avoidContent || Environment.TickCount64 < _nextContentCheck || anchors.Automatic.Count == 0)
             return;

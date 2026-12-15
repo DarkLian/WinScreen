@@ -177,9 +177,12 @@ public sealed partial class TrayApplication : ApplicationContext
             },
             IsOffTaskbar = _windows.IsOffTaskbar,
             Created = handle => _dark.Ignore(handle),
+            Elsewhere = _role == AppRole.Helper ? () => _ordinaryAnchors : null,
+            AutomaticElsewhere = _role == AppRole.Helper ? () => _ordinaryAutomatic : null,
+            Arranged = _role == AppRole.Helper ? null : SendAnchorsToHelper,
         });
         _automaticAnchors = new AutomaticAnchors(_anchors, CanHaveAutomaticAnchor, () => FullScreenNow() != FullScreenState.None,
-            _windows.LiftedWhileCovered);
+            _windows.LiftedWhileCovered, () => _role == AppRole.Helper ? _ordinary?.Peer ?? 0 : _helper?.Peer ?? 0);
 
         _hotkeys.Pressed += id =>
         {

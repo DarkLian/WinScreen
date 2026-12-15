@@ -28,6 +28,11 @@ public sealed partial class TrayApplication
     private System.Windows.Forms.Timer? _stateTimer;
     private const int StateMilliseconds = 300;
 
+    // The ordinary copy: its Anchors as last sent. The helper: the ordinary copy's, which its own give way to.
+    private string? _anchorsSent;
+    private Rectangle[] _ordinaryAnchors = [];
+    private int _ordinaryAutomatic;
+
     private nint _watched; // The helper: the window the ordinary copy's tray shows.
     private nint _watchSent = -1; // The ordinary copy: what it last asked the helper to watch.
 
@@ -46,6 +51,14 @@ public sealed partial class TrayApplication
         {
             Diagnostics.Log.Swallowed(failure);
         }
+    }
+
+    private void SendAnchorsToHelper(IReadOnlyList<Rectangle> spots, int automatic)
+    {
+        if (_helper is not { Connected: true } link) return;
+        var message = new HelperLink.Message(HelperLink.Anchors, automatic, Spots: HelperLink.Message.From(spots));
+        string encoded = HelperLink.Encode(message);
+        if (encoded != _anchorsSent && link.Send(message)) _anchorsSent = encoded;
     }
 
     private bool? HelperSaysOn(AppCommand command, nint window) =>
@@ -145,9 +158,15 @@ public sealed partial class TrayApplication
                 Diagnostics.Log.Event("helper.link", ("connected", connected));
                 _watchSent = -1;
                 _helperWaitsUntil = 0; // One that goes later is started again at once.
-                if (!connected) _helperState = null;
+                _anchorsSent = null;
+                if (!connected)
+                {
+                    _helperState = null;
+                    return;
+                }
+                _anchors.Rearrange();
                 // A helper started since anchors or the toolbar were hidden hides them too.
-                else foreach (AppCommand hide in new[] { AppCommand.HideAnchors, AppCommand.HideToolbar })
+                foreach (AppCommand hide in new[] { AppCommand.HideAnchors, AppCommand.HideToolbar })
                     if (IsHidden(hide) == true) _helper?.Send(new HelperLink.Message(HelperLink.Run, (int)hide, Text: "on"));
             });
             _helper.Start();
@@ -277,6 +296,10 @@ public sealed partial class TrayApplication
         {
             Diagnostics.Log.Event("helper.link", ("connected", connected));
             _stateSent = null;
+            if (connected) return;
+            _ordinaryAnchors = [];
+            _ordinaryAutomatic = 0;
+            _anchors.Rearrange();
         });
         _ordinary.Start(OrdinaryCopyWait);
         _stateTimer = new System.Windows.Forms.Timer { Interval = StateMilliseconds };
@@ -381,6 +404,11 @@ public sealed partial class TrayApplication
             case HelperLink.Watch:
                 _watched = (nint)message.Window;
                 SendState();
+                break;
+            case HelperLink.Anchors:
+                _ordinaryAnchors = message.SpotRectangles;
+                _ordinaryAutomatic = Math.Clamp(message.Command, 0, AnchorPreferences.MostAutomatic);
+                _anchors.Rearrange();
                 break;
             case HelperLink.SettingsSaved:
                 ReloadSettings();
