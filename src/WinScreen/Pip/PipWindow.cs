@@ -21,6 +21,8 @@ internal enum PipStateProblem
     DropWithoutHiding,
     AwayWhileHiddenOrInUse,
     MinimizedWhileHiddenOrInUse,
+    VisitWhileFrozenAsideOrLifted,
+    SteppedAsideWhileMinimized,
 }
 
 // Never takes the focus from the app in use.
@@ -1348,7 +1350,8 @@ public sealed partial class PipWindow : Form
 
     private ViewState.Modes CurrentModes() => new(Interactive: _interactive, Hidden: _keptHidden,
         Visiting: _live is not null, Suspended: _suspended, InputPaused: _inputPaused, UsingOriginal: _usingOriginal,
-        MayInteract: CanInteract, TakingDrop: _dropSince != 0, Away: _awayFrom != Guid.Empty, OriginalMinimized: _minimizedOriginal);
+        MayInteract: CanInteract, TakingDrop: _dropSince != 0, Away: _awayFrom != Guid.Empty, OriginalMinimized: _minimizedOriginal,
+        Frozen: Frozen, SteppedAside: SteppedAside, Lifted: _over is not null);
 
     internal int UnexpectedModes { get; private set; }
 
@@ -1359,9 +1362,10 @@ public sealed partial class PipWindow : Form
     {
         if (_cleaned || IsDisposed) return;
         ViewState.Modes now = CurrentModes(), expected = ViewState.Apply(before, request, hiddenBeforeInteractive, minimizedBeforeInteractive);
-        // Not the request's to change.
-        expected = expected with { MayInteract = now.MayInteract };
-        before = before with { MayInteract = now.MayInteract };
+        // Not the request's to change, or not at once (a drop's view stays aside while the button is held; an original
+        // that doesn't answer stays lifted).
+        expected = expected with { MayInteract = now.MayInteract, Frozen = now.Frozen, SteppedAside = now.SteppedAside, Lifted = now.Lifted };
+        before = before with { MayInteract = now.MayInteract, Frozen = now.Frozen, SteppedAside = now.SteppedAside, Lifted = now.Lifted };
         if (now == expected || now == before) return;
         UnexpectedModes++;
         Diagnostics.Log.Event("view.unexpectedMode", ("request", request), ("interactive", now.Interactive), ("hidden", now.Hidden),

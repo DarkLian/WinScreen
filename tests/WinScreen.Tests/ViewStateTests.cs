@@ -64,25 +64,25 @@ public sealed class ViewStateTests
             JustAfterVisit: false, Picked: true, JustAfterDesktopSwitch: false)));
     }
 
-    public static TheoryData<int> EveryModeCombination()
-    {
-        var all = new TheoryData<int>();
-        for (int bits = 0; bits < 1024; bits++) all.Add(bits);
-        return all;
-    }
+    private const int ModeCount = 13, Combinations = 1 << ModeCount;
 
     /// <summary>
-    /// Every combination of the view's ten modes: none of the forbidden pairs passes as fine, and a combination with
+    /// Every combination of the view's thirteen modes: none of the forbidden pairs passes as fine, and a combination with
     /// none of them is fine. The forbidden pairs, as ARCHITECTURE.md lists them under INV-20:
     /// used directly with the original shown; a visit without direct use, or while minimized or paused; "use it, then
     /// hide again" with the original hidden or visited, or while minimized; direct use where it isn't possible; the
     /// original out for a drop during a visit, while
     /// Keep hidden is off or while minimized; hidden while away with Keep hidden on or while the original is in use;
-    /// hidden while minimized with Keep hidden on, while away or while the original is in use.
+    /// hidden while minimized with Keep hidden on, while away or while the original is in use; a visit while frozen,
+    /// stepped aside or lifted; stepped aside while minimized (PIP-544).
     /// </summary>
-    [Theory]
-    [MemberData(nameof(EveryModeCombination))]
-    public void Every_combination_of_modes_is_judged_by_the_forbidden_pairs(int bits)
+    [Fact]
+    public void Every_combination_of_modes_is_judged_by_the_forbidden_pairs()
+    {
+        for (int bits = 0; bits < Combinations; bits++) JudgedByTheForbiddenPairs(bits);
+    }
+
+    private static void JudgedByTheForbiddenPairs(int bits)
     {
         Modes m = ModesOf(bits);
         var broken = new List<PipStateProblem>();
@@ -96,29 +96,39 @@ public sealed class ViewStateTests
         if (m.TakingDrop && (!m.Hidden || m.Suspended)) broken.Add(PipStateProblem.DropWithoutHiding);
         if (m.Away && (m.Hidden || m.UsingOriginal)) broken.Add(PipStateProblem.AwayWhileHiddenOrInUse);
         if (m.OriginalMinimized && (m.Hidden || m.UsingOriginal || m.Away)) broken.Add(PipStateProblem.MinimizedWhileHiddenOrInUse);
+        if (m.Visiting && (m.Frozen || m.SteppedAside || m.Lifted)) broken.Add(PipStateProblem.VisitWhileFrozenAsideOrLifted);
+        if (m.SteppedAside && m.Suspended) broken.Add(PipStateProblem.SteppedAsideWhileMinimized);
 
         PipStateProblem found = ProblemOf(m);
-        if (broken.Count == 0) Assert.Equal(PipStateProblem.None, found);
-        else Assert.Contains(found, broken); // One of them, the first in the order checked.
+        if (broken.Count == 0) Assert.True(found == PipStateProblem.None, $"{m}: {found}");
+        else Assert.True(broken.Contains(found), $"{m}: {found}, expected one of {string.Join(", ", broken)}"); // The first checked.
     }
 
     private static Modes ModesOf(int bits)
     {
         bool B(int i) => (bits & (1 << i)) != 0;
         return new Modes(Interactive: B(0), Hidden: B(1), Visiting: B(2), Suspended: B(3), InputPaused: B(4),
-            UsingOriginal: B(5), MayInteract: B(6), TakingDrop: B(7), Away: B(8), OriginalMinimized: B(9));
+            UsingOriginal: B(5), MayInteract: B(6), TakingDrop: B(7), Away: B(8), OriginalMinimized: B(9),
+            Frozen: B(10), SteppedAside: B(11), Lifted: B(12));
     }
 
     /// <summary>
     /// Every allowed combination of modes, every request, Keep hidden before direct use either way: no request leads
-    /// to a combination that must never happen (1024 × 16 × 2, the allowed ones only).
+    /// to a combination that must never happen (8192 × 16 × 4, the allowed ones only).
     /// </summary>
-    [Theory]
-    [MemberData(nameof(EveryModeCombination))]
-    public void No_request_leads_from_an_allowed_state_to_a_forbidden_one(int bits)
+    [Fact]
+    public void No_request_leads_from_an_allowed_state_to_a_forbidden_one()
     {
-        Modes before = ModesOf(bits);
-        if (ProblemOf(before) != PipStateProblem.None) return;
+        for (int bits = 0; bits < Combinations; bits++)
+        {
+            Modes before = ModesOf(bits);
+            if (ProblemOf(before) != PipStateProblem.None) continue;
+            NoRequestBreaks(before);
+        }
+    }
+
+    private static void NoRequestBreaks(Modes before)
+    {
         foreach (Request request in Enum.GetValues<Request>())
             foreach (bool hiddenBefore in new[] { false, true })
                 foreach (bool minimizedBefore in new[] { false, true })
@@ -126,6 +136,22 @@ public sealed class ViewStateTests
                     Modes after = Apply(before, request, hiddenBefore, minimizedBefore);
                     Assert.True(ProblemOf(after) == PipStateProblem.None, $"{before} + {request} → {after}: {ProblemOf(after)}");
                 }
+    }
+
+    // PIP-544: frozen, stepped aside and lifted were checked apart from the table, or not at all: a visit could start
+    // on a view stepped aside for a drag still held.
+    [Fact]
+    public void No_visit_starts_on_a_frozen_picture_a_view_stepped_aside_or_a_lifted_original()
+    {
+        var used = new Modes(Interactive: true, Hidden: true, Visiting: false, Suspended: false, InputPaused: false,
+            UsingOriginal: false, MayInteract: true);
+        Assert.True(Apply(used, Request.VisitStarts).Visiting);
+        foreach (Modes refused in new[] { used with { Frozen = true }, used with { SteppedAside = true }, used with { Lifted = true } })
+            Assert.Equal(refused, Apply(refused, Request.VisitStarts));
+        Modes inUse = Apply(used with { Interactive = false }, Request.UseOriginal);
+        Assert.True(inUse is { UsingOriginal: true, SteppedAside: true });
+        Assert.False(Apply(inUse, Request.KeepHiddenOn).SteppedAside);
+        Assert.False(Apply(inUse with { UsingOriginal = false }, Request.Minimize).SteppedAside);
     }
 
     [Fact]
