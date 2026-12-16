@@ -87,7 +87,8 @@ public sealed partial class PipWindow
         _turnItem.DropDownOpening += (_, _) => RefreshTurnItems();
         _areasItem = new ToolStripMenuItem(T("pip.areas"), MenuParts.Icon(MenuParts.Tiles), (_, _) => ChooseAreas());
         _areasNote = new NoteRow(T("pip.areas.watchOnly"));
-        picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _removeCropItem]);
+        _pictureNote = new NoteRow(T("pip.record.noCapture"));
+        picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _pictureNote, _removeCropItem]);
         _menu.Items.Add(picture);
 
         var recordAndMask = new ToolStripMenuItem(T("menu.group.recordAndMask").Replace("&", "&&")).WithIcon(MenuParts.Record);
@@ -240,6 +241,10 @@ public sealed partial class PipWindow
         _areasNote.Available = HasAreas;
         _coverItem.Enabled &= !HasAreas;
         _lookItem.Enabled = CanTurn || !_look.IsPlain;
+        // Turning, looks and areas need capture: greyed for want of it, they say why, as Record does.
+        string? noCapture = CanTurn ? null : CaptureRefusedBecause();
+        _pictureNote.Text = noCapture ?? "";
+        _pictureNote.Available = noCapture is not null;
         RefreshTurnItems();
         foreach ((AppCommand command, ToolStripMenuItem item) in _keyed) MenuParts.ShowKeys(item, Hotkey?.Invoke(command));
     }
@@ -247,7 +252,17 @@ public sealed partial class PipWindow
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
         _recordItem = null!;
-    private NoteRow _recordNote = null!, _areasNote = null!;
+    private NoteRow _recordNote = null!, _areasNote = null!, _pictureNote = null!;
+
+    // What the Picture submenu says beneath its greyed items, as it would show now.
+    internal string? PictureNote
+    {
+        get
+        {
+            RefreshMenuItems();
+            return _pictureNote.Available ? _pictureNote.Text : null;
+        }
+    }
     private ToolStripSeparator _quickSeparator = null!;
     private ToolStripMenuItem _areasItem = null!;
 

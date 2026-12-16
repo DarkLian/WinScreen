@@ -340,6 +340,26 @@ public sealed class ViewRecordingEndToEndTests(Xunit.Abstractions.ITestOutputHel
         });
     }
 
+    // PIP-547: Rotate or mirror, Colors and brightness and Several areas greyed out without a word where capture
+    // can't draw a hidden original (always on Windows 10, where Keep hidden is on by default).
+    [WgcFact]
+    public void Picture_items_greyed_for_want_of_capture_say_why_as_record_does()
+    {
+        WithView(scene =>
+        {
+            Assert.Null(scene.View.PictureNote);
+            scene.View.Run(AppCommand.ViewKeepHidden);
+            Assert.True(Desktop.WaitFor(() => scene.View.KeepsUpdating, 5000, () => scene.Pump(20)));
+            scene.Pump(1500);
+            string? note = scene.View.PictureNote;
+            output.WriteLine($"Windows build {Environment.OSVersion.Version.Build}: can turn {scene.View.CanTurn}, note '{note}'");
+            if (scene.View.CanTurn) Assert.Null(note);
+            else Assert.Equal(scene.View.RecordingRefusedBecause(), note);
+            if (Environment.OSVersion.Version.Build < 22000)
+                Assert.Equal(Localization.UiText.T("pip.record.notHidden"), note);
+        });
+    }
+
     [WgcFact]
     public void A_hidden_original_records_where_capture_can_draw_it_and_says_why_not_elsewhere()
     {
