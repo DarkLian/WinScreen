@@ -15,9 +15,22 @@ internal static class PictureText
     // Empty when there's no text. Throws NoReaderException when Windows has no recognizer for the person's languages.
     internal static async Task<string> Read(Bitmap picture)
     {
-        OcrEngine engine = OcrEngine.TryCreateFromUserProfileLanguages()
-            ?? OcrEngine.TryCreateFromLanguage(new global::Windows.Globalization.Language("en-US"))
-            ?? throw new NoReaderException();
+        OcrEngine[] engines = Engines();
+        if (engines.Length == 0) throw new NoReaderException();
+        // Text drawn up to the picture's edges, as a careful drag around it leaves it, is not read at all.
+        using Bitmap spaced = Spaced(picture);
+        string best = await ReadAll(engines[0], spaced).ConfigureAwait(false);
+        // Chinese or Japanese is read only by its own recognizer, and the first of the person's languages may be another.
+        foreach (OcrEngine other in engines.Skip(1))
+        {
+            string read = await ReadAll(other, spaced).ConfigureAwait(false);
+            if (read.Count(WrittenTogether) > Math.Max(1, best.Count(WrittenTogether))) best = read;
+        }
+        return best;
+    }
+
+    private static async Task<string> ReadAll(OcrEngine engine, Bitmap picture)
+    {
         string plain = await ReadWith(engine, picture, contrast: false).ConfigureAwait(false);
         if (Letters(plain) >= 3) return plain;
         // A busy background, such as a video behind Glass: grey and steeper contrast find more.
@@ -25,7 +38,53 @@ internal static class PictureText
         return Letters(steep) > Letters(plain) ? steep : plain;
     }
 
+    // One for each of the person's languages Windows can read, the first first; else English.
+    private static OcrEngine[] Engines()
+    {
+        var engines = new List<OcrEngine>();
+        if (OcrEngine.TryCreateFromUserProfileLanguages() is { } first) engines.Add(first);
+        foreach (string tag in global::Windows.System.UserProfile.GlobalizationPreferences.Languages)
+        {
+            var language = new global::Windows.Globalization.Language(tag);
+            if (!OcrEngine.IsLanguageSupported(language) || engines.Any(engine => SameScript(engine.RecognizerLanguage, language))) continue;
+            if (OcrEngine.TryCreateFromLanguage(language) is { } engine) engines.Add(engine);
+        }
+        if (engines.Count == 0 && OcrEngine.TryCreateFromLanguage(new global::Windows.Globalization.Language("en-US")) is { } english)
+            engines.Add(english);
+        return [.. engines];
+    }
+
+    private static bool SameScript(global::Windows.Globalization.Language one, global::Windows.Globalization.Language other) =>
+        one.LanguageTag.Equals(other.LanguageTag, StringComparison.OrdinalIgnoreCase) || one.Script == other.Script && one.Script != "Latn";
+
     private static int Letters(string text) => text.Count(char.IsLetterOrDigit);
+
+    // The picture with a border of its own background colour around it.
+    internal static Bitmap Spaced(Bitmap picture)
+    {
+        int border = Math.Max(12, Math.Min(picture.Width, picture.Height) / 4);
+        var spaced = new Bitmap(picture.Width + border * 2, picture.Height + border * 2, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(spaced);
+        graphics.Clear(EdgeColor(picture));
+        graphics.DrawImage(picture, new Rectangle(border, border, picture.Width, picture.Height), 0, 0, picture.Width, picture.Height, GraphicsUnit.Pixel);
+        return spaced;
+    }
+
+    // The colour most of the picture's edge has, to the nearest few steps.
+    internal static Color EdgeColor(Bitmap picture)
+    {
+        var counts = new Dictionary<int, (int Count, Color Color)>();
+        void Count(int x, int y)
+        {
+            Color color = picture.GetPixel(x, y);
+            int key = color.R >> 3 << 10 | color.G >> 3 << 5 | color.B >> 3;
+            counts[key] = (counts.GetValueOrDefault(key).Count + 1, Color.FromArgb(255, color));
+        }
+        int stepX = Math.Max(1, picture.Width / 200), stepY = Math.Max(1, picture.Height / 200);
+        for (int x = 0; x < picture.Width; x += stepX) { Count(x, 0); Count(x, picture.Height - 1); }
+        for (int y = 0; y < picture.Height; y += stepY) { Count(0, y); Count(picture.Width - 1, y); }
+        return counts.Count == 0 ? Color.White : counts.Values.MaxBy(entry => entry.Count).Color;
+    }
 
     private static async Task<string> ReadWith(OcrEngine engine, Bitmap picture, bool contrast)
     {
