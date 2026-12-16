@@ -756,22 +756,27 @@ public sealed partial class PipWindow : Form
         _autoMove.Enabled = on && !_suspended;
     }
 
-    public void SetOriginalHidden(bool hidden)
-    {
-        ViewState.Modes before = CurrentModes();
-        ViewState.Request request = hidden ? ViewState.Request.KeepHiddenOn : ViewState.Request.KeepHiddenOff;
-        ViewState.Modes target = ViewState.Apply(before, request);
-        if (target == before && before.Interactive) return; // Refused: direct use needs it hidden.
-        ChangeInteractionMode(target.Interactive, target.Hidden);
-        CheckRequest(before, request);
-    }
+    // Refused while used directly: direct use needs it hidden.
+    public void SetOriginalHidden(bool hidden) => Choose(hidden ? ViewState.Request.KeepHiddenOn : ViewState.Request.KeepHiddenOff);
 
     // Many apps, browsers first, stop drawing while covered, so a new view hides its original. Nobody asked for it, so
     // a window that can't be hidden just stays as it is, unsaid.
     internal void HideOriginalByDefault()
     {
         if (!_origin.IsWindow || _keptHidden) return;
-        ChangeInteractionMode(_interactive, true, quiet: true);
+        Choose(ViewState.Request.KeepHiddenOn, quiet: true);
+    }
+
+    // A choice about the original: the table first, then what it says (hidden or shown, then published), then the
+    // outcome checked against the table. False when the table refuses it.
+    private bool Choose(ViewState.Request request, bool quiet = false)
+    {
+        ViewState.Modes before = CurrentModes();
+        ViewState.Modes target = ViewState.Apply(before, request);
+        if (target == before) return false;
+        ChangeInteractionMode(target.Interactive, target.Hidden, quiet);
+        CheckRequest(before, request);
+        return true;
     }
 
     internal void InteractiveByDefault()
@@ -1420,8 +1425,8 @@ public sealed partial class PipWindow : Form
         long now = Environment.TickCount64;
         if (_originalLeftAt == 0) _originalLeftAt = now;
         if (now - _originalLeftAt < UseOriginalGrace) return;
-        bool interactive = _usingFromInteractive && CanInteract;
-        ChangeInteractionMode(interactive, true); // Minimized while in use, it is restored as it is hidden.
+        // Minimized while in use, it is restored as it is hidden.
+        Choose(_usingFromInteractive && CanInteract ? ViewState.Request.InteractiveOn : ViewState.Request.KeepHiddenOn);
         StayOnTop();
     }
 
@@ -1885,10 +1890,8 @@ public sealed partial class PipWindow : Form
         if (activate) GoToSource();
         else
         {
-            ViewState.Modes before = CurrentModes();
             if (_keptHidden) _interactiveBeforeShown = _interactive;
-            ChangeInteractionMode(false, false);
-            CheckRequest(before, ViewState.Request.ShowOriginal);
+            Choose(ViewState.Request.ShowOriginal);
         }
         if (IsDisposed || _windows.IsHidden(_source) || !User32.GetWindowRect(_source, out Rect h)) return;
         // Placed by its app beside the parked original, a dialog doesn't follow it home.
@@ -1966,10 +1969,7 @@ public sealed partial class PipWindow : Form
             return;
         }
         // Used directly before it was shown, it is again.
-        ViewState.Request request = _interactiveBeforeShown && CanInteract ? ViewState.Request.InteractiveOn : ViewState.Request.KeepHiddenOn;
-        ViewState.Modes target = ViewState.Apply(before, request);
-        ChangeInteractionMode(target.Interactive, target.Hidden, quiet: true);
-        CheckRequest(before, request);
+        Choose(_interactiveBeforeShown && CanInteract ? ViewState.Request.InteractiveOn : ViewState.Request.KeepHiddenOn, quiet: true);
         Diagnostics.Log.Event("view.minimizedOriginalHidden", ("program", Diagnostics.LogValue.ProgramOf(_source)), ("hidden", _keptHidden));
     }
 
@@ -2571,10 +2571,8 @@ public sealed partial class PipWindow : Form
             return;
         }
 
-        ViewState.Modes before = CurrentModes();
         if (_keptHidden) _interactiveBeforeShown = _interactive;
-        ChangeInteractionMode(false, false);
-        CheckRequest(before, ViewState.Request.ShowOriginal);
+        Choose(ViewState.Request.ShowOriginal);
         if (_windows.IsHidden(_source) || _windows.IsOutOfSwitcher(_source))
             return;
         if (User32.IsIconic(_source))

@@ -344,6 +344,95 @@ public sealed class InteractiveViewTests
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool IsHungAppWindow(nint window);
 
+    // The "first minute" sequences agreed on 23 Nov (PIP-544): a view's actions and the window in front in several
+    // orders. Drive checks every change of mode against the table (FirstStateProblem, UnexpectedModes); here no visit
+    // may end within 300 ms of starting more than once, as the ones that ended at once used to. The pointer moves as
+    // input (SlideMouse): a position set without input never reaches the visit's hook, which then ends the visit
+    // (HookLost) as it should.
+    [Theory]
+    [InlineData("hover,away,front,hover,minimize,restore,hover,watch,interactive,hover")]
+    [InlineData("front,hover,watch,shown,hidden,interactive,hover,minimize,restore,front,hover")]
+    [InlineData("minimize,restore,hover,front,away,watch,shown,interactive,hover,away")]
+    public void The_first_minute_of_a_view_keeps_its_modes_whole(string steps)
+    {
+        using var source = new TargetProcess(SourceSpot);
+        source.UseFrame();
+        var otherSpot = new Rectangle(80, 80, 300, 200);
+        using var other = new TargetProcess(otherSpot, "1E64C8", "Another app");
+        Drive(source, (view, ui) =>
+        {
+            Rectangle frame = view.Bounds;
+            var inside = new Point(frame.Left + frame.Width / 2, frame.Top + frame.Height / 2);
+            var outside = new Point(frame.Left - 150, frame.Top - 80);
+            var quickEnds = new List<string>();
+            bool watching = true;
+            var watcher = new Thread(() =>
+            {
+                PipInteraction? seen = null;
+                long since = 0;
+                while (Volatile.Read(ref watching))
+                {
+                    PipInteraction? now = view.LiveInteraction;
+                    if (now != seen)
+                    {
+                        long at = Environment.TickCount64;
+                        if (seen is not null && at - since < 300) lock (quickEnds) quickEnds.Add($"{at - since} ms, {view.LastVisitEnd}");
+                        seen = now;
+                        since = at;
+                    }
+                    Thread.Sleep(5);
+                }
+            });
+            watcher.Start();
+            try
+            {
+                foreach (string step in steps.Split(','))
+                {
+                    switch (step)
+                    {
+                        case "hover":
+                            Desktop.SlideMouse(inside with { X = inside.X - 3 });
+                            Thread.Sleep(30);
+                            Desktop.SlideMouse(inside);
+                            Assert.True(AdministratorFront.WaitForVisit(view, 2000), $"No visit: {view.NoVisitBecause}; {view.StateDescription}");
+                            break;
+                        case "away":
+                            Desktop.SlideMouse(outside);
+                            Assert.True(Desktop.WaitFor(() => view.LiveInteraction is null, 2000), "The visit went on with the pointer away.");
+                            break;
+                        case "front":
+                            Desktop.SlideMouse(new Point(otherSpot.Left + 150, otherSpot.Top + 100));
+                            Desktop.MouseButton(true);
+                            Desktop.MouseButton(false);
+                            Assert.True(Desktop.WaitFor(() => User32.GetForegroundWindow() == other.Handle, 2000), "The other app didn't come forward.");
+                            break;
+                        case "minimize":
+                            Desktop.SlideMouse(outside);
+                            ui(view.SuspendView);
+                            Assert.True(Desktop.WaitFor(() => view.IsSuspended, 2000), "The view didn't minimize.");
+                            break;
+                        case "restore":
+                            ui(view.ResumeView);
+                            Assert.True(Desktop.WaitFor(() => !view.IsSuspended && view.Visible, 3000), "The view didn't come back.");
+                            break;
+                        case "watch": ui(() => view.SetInteractive(false)); break;
+                        case "interactive": ui(() => view.SetInteractive(true)); break;
+                        case "shown": ui(() => view.SetOriginalHidden(false)); break;
+                        case "hidden": ui(() => view.SetOriginalHidden(true)); break;
+                    }
+                    Thread.Sleep(400);
+                    Assert.True(view.StateProblem() == PipStateProblem.None, $"After {step}: {view.StateProblem()}");
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref watching, false);
+                watcher.Join();
+            }
+            Assert.True(quickEnds.Count <= 1, "Visits ended at once: " + string.Join("; ", quickEnds));
+        });
+    }
+
     // PIP-552: every way a visit ends says why in a word, never the method and line that ended it.
     [Fact]
     public void A_visit_ended_by_a_display_change_a_turn_or_a_freeze_says_so_in_a_word()
