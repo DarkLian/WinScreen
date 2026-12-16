@@ -631,20 +631,8 @@ public sealed partial class PipWindow : Form
 
     private void SavePreset()
     {
-        using var dialog = new Form
-        {
-            Text = T("pip.presets.save"), FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
-            StartPosition = FormStartPosition.CenterScreen, TopMost = true, ShowInTaskbar = false,
-            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-        };
-        var name = new TextBox { Width = Dpi.Scale(300, dialog.DeviceDpi), MaxLength = PipPreset.NameLimit, AccessibleName = T("pip.presets.save") };
-        var save = new Button { Text = T("common.save"), AutoSize = true, DialogResult = DialogResult.OK };
-        var page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(10) };
-        page.Controls.AddRange([name, save]);
-        dialog.Controls.Add(page);
-        dialog.AcceptButton = save;
-        if (dialog.ShowDialog() == DialogResult.OK && name.Text.Trim().Length > 0)
-            PresetSaved?.Invoke(CurrentPreset(name.Text.Trim()));
+        if (ViewNameDialog.Ask(this, T("pip.presets.save")) is { } named)
+            PresetSaved?.Invoke(CurrentPreset(named.Name));
     }
 
     internal PipBackendKind BackendKind => _thumbnail?.Kind ?? PipBackendKind.DwmThumbnail;

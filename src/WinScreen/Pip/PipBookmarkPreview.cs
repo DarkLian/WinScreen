@@ -6,9 +6,9 @@ namespace WinScreen.Pip;
 internal sealed class PipBookmarkPreview : Form
 {
     private readonly PipSourceBookmark _bookmark;
-    private readonly ComboBox _display = new() { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Settings.ThemedCombo _display = new() { Dock = DockStyle.Top };
     private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom };
-    private readonly Label _description = new() { AutoSize = true, Dock = DockStyle.Top };
+    private readonly Label _description = new() { AutoSize = true, Dock = DockStyle.Top, ForeColor = Settings.SettingsStyle.Secondary, Padding = new Padding(0, 6, 0, 6) };
     private BookmarkDisplay[] _displays = [];
     internal ResolvedBookmark? Selection { get; private set; }
 
@@ -20,12 +20,21 @@ internal sealed class PipBookmarkPreview : Form
         Text = T("pip.bookmarks.preview") + " - " + bookmark.Name;
         Size = new Size(680, 480);
         MinimumSize = new Size(360, 280);
-        StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.Manual;
         TopMost = true;
-        var open = new Button { Text = T("common.open"), AutoSize = true };
-        var cancel = new Button { Text = T("common.cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
-        buttons.Controls.AddRange([open, cancel]);
+        ShowInTaskbar = false;
+        Font = Settings.SettingsStyle.BodyFont;
+        BackColor = Settings.SettingsStyle.Page;
+        ForeColor = Settings.SettingsStyle.Text;
+        Padding = new Padding(12);
+        // Opened from the tray or Settings: on the display the pointer is on.
+        Settings.ThemedDialog.CenterIn(this, Screen.FromPoint(Cursor.Position).WorkingArea);
+        var open = new Settings.PlainButton { Text = T("common.open"), Primary = true, Margin = new Padding(8, 0, 0, 0) };
+        var cancel = new Settings.PlainButton { Text = T("common.cancel"), DialogResult = DialogResult.Cancel, Margin = new Padding(8, 0, 0, 0) };
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(0, 12, 0, 0), BackColor = Settings.SettingsStyle.Page };
+        buttons.Controls.AddRange([cancel, open]);
+        HandleCreated += (_, _) => Settings.ThemedDialog.ThemeCaption(Handle);
         Controls.AddRange([_picture, _description, _display, buttons]);
         AcceptButton = open;
         CancelButton = cancel;

@@ -22,7 +22,11 @@ internal static class PipSourcePreview
         try
         {
             using var preview = new Form { Text = T("pip.sources.preview") + " - " + choice.Title,
-                Size = new Size(640, 420), StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent, TopMost = true };
+                Size = new Size(640, 420), StartPosition = owner is null ? FormStartPosition.Manual : FormStartPosition.CenterParent, TopMost = true,
+                BackColor = Settings.SettingsStyle.Page, ShowInTaskbar = false };
+            preview.HandleCreated += (_, _) => Settings.ThemedDialog.ThemeCaption(preview.Handle);
+            // The picker is in the Settings program: on the display it was used on, under the pointer.
+            if (owner is null) Settings.ThemedDialog.CenterIn(preview, Screen.FromPoint(Cursor.Position).WorkingArea);
             preview.Shown += (_, _) => _shown = preview.Handle;
             preview.FormClosed += (_, _) => _shown = 0;
             if (choice.Device is { } device)

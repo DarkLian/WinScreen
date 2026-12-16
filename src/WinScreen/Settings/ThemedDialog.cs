@@ -134,12 +134,22 @@ internal class ThemedDialog : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        ThemeCaption(Handle);
+    }
+
+    // The title bar in the page's colours, for WinScreen's other windows too.
+    internal static void ThemeCaption(nint window)
+    {
         static int ColorRef(Color color) => color.R | color.G << 8 | color.B << 16;
         int dark = Tray.MenuStyle.Dark ? 1 : 0, caption = ColorRef(SettingsStyle.Page), text = ColorRef(SettingsStyle.Text);
-        Native.Dwmapi.DwmSetWindowAttribute(Handle, Native.Dwmapi.DWMWA_USE_IMMERSIVE_DARK_MODE, in dark, sizeof(int));
-        Native.Dwmapi.DwmSetWindowAttribute(Handle, Native.Dwmapi.DWMWA_CAPTION_COLOR, in caption, sizeof(int));
-        Native.Dwmapi.DwmSetWindowAttribute(Handle, Native.Dwmapi.DWMWA_TEXT_COLOR, in text, sizeof(int));
+        Native.Dwmapi.DwmSetWindowAttribute(window, Native.Dwmapi.DWMWA_USE_IMMERSIVE_DARK_MODE, in dark, sizeof(int));
+        Native.Dwmapi.DwmSetWindowAttribute(window, Native.Dwmapi.DWMWA_CAPTION_COLOR, in caption, sizeof(int));
+        Native.Dwmapi.DwmSetWindowAttribute(window, Native.Dwmapi.DWMWA_TEXT_COLOR, in text, sizeof(int));
     }
+
+    // In the middle of a display's working area, kept inside it.
+    internal static void CenterIn(Form form, Rectangle area) =>
+        form.Location = new Point(area.Left + Math.Max(0, (area.Width - form.Width) / 2), area.Top + Math.Max(0, (area.Height - form.Height) / 2));
 }
 
 internal sealed class ThemedMessage : ThemedDialog

@@ -440,23 +440,11 @@ public sealed partial class PipWindow
 
     private void SaveSourceBookmark()
     {
-        if (_origin is not ScreenPipSource source) return;
-        using var dialog = new Form { Text = T("pip.bookmarks.save"), AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink, StartPosition = FormStartPosition.CenterScreen,
-            FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, TopMost = true };
-        var name = new TextBox { Width = 320, MaxLength = PipPreset.NameLimit, AccessibleName = T("pip.bookmarks.name") };
-        var layout = new CheckBox { Text = T("pip.bookmarks.includeLayout"), AutoSize = true, Checked = true };
-        var save = new Button { Text = T("common.save"), DialogResult = DialogResult.OK, AutoSize = true };
-        var cancel = new Button { Text = T("common.cancel"), DialogResult = DialogResult.Cancel, AutoSize = true };
-        var page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(12) };
-        page.Controls.AddRange([new Label { Text = T("pip.bookmarks.name"), AutoSize = true }, name, layout, save, cancel]);
-        dialog.Controls.Add(page);
-        dialog.AcceptButton = save;
-        dialog.CancelButton = cancel;
-        if (dialog.ShowDialog() != DialogResult.OK || string.IsNullOrWhiteSpace(name.Text)) return;
+        if (_origin is not ScreenPipSource) return;
+        if (ViewNameDialog.Ask(this, T("pip.bookmarks.save"), T("pip.bookmarks.includeLayout")) is not { } named) return;
         Attempt(() =>
         {
-            if (SourceBookmark(name.Text.Trim(), layout.Checked) is { } bookmark) SourceBookmarkSaved?.Invoke(bookmark);
+            if (SourceBookmark(named.Name, named.Option) is { } bookmark) SourceBookmarkSaved?.Invoke(bookmark);
         });
     }
 

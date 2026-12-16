@@ -144,6 +144,36 @@ public class PipWindowTests
         });
     }
 
+    // PIP-548: Save as preset and Save this source were plain light forms on the primary display; they open in
+    // WinScreen's look in the middle of the view's own display.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_views_name_dialogs_open_themed_on_the_views_display(bool withOption)
+    {
+        using var source = new TargetProcess(SourceSpot);
+        OnUiThread(pump =>
+        {
+            using PipWindow pip = OpenAwayFromToasts(source.Handle);
+            Screen display = Screen.AllScreens.OrderBy(screen => screen.Primary).First(); // Another display where there is one.
+            pip.Location = new Point(display.WorkingArea.Left + 40, display.WorkingArea.Top + 40);
+            pump(200);
+            Rectangle area = Screen.FromControl(pip).WorkingArea;
+            using var dialog = ViewNameDialog.ForTest(pip, "Save as preset", withOption ? "Include the layout" : null);
+            dialog.Show();
+            pump(200);
+            Assert.True(area.Contains(dialog.Bounds), $"The dialog opened at {dialog.Bounds}, not in the view's display {area}.");
+            int middle = area.Left + area.Width / 2;
+            Assert.InRange(dialog.Left + dialog.Width / 2, middle - 2, middle + 2);
+            Assert.Equal(SettingsStyle.Page, dialog.BackColor);
+            Assert.Equal(withOption, ContainsCheckBox(dialog));
+            dialog.Close();
+        });
+    }
+
+    private static bool ContainsCheckBox(Control parent) =>
+        parent.Controls.Cast<Control>().Any(child => child is CheckBox || ContainsCheckBox(child));
+
     [Fact]
     public void Shows_the_source_window_on_screen()
     {
