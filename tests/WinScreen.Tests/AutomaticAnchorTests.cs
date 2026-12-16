@@ -172,7 +172,7 @@ public sealed class AnchorPolishTests
         Assert.False(old.AvoidContent);
         Assert.Equal(AnchorLook.Dark, AppSettings.Parse("""{"Anchors":{"Style":0}}""").Anchors.Style);
         AnchorPreferences wild = AppSettings.Parse("""{"Anchors":{"MaxAutomatic":99,"Size":4,"Side":7,"Style":9}}""").Anchors;
-        Assert.Equal(10, wild.MaxAutomatic);
+        Assert.Equal(20, wild.MaxAutomatic); // The owner, 17 Dec 2026: up from 10.
         Assert.Equal(32, wild.Size);
         Assert.Equal(AnchorSide.Right, wild.Side);
         Assert.Equal(AnchorLook.NoBackground, wild.Style);

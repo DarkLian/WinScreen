@@ -44,7 +44,7 @@
         </tk:SettingsCard>
         <tk:SettingsCard x:Name="LimitCard" Header="{local:T Key=anchors.limit, Label=True}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8FD;" /></tk:SettingsCard.HeaderIcon>
-            <pages:Level x:Name="Limit" Minimum="1" Maximum="10" />
+            <pages:Level x:Name="Limit" Minimum="1" Maximum="20" />
         </tk:SettingsCard>
         <tk:SettingsCard x:Name="RecencyCard" Header="{local:T Key=anchors.recency}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>

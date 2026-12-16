@@ -7,7 +7,7 @@ public enum AnchorLook { Dark, Light, NoBackground }
 public sealed record AnchorPreferences
 {
     public const int DefaultLimit = 8;
-    public const int MostAutomatic = 10;
+    public const int MostAutomatic = 20;
 
     public bool Automatic { get; init; }
     public bool Minimized { get; init; }
