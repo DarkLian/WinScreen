@@ -164,8 +164,11 @@ public sealed class EffectCommandTests
             {
                 Run(app, AppCommand.ToggleGlass, target.Handle);
                 Field<ContentEffects>(app, "_content").SetWindowLevels(target.Handle, own);
-                pump(300);
-                Assert.True((bool)typeof(TrayApplication).GetMethod("TakeEverythingAwayForExit", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, [])!);
+                pump(1700); // Past its own bring-back, or it leaves the last copy's file alone.
+                MethodInfo takeAway = typeof(TrayApplication).GetMethod("TakeEverythingAwayForExit", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                Assert.True((bool)takeAway.Invoke(app, [])!);
+                // A restart for a language takes everything away twice: the second time keeps what the first saved.
+                Assert.True((bool)takeAway.Invoke(app, [])!);
                 Assert.False(WindowInfo.IsConcealed(target.Handle));
             }
             string file = Path.Combine(folder, "effects-at-exit.json");

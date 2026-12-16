@@ -46,8 +46,21 @@ public sealed class PipLookRenderingTests
                         {
                             int p = plain[y, x], q = looked[y, x];
                             var shown = new Vector3(p >> 16 & 255, p >> 8 & 255, p & 255);
-                            Vector3 low = look.Apply((shown - new Vector3(0.5f)) / 255f) * 255f, high = look.Apply((shown + new Vector3(0.5f)) / 255f) * 255f;
-                            Vector3 expected = look.Apply(shown / 255f) * 255f;
+                            // At 1:1 Dark reads the five pixels across, as on the window; scaled, the pixel alone.
+                            Vector3 across = shown;
+                            if (targetWidth == width && targetHeight == height)
+                            {
+                                across = Vector3.Zero;
+                                for (int k = -2; k <= 2; k++)
+                                {
+                                    int n = plain[y, Math.Clamp(x + k, 2, targetWidth + 1)];
+                                    across += new Vector3(n >> 16 & 255, n >> 8 & 255, n & 255);
+                                }
+                                across /= 5;
+                            }
+                            Vector3 low = look.Apply((shown - new Vector3(0.5f)) / 255f, across / 255f) * 255f,
+                                high = look.Apply((shown + new Vector3(0.5f)) / 255f, across / 255f) * 255f;
+                            Vector3 expected = look.Apply(shown / 255f, across / 255f) * 255f;
                             bool Near(int actual, float a, float b) => actual >= Math.Min(a, b) - 3 && actual <= Math.Max(a, b) + 3;
                             if (Near(q >> 16 & 255, low.X, high.X) && Near(q >> 8 & 255, low.Y, high.Y) && Near(q & 255, low.Z, high.Z)) continue;
                             if (wrong++ == 0) first = $"({x},{y}) {q:X6}, expected {expected} from {p:X6}";

@@ -34,7 +34,7 @@ internal sealed class ContentEffects : IDisposable
 
     // One of WinScreen's own windows (a view): it hides itself under its overlay, and its app's levels and background
     // are the app it shows.
-    internal sealed record OwnWindow(string Program, Action<bool> Conceal);
+    internal sealed record OwnWindow(string Program, Action<bool> Conceal, byte Opacity);
 
     private Func<nint, OwnWindow?> _ownWindow = _ => null;
 
@@ -194,7 +194,9 @@ internal sealed class ContentEffects : IDisposable
 
     internal Rectangle?[]? KeptPlacesOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.KeptPlaces : null;
 
-    private Settings.KeptArea[] KeptOf(nint window) => ProgramOf(window) is { Length: > 0 } program ? [.. _keptOf(program)] : [];
+    // A view's areas would be placed by the window's edges, not where the view shows them: none there.
+    private Settings.KeptArea[] KeptOf(nint window) =>
+        _ownWindow(window) is null && ProgramOf(window) is { Length: > 0 } program ? [.. _keptOf(program)] : [];
 
     internal BackdropSet? BackdropOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.Background : null;
 
@@ -260,7 +262,7 @@ internal sealed class ContentEffects : IDisposable
         var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window));
         try
         {
-            byte opacity = windows.OpacityOf(window);
+            byte opacity = _ownWindow(window)?.Opacity ?? windows.OpacityOf(window);
             Conceal(window, overlay);
             overlay.Start();
             overlay.SetOpacity(opacity);
@@ -416,6 +418,12 @@ internal sealed class ContentEffects : IDisposable
         if (!_restarting.Remove(window, out var pending)) return;
         pending.Timer.Stop();
         pending.Timer.Dispose();
+    }
+
+    internal void CancelRestarts()
+    {
+        foreach (nint window in _restarting.Keys.ToArray())
+            CancelRestart(window);
     }
 
     public void TurnAllOff()

@@ -1647,6 +1647,9 @@ public sealed partial class PipWindow : Form
 
     internal bool UnderGlass => _underGlass;
 
+    // What its Glass is drawn at: a click-through view keeps its own see-through level.
+    internal byte GlassOpacity => _overrides.ClickThrough ? _preferences.Alpha : (byte)255;
+
     // Asked for from the view's menu; WinScreen turns Glass on or off and calls ConcealForGlass.
     internal event Action<PipWindow>? GlassAsked;
 

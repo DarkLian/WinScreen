@@ -24,9 +24,12 @@ internal readonly record struct ViewLook(int Brightness = 0, int Contrast = 0, b
     internal Vector4 DarkForShader => new(DarkPage, DarkText, DarkColors, 0);
 
     // As PipShaders' Looked, for pictures taken from the view.
-    internal Vector3 Apply(Vector3 c)
+    internal Vector3 Apply(Vector3 c) => Apply(c, c);
+
+    // across: the five pixels across it, where the picture is the window's at 1:1 (as the view reads them there).
+    internal Vector3 Apply(Vector3 c, Vector3 across)
     {
-        if (Dark) c = Darkened(c, DarkPage, DarkText, DarkColors);
+        if (Dark) c = Darkened(c, across, DarkPage, DarkText, DarkColors);
         if (Brightness != 0)
         {
             float power = MathF.Pow(2, -1.5f * Brightness / Most);
@@ -43,9 +46,11 @@ internal readonly record struct ViewLook(int Brightness = 0, int Contrast = 0, b
     private static readonly Vector3 Weights = new(0.3f, 0.59f, 0.11f);
 
     // ContentShaders' Darkened, with the pixel's own colour standing for its neighbours.
-    internal static Vector3 Darkened(Vector3 c, float page, float top, float keep)
+    internal static Vector3 Darkened(Vector3 c, float page, float top, float keep) => Darkened(c, c, page, top, keep);
+
+    internal static Vector3 Darkened(Vector3 c, Vector3 across, float page, float top, float keep)
     {
-        Vector3 hue = c - new Vector3(Vector3.Dot(c, Weights));
+        Vector3 hue = across - new Vector3(Vector3.Dot(across, Weights));
         float light = Vector3.Dot(c, Weights);
         float coloured = SmoothStep(0.04f, 0.12f, hue.Length());
         Vector3 turned = Vector3.Clamp(Vector3.Lerp(Vector3.One - c + 2 * hue, c + new Vector3(1 - 2 * light), coloured), Vector3.Zero, Vector3.One);
@@ -71,9 +76,14 @@ internal readonly record struct ViewLook(int Brightness = 0, int Contrast = 0, b
             Parallel.For(0, picture.Height, y =>
             {
                 byte* row = (byte*)bits.Scan0 + (long)y * bits.Stride;
+                // Read before any is changed: each pixel's Dark looks at the two either side.
+                var before = new Vector3[bits.Width];
+                for (int x = 0; x < bits.Width; x++) before[x] = new Vector3(row[x * 4 + 2], row[x * 4 + 1], row[x * 4]) / 255f;
                 for (int x = 0; x < bits.Width; x++, row += 4)
                 {
-                    Vector3 c = look.Apply(new Vector3(row[2], row[1], row[0]) / 255f) * 255f + new Vector3(0.5f);
+                    Vector3 across = Vector3.Zero;
+                    for (int k = -2; k <= 2; k++) across += before[Math.Clamp(x + k, 0, bits.Width - 1)];
+                    Vector3 c = look.Apply(before[x], across / 5) * 255f + new Vector3(0.5f);
                     row[2] = (byte)c.X;
                     row[1] = (byte)c.Y;
                     row[0] = (byte)c.Z;

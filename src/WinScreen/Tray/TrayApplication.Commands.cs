@@ -290,6 +290,7 @@ public sealed partial class TrayApplication
 
     private void PutEveryWindowBack()
     {
+        _darkUntilLight.Clear(); // Put back on purpose: Windows going dark again doesn't undo it.
         // Administrator apps' windows are the helper's. The ordinary copy asks it to put them back too; asked from the
         // helper's own menu, the ordinary copy is told, and it does both.
         if (_role == AppRole.Helper)
@@ -319,7 +320,8 @@ public sealed partial class TrayApplication
         foreach (WindowPart part in PutBackOrder.Exit)
             if (TakeAwayEverywhere(part) != 0)
             {
-                Glass.EffectSession.Save(_effectsFile, []); // Still running: a crash later must bring nothing back.
+                if (_effectsSaved) Glass.EffectSession.Save(_effectsFile, []); // Still running: a crash later must bring nothing back.
+                _effectsSaved = false;
                 return false;
             }
         return true;

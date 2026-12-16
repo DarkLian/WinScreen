@@ -53,7 +53,14 @@ public sealed class ViewLookTests
         for (int y = 0; y < 8; y++)
             for (int x = 0; x < 16; x++)
             {
-                Vector3 expected = look.Apply(new Vector3(x * 16, y * 32, (x + y) * 10) / 255f) * 255f;
+                // Dark reads the five pixels across, as the view does at 1:1.
+                Vector3 across = Vector3.Zero;
+                for (int k = -2; k <= 2; k++)
+                {
+                    int at = Math.Clamp(x + k, 0, 15);
+                    across += new Vector3(at * 16, y * 32, (at + y) * 10);
+                }
+                Vector3 expected = look.Apply(new Vector3(x * 16, y * 32, (x + y) * 10) / 255f, across / 5 / 255f) * 255f;
                 Color actual = picture.GetPixel(x, y);
                 Assert.InRange(actual.R, expected.X - 1, expected.X + 1);
                 Assert.InRange(actual.G, expected.Y - 1, expected.Y + 1);

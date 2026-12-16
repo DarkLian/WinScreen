@@ -26,6 +26,8 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
     private readonly EffectsEditor _editor;
     private readonly BackgroundPictures _pictures = new();
     private string[]? _running;
+    // The chosen app's own background is on and would show: the preview takes files only then.
+    private bool _backgroundOn;
     private string _appsShown = "", _previewShown = "";
     private bool _loading;
 
@@ -130,10 +132,10 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         OwnBackground.Toggled += (_, _) => Edit(() => _editor.SetOwnBackground(OwnBackground.IsOn));
         Preview.Tapped += (_, _) => _ = ChooseFiles();
         Preview.DragOver += (_, args) =>
-            args.AcceptedOperation = _editor.OwnBackground && args.DataView.Contains(StandardDataFormats.StorageItems) ? DataPackageOperation.Copy : DataPackageOperation.None;
+            args.AcceptedOperation = _backgroundOn && args.DataView.Contains(StandardDataFormats.StorageItems) ? DataPackageOperation.Copy : DataPackageOperation.None;
         Preview.Drop += async (_, args) =>
         {
-            if (!_editor.OwnBackground || !args.DataView.Contains(StandardDataFormats.StorageItems)) return;
+            if (!_backgroundOn || !args.DataView.Contains(StandardDataFormats.StorageItems)) return;
             IReadOnlyList<IStorageItem> items = await args.DataView.GetStorageItemsAsync();
             if (items is [{ Path: { Length: > 0 } file }] && BackdropText.Takes(file)) Edit(() => _editor.AddItem(file));
         };
@@ -330,7 +332,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         bool works = settings.Effects.LayeredGlass || (_editor.App is { } program ? settings.KeptAreas.For(program).Count > 0 : settings.KeptAreas.Apps.Count > 0);
         BackgroundFadeOff.Visibility = Shown(!works);
         OwnBackgroundCard.IsEnabled = works;
-        bool own = _editor.OwnBackground && works;
+        bool own = _backgroundOn = _editor.OwnBackground && works;
         OwnBackgroundCard.Visibility = Shown(_editor.App is not null);
         OwnBackground.IsOn = own;
 
@@ -428,7 +430,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
 
     private async Task ChooseFiles()
     {
-        if (!_editor.OwnBackground || App.Window is not { } window) return;
+        if (!_backgroundOn || App.Window is not { } window) return;
         string[] pictures = [.. BackdropText.Pictures, .. BackdropText.Animations];
         var picker = new FileOpenPicker(window.AppWindow.Id);
         picker.FileTypeChoices.Add(UiText.T("settings.backgrounds.files"), [.. pictures, .. BackdropText.Videos]);

@@ -89,7 +89,13 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
     private void StartCapture(ID3D11Device device, nint window)
     {
         _captureDevice ??= WgcInterop.Device(device);
-        GraphicsCaptureItem item = WgcInterop.Item(window);
+        GraphicsCaptureItem item;
+        // Windows refuses some windows (another user's, a protected one): said as a background that can't be shown.
+        try { item = WgcInterop.Item(window); }
+        catch (Exception refused) when (refused is UnauthorizedAccessException or InvalidCastException or ArgumentException)
+        {
+            throw new NotSupportedException("Windows won't capture this window.", refused);
+        }
         _poolSize = item.Size;
         _pool = Direct3D11CaptureFramePool.CreateFreeThreaded(_captureDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, _poolSize);
         _session = _pool.CreateCaptureSession(item);

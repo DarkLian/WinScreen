@@ -1531,7 +1531,7 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
             using var effects = new ContentEffects(windows);
             effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
             using var view = new Pip.PipWindow(source.Handle, windows);
-            effects.UseOwnWindows(window => window == view.Handle ? new ContentEffects.OwnWindow(view.Program, view.ConcealForGlass) : null);
+            effects.UseOwnWindows(window => window == view.Handle ? new ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, 255) : null);
             view.ShowOnTop();
             view.Bounds = new Rectangle(940, 240, 420, 300);
             Color Now() => Middle(Desktop.BoundsOf(view.Handle));

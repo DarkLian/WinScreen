@@ -159,7 +159,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _effectsFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, AppRoles.EffectsFile(_role));
         _content = new Glass.ContentEffects(_windows);
         _content.UseOwnWindows(window => _viewsInOrder.FirstOrDefault(view => view.IsHandleCreated && view.Handle == window) is { } view
-            ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass) : null);
+            ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, view.GlassOpacity) : null);
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
         _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay : _dark.OverlayOf(window);
@@ -568,7 +568,7 @@ public sealed partial class TrayApplication : ApplicationContext
             item.DropDownItems.Add(T("window.show"), null, (_, _) => { tile.BringBack = true; tile.Close(); });
             items.Add(item);
         }
-        foreach (nint source in _content.Sources)
+        foreach (nint source in _content.Sources.Where(source => !OwnProcess.Owns(source))) // A view's Glass is in its own menu.
         {
             var item = new ToolStripMenuItem(MenuText(WindowInfo.Title(source)) + " - " + T("settings.effects.title"));
             item.DropDownItems.Add(T("window.restore"), null, (_, _) => Run(AppCommand.RestoreWindow, source));
@@ -825,13 +825,17 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private bool _windowsWasDark = WindowsTheme.AppsDark;
     // Windows that had Dark mode when Windows turned light, to get it back when Windows turns dark again.
-    private readonly List<WindowIdentity> _darkUntilLight = [];
+    private readonly List<(WindowIdentity Identity, Glass.ContentLevels? Levels)> _darkUntilLight = [];
 
     internal void FollowWindowsDark(bool dark)
     {
         if (dark == _windowsWasDark) return;
         _windowsWasDark = dark;
-        if (!_settings.DarkFollowsWindows) return;
+        if (!_settings.DarkFollowsWindows)
+        {
+            _darkUntilLight.Clear();
+            return;
+        }
         if (!dark)
         {
             foreach (nint window in _content.Sources.Concat(_dark.Targets).Distinct().ToArray())
@@ -841,17 +845,22 @@ public sealed partial class TrayApplication : ApplicationContext
                 try
                 {
                     WindowIdentity identity = WindowIdentity.Capture(window);
+                    Glass.ContentLevels? levels = _content.OwnLevelsOf(window);
                     _looks.Set(window, look, false);
-                    _darkUntilLight.Add(identity);
+                    _darkUntilLight.Add((identity, levels));
                 }
                 catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
             }
             return;
         }
-        foreach (WindowIdentity identity in _darkUntilLight.ToArray())
+        foreach ((WindowIdentity identity, Glass.ContentLevels? levels) in _darkUntilLight.ToArray())
         {
             if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None) continue;
-            try { _looks.ToggleDark(identity.Window); }
+            try
+            {
+                _looks.ToggleDark(identity.Window);
+                if (levels is { } own && _looks.DarkLook(identity.Window) != Glass.EffectLook.None) _content.SetWindowLevels(identity.Window, own);
+            }
             catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
         }
         _darkUntilLight.Clear();
@@ -1622,12 +1631,17 @@ public sealed partial class TrayApplication : ApplicationContext
     }
 
     private readonly string _effectsFile;
+    private bool _effectsSaved;
     // Goes with this copy: a copy closed within its first moments must not take what the next one is to bring back.
     private readonly System.Windows.Forms.Timer _bringBack = new() { Interval = 1500 };
 
     // Written as WinScreen exits or restarts, before the effects go; read once at the next start.
     private void SaveEffects()
     {
+        // Once an exit: a restart for a language or administrator takes everything away twice. A copy that exits before
+        // its own bring-back leaves the last copy's file for the next.
+        if (_effectsSaved || _bringBack.Enabled) return;
+        _effectsSaved = true;
         var saved = new List<Glass.SavedEffect>();
         if (_settings.BringBackEffects)
             foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct())
@@ -2323,6 +2337,10 @@ public sealed partial class TrayApplication : ApplicationContext
     private int EffectsOffEverywhere()
     {
         int failed = 0;
+        // Nothing comes back by itself afterwards: no restart after a graphics reset, no bring-back, no Windows going dark.
+        _content.CancelRestarts();
+        _bringBack.Stop();
+        _darkUntilLight.Clear();
         foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct().ToArray())
         {
             try
@@ -2455,8 +2473,8 @@ public sealed partial class TrayApplication : ApplicationContext
         _viewsInOrder.Add(pip);
         pip.FormClosed += (_, _) =>
         {
+            _viewsInOrder.Remove(pip); // First, so its Glass goes without showing the closing view at full strength.
             if (pip.IsHandleCreated) _content.TurnOff(pip.Handle);
-            _viewsInOrder.Remove(pip);
         };
         pip.GlassAsked += ToggleViewGlass;
         pip.Problem += text => Alert(T("errors.operation.title"), text);
