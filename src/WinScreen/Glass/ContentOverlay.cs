@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Vortice.D3DCompiler;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -28,7 +27,6 @@ internal sealed unsafe class ContentOverlay : Form
 
     private readonly nint _source;
     private readonly ContentLook _look;
-    private readonly PageReader _page = new();
     private readonly AutoResetEvent _arrived = new(false);
     private readonly ManualResetEvent _stop = new(false);
     private readonly DeadlineTimer _deadline = new();
@@ -61,9 +59,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     private ID3D11Device? _device;
     private ID3D11DeviceContext? _context;
-    private ID3D11ComputeShader? _stats, _composite, _backdropShader;
-    private ID3D11Buffer? _options, _place;
-    private ID3D11SamplerState? _edge, _repeat;
+    private EffectPasses? _passes;
     private IDXGISwapChain1? _chain;
     private nint _composition, _target, _visual;
     private Direct3D11CaptureFramePool? _pool;
@@ -462,13 +458,7 @@ internal sealed unsafe class ContentOverlay : Form
         using (IDXGIAdapter adapter = graphics.GetAdapter())
             if (adapter.Description.VendorId == SoftwareRendererVendor)
                 throw new NotSupportedException();
-        _stats = _device!.CreateComputeShader(StatsCode.Value);
-        _composite = _device.CreateComputeShader(CompositeCode.Value);
-        _backdropShader = _device.CreateComputeShader(BackdropCode.Value);
-        _options = _device.CreateBuffer(new BufferDescription((uint)sizeof(Options), BindFlags.ConstantBuffer, ResourceUsage.Default));
-        _place = _device.CreateBuffer(new BufferDescription(48, BindFlags.ConstantBuffer, ResourceUsage.Default));
-        _edge = _device.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Clamp));
-        _repeat = _device.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Wrap));
+        _passes = new EffectPasses(_device!, _context!);
 
         using var factory = CreateDXGIFactory1<IDXGIFactory2>();
         _chain = factory.CreateSwapChainForComposition(_device, new SwapChainDescription1
@@ -508,10 +498,10 @@ internal sealed unsafe class ContentOverlay : Form
     private void Render()
     {
         var size = Size.Empty;
-        ID3D11Texture2D? cache = null, tiles = null, output = null, staging = null, final = null;
-        ID3D11ShaderResourceView? cacheView = null, outputRead = null;
+        ID3D11Texture2D? cache = null, final = null;
+        ID3D11ShaderResourceView? cacheView = null;
         ID3D11RenderTargetView? cacheTarget = null;
-        ID3D11UnorderedAccessView? tilesView = null, outputView = null, finalView = null;
+        ID3D11UnorderedAccessView? finalView = null;
         Backdrop? backdrop = null, leaving = null, rereading = null;
         BackdropChoice? left = null;
         BackdropSet? shown = null;
@@ -703,24 +693,17 @@ internal sealed unsafe class ContentOverlay : Form
                             if (content != size)
                             {
                                 size = content;
-                                DisposeAll(cache, tiles, output, staging, final, cacheView, cacheTarget, outputRead, tilesView, outputView, finalView);
-                                int columns = size.Width / PageReader.Tile, rows = size.Height / PageReader.Tile;
+                                DisposeAll(cache, final, cacheView, cacheTarget, finalView);
                                 cache = _device!.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)size.Width, (uint)size.Height, 1, 1,
                                     BindFlags.ShaderResource | BindFlags.RenderTarget));
                                 cacheView = _device.CreateShaderResourceView(cache);
                                 cacheTarget = _device.CreateRenderTargetView(cache);
-                                tiles = _device.CreateTexture2D(new Texture2DDescription(Format.R16G16B16A16_Float, (uint)columns, (uint)rows, 1, 1, BindFlags.UnorderedAccess));
-                                tilesView = _device.CreateUnorderedAccessView(tiles);
-                                staging = _device.CreateTexture2D(new Texture2DDescription(Format.R16G16B16A16_Float, (uint)columns, (uint)rows, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
-                                output = _device.CreateTexture2D(new Texture2DDescription(Format.R8G8B8A8_UNorm, (uint)size.Width, (uint)size.Height, 1, 1, BindFlags.UnorderedAccess | BindFlags.ShaderResource));
-                                outputView = _device.CreateUnorderedAccessView(output);
-                                outputRead = _device.CreateShaderResourceView(output);
+                                _passes!.Resize(size);
                                 final = null;
                                 finalView = null;
                                 // A lost graphics card fails here and at Present without throwing: the effect would stay frozen.
                                 _chain!.ResizeBuffers(2, (uint)size.Width, (uint)size.Height, Format.R8G8B8A8_UNorm, SwapChainFlags.None).CheckError();
                                 _pool.Recreate(_captureDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, next.ContentSize);
-                                _page.Reset();
                                 Size newSize = size;
                                 Post(() => { if (!IsDisposed) ClientSize = newSize; });
                             }
@@ -733,12 +716,12 @@ internal sealed unsafe class ContentOverlay : Form
                                 (int width, int height) = Copyable(size, new Size((int)texture.Description.Width, (int)texture.Description.Height));
                                 if (width < size.Width || height < size.Height)
                                 {
-                                    (float r, float g, float b) = _page.Page;
+                                    (float r, float g, float b) = _passes!.Page;
                                     _context!.ClearRenderTargetView(cacheTarget!, new Vortice.Mathematics.Color4(r, g, b, 1));
                                 }
                                 _context!.CopySubresourceRegion(cache, 0, 0, 0, 0, texture, 0, new Vortice.Mathematics.Box(0, 0, 0, width, height, 1));
                             }
-                            Process(size, cacheView!, tilesView!, tiles!, staging!, outputView!);
+                            Process(size, cacheView!);
                             Frames++;
                             drawn = true;
                             redraw = true;
@@ -748,7 +731,7 @@ internal sealed unsafe class ContentOverlay : Form
 
                 if (changed && drawn)
                 {
-                    Process(size, cacheView!, tilesView!, tiles!, staging!, outputView!);
+                    Process(size, cacheView!);
                     redraw = true;
                 }
 
@@ -765,7 +748,7 @@ internal sealed unsafe class ContentOverlay : Form
                     finalView = _device.CreateUnorderedAccessView(final);
                 }
                 if (drawn && redraw)
-                    Present(size, output!, outputRead!, final, finalView, leaving ?? backdrop, leaving is not null ? left : _showing);
+                    Present(size, final, finalView, leaving ?? backdrop, leaving is not null ? left : _showing);
             }
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
@@ -777,7 +760,7 @@ internal sealed unsafe class ContentOverlay : Form
         {
             backdrop?.Dispose();
             leaving?.Dispose();
-            DisposeAll(cache, tiles, output, staging, final, cacheView, cacheTarget, outputRead, tilesView, outputView, finalView);
+            DisposeAll(cache, final, cacheView, cacheTarget, finalView);
             if (Interlocked.Exchange(ref _renderEnd, RenderEnded) == RenderHandedOver)
                 Release();
         }
@@ -906,36 +889,17 @@ internal sealed unsafe class ContentOverlay : Form
         catch (InvalidOperationException closed) { Diagnostics.Log.Swallowed(closed); }
     }
 
-    private void Present(Size size, ID3D11Texture2D output, ID3D11ShaderResourceView outputRead, ID3D11Texture2D? final,
-        ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
+    private void Present(Size size, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
     {
         var context = _context!;
-        ID3D11Texture2D shown = output;
+        ID3D11Texture2D shown = _passes!.Output;
         if (backdrop?.View is { } picture && item is { } choice && final is not null && finalView is not null)
         {
             RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, size);
             float detail = choice.Fit == BackdropFit.Tile ? 0
                 : MathF.Max(0, MathF.Log2(MathF.Max(backdrop.Size.Width / place.Width, backdrop.Size.Height / place.Height)));
-            (float pr, float pg, float pb) = _page.Page;
-            var where = new Place
-            {
-                X = place.X, Y = place.Y, Width = place.Width, Height = place.Height,
-                Tile = choice.Fit == BackdropFit.Tile ? 1 : 0, Detail = detail, Brightness = Math.Clamp(choice.Brightness, 0, 100) / 100f,
-                PageR = pr, PageG = pg, PageB = pb,
-                Flip = Flips(Effective()) ? 1 : 0,
-            };
-            context.UpdateSubresource(in where, _place!);
-            context.CSSetShader(_backdropShader);
-            context.CSSetConstantBuffer(0, _place);
-            context.CSSetShaderResource(0, outputRead);
-            context.CSSetShaderResource(1, picture);
-            context.CSSetSampler(0, _edge);
-            context.CSSetSampler(1, _repeat);
-            context.CSSetUnorderedAccessView(0, finalView);
-            context.Dispatch((uint)(size.Width + 15) / 16, (uint)(size.Height + 15) / 16, 1);
-            context.CSSetUnorderedAccessView(0, null);
-            context.CSSetShaderResource(0, null);
-            context.CSSetShaderResource(1, null);
+            _passes.Combine(picture, place, choice.Fit == BackdropFit.Tile, detail, Math.Clamp(choice.Brightness, 0, 100) / 100f,
+                _passes.Flips(_look, Effective()), finalView);
             shown = final;
         }
         using (var back = _chain!.GetBuffer<ID3D11Texture2D>(0))
@@ -944,98 +908,18 @@ internal sealed unsafe class ContentOverlay : Form
         Presents++;
     }
 
-    private void Process(Size size, ID3D11ShaderResourceView cacheView, ID3D11UnorderedAccessView tilesView, ID3D11Texture2D tiles,
-        ID3D11Texture2D staging, ID3D11UnorderedAccessView outputView)
+    private void Process(Size size, ID3D11ShaderResourceView cacheView)
     {
-        var context = _context!;
-        int columns = size.Width / PageReader.Tile, rows = size.Height / PageReader.Tile;
-        context.CSSetShader(_stats);
-        context.CSSetShaderResource(0, cacheView);
-        context.CSSetUnorderedAccessView(0, tilesView);
-        context.Dispatch((uint)columns, (uint)rows, 1);
-        context.CSSetUnorderedAccessView(0, null);
-        context.CSSetShaderResource(0, null);
-        // This frame's own page colour. A still window sends a single frame, so it can't lag behind. The statistics
-        // are small and take well under a millisecond, so waiting for them is cheap.
-        context.CopyResource(staging, tiles);
-        ReadPage(staging, columns, rows);
-
-        (float pr, float pg, float pb) = _page.Page;
-        ContentLevels levels = Effective();
-        bool dark = _look == ContentLook.Dark;
-        var options = new Options
-        {
-            Background = dark ? levels.DarkPage : levels.Background, Text = dark ? levels.DarkText : levels.Text,
-            FadeRange = dark ? levels.DarkColors : levels.FadeRange, Shadow = dark || levels.Plain ? 0 : levels.Shadow,
-            Mode = dark ? 2 : levels.Plain ? 1 : 0, AlreadyDark = _leaveAlreadyDark && _page.AlreadyDark ? 1 : 0,
-            PageR = pr, PageG = pg, PageB = pb, Flip = Flips(levels) ? 1 : 0,
-        };
         Settings.KeptArea[] kept = _kept;
         Rectangle?[]? places = _follower?.PlacesFor(kept);
         float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
-        int count = 0;
-        for (int i = 0; i < kept.Length; i++)
+        var areas = new List<Rectangle>(kept.Length);
+        for (int i = 0; i < kept.Length && areas.Count < EffectPasses.MostAreas; i++)
         {
-            if (count == Options.MostAreas) break;
             Rectangle place = places?[i] is { } now ? Rectangle.Intersect(now, new Rectangle(Point.Empty, size)) : kept[i].In(size, scale);
-            if (place.IsEmpty) continue;
-            options.Areas[count * 4] = place.Left;
-            options.Areas[count * 4 + 1] = place.Top;
-            options.Areas[count * 4 + 2] = place.Right;
-            options.Areas[count * 4 + 3] = place.Bottom;
-            count++;
+            if (!place.IsEmpty) areas.Add(place);
         }
-        options.KeptCount = count;
-        options.ShadowWidth = levels.ShadowWidth * scale;
-        context.UpdateSubresource(in options, _options!);
-        context.CSSetConstantBuffer(0, _options);
-        context.CSSetShaderResource(0, cacheView);
-        context.CSSetShader(_composite);
-        context.CSSetUnorderedAccessView(0, outputView);
-        context.Dispatch((uint)(size.Width + 15) / 16, (uint)(size.Height + 15) / 16, 1);
-        context.CSSetUnorderedAccessView(0, null);
-        context.CSSetShaderResource(0, null);
-    }
-
-    private TileStats[] _tileStats = [];
-
-    // Compiled once a run, not once a window: the code doesn't depend on the device.
-    private static readonly Lazy<byte[]> StatsCode = new(() => Compiled(ContentShaders.Stats, "Stats", "stats")),
-        CompositeCode = new(() => Compiled(ContentShaders.Composite, "Composite", "composite")),
-        BackdropCode = new(() => Compiled(ContentShaders.Backdrop, "Backdrop", "backdrop"));
-
-    private static byte[] Compiled(string source, string entry, string name)
-    {
-        // d3dcompiler_47 from System32 only, never one beside the program.
-        Pip.D3D11Renderer.EnsureCompiler();
-        return Compiler.Compile(source, entry, name, "cs_5_0").ToArray();
-    }
-
-    private void ReadPage(ID3D11Texture2D staging, int columns, int rows)
-    {
-        MappedSubresource map = _context!.Map(staging, 0, MapMode.Read);
-        // Reused: at 1440p a frame's tiles are about 300 KB, a large-object allocation every frame otherwise.
-        if (_tileStats.Length < columns * rows) _tileStats = new TileStats[columns * rows];
-        TileStats[] stats = _tileStats;
-        try
-        {
-            for (int y = 0; y < rows; y++)
-            {
-                var row = (Half*)((byte*)map.DataPointer + y * map.RowPitch);
-                for (int x = 0; x < columns; x++)
-                {
-                    float a = (float)row[x * 4 + 3];
-                    bool busy = a >= 1.5f;
-                    stats[y * columns + x] = new TileStats((float)row[x * 4], (float)row[x * 4 + 1], (float)row[x * 4 + 2], busy ? a - 2 : a, busy);
-                }
-            }
-        }
-        finally
-        {
-            _context.Unmap(staging, 0);
-        }
-
-        _page.Read(stats.AsSpan(0, columns * rows));
+        _passes!.Process(cacheView, new EffectFrame(_look, Effective(), _leaveAlreadyDark, areas, scale));
     }
 
     // The window's levels, or the ones of the picture or video showing when it has its own.
@@ -1044,31 +928,6 @@ internal sealed unsafe class ContentOverlay : Form
         ContentLevels levels = _levels.Value;
         if (_look != ContentLook.Glass || levels.Plain || _showing?.Glass is not { } own) return levels;
         return levels with { Background = own.Page, Text = own.Text, FadeRange = own.FadeRange, TextColor = own.TextColor, Shadow = own.Shadow, ShadowWidth = own.ShadowWidth };
-    }
-
-    private bool Flips(ContentLevels levels) => _look == ContentLook.Glass && !levels.Plain && levels.TextColor switch
-    {
-        GlassText.Light => _page.Light,
-        GlassText.Dark => !_page.Light,
-        _ => false,
-    };
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Place
-    {
-        public float X, Y, Width, Height;
-        public float Tile, Detail, Brightness, Unused2;
-        public float PageR, PageG, PageB, Flip;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private unsafe struct Options
-    {
-        public float Background, Text, FadeRange, Shadow;
-        public const int MostAreas = 8;
-        public float Mode, AlreadyDark, KeptCount, ShadowWidth;
-        public float PageR, PageG, PageB, Flip;
-        public fixed float Areas[MostAreas * 4];
     }
 
     private static void DisposeAll(params IDisposable?[] items)
@@ -1119,13 +978,8 @@ internal sealed unsafe class ContentOverlay : Form
         if (_composition != 0) Marshal.Release(_composition);
         _visual = _target = _composition = 0;
         _chain?.Dispose();
-        _options?.Dispose();
-        _place?.Dispose();
-        _edge?.Dispose();
-        _repeat?.Dispose();
-        _backdropShader?.Dispose();
-        _stats?.Dispose();
-        _composite?.Dispose();
+        _passes?.Dispose();
+        _passes = null;
         _context?.ClearState();
         _context?.Dispose();
         _device?.Dispose();
