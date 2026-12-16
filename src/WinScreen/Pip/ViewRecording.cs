@@ -174,6 +174,8 @@ internal sealed class ViewRecording
             // Sound asked for but refused still gets a track, of silence: a replay joins only parts of one format, so a
             // part without one would cut every older part out of the saved video.
             bool track = _soundProcess != 0;
+            if (!_softwareOnly && !VideoFileWriter.HardwareCheck.Wait(VideoFileWriter.HardwareCheckWait))
+                Diagnostics.Log.Event("recording.hardwareCheckWaited", ("ms", (int)VideoFileWriter.HardwareCheckWait.TotalMilliseconds));
             writer = VideoFileWriter.Open(_path, size, wanted, track, _softwareOnly, current);
             int rate = writer.Rate;
             long startMilliseconds;

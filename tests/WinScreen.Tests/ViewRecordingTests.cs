@@ -324,6 +324,66 @@ public sealed class ViewRecordingTests(Xunit.Abstractions.ITestOutputHelper outp
         finally { Directory.Delete(folder, true); }
     }
 
+    // The first recording of a run starts while the hardware encoder check runs (about half a second on an RX 9060 XT),
+    // and a file can't change encoder. It used to be written by Windows' own encoder throughout, about 48 % of one core
+    // against 7 to 14 % for later recordings (1280×720 at 60). It waits for the check, but only so long: a check that
+    // never ends leaves the file to Windows' own encoder, whole and as long as the recording.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_first_recording_of_a_run_waits_a_little_for_the_hardware_encoder_check(bool checkPasses)
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        VideoFileWriter.CheckHardware();
+        bool realHardware = await VideoFileWriter.HardwareCheck.WaitAsync(TimeSpan.FromSeconds(8));
+        var checkField = typeof(VideoFileWriter).GetField("_hardwareCheck", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        object? realCheck = checkField.GetValue(null);
+        var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string folder = Directory.CreateTempSubdirectory("winscreen-recordings-").FullName;
+        checkField.SetValue(null, pending.Task);
+        try
+        {
+            string path = new PictureShelf { RecordingFolder = () => folder }.NewRecordingPath();
+            var recording = new ViewRecording(path);
+            Size size = recording.FrameSize(new Size(640, 360), 60);
+            var clock = Stopwatch.StartNew();
+            bool told = false;
+            while (clock.Elapsed < TimeSpan.FromSeconds(3.5))
+            {
+                if (checkPasses && !told && clock.Elapsed > TimeSpan.FromMilliseconds(300))
+                {
+                    pending.SetResult(true);
+                    told = true;
+                }
+                if (recording.Rent() is { } frame)
+                {
+                    Fill(frame, size, clock.Elapsed.TotalSeconds < 1.75 ? 0xC81E1E : 0x1E1EC8);
+                    recording.Deliver(frame);
+                }
+                Thread.Sleep(15);
+            }
+            recording.Finish();
+            RecordingResult result = await recording.Completion.WaitAsync(TimeSpan.FromSeconds(20));
+            output.WriteLine($"{result}; this PC's check passes: {realHardware}");
+            Assert.Equal(path, result.File);
+            Assert.Equal(0, result.Problem);
+            // Without a hardware encoder (the test VM) a passed check still opens the hardware way, and Windows does the work.
+            if (checkPasses && realHardware) Assert.True(result.Hardware);
+            if (!checkPasses)
+            {
+                Assert.False(result.Hardware);
+                Assert.InRange(result.StartMilliseconds, (long)VideoFileWriter.HardwareCheckWait.TotalMilliseconds - 100, 4000);
+            }
+            using VideoFile video = VideoFile.Read(path, _ => false);
+            Assert.InRange(video.Times[^1] / 10_000_000.0, 3.2, 4.0);
+        }
+        finally
+        {
+            checkField.SetValue(null, realCheck);
+            Directory.Delete(folder, true);
+        }
+    }
+
     private static void Fill(byte[] frame, Size size, int rgb)
     {
         for (int y = 0; y < size.Height; y++)

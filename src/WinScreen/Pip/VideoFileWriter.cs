@@ -39,6 +39,11 @@ internal sealed class VideoFileWriter : IDisposable
     private static Task<bool>? _hardwareCheck;
     private const int HardwareCheckMilliseconds = 5000;
 
+    // How long a recording holds its first frame for a check still running: one file can't change encoder, and Windows'
+    // own costs about four times a hardware one's processor at 1280×720 and 60 a second. The check passed in about
+    // half a second where it was measured; a card whose check hangs loses no more than this, once a run.
+    internal static readonly TimeSpan HardwareCheckWait = TimeSpan.FromSeconds(2);
+
     internal static bool HardwareProven => _hardwareCheck is { IsCompletedSuccessfully: true, Result: true };
 
     internal static Task<bool> HardwareCheck => _hardwareCheck ?? Task.FromResult(false);
