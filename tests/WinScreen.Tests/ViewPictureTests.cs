@@ -25,24 +25,31 @@ public sealed class ViewPictureTests
 
     [Theory]
     [MemberData(nameof(Turns))]
-    public void The_picture_is_the_shown_part_turned_as_the_view_turns_it_with_covers_black(int turns, bool mirrored)
+    public void The_picture_is_the_shown_part_turned_as_the_view_turns_it_with_covers_blurred(int turns, bool mirrored)
     {
         var turn = new ViewTurn(turns, mirrored);
         using Bitmap whole = Patterned(41, 29);
         // The bitmap's corner is at (100, 50) in the source; the view shows a part of it, one cover inside, one outside.
         var origin = new Point(100, 50);
         var shown = new Rectangle(105, 53, 23, 17);
-        var cover = new Rectangle(110, 60, 4, 3);
+        var cover = new Rectangle(110, 60, 6, 5);
         using Bitmap picture = ViewPicture.Compose(whole, origin, shown, [cover, new Rectangle(0, 0, 5, 5)], turn)!;
         Assert.Equal(turn.Oriented(shown.Size), picture.Size);
+        int kept = 0, coveredPixels = 0;
         for (int y = 0; y < shown.Height; y++)
             for (int x = 0; x < shown.Width; x++)
             {
                 Point at = turn.ToView(new Point(x, y), shown.Size);
                 Point inSource = new(shown.X + x, shown.Y + y);
-                int expected = cover.Contains(inSource) ? 0 : PipTurnRenderingTests.Pattern(inSource.X - origin.X, inSource.Y - origin.Y) & 0xFFFFFF;
-                Assert.Equal(expected, picture.GetPixel(at.X, at.Y).ToArgb() & 0xFFFFFF);
+                int source = PipTurnRenderingTests.Pattern(inSource.X - origin.X, inSource.Y - origin.Y) & 0xFFFFFF;
+                int drawn = picture.GetPixel(at.X, at.Y).ToArgb() & 0xFFFFFF;
+                if (!cover.Contains(inSource)) { Assert.Equal(source, drawn); continue; }
+                // Blurred, never black: what is left of each pixel is its neighbours' average.
+                coveredPixels++;
+                if (drawn == source) kept++;
+                Assert.NotEqual(0, drawn);
             }
+        Assert.True(kept * 4 < coveredPixels, $"{kept} of {coveredPixels} covered pixels kept their colour");
     }
 
     [Fact]

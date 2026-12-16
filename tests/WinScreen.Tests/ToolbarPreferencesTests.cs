@@ -33,7 +33,8 @@ public sealed class ToolbarPreferencesTests
             AppCommand.ToggleShrink, AppCommand.ToggleCrop, AppCommand.Arrange, AppCommand.SaveWindowSetup, AppCommand.RestoreWindow,
             AppCommand.ShowWindowMenu,
         ];
-        AppCommand[] now = [.. CommandCatalog.ToolbarButtons.Except(CommandCatalog.AddedToolbarButtons)];
+        // A short bar gets neither the buttons of format 4 nor those of format 8 (covers).
+        AppCommand[] now = [.. CommandCatalog.ToolbarButtons.Except(CommandCatalog.AddedToolbarButtons).Except(CommandCatalog.CoverToolbarButtons)];
         string Saved(int schema, IEnumerable<string> buttons) =>
             $$"""{ "SchemaVersion": {{schema}}, "Toolbar": { "WindowMenuOffered": true, "Buttons": [{{string.Join(",", buttons)}}] } }""";
         string[] names = [.. before.Select(command => $"\"{command}\"")], numbers = [.. before.Select(command => ((int)command).ToString())];
@@ -42,6 +43,11 @@ public sealed class ToolbarPreferencesTests
         Assert.Equal(now[1..], AppSettings.Parse(Saved(3, names[1..])).Toolbar.Validated().Buttons);
         Assert.Equal(now, AppSettings.Parse(Saved(3, names.Where(name => !name.Contains("OpacityUp")))).Toolbar.Validated().Buttons);
         Assert.Equal(now, AppSettings.Parse(Saved(4, names)).Toolbar.Validated().Buttons);
+        // A bar with every button of format 7 gets the cover buttons once; one without one of them, and a format 8 bar, don't.
+        string[] seven = [.. CommandCatalog.ToolbarButtons.Except(CommandCatalog.CoverToolbarButtons).Select(command => $"\"{command}\"")];
+        Assert.Equal(CommandCatalog.ToolbarButtons, AppSettings.Parse(Saved(7, seven)).Toolbar.Validated().Buttons);
+        Assert.DoesNotContain(AppCommand.CoverWindow, AppSettings.Parse(Saved(7, seven[1..])).Toolbar.Validated().Buttons);
+        Assert.DoesNotContain(AppCommand.CoverWindow, AppSettings.Parse(Saved(8, seven)).Toolbar.Validated().Buttons);
     }
 
     // More see-through, More opaque and Use default opacity are one button, Opacity (owner, 24 Nov). A bar that had any

@@ -44,6 +44,8 @@ public sealed partial class TrayApplication : ApplicationContext
     private System.Windows.Forms.Timer? _helperCheck;
     private int _helperStarts;
     private readonly Glass.ContentEffects _content;
+    private readonly Glass.WindowCovers _covers;
+    private readonly Glass.ScreenCovers _screenCovers = new();
     private readonly Glass.EffectLooks _looks;
     private readonly PinBorders _borders = new();
     private readonly ActionFlash _flash = new();
@@ -162,7 +164,13 @@ public sealed partial class TrayApplication : ApplicationContext
             ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, view.GlassOpacity, view.CanHaveGlass) : null);
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
-        _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay : _dark.OverlayOf(window);
+        _covers = new Glass.WindowCovers(_content);
+        _covers.Problem += text => Alert(T("errors.operation.title"), text);
+        _covers.Created += handle => _dark.Ignore(handle);
+        _screenCovers.Created += handle => _dark.Ignore(handle);
+        _screenCovers.Notice += text => Alert(T("covers.screen"), text, ToolTipIcon.Info);
+        _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay
+            : _covers.OverlayOf(window) is var covers and not 0 ? covers : _dark.OverlayOf(window);
         _content.Problem += text => Alert(T("errors.operation.title"), text);
         _windows.ChangeUndone += (_, text) => Alert(T("errors.operation.title"), text, ToolTipIcon.Info);
         _content.Created += handle => _dark.Ignore(handle);
@@ -340,6 +348,10 @@ public sealed partial class TrayApplication : ApplicationContext
         var newView = new ToolStripMenuItem(T("menu.tray.newView"), MenuParts.Icon(MenuParts.NewWindow),
             (_, _) => Run(AppCommand.PickPipSource, 0));
         menu.Items.Add(newView);
+        var screenItems = CommandCatalog.Screen.ToDictionary(command => command, command =>
+            new ToolStripMenuItem(CommandCatalog.Name(command), MenuParts.IconOf(command) is { } glyph ? MenuParts.Icon(glyph) : null,
+                (_, _) => Run(command, 0)));
+        foreach (ToolStripMenuItem item in screenItems.Values) menu.Items.Add(item);
         ToolStripLabel viewsStart = MenuParts.Header(T("tray.openViews")), viewsEnd = MenuParts.Header(T("tray.lastWindow"));
         menu.Items.Add(viewsStart);
         menu.Items.Add(viewsEnd);
@@ -378,6 +390,8 @@ public sealed partial class TrayApplication : ApplicationContext
             everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
             everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
             everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
+            everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
+            screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
         }
         StayingOpen.Follow(menu, Ticks);
         menu.Opening += (_, _) =>
@@ -394,8 +408,10 @@ public sealed partial class TrayApplication : ApplicationContext
             ShowTargetIcon();
             builder.Refresh(_targetTitle.DropDownItems);
             newView.ShortcutKeyDisplayString = MenuHotkey(AppCommand.PickPipSource);
-            foreach ((AppCommand command, ToolStripMenuItem item) in everywhere)
+            foreach ((AppCommand command, ToolStripMenuItem item) in everywhere.Concat(screenItems))
                 item.ShortcutKeyDisplayString = MenuHotkey(command);
+            everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
+            screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
             everywhere[AppCommand.ClickThroughOffEverywhere].Available = AnyClickThrough;
             everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
             everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
@@ -572,6 +588,12 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             var item = new ToolStripMenuItem(MenuText(WindowInfo.Title(source)) + " - " + T("settings.effects.title"));
             item.DropDownItems.Add(T("window.restore"), null, (_, _) => Run(AppCommand.RestoreWindow, source));
+            items.Add(item);
+        }
+        foreach (nint source in _covers.Windows.Where(source => !_content.Has(source)).ToArray())
+        {
+            var item = new ToolStripMenuItem(MenuText(WindowInfo.Title(source)) + " - " + T("covers.covered"));
+            item.DropDownItems.Add(T("covers.remove"), null, (_, _) => Run(AppCommand.CoverWindow, source));
             items.Add(item);
         }
         // The helper's, for administrator apps: shown here, done there.
@@ -915,6 +937,11 @@ public sealed partial class TrayApplication : ApplicationContext
             KeptAreaPreferences kept = _settings.KeptAreas;
             Part(() => _content.SetKeptAreas(kept.For));
         }
+        if (Changed(settings => settings.CoveredAreas))
+        {
+            KeptAreaPreferences covered = _settings.CoveredAreas;
+            Part(() => _covers.SetParts(covered.For));
+        }
         if (Changed(settings => settings.HideCaptureBorder)) Part(() =>
         {
             if (_settings.HideCaptureBorder && !Pip.CaptureBorder.Wanted) Pip.CaptureBorder.Forget(); // Ask again: the Windows setting may have changed.
@@ -1054,6 +1081,7 @@ public sealed partial class TrayApplication : ApplicationContext
         nint foreground = User32.GetForegroundWindow();
         _savedViews.ConcealIfLeft(foreground);
         if (_content.Count > 0) _content.DropClosed();
+        if (_covers.Count > 0) _covers.DropClosed();
         if (_windows.CanControl(foreground))
         {
             if (_lastIdentity is null || _lastIdentity.Window != foreground || !_lastIdentity.IsSameWindow())
@@ -1526,8 +1554,9 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    // Off this thread, as an app can be slow to answer: each area marked over a control is saved as following it.
-    private void DescribeKeptAreas(nint window, string program, Rectangle frame, List<(KeptArea Area, Rectangle Part)> fresh)
+    // Off this thread, as an app can be slow to answer: each area marked over a control is saved as following it. covered:
+    // the app's covered parts, else its kept areas.
+    private void DescribeKeptAreas(nint window, string program, Rectangle frame, List<(KeptArea Area, Rectangle Part)> fresh, bool covered = false)
     {
         if (fresh.Count == 0) return;
         Task.Run(() =>
@@ -1545,7 +1574,7 @@ public sealed partial class TrayApplication : ApplicationContext
             if (described.Count == 0 || !_toolbar.IsHandleCreated) return;
             _toolbar.BeginInvoke(() =>
             {
-                List<KeptArea> now = [.. _settings.KeptAreas.For(program)];
+                List<KeptArea> now = [.. (covered ? _settings.CoveredAreas : _settings.KeptAreas).For(program)];
                 bool changed = false;
                 foreach ((KeptArea was, KeptArea follows) in described)
                 {
@@ -1554,22 +1583,104 @@ public sealed partial class TrayApplication : ApplicationContext
                     now[at] = follows;
                     changed = true;
                 }
-                Diagnostics.Log.Event("keptAreas.follow", ("controls", described.Count), ("saved", changed));
+                Diagnostics.Log.Event("keptAreas.follow", ("controls", described.Count), ("saved", changed), ("covered", covered));
                 if (!changed) return;
-                KeptAreaPreferences before = _settings.KeptAreas;
+                KeptAreaPreferences before = covered ? _settings.CoveredAreas : _settings.KeptAreas;
                 try
                 {
-                    _settings.KeptAreas = before.With(program, now);
-                    SaveSettings(_settings);
-                    _content.SetKeptAreas(_settings.KeptAreas.For);
+                    if (covered)
+                    {
+                        _settings.CoveredAreas = before.With(program, now);
+                        SaveSettings(_settings);
+                        _covers.SetParts(_settings.CoveredAreas.For);
+                    }
+                    else
+                    {
+                        _settings.KeptAreas = before.With(program, now);
+                        SaveSettings(_settings);
+                        _content.SetKeptAreas(_settings.KeptAreas.For);
+                    }
                 }
                 catch (Exception failure) when (IsExpected(failure))
                 {
-                    _settings.KeptAreas = before;
+                    if (covered) _settings.CoveredAreas = before;
+                    else _settings.KeptAreas = before;
                     Diagnostics.Log.Swallowed(failure);
                 }
             });
         });
+    }
+
+    private bool AnyCovers => _covers.Count > 0 || _screenCovers.Count > 0 || _screenCovers.PrivacyOn || _viewsInOrder.Any(view => view.Covers.Count > 0);
+
+    private void ToggleCover(nint window)
+    {
+        if (_covers.Toggle(window)) Confirm(T("covers.on"), WindowInfo.Title(window));
+        else Confirm(T("covers.off"), WindowInfo.Title(window));
+    }
+
+    // Windows, the screen and views: every cover goes.
+    private void RemoveAllCovers()
+    {
+        _covers.TurnAllOff();
+        _screenCovers.RemoveAll();
+        _screenCovers.PrivacyOff();
+        foreach (PipWindow view in _viewsInOrder.Where(view => view.Covers.Count > 0).ToArray()) view.SetCovers([]);
+    }
+
+    // The app's covered parts, as kept areas are marked; done, the window is covered by them (or whole, with none).
+    private void EditCoverParts(nint window)
+    {
+        if (OwnProcess.Owns(window)) throw new WindowOperationException(T("errors.covers.view"));
+        if (!Glass.ContentOverlay.GraphicsCardPresent) throw new WindowOperationException(T("errors.covers.noGraphicsCard"));
+        if (_windows.IsHidden(window) && !_windows.IsDrawnByEffect(window) || _windows.IsPeeking(window))
+            throw new WindowOperationException(T("errors.window.showFirst"));
+        if (User32.IsIconic(window))
+            User32.ShowWindow(window, User32.SW_RESTORE);
+        string program = WindowInfo.ProgramOf(window);
+        if (_cropping is { IsDisposed: false } || program.Length == 0 || !WindowInfo.TryGetFrameBounds(window, out Rectangle frame, out _))
+            return;
+        float scale = User32.GetDpiForWindow(window) is var dpi and > 0 ? dpi / 96f : 1;
+        var whole = new Rectangle(Point.Empty, frame.Size);
+        List<(KeptArea Area, Rectangle Shown)> marked = _settings.CoveredAreas.For(program)
+            .Select(area => (area, Rectangle.Intersect(area.In(frame.Size, scale), whole))).ToList();
+        var overlay = new KeptAreaOverlay(frame, marked.Select(area => area.Shown), KeptAreaPreferences.MostPerApp,
+            T("pip.covers.title"), T("covers.parts.instructions"), Color.Black, hints: true);
+        var identity = WindowIdentity.Capture(window);
+        overlay.Done += areas =>
+        {
+            if (_cropping != overlay) return;
+            _cropping = null;
+            _croppingWindow = 0;
+            KeptAreaPreferences before = _settings.CoveredAreas;
+            List<KeptArea> chosen = areas.Select(area => marked.FirstOrDefault(old => old.Shown == area).Area ?? KeptArea.Of(area, frame.Size, scale)).ToList();
+            try
+            {
+                identity.Require();
+                _settings.CoveredAreas = before.With(program, chosen);
+                SaveSettings(_settings);
+                _covers.SetParts(_settings.CoveredAreas.For);
+                _covers.TurnOn(window);
+                User32.SetForegroundWindow(window);
+                DescribeKeptAreas(window, program, frame, chosen.Zip(areas).Where(pair => !pair.First.Follows).ToList(), covered: true);
+            }
+            catch (Exception failure) when (IsExpected(failure))
+            {
+                _settings.CoveredAreas = before;
+                Alert(T("errors.operation.title"), failure.Message);
+            }
+        };
+        _cropping = overlay;
+        _croppingWindow = window;
+        try
+        {
+            overlay.ShowOnTop();
+        }
+        catch
+        {
+            CancelCrop();
+            throw;
+        }
     }
 
     private void KeepAreas(nint window)
@@ -1643,19 +1754,21 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_effectsSaved || _bringBack.Enabled) return;
         _effectsSaved = true;
         var saved = new List<Glass.SavedEffect>();
-        if (_settings.BringBackEffects)
-            foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct())
+        // Covers always come back: a restart for a language or administrator mustn't show what they hid.
+        IEnumerable<nint> looks = _settings.BringBackEffects ? _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows) : [];
+        foreach (nint window in looks.Concat(_covers.Windows).Distinct())
+        {
+            if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view.
+            Glass.EffectLook look = _settings.BringBackEffects ? _looks.LookOf(window) : Glass.EffectLook.None;
+            bool covered = _covers.Has(window);
+            if (look == Glass.EffectLook.None && !covered) continue;
+            try
             {
-                if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view.
-                Glass.EffectLook look = _looks.LookOf(window);
-                if (look == Glass.EffectLook.None) continue;
-                try
-                {
-                    saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, _content.OwnLevelsOf(window),
-                        _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window)));
-                }
-                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+                saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, _content.OwnLevelsOf(window),
+                    _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window), covered));
             }
+            catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+        }
         Glass.EffectSession.Save(_effectsFile, saved);
     }
 
@@ -1663,13 +1776,19 @@ public sealed partial class TrayApplication : ApplicationContext
     private void BringBackEffects()
     {
         Glass.SavedEffect[] saved = Glass.EffectSession.TakeOut(_effectsFile);
-        if (!_settings.BringBackEffects) return;
         int back = 0;
         foreach (Glass.SavedEffect effect in saved)
         {
             WindowIdentity identity = effect.Identity;
-            if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None || _looks.RefusesAsHidden(identity.Window)) continue;
+            if (!identity.Matches()) continue;
             nint window = identity.Window;
+            if (effect.Covered && !_covers.Has(window))
+            {
+                try { _covers.TurnOn(window); }
+                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+            }
+            if (!_settings.BringBackEffects || effect.Look == Glass.EffectLook.None ||
+                _looks.LookOf(window) != Glass.EffectLook.None || _looks.RefusesAsHidden(window)) continue;
             try
             {
                 _looks.Set(window, effect.Look, true);
@@ -2050,6 +2169,8 @@ public sealed partial class TrayApplication : ApplicationContext
         Microsoft.Win32.SystemEvents.SessionEnded -= FinishRecordings;
         _watch.Dispose();
         _borders.Dispose();
+        _screenCovers.Dispose();
+        _covers.Dispose();
         _dark.Dispose();
         _automaticAnchors.Dispose();
         _recoveryWatcher.Dispose();
@@ -2297,6 +2418,10 @@ public sealed partial class TrayApplication : ApplicationContext
             case AppCommand.EffectsOffEverywhere:
                 Report(EffectsOffEverywhere(), T("everywhere.effectsOff.done"));
                 break;
+            case AppCommand.RemoveAllCovers:
+                RemoveAllCovers();
+                Done(T("everywhere.removeCovers.done"));
+                break;
             case AppCommand.PauseBackgrounds:
                 _backgroundsPaused = !_backgroundsPaused;
                 FollowBackgroundPause();
@@ -2475,6 +2600,7 @@ public sealed partial class TrayApplication : ApplicationContext
             if (pip.IsHandleCreated) _content.TurnOff(pip.Handle);
         };
         pip.GlassAsked += ToggleViewGlass;
+        pip.WindowCoversOf = _covers.PlacesOf;
         pip.Problem += text => Alert(T("errors.operation.title"), text);
         pip.ShowInfo = ShowInfo;
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);

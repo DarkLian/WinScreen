@@ -22,8 +22,35 @@ public sealed partial class PipWindow
 
     internal IReadOnlyList<Rectangle> Covers => _covers;
 
-    // In the source's surface pixels, where the crop and the backends work.
-    private Rectangle[] SurfaceCovers() => ViewCovers.Moved(_covers, _whole.Location);
+    // The window's own covers (WindowCovers), in its surface's pixels: drawn as the view's too, so what the window hides
+    // stays hidden in the view, its copies, recordings and anyone sharing it. Not the view's to change or keep.
+    private Rectangle[] _windowCovers = [];
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<nint, Size, Rectangle[]>? WindowCoversOf { get; set; }
+
+    private bool HasCovers => _covers.Count > 0 || _windowCovers.Length > 0;
+
+    // In the source's surface pixels, where the crop and the backends work: the view's covers and its window's.
+    private Rectangle[] SurfaceCovers() => [.. ViewCovers.Moved(_covers, _whole.Location), .. _windowCovers];
+
+    // Each tick: the window's covers come and go, and follow the window's size and controls.
+    private void FollowWindowCovers()
+    {
+        Rectangle[] now = _origin.IsWindow && WindowCoversOf is { } coversOf && _thumbnail is { } view && !view.SourceSize.IsEmpty
+            ? coversOf(_source, view.SourceSize) : [];
+        if (now.AsSpan().SequenceEqual(_windowCovers)) return;
+        bool had = HasCovers;
+        _windowCovers = now;
+        PushCovers();
+        if (had != HasCovers) CoversCameOrWent();
+    }
+
+    private void CoversCameOrWent()
+    {
+        _thumbnail?.Configure(BackendPreferences());
+        if (HasCovers) DropHoverPreview();
+    }
 
     private void PushCovers()
     {
@@ -33,8 +60,10 @@ public sealed partial class PipWindow
 
     internal void SetCovers(IEnumerable<Rectangle> covers)
     {
+        bool had = HasCovers;
         _covers = covers.Where(cover => cover.Width > 0 && cover.Height > 0).Distinct().Take(ViewCovers.Most).ToList();
         PushCovers();
+        if (had != HasCovers) CoversCameOrWent();
         if (_thumbnail is not null && !_lastShown.IsEmpty) Attempt(() => _thumbnail.SetViewport(PictureArea, _lastShown));
         Diagnostics.Log.Event("view.covers", ("count", _covers.Count));
     }
@@ -220,12 +249,12 @@ public sealed partial class PipWindow
     // Covers outside what the view shows now stay as they are; one partly outside stays whole unless it's changed.
     internal void EditCovers()
     {
-        if (_thumbnail is null || _lastShown.IsEmpty || Picking) return;
+        if (_thumbnail is null || _lastShown.IsEmpty || Picking || CoverRefusedBecause() is not null) return;
         EndLive(VisitEnd.Covers);
         CancelPress();
         Rectangle area = PictureArea;
         var mapping = new PipMapping(area, _lastShown, _appliedTurn);
-        Rectangle[] surface = SurfaceCovers();
+        Rectangle[] surface = ViewCovers.Moved(_covers, _whole.Location);
         var shownAs = new Dictionary<Rectangle, Rectangle>();
         var kept = new List<Rectangle>();
         for (int i = 0; i < _covers.Count; i++)

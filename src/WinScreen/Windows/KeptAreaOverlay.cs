@@ -43,15 +43,16 @@ public sealed class KeptAreaOverlay : Form
         Bounds = frame;
     }
 
-    // Marking something else the same way, such as a view's covers: its own words and fill, and no highlighted parts
-    // (they would be the parts of whatever is under it).
-    internal KeptAreaOverlay(Rectangle frame, IEnumerable<Rectangle> areas, int most, string title, string instructions, Color fill)
+    // Marking something else the same way, such as a view's covers: its own words and fill. Highlighted parts only over
+    // a window itself (a window's covers); over a view or the screen they would be the parts of whatever is under it.
+    internal KeptAreaOverlay(Rectangle frame, IEnumerable<Rectangle> areas, int most, string title, string instructions, Color fill,
+        bool hints = false)
         : this(frame, areas, most)
     {
         Text = title;
         _instructions = instructions;
         Accent = fill;
-        _hints = false;
+        _hints = hints;
     }
 
     // The areas when the person is done; never raised for Esc.

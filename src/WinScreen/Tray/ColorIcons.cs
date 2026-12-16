@@ -10,6 +10,9 @@ internal static class ColorIcons
 
     internal const char Displays = '\uF8E9', WindowSize = '\uF8EA', Exact = '\uF8EB', RollUp = '\uF8EC', ToBottom = '\uF8ED', FirstPlace = '\uF8F0';
 
+    // After the nine places (FirstPlace on).
+    internal const char CoverWindow = '\uF8F9', CoverParts = '\uF8FA', CoverScreen = '\uF8FB', PrivacyScreen = '\uF8FC';
+
     internal static char Place(WinScreen.Windows.WindowPlace place) => (char)(FirstPlace + (int)place);
 
     private static readonly Dictionary<(char, int, bool), Image> Made = [];
@@ -18,7 +21,7 @@ internal static class ColorIcons
         Teal = (Rgb(0x5FE3D0), Rgb(0x00968C)), Grey = (Rgb(0xE2E4E8), Rgb(0x868B93)), Mid = (Rgb(0xB4B9C1), Rgb(0x6A6F78)), Slate = (Rgb(0x7A7F88), Rgb(0x3C4048)),
         Orange = (Rgb(0xFFB25A), Rgb(0xE5641A)), Yellow = (Rgb(0xFFE07A), Rgb(0xF0A818)), Red = (Rgb(0xFF7A70), Rgb(0xC62E2E)),
         Green = (Rgb(0x72E39A), Rgb(0x16934A)), Purple = (Rgb(0xC8A2FF), Rgb(0x7B3FD6)), White = (Rgb(0xFFFFFF), Rgb(0xE4E8EE)),
-        Paper = (Rgb(0xFFFFFF), Rgb(0xDADFE6));
+        Paper = (Rgb(0xFFFFFF), Rgb(0xDADFE6)), Frost = (Color.FromArgb(235, 0xD4, 0xB8, 0xFF), Color.FromArgb(235, 0x8B, 0x5C, 0xE0));
 
     private static Color Rgb(int value) => Color.FromArgb(value >> 16 & 0xFF, value >> 8 & 0xFF, value & 0xFF);
 
@@ -485,6 +488,37 @@ internal static class ColorIcons
             p.Line(Light, 1.6f, 8, 3.6f, 8, 8.4f);
             p.Shape(White, 4.8f, 7.4f, 11.2f, 7.4f, 8, 10.8f);
             p.Line(Light, 1.5f, 5, 12.4f, 11, 12.4f);
+        },
+        [CoverWindow] = p =>
+        {
+            p.Box(1, 2, 14, 12, 1.8f, Grey);
+            p.Box(1, 2, 14, 3.2f, 1.4f, Blue);
+            p.Box(2.4f, 6.4f, 11.2f, 6.2f, 1.6f, Frost);
+            foreach (float x in new[] { 5f, 8f, 11f }) p.Dot(Color.FromArgb(190, 255, 255, 255), x, 9.5f, 1.8f);
+        },
+        [CoverParts] = p =>
+        {
+            p.Box(1, 2, 14, 12, 1.8f, Paper);
+            p.Box(1, 2, 14, 3.2f, 1.4f, Blue);
+            p.Line(Rgb(0x868B93), 1.1f, 3, 8, 6.5f, 8);
+            p.Line(Rgb(0x868B93), 1.1f, 3, 11, 6.5f, 11);
+            p.Box(8, 6.4f, 5.8f, 6.2f, 1.2f, Frost);
+        },
+        [CoverScreen] = p =>
+        {
+            p.Box(1, 2, 14, 9.6f, 1.4f, Slate);
+            p.Box(2.2f, 3.2f, 11.6f, 7.2f, 0.8f, Paper);
+            p.Box(6.2f, 11.6f, 3.6f, 1.8f, 0.4f, Mid);
+            p.Box(4.4f, 13.2f, 7.2f, 1.3f, 0.6f, Mid);
+            p.Box(7.4f, 4.2f, 5.4f, 4.6f, 0.8f, Frost);
+        },
+        [PrivacyScreen] = p =>
+        {
+            p.Box(1, 2, 14, 9.6f, 1.4f, Slate);
+            p.Box(2.2f, 3.2f, 11.6f, 7.2f, 0.8f, Frost);
+            p.Box(6.2f, 11.6f, 3.6f, 1.8f, 0.4f, Mid);
+            p.Box(4.4f, 13.2f, 7.2f, 1.3f, 0.6f, Mid);
+            foreach (float x in new[] { 5f, 8f, 11f }) p.Dot(Color.FromArgb(190, 255, 255, 255), x, 6.8f, 1.8f);
         },
         [Borderless] = p =>
         {

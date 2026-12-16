@@ -1,6 +1,7 @@
 namespace WinScreen.Settings;
 
-// Parts of an app's windows that Glass and Dark mode leave as they are, such as a video player's picture.
+// Parts of an app's windows: those Glass and Dark mode leave as they are, such as a video player's picture (KeptAreas),
+// or those its covers blur (CoveredAreas).
 public sealed record KeptAreaPreferences
 {
     internal const int MostPerApp = 8;

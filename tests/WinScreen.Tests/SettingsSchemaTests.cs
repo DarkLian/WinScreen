@@ -81,7 +81,7 @@ public sealed class SettingsSchemaTests : IDisposable
     [Fact]
     public void A_file_from_a_newer_version_is_kept_aside_before_it_is_written_over()
     {
-        const string newer = """{ "SchemaVersion": 8, "ShowToolbar": false, "SomethingNew": { "Level": 3 } }""";
+        const string newer = """{ "SchemaVersion": 9, "ShowToolbar": false, "SomethingNew": { "Level": 3 } }""";
         File.WriteAllText(SettingsFile, newer);
 
         AppSettings loaded = AppSettings.Load(SettingsFile);
@@ -89,7 +89,7 @@ public sealed class SettingsSchemaTests : IDisposable
         Assert.Equal(newer, File.ReadAllText(SettingsFile)); // loading alone changes nothing
 
         loaded.Save(SettingsFile);
-        string kept = SettingsFile + ".from-schema-8";
+        string kept = SettingsFile + ".from-schema-9";
         Assert.Equal(newer, File.ReadAllText(kept));
         Assert.Equal(AppSettings.CurrentSchemaVersion, AppSettings.Load(SettingsFile).SchemaVersion);
 

@@ -261,5 +261,19 @@
                 <Button x:Name="RemoveKept" IsEnabled="False" />
             </StackPanel>
         </Border>
+
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.coveredAreas.title}" />
+        <Border Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.coveredAreas.help}" />
+                <ListView
+                    x:Name="CoveredList"
+                    MaxHeight="160"
+                    AutomationProperties.Name="{local:T Key=settings.coveredAreas.list}"
+                    SelectionMode="Single" />
+                <TextBlock x:Name="CoveredEmpty" Style="{StaticResource CardNote}" Text="{local:T Key=settings.keptAreas.empty}" />
+                <Button x:Name="RemoveCovered" IsEnabled="False" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

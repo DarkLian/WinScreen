@@ -18,6 +18,9 @@ public sealed partial class PipWindow
     // Why this view can't record now, or null when it can.
     internal string? RecordingRefusedBecause() => ViewRecording.Supported ? CaptureRefusedBecause() : T("pip.record.noEncoder");
 
+    // Why Cover parts is greyed, or null: only capture can blur.
+    internal string? CoverRefusedBecause() => CaptureRefusedBecause(picture: true);
+
     // Why Rotate or mirror, Colors and brightness and Several areas are greyed, or null.
     internal string? PictureRefusedBecause() => CaptureRefusedBecause(picture: true);
 

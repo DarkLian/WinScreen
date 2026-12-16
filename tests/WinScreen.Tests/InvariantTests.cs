@@ -149,7 +149,8 @@ public class InvariantTests
             "ViewKeepHidden=43 ViewInteractive=44 ViewUseOriginal=45 ViewGoToOriginal=46 ViewMute=47 ViewFreeze=48 " +
             "ViewRotateRight=49 ViewRotateLeft=50 ViewMirrorAcross=51 ViewMirrorDown=52 ViewUpright=53 ViewResetZoom=54 " +
             "ViewMinimize=55 ViewCopyPicture=56 ViewFreezeCopy=57 ViewCopyText=58 ViewCover=59 ViewRecord=60 ViewSaveReplay=61 " +
-            "NextBackground=62 PauseBackgrounds=63 EffectsOffEverywhere=64",
+            "NextBackground=62 PauseBackgrounds=63 EffectsOffEverywhere=64 CoverWindow=65 CoverParts=66 CoverScreen=67 " +
+            "PrivacyScreen=68 RemoveAllCovers=69",
         ["WinScreen.Settings.AnchorLook"] = "Dark=0 Light=1 NoBackground=2",
         ["WinScreen.Settings.AnchorSide"] = "Right=0 Left=1 NearWindow=2",
         ["WinScreen.Settings.ModifierKey"] = "Alt=0 Win=1",

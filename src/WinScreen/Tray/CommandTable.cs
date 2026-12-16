@@ -35,6 +35,7 @@ internal enum WindowPart
     ContentEffect,
     Anchor,
     WindowChanges,
+    Cover,
 }
 
 internal static class PutBackOrder
@@ -42,15 +43,15 @@ internal static class PutBackOrder
     // WinScreen's own surfaces go first, so the window is uncovered and shown before its own changes are undone.
     public static readonly WindowPart[] PutBack =
     [
-        WindowPart.CropChoice, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.ContentEffect,
-        WindowPart.Anchor, WindowPart.WindowChanges,
+        WindowPart.CropChoice, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.Cover,
+        WindowPart.ContentEffect, WindowPart.Anchor, WindowPart.WindowChanges,
     ];
 
     // The windows go back first: if that fails WinScreen stays running, its views then the way back to a hidden window.
     public static readonly WindowPart[] Exit =
     [
         WindowPart.CropChoice, WindowPart.WindowChanges, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark,
-        WindowPart.ContentEffect, WindowPart.Anchor,
+        WindowPart.Cover, WindowPart.ContentEffect, WindowPart.Anchor,
     ];
 }
 

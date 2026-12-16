@@ -44,12 +44,13 @@ public sealed class CommandTableTests
     public void Put_back_and_exit_take_every_part_away_once_in_the_order_they_always_have()
     {
         // The orders as they were written out by hand before P1-6 step (c): Put back closes WinScreen's own
-        // surfaces first; exit restores the windows first and stops there if that fails.
+        // surfaces first; exit restores the windows first and stops there if that fails. Covers (16 Dec 2026) go just
+        // before the window's look: taken away after it, they would get an overlay of their own only to lose it.
         Assert.Equal(
-            [WindowPart.CropChoice, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.ContentEffect, WindowPart.Anchor, WindowPart.WindowChanges],
+            [WindowPart.CropChoice, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.Cover, WindowPart.ContentEffect, WindowPart.Anchor, WindowPart.WindowChanges],
             PutBackOrder.PutBack);
         Assert.Equal(
-            [WindowPart.CropChoice, WindowPart.WindowChanges, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.ContentEffect, WindowPart.Anchor],
+            [WindowPart.CropChoice, WindowPart.WindowChanges, WindowPart.View, WindowPart.Sound, WindowPart.Tile, WindowPart.FilterDark, WindowPart.Cover, WindowPart.ContentEffect, WindowPart.Anchor],
             PutBackOrder.Exit);
         foreach (WindowPart[] order in new[] { PutBackOrder.PutBack, PutBackOrder.Exit })
             Assert.Equal(Enum.GetValues<WindowPart>().Order(), order.Order());

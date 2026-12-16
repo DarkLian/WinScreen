@@ -110,6 +110,16 @@ common.restore C07FB8C4D3E4AF1D
 common.save DBA44ED3F54F2012
 common.unavailable 9DDE7D1F9F5370CB
 common.yes B5141D3D19E9A048
+covers.covered DFB95068E7630CCA
+covers.off B747BBA12096226C
+covers.on 64093FBE8379B7CC
+covers.parts.instructions 55AFA52C1C86CE99
+covers.privacy A4CC6B6B5B4BC4B1
+covers.privacy.hint 57752EBBAA0CB1DA
+covers.remove A3C8A001DC957433
+covers.screen DE531B7E890E5B60
+covers.screen.displaysChanged AA3B3919FEC1CC66
+covers.screen.instructions A676FFE31B6A3B9D
 crop.instructions CB6EDA73F1DA7946
 crop.title 61A8D2B6522C1D3A
 dark.alreadyDark 574D93FEBE427342
@@ -129,6 +139,8 @@ errors.borderless.exclusive 8B94A9CB73A98D6B
 errors.borderless.frameRestored 9BF6BA55FF570E5A
 errors.borderless.noFrame 61D8A75540C6659D
 errors.clipboard.busy 85BC58488EDE0EB2
+errors.covers.noGraphicsCard FF8B92E00456864C
+errors.covers.view 92014AA6DC8C5D96
 errors.crop.customShape 0BA2E720C778AD08
 errors.crop.empty 58153305216D97BF
 errors.dark.filterUnavailable 8F12437D7FC4DA35
@@ -215,6 +227,8 @@ everywhere.effectsOff.done 4AC40FE24B5F330D
 everywhere.pauseBackgrounds 8B4747D46BCFE56C
 everywhere.pauseBackgrounds.paused BF6E2A24F8135EBE
 everywhere.pauseBackgrounds.playing ED255FDE9A6B31BF
+everywhere.removeCovers D125689243125671
+everywhere.removeCovers.done 6988B4A8A0165152
 everywhere.toolbar 8F0C17C3BA651CC7
 everywhere.toolbar.hidden 3928F928E0E88B1D
 everywhere.toolbar.shown 2C1468FEF1BC5225
@@ -258,7 +272,7 @@ keptAreas.title E4C0A08BBBEA879F
 menu.effects 86A00CF74253C265
 menu.group.picture B90F189884391D16
 menu.group.place 1FB4D574DA92F1C1
-menu.group.recordAndMask 876971C50868078D
+menu.group.recordAndCover 876971C50868078D
 menu.help 9DB680E03EFB1BF3
 menu.more 38844B135CF70DFC
 menu.original.awayHidden 1DD1ED34533657E8
@@ -310,7 +324,7 @@ pip.controls.directHelp FA968539EC57ACCD
 pip.controls.help 58D3297A4E8C49DE
 pip.copyText.instructions D3BC25BDC84BDAB7
 pip.copyText.title AF332E3A99562A25
-pip.covers.instructions 521E95F43726212F
+pip.covers.instructions 561E0362953AF3A6
 pip.covers.preset FE640C69B29D24F1
 pip.covers.title 7295D58ADCDD07D9
 pip.defaults.inherited 91E981F25B1B1ECD
@@ -558,6 +572,9 @@ settings.backgrounds.window.title 8C81AACD8FC61659
 settings.backgrounds.windowName 61C5B57D09FCB145
 settings.backgrounds.windowPreview 17CF01DE9932BAE6
 settings.backgrounds.withSound 239CF820AAEF7DF7
+settings.coveredAreas.help CE98517D389D29F8
+settings.coveredAreas.list D829284A6D17F23F
+settings.coveredAreas.title C7165A811F714B5B
 settings.customization B70682D027CE5073
 settings.dark.colors 077ACD0EF1472EA8
 settings.dark.colorsHelp 02C7C6720DF8B70F
@@ -791,6 +808,8 @@ window.borderless D370B533FE7C40AB
 window.clickThrough 9AFD0556809A9F25
 window.clickThrough.recoveryHelp F72A619B922BE6C9
 window.copy.all 65FF55BC0E9B3A6C
+window.cover E5FFADC5D45D3102
+window.coverParts 736A184E0ECC7B27
 window.crop E9F8FACE2F69E7A7
 window.dark 94D2BD014DFD31BA
 window.darkTitleBar DD720E619F3E0627

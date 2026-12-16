@@ -123,18 +123,18 @@ public sealed class WindowMenuBuilderTests
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { });
             builder.Populate(menu.Items);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == UiText.T("menu.effects"));
-            Assert.Equal([AppCommand.GlassLevels, AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
+            Assert.Equal([AppCommand.GlassLevels, AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
                 effects.DropDownItems.OfType<ToolStripItem>().Select(item => item.Tag is AppCommand command ? command : (AppCommand)(-1)));
-            // 9 Dec 2026, owner: no headings, a divider before each group. After one: Glass, Dark mode, Borderless and
-            // Fill display, then Effects.
+            // 9 Dec 2026, owner: no headings, a divider before each group. After one: Glass, Dark mode, Cover window
+            // (16 Dec 2026, the toolbar's order), Borderless and Fill display, then Effects.
             Assert.DoesNotContain(menu.Items.Cast<ToolStripItem>(), item => Equals(item.Tag, MenuParts.HeaderTag));
             int elsewhere = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.OpenPip));
             Assert.IsType<ToolStripSeparator>(menu.Items[elsewhere - 1]);
             int look = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.ToggleGlass)) - 1;
             Assert.IsType<ToolStripSeparator>(menu.Items[look]);
-            Assert.Equal(new AppCommand?[] { AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill },
-                Enumerable.Range(look + 1, 4).Select(index => menu.Items[index].Tag as AppCommand?));
-            Assert.Same(effects, menu.Items[look + 5]);
+            Assert.Equal(new AppCommand?[] { AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill },
+                Enumerable.Range(look + 1, 5).Select(index => menu.Items[index].Tag as AppCommand?));
+            Assert.Same(effects, menu.Items[look + 6]);
             Assert.Equal(UiText.T("window.keepAreas"), effects.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.KeepAreas).Text);
             Assert.Equal("Select areas to keep", UiText.T("window.keepAreas"));
         });
@@ -167,10 +167,10 @@ public sealed class WindowMenuBuilderTests
             Assert.DoesNotContain(every.Cast<ToolStripItem>(), item => item is OpacityRow);
             Assert.Contains(every.Cast<ToolStripItem>(), item => item.Text == UiText.T("common.copy"));
             Tidy(every);
-            ToolStripItemCollection all = Built(CommandCatalog.ToolbarButtons.Except(CommandCatalog.AddedToolbarButtons).ToHashSet());
+            ToolStripItemCollection all = Built(CommandCatalog.ToolbarButtons.Except(CommandCatalog.AddedToolbarButtons).Except(CommandCatalog.CoverToolbarButtons).ToHashSet());
             AppCommand[] left = Commands(all).Select(item => item.Tag).OfType<AppCommand>().ToArray();
-            Assert.Equal([AppCommand.MinimizeToAnchor, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.GlassLevels,
-                AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.ToggleDarkTitleBar, AppCommand.ShowWindowInfo], left);
+            Assert.Equal([AppCommand.MinimizeToAnchor, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.GlassLevels,
+                AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleDarkTitleBar, AppCommand.ShowWindowInfo], left);
             Assert.DoesNotContain(all.Cast<ToolStripItem>(), item => item is PlacementRow);
             Assert.DoesNotContain(all.Cast<ToolStripItem>(), item => item is OpacityRow);
             Assert.Contains(all.Cast<ToolStripItem>(), item => item.Text == UiText.T("window.openLocation"));

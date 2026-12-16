@@ -10,7 +10,8 @@ public sealed partial class TrayApplication
 {
     // Built without touching any state, so a test can list it.
     internal IEnumerable<CommandDefinition>[] CommandAreas() =>
-        [WindowCommands(), ArrangeCommands(), ViewCommands(), ViewActionCommands(), EffectCommands(), AnchorCommands(), EverywhereCommands(), RecoveryCommands()];
+        [WindowCommands(), ArrangeCommands(), ViewCommands(), ViewActionCommands(), EffectCommands(), CoverCommands(), AnchorCommands(),
+            EverywhereCommands(), RecoveryCommands()];
 
     private static CommandDefinition Define(AppCommand command, Action<nint> run) => new(command, (window, _) => run(window));
 
@@ -104,6 +105,15 @@ public sealed partial class TrayApplication
         Define(AppCommand.NextBackground, window => NextBackground(window)) with { Undoes = [WindowPart.ContentEffect] },
         Define(AppCommand.GlassLevels, window => OpenGlassLevels(window))
             with { IsOn = window => _content.HasOwnLevels(window) || _content.HasOwnBackground(window), Undoes = [WindowPart.ContentEffect], Opens = Always },
+    ];
+
+    private IEnumerable<CommandDefinition> CoverCommands() =>
+    [
+        Define(AppCommand.CoverWindow, window => ToggleCover(window)) with { IsOn = window => _covers.Has(window), Undoes = [WindowPart.Cover] },
+        Define(AppCommand.CoverParts, window => EditCoverParts(window))
+            with { IsOn = window => _settings.CoveredAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
+        Define(AppCommand.CoverScreen, _ => _screenCovers.Edit()) with { Target = CommandTarget.NoWindow, Opens = Always },
+        Define(AppCommand.PrivacyScreen, _ => _screenCovers.TogglePrivacy()) with { Target = CommandTarget.NoWindow, IsOn = _ => _screenCovers.PrivacyOn },
     ];
 
     private IEnumerable<CommandDefinition> AnchorCommands() =>
@@ -232,6 +242,7 @@ public sealed partial class TrayApplication
         WindowPart.Tile => _shrunk.ContainsKey(window),
         WindowPart.FilterDark => _dark.IsDark(window),
         WindowPart.ContentEffect => _content.Has(window),
+        WindowPart.Cover => _covers.Has(window),
         WindowPart.Anchor => _anchors.HasManual(window),
         WindowPart.WindowChanges => _windows.HasChanges(window),
         _ => false,
@@ -247,6 +258,7 @@ public sealed partial class TrayApplication
             case WindowPart.Tile: if (_shrunk.TryGetValue(window, out var tile)) tile.Close(); break;
             case WindowPart.FilterDark: if (_dark.IsDark(window)) _dark.Toggle(window); break;
             case WindowPart.ContentEffect: _content.TurnOff(window); break;
+            case WindowPart.Cover: _covers.TurnOff(window); break;
             case WindowPart.Anchor: _anchors.RemoveManual(window); break;
             case WindowPart.WindowChanges: return _windows.RestoreWindow(window);
         }
@@ -263,6 +275,7 @@ public sealed partial class TrayApplication
             case WindowPart.Tile: foreach (var tile in _shrunk.Values.ToArray()) tile.Close(); break;
             case WindowPart.FilterDark: _dark.TurnAllOff(); break;
             case WindowPart.ContentEffect: _content.TurnAllOff(); break;
+            case WindowPart.Cover: RemoveAllCovers(); break;
             case WindowPart.Anchor: _anchors.RemoveAllManual(); break;
             case WindowPart.WindowChanges: return _windows.RestoreAll();
         }

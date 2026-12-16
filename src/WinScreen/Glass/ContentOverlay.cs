@@ -13,7 +13,11 @@ using static Vortice.DXGI.DXGI;
 
 namespace WinScreen.Glass;
 
-internal enum ContentLook { Glass, Dark }
+// None: no look, only covers (WindowCovers); the window itself shows wherever nothing covers it.
+internal enum ContentLook { Glass, Dark, None }
+
+// What a window's covers hide: its app's covered parts, or the whole client area when it has none.
+internal sealed record WindowCover(Settings.KeptArea[] Parts);
 
 // The levels as the shaders take them, 0 to 1 (fade range up to 6.5); from the settings' percentages in one place.
 internal readonly record struct ContentLevels(float Background, float Text, float FadeRange = 1, bool Plain = false,
@@ -61,6 +65,9 @@ internal sealed unsafe class ContentOverlay : Form
     private volatile bool _changed;
     private volatile Settings.KeptArea[] _kept;
     private volatile KeptAreaFollower? _follower;
+    private volatile WindowCover? _cover;
+    private volatile KeptAreaFollower? _coverFollower;
+    private CoverBlur? _blur;
     private volatile bool _leaveAlreadyDark;
     private volatile BackdropSet? _backdrop;
     private volatile BackdropPlayer? _player;
@@ -82,8 +89,9 @@ internal sealed unsafe class ContentOverlay : Form
     private global::Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice? _captureDevice;
 
     public ContentOverlay(nint source, ContentLook look, ContentLevels levels, bool leaveAlreadyDark = true, BackdropSet? backdrop = null,
-        Settings.KeptArea[]? kept = null)
+        Settings.KeptArea[]? kept = null, WindowCover? cover = null)
     {
+        _cover = cover;
         _source = source;
         _look = look;
         _levels = new(levels);
@@ -219,9 +227,20 @@ internal sealed unsafe class ContentOverlay : Form
         Wake();
     }
 
+    // Covers alone stay solid: the window under them isn't hidden, and would show through.
     public void SetOpacity(byte alpha)
     {
-        if (IsHandleCreated) User32.SetLayeredWindowAttributes(Handle, 0, alpha, User32.LWA_ALPHA);
+        if (IsHandleCreated && _look != ContentLook.None) User32.SetLayeredWindowAttributes(Handle, 0, alpha, User32.LWA_ALPHA);
+    }
+
+    public WindowCover? Cover => _cover;
+
+    public void SetCover(WindowCover? cover)
+    {
+        _cover = cover;
+        if (_renderer is not null) FollowCoverControls(cover);
+        _changed = true;
+        Wake();
     }
 
     public void Start()
@@ -242,6 +261,7 @@ internal sealed unsafe class ContentOverlay : Form
             throw new WindowOperationException(Localization.UiText.T("errors.glass.unavailable"));
         }
 
+        if (_look == ContentLook.None) ShowCoversBeforeFirstFrame(frame);
         Show();
         Follow();
         User32.GetWindowThreadProcessId(_source, out uint process);
@@ -254,6 +274,61 @@ internal sealed unsafe class ContentOverlay : Form
         _renderer = new Thread(Render) { IsBackground = true, Name = "WinScreen effect" };
         _renderer.Start();
         FollowControls(_kept);
+        FollowCoverControls(_cover);
+    }
+
+    // Until the first frame there is nothing to blur: the covered parts are solid grey, so the window never shows there.
+    private void ShowCoversBeforeFirstFrame(Rectangle frame)
+    {
+        Rectangle[] parts = CoverPlaces(frame.Size);
+        using var back = _chain!.GetBuffer<ID3D11Texture2D>(0);
+        using ID3D11RenderTargetView target = _device!.CreateRenderTargetView(back);
+        _context!.ClearRenderTargetView(target, new Vortice.Mathematics.Color4(0, 0, 0, 0));
+        if (parts.Length > 0)
+        {
+            using var clearing = _context.QueryInterface<ID3D11DeviceContext1>();
+            clearing.ClearView(target, new Vortice.Mathematics.Color4(0.5f, 0.5f, 0.5f, 1),
+                [.. parts.Select(part => new Vortice.RawRect(part.Left, part.Top, part.Right, part.Bottom))]);
+        }
+        _chain.Present(0, PresentFlags.None).CheckError();
+    }
+
+    private void FollowCoverControls(WindowCover? cover)
+    {
+        if (_stopping) return;
+        Settings.KeptArea[] parts = cover?.Parts ?? [];
+        if (_coverFollower is null && parts.Any(area => area.Follows))
+            _coverFollower = new KeptAreaFollower(_source, () =>
+            {
+                _changed = true;
+                Wake();
+            });
+        _coverFollower?.SetAreas(parts);
+    }
+
+    // Where the covers are now, in the window's frame (the captured picture's pixels).
+    internal Rectangle[] CoverPlaces(Size size)
+    {
+        if (_cover is not { } cover || size.IsEmpty) return [];
+        var whole = new Rectangle(Point.Empty, size);
+        if (cover.Parts.Length == 0)
+        {
+            if (!WindowInfo.TryGetFrameBounds(_source, out Rectangle frame, out _) || !User32.GetClientRect(_source, out Rect client)) return [whole];
+            var corner = new NativePoint();
+            if (!User32.ClientToScreen(_source, ref corner)) return [whole];
+            var area = new Rectangle(corner.X - frame.X, corner.Y - frame.Y, client.Right - client.Left, client.Bottom - client.Top);
+            area = Rectangle.Intersect(area, whole);
+            return area.Width > 0 && area.Height > 0 ? [area] : [whole];
+        }
+        Rectangle?[]? places = _coverFollower?.PlacesFor(cover.Parts);
+        float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
+        var result = new List<Rectangle>(cover.Parts.Length);
+        for (int i = 0; i < cover.Parts.Length; i++)
+        {
+            Rectangle place = places?[i] is { } now ? Rectangle.Intersect(now, whole) : cover.Parts[i].In(size, scale);
+            if (!place.IsEmpty) result.Add(place);
+        }
+        return [.. result];
     }
 
     // On this thread only, as Start and Stop are.
@@ -494,7 +569,7 @@ internal sealed unsafe class ContentOverlay : Form
         using (IDXGIAdapter adapter = graphics.GetAdapter())
             if (adapter.Description.VendorId == SoftwareRendererVendor)
                 throw new NotSupportedException();
-        _passes = new EffectPasses(_device!, _context!);
+        if (_look != ContentLook.None) _passes = new EffectPasses(_device!, _context!);
 
         using var factory = CreateDXGIFactory1<IDXGIFactory2>();
         SwapChainDescription1 chain = new()
@@ -611,7 +686,7 @@ internal sealed unsafe class ContentOverlay : Form
                                     BindFlags.ShaderResource | BindFlags.RenderTarget));
                                 cacheView = _device.CreateShaderResourceView(cache);
                                 cacheTarget = _device.CreateRenderTargetView(cache);
-                                _passes!.Resize(size);
+                                if (_look != ContentLook.None) _passes!.Resize(size);
                                 final = null;
                                 finalView = null;
                                 // A lost graphics card fails here and at Present without throwing: the effect would stay frozen.
@@ -627,7 +702,7 @@ internal sealed unsafe class ContentOverlay : Form
                                 // pool's old size: a copy past the surface's edge is undefined (D3D11 drops it, and a blank frame
                                 // showed). What the surface has is copied and the rest shows the page until the next frame.
                                 (int width, int height) = Copyable(size, new Size((int)texture.Description.Width, (int)texture.Description.Height));
-                                if (width < size.Width || height < size.Height)
+                                if ((width < size.Width || height < size.Height) && _look != ContentLook.None)
                                 {
                                     (float r, float g, float b) = _passes!.Page;
                                     _context!.ClearRenderTargetView(cacheTarget!, new Vortice.Mathematics.Color4(r, g, b, 1));
@@ -662,7 +737,7 @@ internal sealed unsafe class ContentOverlay : Form
                     finalView = _device.CreateUnorderedAccessView(final);
                 }
                 if (drawn && redraw)
-                    Present(size, final, finalView, player.Drawn, player.DrawnItem);
+                    Present(size, cache!, final, finalView, player.Drawn, player.DrawnItem);
             }
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
@@ -731,12 +806,16 @@ internal sealed unsafe class ContentOverlay : Form
         catch (InvalidOperationException closed) { Diagnostics.Log.Swallowed(closed); }
     }
 
-    private void Present(Size size, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
+    private void Present(Size size, ID3D11Texture2D cache, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
     {
         var context = _context!;
         using (var back = _chain!.GetBuffer<ID3D11Texture2D>(0))
         {
-            if (backdrop?.View is { } picture && item is { } choice && (_drawsIntoChain || finalView is not null))
+            Rectangle[] covers = CoverPlaces(size);
+            using ID3D11RenderTargetView? target = covers.Length > 0 || _look == ContentLook.None ? _device!.CreateRenderTargetView(back) : null;
+            if (_look == ContentLook.None)
+                context.ClearRenderTargetView(target!, new Vortice.Mathematics.Color4(0, 0, 0, 0));
+            else if (backdrop?.View is { } picture && item is { } choice && (_drawsIntoChain || finalView is not null))
             {
                 RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, size);
                 using ID3D11UnorderedAccessView? into = _drawsIntoChain ? _device!.CreateUnorderedAccessView(back) : null;
@@ -745,6 +824,15 @@ internal sealed unsafe class ContentOverlay : Form
                 if (into is null) context.CopyResource(back, final);
             }
             else context.CopyResource(back, _passes!.Output);
+            if (covers.Length > 0)
+            {
+                // Over a look, the blur is of what the look shows, so a cover matches the window around it; alone, of the
+                // window itself, made solid as the window under it isn't hidden.
+                float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
+                _blur ??= new CoverBlur(_device!);
+                _blur.Draw(context, _look == ContentLook.None ? cache : back, size, target!, size, covers, Point.Empty, scale,
+                    solid: _look == ContentLook.None);
+            }
         }
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
         Presents++;
@@ -760,6 +848,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     private void Process(Size size, ID3D11ShaderResourceView cacheView)
     {
+        if (_look == ContentLook.None) return;
         Settings.KeptArea[] kept = _kept;
         Rectangle?[]? places = _follower?.PlacesFor(kept);
         float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
@@ -798,6 +887,7 @@ internal sealed unsafe class ContentOverlay : Form
                 User32.UnhookWinEvent(hook);
         _hooks.Clear();
         _follower?.Dispose();
+        _coverFollower?.Dispose();
         _stop.Set();
         if (_renderer is null || _renderer.Join(2000))
             Release();
@@ -828,6 +918,8 @@ internal sealed unsafe class ContentOverlay : Form
         if (_composition != 0) Marshal.Release(_composition);
         _visual = _target = _composition = 0;
         _chain?.Dispose();
+        _blur?.Dispose();
+        _blur = null;
         _passes?.Dispose();
         _passes = null;
         _context?.ClearState();

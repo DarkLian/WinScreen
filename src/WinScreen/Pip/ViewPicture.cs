@@ -12,7 +12,7 @@ using static Vortice.Direct3D11.D3D11;
 
 namespace WinScreen.Pip;
 
-// A view's picture as a bitmap: what it shows, covers blacked out, turned as it is. The pixels come from the view's
+// A view's picture as a bitmap: what it shows, covers blurred, turned as it is. The pixels come from the view's
 // capture, or straight from the window when Windows' thumbnail is what the view shows: never from the screen, where
 // the view's opacity, anything over it, or its being left out of screen capture would change them.
 internal static class ViewPicture
@@ -26,9 +26,8 @@ internal static class ViewPicture
         Bitmap picture = whole.Clone(part, PixelFormat.Format32bppRgb);
         try
         {
-            using (Graphics graphics = Graphics.FromImage(picture))
-                foreach (Rectangle cover in covers)
-                    graphics.FillRectangle(Brushes.Black, cover.X - origin.X - part.X, cover.Y - origin.Y - part.Y, cover.Width, cover.Height);
+            // Blurred again even when the capture's frame has them: covers changed just before it was read are in too.
+            CoverBlur.Blur(picture, covers.Select(cover => cover with { X = cover.X - origin.X - part.X, Y = cover.Y - origin.Y - part.Y }));
             Turn(picture, turn);
             return picture;
         }

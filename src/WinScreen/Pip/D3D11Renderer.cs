@@ -24,12 +24,12 @@ internal sealed class D3D11Renderer : IDisposable
     private IDXGISwapChain1? _swapChain;
     private ID3D11RenderTargetView? _renderTarget;
     private ID3D11Texture2D? _cache, _scaled;
-    // With covers, the frame as it came is kept here and the cache is it with the covers blacked out: everything drawn
-    // or copied from the cache has them, and they can change without waiting for the window to change.
+    // With covers, the frame as it came is kept here and the cache is it with the covers blurred: everything drawn or
+    // copied from the cache has them, and they can change without waiting for the window to change.
     private ID3D11Texture2D? _whole, _staging;
     private bool _readingBack;
     private ID3D11RenderTargetView? _cacheTarget;
-    private ID3D11DeviceContext1? _clearing;
+    private CoverBlur? _blur;
     private Rectangle[] _covers = [];
     private ID3D11ShaderResourceView? _sourceView, _scaledView;
     private ID3D11UnorderedAccessView? _scaledOutput;
@@ -281,13 +281,9 @@ internal sealed class D3D11Renderer : IDisposable
     private void Cover()
     {
         _context.CopyResource(_cache!, _whole!);
-        var whole = new Rectangle(Point.Empty, SourceSize);
-        RawRect[] rects = _covers.Select(cover => Rectangle.Intersect(cover, whole)).Where(cover => cover.Width > 0 && cover.Height > 0)
-            .Select(cover => new RawRect(cover.Left, cover.Top, cover.Right, cover.Bottom)).ToArray();
-        if (rects.Length == 0) return;
         _cacheTarget ??= Device.CreateRenderTargetView(_cache);
-        _clearing ??= _context.QueryInterface<ID3D11DeviceContext1>();
-        _clearing.ClearView(_cacheTarget, new Color4(0, 0, 0, 1), rects);
+        _blur ??= new CoverBlur(Device);
+        _blur.Draw(_context, _whole!, SourceSize, _cacheTarget, SourceSize, _covers, Point.Empty, 1, solid: true);
     }
 
     // The picture as the view has it, covers included, read once the graphics card has copied it: the worker asks
@@ -685,7 +681,7 @@ internal sealed class D3D11Renderer : IDisposable
         _context?.ClearState();
         StopRecording();
         StopSampling();
-        _sourceView?.Dispose(); _cacheTarget?.Dispose(); _cache?.Dispose(); _whole?.Dispose(); _staging?.Dispose(); _clearing?.Dispose();
+        _sourceView?.Dispose(); _cacheTarget?.Dispose(); _cache?.Dispose(); _whole?.Dispose(); _staging?.Dispose(); _blur?.Dispose();
         _scaledOutput?.Dispose(); _scaledView?.Dispose(); _scaled?.Dispose();
         _renderTarget?.Dispose(); _swapChain?.Dispose();
         _constants?.Dispose(); _sampler?.Dispose(); _compute?.Dispose(); _computeCubic?.Dispose(); _pixel?.Dispose(); _vertex?.Dispose();

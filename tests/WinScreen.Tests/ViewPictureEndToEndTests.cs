@@ -83,7 +83,7 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
             for (int x = 0; x < view.Width; x += 8)
             {
                 Color c = OnScreen(view.PointToScreen(new Point(x, y)));
-                map.Append(Black(c) ? '#' : Red(c) ? 'r' : Blue(c) ? 'b' : Green(c) ? 'g' : '.');
+                map.Append(Black(c) ? '#' : Purple(c) ? 'p' : Red(c) ? 'r' : Blue(c) ? 'b' : Green(c) ? 'g' : '.');
             }
             map.AppendLine();
         }
@@ -96,6 +96,10 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
         view.BackendState == PipSessionState.Compositor;
 
     private static bool Black(Color c) => c.R < 40 && c.G < 40 && c.B < 40;
+    // A cover over the edge between the window's red and blue halves blurs them into each other there.
+    private static bool Purple(Color c) => c.R > 60 && c.B > 60 && c.G < 120;
+    // Covered: blurred, or left out where Windows' thumbnail draws the view (its own black shows); never plain.
+    private static bool Hidden(Color c) => Purple(c) || Black(c);
     private static bool Red(Color c) => c.R > 150 && c.G < 90 && c.B < 90;
     private static bool Blue(Color c) => c.B > 150 && c.R < 90;
     private static bool Green(Color c) => c.G > 150 && c.R < 90;
@@ -129,7 +133,8 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     KeptAreaOverlay editor = view.CoverEditor ?? throw new InvalidOperationException("No cover editor.");
                     var area = (Rectangle)typeof(PipWindow).GetProperty("PictureArea", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(view)!;
                     Rectangle shown = Field<Rectangle>(view, "_lastShown"), whole = Field<Rectangle>(view, "_whole");
-                    var wanted = new Rectangle(40, 60, 80, 50);
+                    // Over the edge between the red and blue halves (210), where a blur shows as purple.
+                    var wanted = new Rectangle(170, 60, 80, 50);
                     Rectangle inEditor = new PipMapping(area, shown).ToView(wanted with { X = wanted.X + whole.X, Y = wanted.Y + whole.Y });
                     editor.Choose(inEditor with { X = inEditor.X - area.X, Y = inEditor.Y - area.Y }, Point.Empty);
                     typeof(KeptAreaOverlay).GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [true]);
@@ -137,10 +142,11 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     Rectangle cover = Assert.Single(view.Covers);
                     Assert.True(Math.Abs(cover.X - wanted.X) <= 3 && Math.Abs(cover.Width - wanted.Width) <= 6, $"Marked {cover}, wanted {wanted}.");
                     Assert.True(view.IsOn(AppCommand.ViewCover));
-                    var middle = new Point(cover.X + cover.Width / 2, cover.Y + cover.Height / 2);
-                    Point red = new(cover.Right + 40, 160), blue = new(330, 160);
+                    var middle = new Point(210, cover.Y + cover.Height / 2);
+                    Point red = new(60, 160), blue = new(330, 160);
 
-                    void Check(string when, bool screen = true, Func<Color, bool>? left = null, Func<Color, bool>? right = null)
+                    void Check(string when, bool screen = true, Func<Color, bool>? left = null, Func<Color, bool>? right = null,
+                        Func<Color, bool>? covered = null)
                     {
                         pump(400);
                         Assert.Equal([cover], view.Covers.Where(each => each == cover));
@@ -149,7 +155,7 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                         Assert.True(Desktop.WaitFor(() => shelf.Pictures.Count > before, 8000, () => pump(20)), $"{when}: no picture copied.");
                         Bitmap picture = shelf.Pictures[^1];
                         int checkedSpots = 0;
-                        foreach ((Point spot, Func<Color, bool> looks, string name) in new[] { (middle, (Func<Color, bool>)Black, "the cover"),
+                        foreach ((Point spot, Func<Color, bool> looks, string name) in new[] { (middle, covered ?? Hidden, "the cover"),
                                      (red, left ?? Red, "the left half"), (blue, right ?? Blue, "the right half") })
                         {
                             if (PictureSpot(view, spot) is not { } at) continue;
@@ -158,7 +164,7 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                             Assert.True(looks(found), $"{when}: the copy shows {found} at {name} ({at} in a {picture.Size} picture).");
                         }
                         Assert.True(PictureSpot(view, middle) is not null, $"{when}: the cover isn't in the view at all.");
-                        if (screen && ScreenSpot(view, middle) is { } onScreen && !Black(OnScreen(onScreen)))
+                        if (screen && ScreenSpot(view, middle) is { } onScreen && !(covered ?? Hidden)(OnScreen(onScreen)))
                             Assert.Fail( $"{when}: the view shows {OnScreen(onScreen)} over the cover ({view.BackendKind}) at {onScreen}, view {view.Bounds}, shown {Field<Rectangle>(view, "_lastShown")}, whole {Field<Rectangle>(view, "_whole")}, turn {Field<ViewTurn>(view, "_appliedTurn")}, covers {string.Join(" ", view.Covers)}{Environment.NewLine}{Map(view)}");
                         output.WriteLine($"{when}: {checkedSpots} spots right, {view.BackendKind}, picture {picture.Size}");
                     }
@@ -211,15 +217,16 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                         target.SetColors("1EC864");
                         pump(400);
                         Check("frozen, the window changed");
-                        var second = new Rectangle(cover.Right + 20, 140, 40, 40);
+                        var second = new Rectangle(190, 140, 40, 40);
                         view.SetCovers([cover, second]);
                         pump(300);
-                        Assert.True(Black(Copy(new Point(second.X + second.Width / 2, second.Y + second.Height / 2))), "A cover added while frozen isn't in the copy.");
+                        Assert.True(Hidden(Copy(new Point(210, 160))), "A cover added while frozen isn't in the copy.");
                         view.SetCovers([cover]);
                         pump(300);
-                        Assert.True(Red(Copy(new Point(second.X + second.Width / 2, second.Y + second.Height / 2))), "A cover taken away while frozen left the frozen picture black.");
+                        Assert.True(Red(Copy(new Point(195, 160))), "A cover taken away while frozen left the frozen picture covered.");
                         view.Run(AppCommand.ViewFreeze);
-                        Check("live again", left: Green, right: Green);
+                        // All green now: a blur of one colour is that colour.
+                        Check("live again", left: Green, right: Green, covered: Green);
                         target.SetColors("C81E1E,1E64C8");
 
                         view.Run(AppCommand.ViewRotateRight);
@@ -232,9 +239,12 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                         Assert.True(Desktop.WaitFor(() => Field<ViewTurn>(view, "_appliedTurn").IsUpright, 5000, () => pump(20)));
                     }
 
+                    // Windows' thumbnail can't blur: asked for it, a view with covers stays on capture wherever capture can run.
+                    bool captures = view.BackendKind != PipBackendKind.DwmThumbnail;
                     view.ApplyPipPreferences(new PipPreferences { Backend = PipBackendPreference.Dwm });
-                    Assert.True(Desktop.WaitFor(() => view.BackendKind == PipBackendKind.DwmThumbnail, 5000, () => pump(20)));
-                    Check("drawn by Windows' thumbnail");
+                    pump(800);
+                    Assert.True(!captures || view.BackendKind != PipBackendKind.DwmThumbnail, "A view with covers went to Windows' thumbnail.");
+                    Check("Windows' thumbnail asked for");
                     view.ApplyPipPreferences(new PipPreferences());
                     Assert.True(Desktop.WaitFor(() => Drawn(view), 15000, () => pump(20)), view.DiagnosticSnapshot);
                     Check("captured again");
@@ -250,10 +260,10 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     using (Bitmap kept = still.ShownPicture())
                     {
                         Point at = PictureSpot(view, middle)!.Value;
-                        Assert.True(Black(kept.GetPixel(at.X, at.Y)), "The frozen copy lost its cover.");
+                        Assert.True(Hidden(kept.GetPixel(at.X, at.Y)), "The frozen copy lost its cover.");
                     }
                     still.CopyPicture();
-                    Assert.True(Black(shelf.Pictures[^1].GetPixel(PictureSpot(view, middle)!.Value.X, PictureSpot(view, middle)!.Value.Y)));
+                    Assert.True(Hidden(shelf.Pictures[^1].GetPixel(PictureSpot(view, middle)!.Value.X, PictureSpot(view, middle)!.Value.Y)));
                     // Its menu's Capture follows the Capture setting as the view's does: here, copy only.
                     int copies = shelf.Pictures.Count;
                     still.CapturePicture();
@@ -262,7 +272,7 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     Assert.Equal("Esc", still.ContextMenuStrip.Items.OfType<ToolStripMenuItem>().Last().ShortcutKeyDisplayString);
                     Assert.All(still.ContextMenuStrip.Items.OfType<ToolStripMenuItem>(), item => Assert.NotNull(item.Image));
                     still.Close();
-                    Assert.True(Red(Copy(middle)), "Uncovered, the view's copy is still black there.");
+                    Assert.True(Red(Copy(new Point(190, middle.Y))), "Uncovered, the view's copy is still covered there.");
 
                     Color Copy(Point spot)
                     {
@@ -285,9 +295,11 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
         finally { Directory.Delete(folder, true); }
     }
 
-    // Windows' thumbnail draws the view in pieces around the covers; the view's own black shows there.
+    // Windows' thumbnail can't blur, so a view drawn by it captures while it has covers, and goes back once they are
+    // gone. Where capture can't run, or until it has started, the thumbnail is drawn in pieces around the covers and
+    // the view's own black shows there. Either way the covered part is never shown plain.
     [WgcFact]
-    public void In_standard_mode_the_covered_part_is_never_drawn()
+    public void A_view_drawn_by_Windows_thumbnail_never_shows_a_covered_part_plain()
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-dwmcovers-").FullName;
         using var target = new TargetProcess(new Rectangle(240, 200, 420, 300), "C81E1E,1E64C8", "Standard cover source");
@@ -308,20 +320,26 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     pump(800);
                     PipWindow view = Field<Dictionary<nint, PipWindow>>(app, "_pips")[target.Handle];
                     Assert.Equal(PipBackendKind.DwmThumbnail, view.BackendKind);
-                    var cover = new Rectangle(40, 60, 80, 50);
-                    var middle = new Point(cover.X + cover.Width / 2, cover.Y + cover.Height / 2);
+                    var cover = new Rectangle(170, 60, 80, 50);
+                    var middle = new Point(210, cover.Y + cover.Height / 2);
                     foreach (bool hidden in new[] { view.KeepsUpdating, !view.KeepsUpdating })
                     {
                         if (view.KeepsUpdating != hidden) view.Run(AppCommand.ViewKeepHidden);
                         view.SetCovers([cover]);
-                        pump(500);
-                        Point onScreen = ScreenSpot(view, middle)!.Value;
-                        if (!Black(OnScreen(onScreen))) Assert.Fail($"hidden {hidden}: {OnScreen(onScreen)} over the cover{Environment.NewLine}{Map(view)}");
-                        Point red = ScreenSpot(view, new Point(cover.Right + 40, 160))!.Value;
+                        foreach (int wait in new[] { 0, 300, 1500 })
+                        {
+                            pump(wait);
+                            Point onScreen = ScreenSpot(view, middle)!.Value;
+                            if (!Hidden(OnScreen(onScreen))) Assert.Fail($"hidden {hidden}, {wait} ms: {OnScreen(onScreen)} over the cover{Environment.NewLine}{Map(view)}");
+                        }
+                        Point red = ScreenSpot(view, new Point(60, 160))!.Value;
                         Assert.True(Red(OnScreen(red)), $"hidden {hidden}: {OnScreen(red)} beside the cover");
                         view.SetCovers([]);
+                        Assert.True(Desktop.WaitFor(() => view.BackendKind == PipBackendKind.DwmThumbnail, 5000, () => pump(20)),
+                            $"hidden {hidden}: still {view.BackendKind} without covers");
                         pump(500);
-                        Assert.True(Red(OnScreen(onScreen)), $"hidden {hidden}: uncovered, {OnScreen(onScreen)}");
+                        Point left = ScreenSpot(view, new Point(190, cover.Y + cover.Height / 2))!.Value;
+                        Assert.True(Red(OnScreen(left)), $"hidden {hidden}: uncovered, {OnScreen(left)}");
                     }
 
                     // From Smooth capture to Windows' thumbnail, as a change in Settings or a fallback does.
@@ -334,8 +352,8 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     {
                         pump(wait);
                         Point spot = ScreenSpot(view, middle)!.Value;
-                        if (!Black(OnScreen(spot)))
-                            Assert.Fail($"switched to Windows' thumbnail, {wait} ms more: {OnScreen(spot)} over the cover{Environment.NewLine}{Map(view)}");
+                        if (!Hidden(OnScreen(spot)))
+                            Assert.Fail($"Windows' thumbnail asked for, {wait} ms more: {OnScreen(spot)} over the cover{Environment.NewLine}{Map(view)}");
                     }
                 }
                 finally { app.ExitThread(); pump(200); }

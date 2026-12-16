@@ -1,0 +1,268 @@
+using Microsoft.Win32;
+using WinScreen.Native;
+using WinScreen.Pip;
+using WinScreen.Windows;
+using static WinScreen.Localization.UiText;
+
+namespace WinScreen.Glass;
+
+// Covers on the screen itself, and the privacy screen over every display. Each is a blur of the screen as it was when it
+// was made: a live one would have to leave itself out of screen capture, and then screen sharing would show what it
+// hides. They are ordinary windows, so sharing and recording show the blur.
+internal sealed class ScreenCovers : IDisposable
+{
+    internal const int MostPerDisplay = 8;
+
+    private readonly List<CoverWindow> _covers = [];
+    private readonly List<PrivacyWindow> _privacy = [];
+    private KeptAreaOverlay? _editing;
+
+    public ScreenCovers() => SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+
+    public event Action<string>? Notice;
+
+    // A window of WinScreen's own made here, for whatever must leave it alone (Dark mode's magnifier).
+    public event Action<nint>? Created;
+
+    public int Count => _covers.Count;
+
+    public bool PrivacyOn => _privacy.Count > 0;
+
+    internal bool Editing => _editing is { IsDisposed: false };
+
+    internal IEnumerable<Rectangle> Areas => _covers.Select(cover => cover.Bounds);
+
+    internal IEnumerable<nint> Handles => _covers.Concat<Form>(_privacy).Where(form => form.IsHandleCreated).Select(form => form.Handle);
+
+    // The display under the pointer: its covers can be added to, changed or taken away.
+    public void Edit()
+    {
+        if (Editing) return;
+        Screen screen = Screen.FromPoint(Cursor.Position);
+        Rectangle display = screen.Bounds;
+        Bitmap snapshot = Snapshot(display);
+        List<CoverWindow> here = _covers.Where(cover => display.Contains(cover.Bounds)).ToList();
+        var shown = here.ToDictionary(cover => cover.Bounds with { X = cover.Bounds.X - display.X, Y = cover.Bounds.Y - display.Y });
+        var editor = new KeptAreaOverlay(display, shown.Keys, MostPerDisplay, T("pip.covers.title"), T("covers.screen.instructions"), Color.Black);
+        _editing = editor;
+        Created?.Invoke(editor.Handle);
+        editor.FormClosed += (_, _) =>
+        {
+            if (_editing == editor) _editing = null;
+            snapshot.Dispose();
+        };
+        editor.Done += areas =>
+        {
+            float scale = Dpi.ScaleOf(MonitorOf(display)) / 100f;
+            foreach ((Rectangle area, CoverWindow cover) in shown)
+                if (!areas.Contains(area))
+                {
+                    _covers.Remove(cover);
+                    cover.Dispose();
+                }
+            foreach (Rectangle area in areas.Where(area => !shown.ContainsKey(area)))
+                Add(area with { X = area.X + display.X, Y = area.Y + display.Y }, snapshot.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppRgb), scale);
+            Diagnostics.Log.Event("covers.screen", ("count", _covers.Count));
+        };
+        editor.ShowOnTop();
+    }
+
+    // A cover of this part of the screen as it is now, in screen pixels.
+    internal void Add(Rectangle bounds) =>
+        Add(bounds, Snapshot(bounds), Dpi.ScaleOf(MonitorOf(bounds)) / 100f);
+
+    private void Add(Rectangle bounds, Bitmap picture, float scale)
+    {
+        CoverBlur.Blur(picture, [new Rectangle(Point.Empty, bounds.Size)], scale);
+        var cover = new CoverWindow(bounds, picture);
+        cover.Show();
+        _covers.Add(cover);
+        Created?.Invoke(cover.Handle);
+    }
+
+    public void RemoveAll()
+    {
+        _editing?.Close();
+        foreach (CoverWindow cover in _covers) cover.Dispose();
+        _covers.Clear();
+    }
+
+    public bool TogglePrivacy()
+    {
+        if (PrivacyOn) PrivacyOff();
+        else PrivacyOnEveryDisplay();
+        return PrivacyOn;
+    }
+
+    public void PrivacyOff()
+    {
+        foreach (PrivacyWindow screen in _privacy) screen.Dispose();
+        _privacy.Clear();
+    }
+
+    private void PrivacyOnEveryDisplay()
+    {
+        // Each display's picture is taken before any privacy window shows, so none blurs another.
+        var made = Screen.AllScreens.Select(screen => (screen.Bounds, Picture: Blurred(screen.Bounds))).ToList();
+        foreach ((Rectangle bounds, Bitmap picture) in made)
+        {
+            var screen = new PrivacyWindow(bounds, picture, PrivacyOff);
+            screen.Show();
+            _privacy.Add(screen);
+            Created?.Invoke(screen.Handle);
+        }
+        _privacy.LastOrDefault()?.Activate();
+        Diagnostics.Log.Event("covers.privacy", ("displays", _privacy.Count));
+    }
+
+    private static Bitmap Blurred(Rectangle display)
+    {
+        Bitmap picture = Snapshot(display);
+        CoverBlur.Blur(picture, [new Rectangle(Point.Empty, display.Size)], Dpi.ScaleOf(MonitorOf(display)) / 100f);
+        return picture;
+    }
+
+    private static nint MonitorOf(Rectangle display) =>
+        User32.MonitorFromPoint(new NativePoint { X = display.X + display.Width / 2, Y = display.Y + display.Height / 2 }, 2);
+
+    private static Bitmap Snapshot(Rectangle display)
+    {
+        // Without alpha: a copy of the screen leaves it 0, and the picture would draw as nothing.
+        var picture = new Bitmap(display.Width, display.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+        using Graphics graphics = Graphics.FromImage(picture);
+        // With the desktop composited, a plain copy of the screen has layered windows in it too.
+        graphics.CopyFromScreen(display.Location, Point.Empty, display.Size, CopyPixelOperation.SourceCopy);
+        return picture;
+    }
+
+    // A cover stays where it was put on the screen, so after the displays change it may no longer be over what it hid:
+    // it goes, and says so. The privacy screen is made again for the displays there are now, before the old one goes.
+    private void DisplaysChanged(object? sender, EventArgs e)
+    {
+        if (_covers.Count > 0)
+        {
+            RemoveAll();
+            Notice?.Invoke(T("covers.screen.displaysChanged"));
+        }
+        if (!PrivacyOn) return;
+        PrivacyWindow[] old = [.. _privacy];
+        _privacy.Clear();
+        PrivacyOnEveryDisplay();
+        foreach (PrivacyWindow screen in old) screen.Dispose();
+    }
+
+    public void Dispose()
+    {
+        SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
+        RemoveAll();
+        PrivacyOff();
+    }
+
+    // Click-through and never active: the screen under it stays usable.
+    private sealed class CoverWindow : Form
+    {
+        private readonly Bitmap _picture;
+
+        internal CoverWindow(Rectangle bounds, Bitmap picture)
+        {
+            _picture = picture;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            TopMost = true;
+            DoubleBuffered = true;
+            Text = T("pip.covers.title");
+            Bounds = bounds;
+        }
+
+        protected override bool ShowWithoutActivation => true;
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams parameters = base.CreateParams;
+                parameters.ExStyle |= (int)(User32.WS_EX_TOOLWINDOW | User32.WS_EX_NOACTIVATE | User32.WS_EX_TRANSPARENT | User32.WS_EX_LAYERED);
+                return parameters;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            User32.SetLayeredWindowAttributes(Handle, 0, 255, User32.LWA_ALPHA);
+        }
+
+        // The window was put where its picture came from; a scale change may resize it, the picture stays at its pixels.
+        protected override void OnPaint(PaintEventArgs e) => e.Graphics.DrawImageUnscaled(_picture, 0, 0);
+
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _picture.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    // Takes the keyboard, so nothing typed goes to the hidden windows; Esc or the shortcut takes it away.
+    private sealed class PrivacyWindow : Form
+    {
+        private readonly Bitmap _picture;
+        private readonly Action _off;
+
+        internal PrivacyWindow(Rectangle bounds, Bitmap picture, Action off)
+        {
+            _picture = picture;
+            _off = off;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            TopMost = true;
+            DoubleBuffered = true;
+            KeyPreview = true;
+            Text = T("covers.privacy");
+            Bounds = bounds;
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams parameters = base.CreateParams;
+                parameters.ExStyle |= (int)User32.WS_EX_TOOLWINDOW;
+                return parameters;
+            }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode != Keys.Escape) return;
+            e.Handled = true;
+            BeginInvoke(_off);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.DrawImageUnscaled(_picture, 0, 0);
+            string hint = T("covers.privacy.hint");
+            using var font = new Font(SystemFonts.MessageBoxFont?.FontFamily ?? FontFamily.GenericSansSerif, 14f * DeviceDpi / 96f, GraphicsUnit.Pixel);
+            Size size = TextRenderer.MeasureText(e.Graphics, hint, font);
+            var place = new Rectangle((ClientSize.Width - size.Width) / 2, ClientSize.Height - size.Height - Dpi.Scale(48, DeviceDpi), size.Width, size.Height);
+            using var back = new SolidBrush(Color.FromArgb(150, 0, 0, 0));
+            e.Graphics.FillRectangle(back, Rectangle.Inflate(place, Dpi.Scale(12, DeviceDpi), Dpi.Scale(6, DeviceDpi)));
+            TextRenderer.DrawText(e.Graphics, hint, font, place, Color.White, TextFormatFlags.NoPrefix);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _picture.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+}

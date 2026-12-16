@@ -4,16 +4,18 @@ using WinScreen.Windows;
 
 namespace WinScreen.Glass;
 
-// A window's Dark or Glass as WinScreen exited or restarted for an update, to turn on again at the next start for the
+// A window's Dark or Glass, and its covers, as WinScreen exited or restarted for an update, to turn on again at the next start for the
 // same window (its identity mark stays on it). Never after a crash or a sign-out: nothing is written then, and a new
 // session's windows don't match.
+// Covered: the window had covers (WindowCovers), which come back whatever Bring back says.
 internal sealed record SavedEffect(long Window, uint ProcessId, uint ThreadId, long ProcessStartTicks, long Token, EffectLook Look,
-    ContentLevels? Levels, BackgroundChoice? Background, int Showing)
+    ContentLevels? Levels, BackgroundChoice? Background, int Showing, bool Covered = false)
 {
     internal WindowIdentity Identity => new((nint)Window, ProcessId, ThreadId, ProcessStartTicks, Token);
 
-    internal static SavedEffect Of(WindowIdentity identity, EffectLook look, ContentLevels? levels, BackgroundChoice? background, int showing) =>
-        new(identity.Window, identity.ProcessId, identity.ThreadId, identity.ProcessStartTicks, identity.Token, look, levels, background, showing);
+    internal static SavedEffect Of(WindowIdentity identity, EffectLook look, ContentLevels? levels, BackgroundChoice? background, int showing,
+        bool covered = false) =>
+        new(identity.Window, identity.ProcessId, identity.ThreadId, identity.ProcessStartTicks, identity.Token, look, levels, background, showing, covered);
 }
 
 internal static class EffectSession

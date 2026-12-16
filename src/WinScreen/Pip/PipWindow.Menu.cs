@@ -91,14 +91,15 @@ public sealed partial class PipWindow
         picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _pictureNote, _removeCropItem]);
         _menu.Items.Add(picture);
 
-        var recordAndMask = new ToolStripMenuItem(T("menu.group.recordAndMask").Replace("&", "&&")).WithIcon(MenuParts.Record);
+        var recordAndCover = new ToolStripMenuItem(T("menu.group.recordAndCover").Replace("&", "&&")).WithIcon(MenuParts.Record);
         _copyTextItem = new ToolStripMenuItem(T("pip.picture.copyText"), MenuParts.Icon(MenuParts.Text), (_, _) => CopyText());
         _coverItem = new ToolStripMenuItem(T("pip.picture.cover"), MenuParts.Icon(MenuParts.Hide), (_, _) => EditCovers());
         _uncoverItem = new ToolStripMenuItem(T("pip.picture.uncover"), MenuParts.Icon(MenuParts.View), (_, _) => SetCovers([]));
         _recordItem = new ToolStripMenuItem(T("pip.picture.record"), MenuParts.Icon(MenuParts.Record), (_, _) => ToggleRecording());
         _recordNote = new NoteRow(T("pip.record.noCapture"));
-        recordAndMask.DropDownItems.AddRange([_copyTextItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _uncoverItem]);
-        _menu.Items.Add(recordAndMask);
+        _coverNote = new NoteRow(T("pip.picture.noCapture"));
+        recordAndCover.DropDownItems.AddRange([_copyTextItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _coverNote, _uncoverItem]);
+        _menu.Items.Add(recordAndCover);
 
         var size = new ToolStripMenuItem(T("pip.size")).WithIcon(ColorIcons.WindowSize);
         size.DropDownItems.Add(T("pip.size.small"), null, (_, _) => ResizeTo(Dpi.Scale(SmallLongSide, DeviceDpi)));
@@ -232,7 +233,11 @@ public sealed partial class PipWindow
         _freezeItem.Checked = Frozen;
         _freezeItem.Enabled = Frozen || _thumbnail?.CanFreeze == true;
         bool picture = _thumbnail is not null;
-        _copyPictureItem.Enabled = _freezeCopyItem.Enabled = _copyTextItem.Enabled = _coverItem.Enabled = picture;
+        _copyPictureItem.Enabled = _freezeCopyItem.Enabled = _copyTextItem.Enabled = picture;
+        string? coverRefused = picture ? CoverRefusedBecause() : null;
+        _coverItem.Enabled = picture && coverRefused is null && !HasAreas;
+        _coverNote.Text = coverRefused ?? "";
+        _coverNote.Available = coverRefused is not null;
         _uncoverItem.Available = _covers.Count > 0;
         // Greyed with the reason beneath it, never in a tooltip.
         string? refused = _recording is null && picture ? RecordingRefusedBecause() : null;
@@ -261,7 +266,7 @@ public sealed partial class PipWindow
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
         _recordItem = null!;
-    private NoteRow _recordNote = null!, _areasNote = null!, _pictureNote = null!;
+    private NoteRow _recordNote = null!, _coverNote = null!, _areasNote = null!, _pictureNote = null!;
 
     // What the Picture submenu says beneath its greyed items, as it would show now.
     internal string? PictureNote
@@ -305,7 +310,7 @@ public sealed partial class PipWindow
             case AppCommand.ViewCopyPicture when _thumbnail is not null: CopyPicture(); break;
             case AppCommand.ViewFreezeCopy when _thumbnail is not null: FreezeCopy(); break;
             case AppCommand.ViewCopyText when _thumbnail is not null: CopyText(); break;
-            case AppCommand.ViewCover when _thumbnail is not null && !HasAreas: EditCovers(); break;
+            case AppCommand.ViewCover when _thumbnail is not null && !HasAreas && CoverRefusedBecause() is null: EditCovers(); break;
             case AppCommand.ViewRecord when _thumbnail is not null: ToggleRecording(); break;
             case AppCommand.ViewSaveReplay when _replayOn: SaveReplay(); break;
             case AppCommand.ViewKeepHidden when there && !_interactive: SetOriginalHidden(!_keptHidden); break;

@@ -523,7 +523,9 @@ public sealed partial class PipWindow : Form
         PipPreferences result = _preferences.With(_overrides.ClickThrough ? new PipOverrides(OpacityPercent: 100) : new PipOverrides());
         result.RequireHiddenBorder = _origin.IsWindow && _windows.IsParked(_source);
         if (_parkedCaptureFallback) result.Backend = PipBackendPreference.Dwm;
-        else if ((_recording is not null || _replayOn || _changeAlert is not null || HasAreas) && result.Backend == PipBackendPreference.Dwm) result.Backend = PipBackendPreference.Wgc;
+        // Windows' thumbnail gives no pixels to blur: covers need capture too.
+        else if ((_recording is not null || _replayOn || _changeAlert is not null || HasAreas || HasCovers) && result.Backend == PipBackendPreference.Dwm)
+            result.Backend = PipBackendPreference.Wgc;
         return result;
     }
 
@@ -2358,6 +2360,7 @@ public sealed partial class PipWindow : Form
         FollowOriginalMinimized();
         if (_suspended || IsDisposed) return false;
         FollowCover();
+        FollowWindowCovers();
         // A hidden original's link text, tooltips and anything it keeps open after a visit would show where it really is;
         // every fifth tick is enough.
         // Right after Close every tick, for the question an app asks then.
@@ -2529,6 +2532,7 @@ public sealed partial class PipWindow : Form
         if (_viewPreferences.HoverPreview == Settings.PipHoverPreview.Off ||
             (_viewPreferences.HoverPreview == Settings.PipHoverPreview.WholeView &&
              !PipGeometry.NeedsWholePreview(PictureArea.Width, _appliedTurn.Oriented(_lastShown).Width)) || !_origin.IsWindow || _lastShown.IsEmpty || HasAreas ||
+            HasCovers || // The preview is Windows' thumbnail, which can't blur them.
             _titleBar?.Dragging == true || _titleBar?.Bounds.Contains(pointer) == true)
         {
             DropHoverPreview();

@@ -71,6 +71,11 @@ public enum AppCommand
     NextBackground,
     PauseBackgrounds,
     EffectsOffEverywhere,
+    CoverWindow,
+    CoverParts,
+    CoverScreen,
+    PrivacyScreen,
+    RemoveAllCovers,
 }
 
 public enum ModifierKey { Alt, Win }
@@ -213,9 +218,9 @@ public static class CommandCatalog
     [
         AppCommand.TogglePin, AppCommand.ToggleDefaultOpacity, AppCommand.ToggleClickThrough,
         AppCommand.OpenPip, AppCommand.ToggleAnchor, AppCommand.MinimizeToAnchor,
-        AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
-        AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, AppCommand.ToggleDarkTitleBar,
-        AppCommand.Arrange, AppCommand.SaveWindowSetup, AppCommand.RestoreWindow, AppCommand.ShowWindowMenu,
+        AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
+        AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop,
+        AppCommand.ToggleDarkTitleBar, AppCommand.Arrange, AppCommand.SaveWindowSetup, AppCommand.RestoreWindow, AppCommand.ShowWindowMenu,
     ];
 
     // On the bar, default opacity's button opens the slider with default opacity under it.
@@ -243,6 +248,9 @@ public static class CommandCatalog
         AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
     ];
 
+    // Buttons since format 8, the same way: a bar with every button there was before them gets them once.
+    internal static readonly AppCommand[] CoverToolbarButtons = [AppCommand.CoverWindow, AppCommand.CoverParts];
+
     // Before Extra, which includes them. Each acts on the view in front, or on the view of the window in front. In the
     // view menu's order (PipWindow.BuildMenu), which Settings' Actions and shortcuts follows.
     public static readonly AppCommand[] View =
@@ -263,17 +271,21 @@ public static class CommandCatalog
         AppCommand.AlignBottom, AppCommand.AlignBottomRight, AppCommand.MoveToNextDisplay, AppCommand.PlaceExactly,
         AppCommand.RestorePlacement, AppCommand.SendToBottom, AppCommand.ShowWindowInfo, AppCommand.ToggleRollUp,
         AppCommand.ShowWindowMenu, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDarkTitleBar,
-        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, AppCommand.NextBackground, .. View,
+        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, AppCommand.NextBackground,
+        AppCommand.CoverWindow, AppCommand.CoverParts, AppCommand.CoverScreen, AppCommand.PrivacyScreen, .. View,
     ];
 
     public static readonly AppCommand[] Everywhere =
     [
-        AppCommand.ClickThroughOffEverywhere, AppCommand.UnpinEverywhere, AppCommand.EffectsOffEverywhere, AppCommand.HideAnchors,
-        AppCommand.HideToolbar, AppCommand.PauseBackgrounds,
+        AppCommand.ClickThroughOffEverywhere, AppCommand.UnpinEverywhere, AppCommand.EffectsOffEverywhere, AppCommand.RemoveAllCovers,
+        AppCommand.HideAnchors, AppCommand.HideToolbar, AppCommand.PauseBackgrounds,
     ];
 
+    // On the screen, not a window: the tray menu has them under New view.
+    public static readonly AppCommand[] Screen = [AppCommand.CoverScreen, AppCommand.PrivacyScreen];
+
     public static bool ForAllWindows(AppCommand command) =>
-        command is AppCommand.RestoreAll or AppCommand.PickPipSource || Everywhere.Contains(command);
+        command is AppCommand.RestoreAll or AppCommand.PickPipSource || Everywhere.Contains(command) || Screen.Contains(command);
 
     public static readonly AppCommand?[] ArrangeMenu =
     [
@@ -295,8 +307,9 @@ public static class CommandCatalog
         AppCommand.OpenPip or AppCommand.PickPipSource => ActionGroup.Views,
         _ when ForView(command) => ActionGroup.Views,
         AppCommand.RestoreAll => ActionGroup.Everywhere,
-        _ when Everywhere.Contains(command) => ActionGroup.Everywhere,
+        _ when Everywhere.Contains(command) || Screen.Contains(command) => ActionGroup.Everywhere,
         AppCommand.ToggleDark or AppCommand.ToggleGlass or AppCommand.GlassLevels or AppCommand.NextBackground or AppCommand.KeepAreas or
+            AppCommand.CoverWindow or AppCommand.CoverParts or
             AppCommand.ToggleShrink or AppCommand.ToggleCrop or AppCommand.ToggleDarkTitleBar or
             AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill => ActionGroup.Effects,
         AppCommand.Arrange or AppCommand.MoveToNextDisplay or AppCommand.PlaceExactly or AppCommand.RestorePlacement or
@@ -320,7 +333,7 @@ public static class CommandCatalog
         GroupOf(command) is not (ActionGroup.Views or ActionGroup.Everywhere) && command != AppCommand.ShowWindowMenu;
 
     public static bool InTrayMenu(AppCommand command) =>
-        command is AppCommand.RestoreAll or AppCommand.PickPipSource || Everywhere.Contains(command);
+        command is AppCommand.RestoreAll or AppCommand.PickPipSource || Everywhere.Contains(command) || Screen.Contains(command);
 
     public static bool EndsGroup(AppCommand command) =>
         command is AppCommand.ToggleClickThrough or AppCommand.MinimizeToAnchor or AppCommand.ToggleDarkTitleBar or
@@ -373,6 +386,11 @@ public static class CommandCatalog
         AppCommand.NextBackground => T("window.nextBackground"),
         AppCommand.PauseBackgrounds => T("everywhere.pauseBackgrounds"),
         AppCommand.EffectsOffEverywhere => T("everywhere.effectsOff"),
+        AppCommand.CoverWindow => T("window.cover"),
+        AppCommand.CoverParts => T("window.coverParts"),
+        AppCommand.CoverScreen => T("covers.screen"),
+        AppCommand.PrivacyScreen => T("covers.privacy"),
+        AppCommand.RemoveAllCovers => T("everywhere.removeCovers"),
         AppCommand.ViewKeepHidden => T("view.command.keepHidden"),
         AppCommand.ViewInteractive => T("view.command.interactive"),
         AppCommand.ViewUseOriginal => T("view.command.useOriginal"),
@@ -408,7 +426,7 @@ public sealed class AppSettings
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 
     // Raise it only together with a new step in Migrations.
-    public const int CurrentSchemaVersion = 7;
+    public const int CurrentSchemaVersion = 8;
 
     // Step n turns format n into n + 1, on the file's JSON alone. Files from before the format was numbered are 0.
     internal static readonly Action<JsonObject>[] Migrations =
@@ -420,6 +438,7 @@ public sealed class AppSettings
         ChooseNotifications, // 4 → 5
         ShadowFromSwitch, // 5 → 6
         ScrollWithoutSwitch, // 6 → 7
+        AddCoverButtons, // 7 → 8
     ];
 
     // The first versions filled both lists with sample programs nobody chose.
@@ -439,6 +458,33 @@ public sealed class AppSettings
                     names.Contains(name, StringComparer.OrdinalIgnoreCase))
                     programs.Remove(program);
         }
+    }
+
+    private static void AddCoverButtons(JsonObject root) =>
+        AddButtons(root, [.. CommandCatalog.ToolbarButtons.Except(CommandCatalog.CoverToolbarButtons)], CommandCatalog.CoverToolbarButtons);
+
+    // Only a bar nobody took a button off: someone who chose a short one keeps it.
+    private static void AddButtons(JsonObject root, AppCommand[] before, AppCommand[] added)
+    {
+        if (root[nameof(Toolbar)] is not JsonObject toolbar || toolbar[nameof(ToolbarPreferences.Buttons)] is not JsonArray buttons) return;
+        HashSet<AppCommand> shown = ButtonsOf(buttons);
+        if (!before.All(shown.Contains)) return;
+        foreach (AppCommand button in added.Where(button => !shown.Contains(button))) buttons.Add(button.ToString());
+    }
+
+    private static HashSet<AppCommand> ButtonsOf(JsonArray buttons)
+    {
+        var shown = new HashSet<AppCommand>();
+        foreach (JsonNode? button in buttons)
+        {
+            if (button is not JsonValue value) continue;
+            if (value.TryGetValue(out string? name) && Enum.TryParse(name, true, out AppCommand named)) shown.Add(named);
+            else if (value.TryGetValue(out JsonElement element) && element.ValueKind == JsonValueKind.String &&
+                     Enum.TryParse(element.GetString(), true, out AppCommand read)) shown.Add(read);
+            else if (value.TryGetValue(out JsonElement number) && number.ValueKind == JsonValueKind.Number && number.TryGetInt32(out int known))
+                shown.Add((AppCommand)known);
+        }
+        return shown;
     }
 
     // Only a bar nobody took a button off: someone who chose a short one keeps it.
@@ -646,6 +692,8 @@ public sealed class AppSettings
     public EffectPreferences Effects { get; set; } = new();
     public BackgroundPreferences Backgrounds { get; set; } = new();
     public KeptAreaPreferences KeptAreas { get; set; } = new();
+    // The parts of an app's windows its covers blur; an app with none has its whole window covered.
+    public KeptAreaPreferences CoveredAreas { get; set; } = new();
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
@@ -751,6 +799,7 @@ public sealed class AppSettings
         loaded.Effects = (loaded.Effects ?? new()).Validated();
         loaded.Backgrounds = (loaded.Backgrounds ?? new()).Validated();
         loaded.KeptAreas = (loaded.KeptAreas ?? new()).Validated();
+        loaded.CoveredAreas = (loaded.CoveredAreas ?? new()).Validated();
         loaded.ModifierExclusions = (loaded.ModifierExclusions ?? defaults.ModifierExclusions)
             .Where(value => !string.IsNullOrWhiteSpace(value)).ToList();
         loaded.ModifierKey = Enum.IsDefined(loaded.ModifierKey) ? loaded.ModifierKey : ModifierKey.Alt;

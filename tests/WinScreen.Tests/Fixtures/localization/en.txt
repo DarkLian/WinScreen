@@ -110,6 +110,16 @@ common.restore A76E13B9839270EB
 common.save 1509F561F2416598
 common.unavailable CA184496974204A0
 common.yes 85A39AB345D672FF
+covers.covered DA69BF500ED87251
+covers.off 16DF620D64EBA7B4
+covers.on 40B71247A2D75B24
+covers.parts.instructions 92CFDBB11F01A0A5
+covers.privacy C1E6EE7276B87AC1
+covers.privacy.hint E624EFFD249427C0
+covers.remove 01D3CACEC4B2E15B
+covers.screen 70496FB3EE0367B7
+covers.screen.displaysChanged EB7334E25E0299A1
+covers.screen.instructions 5586D566AABFA712
 crop.instructions 0BD1788ECECB373C
 crop.title 02A169665631C5EA
 dark.alreadyDark 58DD210FCAC9AC5F
@@ -129,6 +139,8 @@ errors.borderless.exclusive 23920DE694833D1C
 errors.borderless.frameRestored DDEAD07D3C56A2A7
 errors.borderless.noFrame 0FDA45702B7AE422
 errors.clipboard.busy 07E792AE58CC861C
+errors.covers.noGraphicsCard 18DD3B6E7014E89B
+errors.covers.view 60AA65B2FE1D999A
 errors.crop.customShape 41EAF7F2ED983194
 errors.crop.empty C7D487A92850D48A
 errors.dark.filterUnavailable 72A79FF9979591DD
@@ -215,6 +227,8 @@ everywhere.effectsOff.done 41398A782986620F
 everywhere.pauseBackgrounds BF8EF8C846B36B99
 everywhere.pauseBackgrounds.paused DED5AE90A5D048B1
 everywhere.pauseBackgrounds.playing 754626CBAF8A85ED
+everywhere.removeCovers CC9510316F837084
+everywhere.removeCovers.done DF80B98C6B4AAED4
 everywhere.toolbar CD1224E47748A347
 everywhere.toolbar.hidden 3714EDE30D0411AA
 everywhere.toolbar.shown E576DAB1FD0D33C0
@@ -258,7 +272,7 @@ keptAreas.title EE1E0948265D37B9
 menu.effects 358511C8C09805C9
 menu.group.picture 9A1C54F55E7CFB1C
 menu.group.place E9463DCCF0541A97
-menu.group.recordAndMask 775CB5B9E0415E48
+menu.group.recordAndCover 9FD863901CBACCC6
 menu.help FD28E5CBDEAE15EF
 menu.more D47D7CB0E4F8FD2B
 menu.original.awayHidden 83832693E98DDE4A
@@ -310,7 +324,7 @@ pip.controls.directHelp 3EA1E188A63BF41D
 pip.controls.help 3549E61A66B6BD0C
 pip.copyText.instructions 10BD40EF849270DE
 pip.copyText.title B0F3DE8BB8BD68E5
-pip.covers.instructions A1F1E9949EE34E93
+pip.covers.instructions CB29A5B9B371B50A
 pip.covers.preset 3F8D88DB585D15E7
 pip.covers.title EF5F2FC40DF1A753
 pip.defaults.inherited 8D62C5B25B61BA85
@@ -558,6 +572,9 @@ settings.backgrounds.window.title B7283E2A89B85B34
 settings.backgrounds.windowName F7219CCDC55CA8EE
 settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE
+settings.coveredAreas.help F09BCDA731817375
+settings.coveredAreas.list 63413CE68EFDCCAA
+settings.coveredAreas.title 3119BE718C2E3541
 settings.customization 3907FA7F80722A6F
 settings.dark.colors 7020DD4981FD3583
 settings.dark.colorsHelp 2E24819B5ED99005
@@ -791,6 +808,8 @@ window.borderless B136109A5C485C1B
 window.clickThrough 7E8308EA95BE838F
 window.clickThrough.recoveryHelp 40D8169EF3456BDB
 window.copy.all 02A5BBF367436202
+window.cover 7A9B575EDE70B13E
+window.coverParts 60D6F5FBD123280A
 window.crop 98CAF7C43C6F2C35
 window.dark 9B7878AEF90B527C
 window.darkTitleBar EE37B5C50AD78F10

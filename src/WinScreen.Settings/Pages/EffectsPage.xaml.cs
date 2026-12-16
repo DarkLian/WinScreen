@@ -43,10 +43,12 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         ChooseFile.Content = PageParts.ButtonText(UiText.T("common.add"));
         RemoveItem.Content = PageParts.ButtonText(UiText.T("settings.backgrounds.clear"));
         RemoveKept.Content = PageParts.ButtonText(UiText.T("common.remove"));
+        RemoveCovered.Content = PageParts.ButtonText(UiText.T("common.remove"));
         AutomationProperties.SetName(ChooseFile, UiText.T("settings.backgrounds.file") + ": " + PageParts.ButtonText(UiText.T("common.add")));
         AutomationProperties.SetName(RemoveItem, UiText.T("settings.backgrounds.file") + ": " + PageParts.ButtonText(UiText.T("settings.backgrounds.clear")));
         AutomationProperties.SetName(RemoveApp, UiText.T("settings.backgrounds.title") + ": " + PageParts.ButtonText(UiText.T("common.remove")));
         AutomationProperties.SetName(RemoveKept, UiText.T("settings.keptAreas.title") + ": " + PageParts.ButtonText(UiText.T("common.remove")));
+        AutomationProperties.SetName(RemoveCovered, UiText.T("settings.coveredAreas.title") + ": " + PageParts.ButtonText(UiText.T("common.remove")));
         string[] textColors = [UiText.T("settings.effects.textColor.asItIs"), UiText.T("settings.effects.textColor.light"), UiText.T("settings.effects.textColor.dark")];
         GlassTextColor.ItemsSource = textColors;
         ItemTextColor.ItemsSource = textColors.ToArray();
@@ -84,6 +86,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         (UiText.T("settings.backgrounds.soundInFront"), SoundInFront),
         (UiText.T("settings.backgrounds.pauseFullScreen"), PauseFullScreen), (UiText.T("settings.backgrounds.pauseSaver"), PauseSaver),
         (UiText.T("settings.keptAreas.title"), KeptList),
+        (UiText.T("settings.coveredAreas.title"), CoveredList),
     ];
 
     public void Load()
@@ -213,6 +216,15 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
             RemoveKeptChosen();
         };
         RemoveKept.Click += (_, _) => RemoveKeptChosen();
+
+        CoveredList.SelectionChanged += (_, _) => RemoveCovered.IsEnabled = CoveredList.SelectedIndex >= 0;
+        CoveredList.KeyDown += (_, args) =>
+        {
+            if (args.Key != VirtualKey.Delete || CoveredList.SelectedIndex < 0) return;
+            args.Handled = true;
+            RemoveCoveredChosen();
+        };
+        RemoveCovered.Click += (_, _) => RemoveCoveredChosen();
     }
 
     private void Edit(Action edit)
@@ -251,6 +263,17 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         if (hadKeyboard && !RemoveKept.IsEnabled) KeptList.Focus(FocusState.Programmatic);
     }
 
+    private void RemoveCoveredChosen()
+    {
+        if (CoveredList.SelectedIndex < 0) return;
+        int at = CoveredList.SelectedIndex;
+        bool hadKeyboard = RemoveCovered.FocusState != FocusState.Unfocused;
+        Edit(() => _editor.RemoveCovered(_session.Draft.Current.CoveredAreas.Apps[at].Program));
+        int left = _session.Draft.Current.CoveredAreas.Apps.Count;
+        if (left > 0) CoveredList.SelectedIndex = Math.Min(at, left - 1);
+        if (hadKeyboard && !RemoveCovered.IsEnabled) CoveredList.Focus(FocusState.Programmatic);
+    }
+
     private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
     private void Show()
@@ -264,6 +287,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
             ShowGlass();
             ShowEveryApp();
             ShowKept();
+            ShowCovered();
         }
         finally { _loading = was; }
     }
@@ -496,6 +520,15 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         SoundInFront.IsOn = settings.Backgrounds.SoundOnlyInFront;
         PauseFullScreen.IsOn = settings.Backgrounds.PauseInFullScreen;
         PauseSaver.IsOn = settings.Backgrounds.PauseOnBatterySaver;
+    }
+
+    private void ShowCovered()
+    {
+        string[] texts = [.. _session.Draft.Current.CoveredAreas.Apps.Select(app => $"{app.Program} ({app.Areas.Count})")];
+        if (CoveredList.ItemsSource is not string[] listed || !listed.SequenceEqual(texts)) CoveredList.ItemsSource = texts;
+        CoveredList.Visibility = Shown(texts.Length > 0);
+        CoveredEmpty.Visibility = Shown(texts.Length == 0);
+        RemoveCovered.IsEnabled = CoveredList.SelectedIndex >= 0;
     }
 
     private void ShowKept()

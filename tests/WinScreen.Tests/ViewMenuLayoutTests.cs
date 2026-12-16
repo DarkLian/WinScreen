@@ -86,20 +86,20 @@ public sealed class ViewMenuLayoutTests
     private static readonly string[] Tail =
     [
         "-", "pip.picture.copy", "pip.freeze", "pip.picture.freezeCopy",
-        "-", "menu.group.picture", "menu.group.recordAndMask", "pip.size", "menu.picture.options", "pip.presets",
+        "-", "menu.group.picture", "menu.group.recordAndCover", "pip.size", "menu.picture.options", "pip.presets",
         "-", "menu.help", "pip.minimize", "pip.close",
     ];
 
     private static readonly string[] Picture = ["pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset"];
 
-    private static readonly string[] RecordAndMask = ["pip.picture.copyText", "pip.picture.record", "pip.replay", "pip.picture.cover"];
+    private static readonly string[] RecordAndCover = ["pip.picture.copyText", "pip.picture.record", "pip.replay", "pip.picture.cover"];
 
     private static string Label(string key) => key switch
     {
         "-" => "-",
         // "Last {0}" names the length kept, 30 seconds unless Settings says otherwise.
         "pip.replay" => string.Format(T(key), TimeText.Of(30)),
-        "menu.group.recordAndMask" => T(key).Replace("&", "&&"),
+        "menu.group.recordAndCover" => T(key).Replace("&", "&&"),
         _ => T(key),
     };
 
@@ -159,7 +159,7 @@ public sealed class ViewMenuLayoutTests
                 Assert.NotNull(((ToolStripItem)Field("_keepReplayItem")).Image);
                 Assert.False(((ToolStripItem)Field("_replayNote")).Available);
                 Assert.Equal([.. Picture.Select(Label)], InSubmenu(view, "menu.group.picture"));
-                Assert.Equal([.. RecordAndMask.Select(Label)], InSubmenu(view, "menu.group.recordAndMask"));
+                Assert.Equal([.. RecordAndCover.Select(Label)], InSubmenu(view, "menu.group.recordAndCover"));
                 Assert.DoesNotContain(T("pip.autoMove"), interactive);
                 // Settings' Actions and shortcuts lists the view's commands in the menu's order.
                 var keyed = (Dictionary<AppCommand, ToolStripMenuItem>)typeof(PipWindow)
@@ -191,7 +191,7 @@ public sealed class ViewMenuLayoutTests
                 }
 
                 view.SetCovers([new Rectangle(10, 10, 50, 50)]);
-                Assert.Equal([.. RecordAndMask.Select(Label), T("pip.picture.uncover")], InSubmenu(view, "menu.group.recordAndMask"));
+                Assert.Equal([.. RecordAndCover.Select(Label), T("pip.picture.uncover")], InSubmenu(view, "menu.group.recordAndCover"));
 
                 // Minimized, the view offers to try smooth capture again (Open checks it is at the top).
                 view.SuspendView();

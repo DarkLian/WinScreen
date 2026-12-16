@@ -102,6 +102,28 @@ internal sealed class ContentEffects : IDisposable
 
     public event Action<nint>? Created;
 
+    // Covers live on the window's overlay while it has a look (WindowCovers): handed over as the look starts and ends.
+    private Func<nint, WindowCover?> _coverOf = _ => null;
+
+    internal void UseCovers(Func<nint, WindowCover?> coverOf) => _coverOf = coverOf;
+
+    // The window's look started: its overlay has the covers now.
+    public event Action<nint>? LookStarted;
+
+    // The window's look is about to end, its overlay still up: whoever keeps its covers takes them over now.
+    public event Action<nint>? LookEnding;
+
+    internal Rectangle[] CoverPlacesOf(nint window, Size frame) =>
+        _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.CoverPlaces(frame) : [];
+
+    // False when the window has no look, so no overlay of this class to carry them.
+    internal bool SetCover(nint window, WindowCover? cover)
+    {
+        if (!_overlays.TryGetValue(window, out ContentOverlay? overlay)) return false;
+        overlay.SetCover(cover);
+        return true;
+    }
+
     public bool Has(nint window, ContentLook look) => _overlays.TryGetValue(window, out ContentOverlay? overlay) && overlay.Look == look;
 
     public bool Has(nint window) => _overlays.ContainsKey(window);
@@ -259,7 +281,8 @@ internal sealed class ContentEffects : IDisposable
 
         OwnOf(window).Plain = plain && look == ContentLook.Glass;
         if (_ownWindow(window) is { } ownWindow) OwnOf(window).Program = ownWindow.Program;
-        var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window));
+        var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window),
+            _ownWindow(window) is null ? _coverOf(window) : null);
         try
         {
             byte opacity = _ownWindow(window)?.Opacity ?? windows.OpacityOf(window);
@@ -309,6 +332,7 @@ internal sealed class ContentEffects : IDisposable
             Hear();
         }
         Created?.Invoke(overlay.Handle);
+        LookStarted?.Invoke(window);
         return true;
     }
 
@@ -327,6 +351,8 @@ internal sealed class ContentEffects : IDisposable
             Problem?.Invoke(failure.Message);
             return;
         }
+        // Shown again under its look's overlay, which still covers it until the covers' own overlay is up.
+        if (overlay.Cover is not null && Native.User32.IsWindow(window)) LookEnding?.Invoke(window);
         Forget(window);
         overlay.Dispose();
     }
