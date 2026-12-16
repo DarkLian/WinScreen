@@ -36,6 +36,8 @@ public sealed class PictureTextTests
         using Bitmap spaced = PictureText.Spaced(picture);
         Assert.True(spaced.Width >= picture.Width + 24 && spaced.Height >= picture.Height + 24);
         Assert.Equal(Color.FromArgb(32, 32, 32).ToArgb(), spaced.GetPixel(1, 1).ToArgb());
+        // The border doesn't cost a picture its enlargement.
+        Assert.Equal(2, PictureText.Scale(new Size(1180, 600), 10000, new Size(1212, 632)));
     }
 
     private static string Plain(string text) => new([.. text.Where(letter => !char.IsWhiteSpace(letter))]);

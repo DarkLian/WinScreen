@@ -54,7 +54,7 @@ internal static class CommandLine
             if (Is(argument, "--run") && i + 1 < arguments.Count && command is null)
             {
                 string name = arguments[++i];
-                if (!Enum.GetNames<AppCommand>().Contains(name, StringComparer.OrdinalIgnoreCase))
+                if (!Enum.GetValues<AppCommand>().Except(CommandCatalog.Retired).Any(known => known.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)))
                     return new CommandLineRequest.Wrong(string.Format(T("cli.unknownCommand"), name));
                 command = Enum.Parse<AppCommand>(name, ignoreCase: true);
             }
@@ -103,7 +103,7 @@ internal static class CommandLine
         switch (request)
         {
             case CommandLineRequest.ListCommands:
-                foreach (AppCommand command in Enum.GetValues<AppCommand>())
+                foreach (AppCommand command in Enum.GetValues<AppCommand>().Except(CommandCatalog.Retired))
                     Console.WriteLine($"{command}\t{CommandCatalog.Name(command)}");
                 return CommandLineExit.Done;
             case CommandLineRequest.Wrong wrong:

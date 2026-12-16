@@ -25,6 +25,7 @@ public sealed class CommandLineTests
     [Theory]
     [InlineData("--run")]
     [InlineData("--run Nope")]
+    [InlineData("--run NextBackground")] // Retired, 17 Dec 2026.
     [InlineData("--run 3")]
     [InlineData("--run TogglePin --window")]
     [InlineData("--run TogglePin --window title:")]

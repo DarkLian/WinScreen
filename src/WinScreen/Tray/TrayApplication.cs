@@ -1772,7 +1772,12 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             WindowIdentity identity = effect.Identity;
             if (!identity.Matches() || _covers.Has(identity.Window)) continue;
-            try { _covers.TurnOn(identity.Window, effect.Covered ? Glass.CoverMode.Whole : Glass.CoverMode.Parts); }
+            // Parts its app no longer has: covered whole rather than shown.
+            try
+            {
+                _covers.TurnOn(identity.Window, effect.Covered ? Glass.CoverMode.Whole : Glass.CoverMode.Parts);
+                if (!_covers.Has(identity.Window)) _covers.TurnOn(identity.Window);
+            }
             catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
         }
     }

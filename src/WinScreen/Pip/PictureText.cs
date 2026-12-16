@@ -19,22 +19,24 @@ internal static class PictureText
         if (engines.Length == 0) throw new NoReaderException();
         // Text drawn up to the picture's edges, as a careful drag around it leaves it, is not read at all.
         using Bitmap spaced = Spaced(picture);
-        string best = await ReadAll(engines[0], spaced).ConfigureAwait(false);
+        // Enlarged by the picture's own size, as before the border.
+        double scale = Scale(picture.Size, (int)OcrEngine.MaxImageDimension, spaced.Size);
+        string best = await ReadAll(engines[0], spaced, scale).ConfigureAwait(false);
         // Chinese or Japanese is read only by its own recognizer, and the first of the person's languages may be another.
         foreach (OcrEngine other in engines.Skip(1))
         {
-            string read = await ReadAll(other, spaced).ConfigureAwait(false);
+            string read = await ReadAll(other, spaced, scale).ConfigureAwait(false);
             if (read.Count(WrittenTogether) > Math.Max(1, best.Count(WrittenTogether))) best = read;
         }
         return best;
     }
 
-    private static async Task<string> ReadAll(OcrEngine engine, Bitmap picture)
+    private static async Task<string> ReadAll(OcrEngine engine, Bitmap picture, double scale)
     {
-        string plain = await ReadWith(engine, picture, contrast: false).ConfigureAwait(false);
+        string plain = await ReadWith(engine, picture, contrast: false, scale).ConfigureAwait(false);
         if (Letters(plain) >= 3) return plain;
         // A busy background, such as a video behind Glass: grey and steeper contrast find more.
-        string steep = await ReadWith(engine, picture, contrast: true).ConfigureAwait(false);
+        string steep = await ReadWith(engine, picture, contrast: true, scale).ConfigureAwait(false);
         return Letters(steep) > Letters(plain) ? steep : plain;
     }
 
@@ -62,7 +64,7 @@ internal static class PictureText
     // The picture with a border of its own background colour around it.
     internal static Bitmap Spaced(Bitmap picture)
     {
-        int border = Math.Max(12, Math.Min(picture.Width, picture.Height) / 4);
+        const int border = 16;
         var spaced = new Bitmap(picture.Width + border * 2, picture.Height + border * 2, PixelFormat.Format32bppArgb);
         using Graphics graphics = Graphics.FromImage(spaced);
         graphics.Clear(EdgeColor(picture));
@@ -86,24 +88,26 @@ internal static class PictureText
         return counts.Count == 0 ? Color.White : counts.Values.MaxBy(entry => entry.Count).Color;
     }
 
-    private static async Task<string> ReadWith(OcrEngine engine, Bitmap picture, bool contrast)
+    private static async Task<string> ReadWith(OcrEngine engine, Bitmap picture, bool contrast, double scale)
     {
-        using SoftwareBitmap bitmap = Prepared(picture, contrast, (int)OcrEngine.MaxImageDimension);
+        using SoftwareBitmap bitmap = Prepared(picture, contrast, scale);
         OcrResult result = await engine.RecognizeAsync(bitmap);
         return Joined(result.Lines.Select(line => line.Words.Select(word => word.Text)));
     }
 
-    // Small text reads better larger. Never past what the recognizer takes.
-    internal static Size ReadingSize(Size picture, int most)
-    {
-        double scale = Math.Max(picture.Width, picture.Height) < 1200 ? 2 : 1;
-        scale = Math.Min(scale, most / (double)Math.Max(picture.Width, picture.Height));
-        return new Size(Math.Max(1, (int)(picture.Width * scale)), Math.Max(1, (int)(picture.Height * scale)));
-    }
+    // Small text reads better larger: a picture under 1200 pixels across, twice. Never past what the recognizer takes,
+    // for what it is given (read).
+    internal static double Scale(Size picture, int most, Size read) =>
+        Math.Min(Math.Max(picture.Width, picture.Height) < 1200 ? 2 : 1, most / (double)Math.Max(read.Width, read.Height));
 
-    private static SoftwareBitmap Prepared(Bitmap picture, bool contrast, int most)
+    internal static Size ReadingSize(Size picture, int most) => Scaled(picture, Scale(picture, most, picture));
+
+    private static Size Scaled(Size picture, double scale) =>
+        new(Math.Max(1, (int)(picture.Width * scale)), Math.Max(1, (int)(picture.Height * scale)));
+
+    private static SoftwareBitmap Prepared(Bitmap picture, bool contrast, double scale)
     {
-        Size size = ReadingSize(picture.Size, most);
+        Size size = Scaled(picture.Size, scale);
         using var ready = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppArgb);
         using (Graphics graphics = Graphics.FromImage(ready))
         {
