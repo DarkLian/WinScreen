@@ -2241,14 +2241,23 @@ public sealed partial class PipWindow : Form
 
     internal long LastReveal { get; private set; }
 
+    // Every 50 ms, in this order; each stage says whether the next may run.
     private void FollowSource()
+    {
+        if (!FollowSourceItself() || !FollowFocus() || !FollowPicture() || !FollowOriginal() || !FollowPointerStage()) return;
+        FollowVisit();
+        FollowSize();
+    }
+
+    // Still there, resumed if asked, its modes published, out of capture as chosen, its title.
+    private bool FollowSourceItself()
     {
         if (!_origin.IsAvailable)
         {
             PublishInteractionMode(false);
             if (_origin.IsWindow) Close();
             else if (!_suspended) SuspendView();
-            return;
+            return false;
         }
         if (_resumeRequested && _retiringCapture.IsCompleted) ResumeView();
         PublishInteractionMode(_interactive);
@@ -2257,6 +2266,12 @@ public sealed partial class PipWindow : Form
 
         string title = T("pip.titlePrefix") + _origin.Title;
         if (Text != title) Text = title;
+        return true;
+    }
+
+    // Drags and drops, the original arriving in front, used, gone to, closed; desktops.
+    private bool FollowFocus()
+    {
         FollowReleaseAfterDrag();
         FollowFocusAfterDrag();
         if (_dropSince == 0) RevealIfActivatedElsewhere();
@@ -2266,12 +2281,17 @@ public sealed partial class PipWindow : Form
         FollowOriginalInUse();
         FinishGoingTo();
         FollowClose();
-        if (IsDisposed) return;
+        if (IsDisposed) return false;
         if (_suspended && _over is not null) FollowLifted(); // A settle the original didn't answer, tried again.
-        if (_suspended) return;
+        if (_suspended) return false;
         if (++_desktopTick % 5 == 0) FollowDesktops();
-        if (IsDisposed) return;
+        if (IsDisposed) return false;
+        return true;
+    }
 
+    // The backend's picture, its place, turn and areas; the parked original's place.
+    private bool FollowPicture()
+    {
         try
         {
             _thumbnail?.Poll(ClientSize);
@@ -2297,9 +2317,15 @@ public sealed partial class PipWindow : Form
             Problem?.Invoke(failure.Message);
             if (_origin.IsWindow) Close();
             else SuspendView();
-            return;
+            return false;
         }
         try { _windows.FollowParkedPlace(_source); } catch (WindowOperationException caught) { Diagnostics.Log.Swallowed(caught); }
+        return true;
+    }
+
+    // Paused for menus and blocks; the original maximized, minimized, covered or asking something.
+    private bool FollowOriginal()
+    {
         PauseInput(_menu.Visible || TopLayer.InputBlocked);
         // The taskbar's overflow panel can open over a view; the pointer goes through to it. WinScreen's own menus
         // need no such thing: a click on the view while its menu is open just closes the menu.
@@ -2307,7 +2333,7 @@ public sealed partial class PipWindow : Form
         if (passToShell != _passToShell) { _passToShell = passToShell; ApplyClickThrough(); }
         FollowOriginalState();
         FollowOriginalMinimized();
-        if (_suspended || IsDisposed) return;
+        if (_suspended || IsDisposed) return false;
         FollowCover();
         // A hidden original's link text, tooltips and anything it keeps open after a visit would show where it really is;
         // every fifth tick is enough.
@@ -2315,6 +2341,12 @@ public sealed partial class PipWindow : Form
         if (_live is null && _keptHidden && _dropSince == 0 && _windows.IsHidden(_source) && (++_popupTick % 5 == 0 || _closeAskedAt != 0))
             FollowQuestion((_popups ??= CreateSourcePopups()).Sweep(null));
         else if (!_windows.IsHidden(_source)) { _questionSince = 0; _questionShown = false; } // Hidden again, it is asked again.
+        return true;
+    }
+
+    // Presses, the pointer over the view, the chip and the recording mark.
+    private bool FollowPointerStage()
+    {
         if (_pressed && MouseButtons == MouseButtons.None)
             CancelPress();
         try { FollowPointer(); ShowState(); FollowRecordingMark(); }
@@ -2322,9 +2354,14 @@ public sealed partial class PipWindow : Form
         {
             Problem?.Invoke(failure.Message);
             Close();
-            return;
+            return false;
         }
+        return true;
+    }
 
+    // A visit ends when the focus goes elsewhere, the hook loses the pointer or the pointer leaves.
+    private void FollowVisit()
+    {
         if (_live is not null && _thumbnail is not null)
         {
             _live.Update(LiveMapping(PictureArea));
@@ -2345,7 +2382,11 @@ public sealed partial class PipWindow : Form
                 else EndLive(hookLost ? VisitEnd.HookLost : VisitEnd.PointerOutside);
             }
         }
+    }
 
+    // Fit to the source once nothing holds the view's size.
+    private void FollowSize()
+    {
         // While a drag is handed over the original is shown at another size, and the view is out of sight: it fits
         // again once back, so it comes back where it was.
         if (_pressed || _thumbnail is null || _pickingUp || _dropSince != 0 || SteppedAside)
