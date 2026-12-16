@@ -14,6 +14,8 @@ public sealed class ContentShaderTests
     [InlineData(nameof(ContentShaders.Stats))]
     [InlineData(nameof(ContentShaders.Composite))]
     [InlineData(nameof(ContentShaders.Backdrop))]
+    [InlineData(nameof(ContentShaders.Page))]
+    [InlineData(nameof(ContentShaders.Edges))]
     public void Every_shader_compiles(string name)
     {
         string source = (string)typeof(ContentShaders).GetField(name)!.GetValue(null)!;
@@ -532,66 +534,8 @@ public sealed class EffectFrameTests
     }
 }
 
-public sealed class PageReaderTests
+public sealed class GlassLevelsTests
 {
-    private static TileStats[] Tiles(int dark, int light) =>
-        [.. Enumerable.Repeat(new TileStats(0.05f, 0.05f, 0.05f, 1, false), dark),
-            .. Enumerable.Repeat(new TileStats(1, 1, 1, 1, false), light)];
-
-    [Fact]
-    public void The_page_is_the_most_common_plain_colour()
-    {
-        var reader = new PageReader();
-        reader.Read(Tiles(10, 90));
-        Assert.Equal((1f, 1f, 1f), reader.Page);
-        Assert.False(reader.AlreadyDark);
-    }
-
-    // Each pixel's see-through amount follows the page colour: a page about evenly split between two colours made it
-    // swap from frame to frame while scrolling.
-    [Fact]
-    public void A_page_split_about_evenly_keeps_its_colour_until_another_clearly_takes_over()
-    {
-        var reader = new PageReader();
-        reader.Read(Tiles(40, 60));
-        reader.Read(Tiles(55, 45));
-        Assert.Equal((1f, 1f, 1f), reader.Page);
-        reader.Read(Tiles(70, 30));
-        Assert.True(reader.Page.R < 0.1f, $"The page stayed {reader.Page}.");
-    }
-
-    // Dark leaves an already dark window as it is (the owner, 18 Nov: Dark flipped parts of a dark forum's art).
-    [Fact]
-    public void A_dark_page_is_already_dark_and_a_mid_grey_one_doesnt_switch_back_and_forth()
-    {
-        var reader = new PageReader();
-        reader.Read(Tiles(90, 10));
-        Assert.True(reader.AlreadyDark);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.25f, 0.25f, 0.25f, 1, false), 100)]);
-        Assert.True(reader.AlreadyDark);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.35f, 0.35f, 0.35f, 1, false), 100)]);
-        Assert.False(reader.AlreadyDark);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.25f, 0.25f, 0.25f, 1, false), 100)]);
-        Assert.False(reader.AlreadyDark);
-    }
-
-    // Light or Dark text flips a page that is the other way round; a mid-grey page must not flip back and forth.
-    [Fact]
-    public void A_light_page_is_light_and_a_mid_grey_one_doesnt_switch_back_and_forth()
-    {
-        var reader = new PageReader();
-        reader.Read(Tiles(10, 90));
-        Assert.True(reader.Light);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.5f, 0.5f, 0.5f, 1, false), 100)]);
-        Assert.True(reader.Light);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.4f, 0.4f, 0.4f, 1, false), 100)]);
-        Assert.False(reader.Light);
-        reader.Read([.. Enumerable.Repeat(new TileStats(0.5f, 0.5f, 0.5f, 1, false), 100)]);
-        Assert.False(reader.Light);
-        reader.Reset();
-        Assert.False(reader.Light);
-    }
-
     [Fact]
     public void Text_stays_as_it_is_with_its_shadow_until_chosen_and_each_app_keeps_its_own()
     {

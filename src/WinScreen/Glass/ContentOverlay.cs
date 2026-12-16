@@ -60,6 +60,7 @@ internal sealed unsafe class ContentOverlay : Form
     private ID3D11Device? _device;
     private ID3D11DeviceContext? _context;
     private EffectPasses? _passes;
+    private bool _drawsIntoChain;
     private IDXGISwapChain1? _chain;
     private nint _composition, _target, _visual;
     private Direct3D11CaptureFramePool? _pool;
@@ -86,6 +87,7 @@ internal sealed unsafe class ContentOverlay : Form
     }
 
     public event Action<string>? Failed;
+
 
     // With the file or link that couldn't be opened or stopped playing, and whether it is a file that isn't there.
     public event Action<string, bool>? BackdropFailed;
@@ -461,12 +463,23 @@ internal sealed unsafe class ContentOverlay : Form
         _passes = new EffectPasses(_device!, _context!);
 
         using var factory = CreateDXGIFactory1<IDXGIFactory2>();
-        _chain = factory.CreateSwapChainForComposition(_device, new SwapChainDescription1
+        SwapChainDescription1 chain = new()
         {
             Width = (uint)size.Width, Height = (uint)size.Height, Format = Format.R8G8B8A8_UNorm,
-            SampleDescription = new SampleDescription(1, 0), BufferUsage = Usage.RenderTargetOutput, BufferCount = 2,
+            SampleDescription = new SampleDescription(1, 0), BufferUsage = Usage.RenderTargetOutput | Usage.UnorderedAccess, BufferCount = 2,
             SwapEffect = SwapEffect.FlipSequential, Scaling = Scaling.Stretch, AlphaMode = AlphaMode.Premultiplied,
-        });
+        };
+        // Drawing the last pass straight into the swap chain saves a copy of the whole window; a driver may refuse it.
+        try
+        {
+            _chain = factory.CreateSwapChainForComposition(_device, chain);
+            _drawsIntoChain = true;
+        }
+        catch (SharpGen.Runtime.SharpGenException refused)
+        {
+            Diagnostics.Log.Swallowed(refused);
+            _chain = factory.CreateSwapChainForComposition(_device, chain with { BufferUsage = Usage.RenderTargetOutput });
+        }
 
         using var dxgi = _device.QueryInterface<IDXGIDevice>();
         Guid iid = new("C37EA93A-E7AA-450D-B16F-9746CB0407F3");
@@ -612,6 +625,7 @@ internal sealed unsafe class ContentOverlay : Form
                         backdrop.Pause(_hidden || _held);
                         backdrop.Sound(_audible && !_hidden && !_held ? _showing?.Volume ?? 0 : 0);
                         backdrop.Speed(_showing?.Speed ?? 100);
+                        if (_showing is { } shownItem) backdrop.Detail = Detail(shownItem, backdrop, size);
                         if (backdrop.Update(_device!, _context!))
                         {
                             redraw = true;
@@ -735,8 +749,9 @@ internal sealed unsafe class ContentOverlay : Form
                     redraw = true;
                 }
 
-                // Only a window with a background needs somewhere to put the two together.
-                if ((leaving ?? backdrop)?.View is null)
+                // Only a window with a background needs somewhere to put the two together, unless it goes straight
+                // into the swap chain.
+                if ((leaving ?? backdrop)?.View is null || _drawsIntoChain)
                 {
                     DisposeAll(final, finalView);
                     final = null;
@@ -892,20 +907,28 @@ internal sealed unsafe class ContentOverlay : Form
     private void Present(Size size, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
     {
         var context = _context!;
-        ID3D11Texture2D shown = _passes!.Output;
-        if (backdrop?.View is { } picture && item is { } choice && final is not null && finalView is not null)
-        {
-            RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, size);
-            float detail = choice.Fit == BackdropFit.Tile ? 0
-                : MathF.Max(0, MathF.Log2(MathF.Max(backdrop.Size.Width / place.Width, backdrop.Size.Height / place.Height)));
-            _passes.Combine(picture, place, choice.Fit == BackdropFit.Tile, detail, Math.Clamp(choice.Brightness, 0, 100) / 100f,
-                _passes.Flips(_look, Effective()), finalView);
-            shown = final;
-        }
         using (var back = _chain!.GetBuffer<ID3D11Texture2D>(0))
-            context.CopyResource(back, shown);
+        {
+            if (backdrop?.View is { } picture && item is { } choice && (_drawsIntoChain || finalView is not null))
+            {
+                RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, size);
+                using ID3D11UnorderedAccessView? into = _drawsIntoChain ? _device!.CreateUnorderedAccessView(back) : null;
+                _passes!.Combine(picture, place, choice.Fit == BackdropFit.Tile, Detail(choice, backdrop, size), Math.Clamp(choice.Brightness, 0, 100) / 100f,
+                    EffectPasses.TextColorOf(_look, Effective()), into ?? finalView!);
+                if (into is null) context.CopyResource(back, final);
+            }
+            else context.CopyResource(back, _passes!.Output);
+        }
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
         Presents++;
+    }
+
+    // How much smaller the picture shows than it is kept, as a mip level; a tiled one shows its own pixels.
+    private static float Detail(BackdropChoice choice, Backdrop backdrop, Size window)
+    {
+        if (choice.Fit == BackdropFit.Tile || window.IsEmpty || backdrop.Size.IsEmpty) return 0;
+        RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, window);
+        return MathF.Max(0, MathF.Log2(MathF.Max(backdrop.Size.Width / place.Width, backdrop.Size.Height / place.Height)));
     }
 
     private void Process(Size size, ID3D11ShaderResourceView cacheView)

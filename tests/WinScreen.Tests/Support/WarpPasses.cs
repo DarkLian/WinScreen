@@ -64,13 +64,13 @@ internal sealed unsafe class WarpPasses : IDisposable
     }
 
     /// <summary>The last processed window over a picture, as Present does it.</summary>
-    public Rgba[,] Combine(ID3D11ShaderResourceView picture, RectangleF place, bool tile, float brightness, bool flip)
+    public Rgba[,] Combine(ID3D11ShaderResourceView picture, RectangleF place, bool tile, float brightness, int textColor = 0)
     {
         Size size = Passes.Size;
         using ID3D11Texture2D final = Device.CreateTexture2D(new Texture2DDescription(Format.R8G8B8A8_UNorm, (uint)size.Width, (uint)size.Height, 1, 1,
             BindFlags.UnorderedAccess));
         using ID3D11UnorderedAccessView view = Device.CreateUnorderedAccessView(final);
-        Passes.Combine(picture, place, tile, 0, brightness, flip, view);
+        Passes.Combine(picture, place, tile, 0, brightness, textColor, view);
         return Read(final);
     }
 

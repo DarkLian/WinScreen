@@ -117,6 +117,9 @@ internal abstract class Backdrop : IDisposable
     // Asked once a refresh whether a new frame is ready, as a video player is.
     public virtual bool AsksEachRefresh => false;
 
+    // The mip level it shows at, set before each Update: at 0 a video needs no smaller copies of its frame.
+    public float Detail { get; set; }
+
     // True when the picture changed and the window needs drawing again.
     public abstract bool Update(ID3D11Device device, ID3D11DeviceContext context);
 
@@ -534,6 +537,7 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     private IMFDXGIDeviceManager? _manager;
     private IMFMediaEngine? _engine;
     private ID3D11Texture2D? _frame;
+    private bool _intoTexture = true, _mipsStale;
     private volatile bool _failed;
     private volatile int _error;
     private volatile bool _ended;
@@ -617,20 +621,50 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
         if (Stalled()) throw new NotSupportedException("The video stopped coming.");
         // Until the file's first details are read there is no size, and asking fails. A new frame is S_OK; S_FALSE, also a
         // success, means none.
-        if (_engine.ReadyState < MediaEngineReady.HaveMetadata || _engine.OnVideoStreamTick_(out _).Code != 0) return false;
+        // Shown smaller now than when its last frame came: that frame's smaller copies are made late.
+        if (_mipsStale && Detail > 0 && View is not null)
+        {
+            context.GenerateMips(View);
+            _mipsStale = false;
+            if (_engine.ReadyState < MediaEngineReady.HaveMetadata || _engine.OnVideoStreamTick_(out _).Code != 0) return true;
+        }
+        else if (_engine.ReadyState < MediaEngineReady.HaveMetadata || _engine.OnVideoStreamTick_(out _).Code != 0) return false;
         _engine.GetNativeVideoSize(out int width, out int height);
         if (width <= 0 || height <= 0) return false;
-        if (_frame is null || Size != new Size(width, height))
+        if (Texture is null || Size != new Size(width, height))
         {
             _frame?.Dispose();
+            _frame = null;
             Allocate(device, new Size(width, height));
-            _frame = device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)width, (uint)height, 1, 1,
-                BindFlags.RenderTarget | BindFlags.ShaderResource));
         }
-        _engine.TransferVideoFrame(_frame, null, new Vortice.RawRect(0, 0, width, height), null);
-        context.CopySubresourceRegion(Texture!, 0, 0, 0, 0, _frame, 0, null);
-        context.GenerateMips(View!);
+        Transfer(device, context, width, height);
+        // Shown at its own size or larger only its full frame is read.
+        if (Detail > 0) context.GenerateMips(View!);
+        _mipsStale = Detail <= 0;
         return true;
+    }
+
+    // Straight into the picture's first level; a driver that refuses a texture with levels gets a copy instead.
+    private void Transfer(ID3D11Device device, ID3D11DeviceContext context, int width, int height)
+    {
+        var all = new Vortice.RawRect(0, 0, width, height);
+        if (_intoTexture)
+        {
+            try
+            {
+                _engine!.TransferVideoFrame(Texture!, null, all, null);
+                return;
+            }
+            catch (SharpGen.Runtime.SharpGenException refused)
+            {
+                Diagnostics.Log.Swallowed(refused);
+                _intoTexture = false;
+            }
+        }
+        _frame ??= device.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, (uint)width, (uint)height, 1, 1,
+            BindFlags.RenderTarget | BindFlags.ShaderResource));
+        _engine!.TransferVideoFrame(_frame, null, all, null);
+        context.CopySubresourceRegion(Texture!, 0, 0, 0, 0, _frame, 0, null);
     }
 
     // A link that stops sending reports no error: the player just waits. Time paused, or asleep with the PC, doesn't count.

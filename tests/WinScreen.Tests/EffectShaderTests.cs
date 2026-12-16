@@ -139,6 +139,46 @@ public sealed class EffectShaderTests
         Near(38, shown[30, 8].A);
     }
 
+    // The shadow skips empty blocks and stops once it is full: on every page pixel it must still be what reading the
+    // whole disc around it gives.
+    [Fact]
+    public void The_text_shadow_is_what_reading_its_whole_reach_gives()
+    {
+        using var warp = new WarpPasses();
+        const int W = 96, H = 80;
+        var random = new Random(11);
+        Color[,] window = WarpPasses.Filled(W, H, Color.White);
+        for (int n = 0; n < 14; n++)
+        {
+            int x0 = random.Next(W), y0 = random.Next(H), grey = random.Next(3) == 0 ? random.Next(120, 230) : 0;
+            for (int i = 0; i < random.Next(2, 9); i++)
+                window[Math.Min(W - 1, x0 + i), y0] = Color.FromArgb(grey, grey, grey);
+        }
+        const float Width = 5, Scale = 1.5f, Background = 0.15f;
+        Rgba[,] shown = warp.Process(window, GlassFrame(Glass with { Shadow = 1, ShadowWidth = (int)Width }) with { Scale = Scale });
+        float reachWidth = Width * Scale, far = reachWidth + 1;
+        int reach = (int)Math.Ceiling(reachWidth);
+        static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+        static float Away(Color c) => MathF.Sqrt(MathF.Pow(1 - c.R / 255f, 2) + MathF.Pow(1 - c.G / 255f, 2) + MathF.Pow(1 - c.B / 255f, 2));
+        int checkedPixels = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                if (window[x, y].ToArgb() != Color.White.ToArgb()) continue;
+                float halo = 0;
+                for (int dy = -reach; dy <= reach; dy++)
+                    for (int dx = -reach; dx <= reach; dx++)
+                    {
+                        Color n = window[Math.Clamp(x + dx, 0, W - 1), Math.Clamp(y + dy, 0, H - 1)];
+                        halo = Math.Max(halo, Smooth(0.18f, 0.45f, Away(n)) * Math.Clamp(1 - MathF.Sqrt(dx * dx + dy * dy) / far, 0, 1));
+                    }
+                float under = Background + (Math.Max(Background, 0.9f) - Background) * Smooth(0, 0.45f, halo);
+                Near((int)Math.Round(under * 255), shown[x, y].A, 1);
+                checkedPixels++;
+            }
+        Assert.True(checkedPixels > W * H / 2);
+    }
+
     [Fact]
     public void The_page_is_its_most_common_plain_colour()
     {
@@ -157,7 +197,7 @@ public sealed class EffectShaderTests
         using var warp = new WarpPasses();
         warp.Process(Page(Color.White, Color.Black), GlassFrame());
         var picture = warp.Picture(WarpPasses.Filled(4, 4, Color.Red));
-        Rgba[,] shown = warp.Combine(picture, new RectangleF(0, 0, 32, Height), tile: false, brightness: 1, flip: false);
+        Rgba[,] shown = warp.Combine(picture, new RectangleF(0, 0, 32, Height), tile: false, brightness: 1);
         Rgba inside = shown[10, 2], outside = shown[50, 2], text = shown[30, 21];
         Near(255, inside.R, 2);
         Near(38, inside.G, 2);
@@ -165,8 +205,85 @@ public sealed class EffectShaderTests
         Assert.Equal(new Rgba(255, 255, 255, 255), outside);
         Assert.Equal(new Rgba(0, 0, 0, 255), text);
 
-        shown = warp.Combine(picture, new RectangleF(0, 0, 4, 4), tile: true, brightness: 0.5f, flip: false);
+        shown = warp.Combine(picture, new RectangleF(0, 0, 4, 4), tile: true, brightness: 0.5f);
         Near(38 + (int)(0.85 * 0.5 * 255), shown[50, 2].R, 3);
     }
 
 }
+
+// The page colour as the card keeps it from frame to frame (`ContentShaders.Page`).
+public sealed class PageColourTests
+{
+    private static readonly EffectFrame Frame = new(ContentLook.Glass, new ContentLevels(0.15f, 1, Shadow: 0), true, [], 1);
+
+    // A window of 10 by 10 tiles: the first `dark` in reading order dark, the rest white.
+    private static Color[,] Tiles(int dark, int light, Color? first = null, Color? rest = null) =>
+        WarpPasses.Filled(160, 160, rest ?? Color.White,
+            (x, y) => (y / EffectPasses.Tile) * 10 + x / EffectPasses.Tile < dark ? first ?? Color.FromArgb(13, 13, 13) : null);
+
+    private static Color[,] Grey(int level) => WarpPasses.Filled(160, 160, Color.FromArgb(level, level, level));
+
+    [Fact]
+    public void The_page_is_the_most_common_plain_colour()
+    {
+        using var warp = new WarpPasses();
+        warp.Process(Tiles(10, 90), Frame);
+        Assert.Equal((1f, 1f, 1f), warp.Passes.Page);
+        Assert.False(warp.Passes.AlreadyDark);
+    }
+
+    // Each pixel's see-through amount follows the page colour: a page about evenly split between two colours made it
+    // swap from frame to frame while scrolling.
+    [Fact]
+    public void A_page_split_about_evenly_keeps_its_colour_until_another_clearly_takes_over()
+    {
+        using var warp = new WarpPasses();
+        warp.Process(Tiles(40, 60), Frame);
+        warp.Process(Tiles(55, 45), Frame);
+        Assert.Equal((1f, 1f, 1f), warp.Passes.Page);
+        warp.Process(Tiles(70, 30), Frame);
+        Assert.True(warp.Passes.Page.R < 0.1f, $"The page stayed {warp.Passes.Page}.");
+    }
+
+    // Two colours exactly even: the first tile's, as one pass in reading order finds it.
+    [Fact]
+    public void A_tie_goes_to_the_colour_found_first()
+    {
+        using var warp = new WarpPasses();
+        warp.Process(Tiles(50, 50), Frame);
+        Assert.True(warp.Passes.Page.R < 0.1f, $"The page is {warp.Passes.Page}.");
+    }
+
+    // Dark leaves an already dark window as it is (the owner, 18 Nov: Dark flipped parts of a dark forum's art).
+    [Fact]
+    public void A_dark_page_is_already_dark_and_a_mid_grey_one_doesnt_switch_back_and_forth()
+    {
+        using var warp = new WarpPasses();
+        warp.Process(Tiles(90, 10), Frame);
+        Assert.True(warp.Passes.AlreadyDark);
+        warp.Process(Grey(64), Frame);
+        Assert.True(warp.Passes.AlreadyDark);
+        warp.Process(Grey(89), Frame);
+        Assert.False(warp.Passes.AlreadyDark);
+        warp.Process(Grey(64), Frame);
+        Assert.False(warp.Passes.AlreadyDark);
+    }
+
+    // Light or Dark text flips a page that is the other way round; a mid-grey page must not flip back and forth.
+    [Fact]
+    public void A_light_page_is_light_and_a_mid_grey_one_doesnt_switch_back_and_forth()
+    {
+        using var warp = new WarpPasses();
+        warp.Process(Tiles(10, 90), Frame);
+        Assert.True(warp.Passes.Light);
+        warp.Process(Grey(128), Frame);
+        Assert.True(warp.Passes.Light);
+        warp.Process(Grey(102), Frame);
+        Assert.False(warp.Passes.Light);
+        warp.Process(Grey(128), Frame);
+        Assert.False(warp.Passes.Light);
+        warp.Passes.ResetPage();
+        Assert.False(warp.Passes.Light);
+    }
+}
+
