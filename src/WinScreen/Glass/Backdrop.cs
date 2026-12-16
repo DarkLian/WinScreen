@@ -36,7 +36,7 @@ internal sealed record BackdropChoice(string File, BackdropFit Fit, int Volume =
 
     // A file on this PC that isn't there any more: moved, renamed or deleted. Whether a link works is only known when
     // it is opened.
-    public bool IsMissing => IsSet && !IsLink && !System.IO.File.Exists(File);
+    public bool IsMissing => BackdropText.IsFileText(File) && !System.IO.File.Exists(File);
 
     public static RectangleF Place(BackdropFit fit, Size picture, Size window) => BackdropText.Place(fit, picture, window);
 }
@@ -119,6 +119,11 @@ internal abstract class Backdrop : IDisposable
     // The mip level it shows at, set before each Update: at 0 a video needs no smaller copies of its frame.
     public float Detail { get; set; }
 
+    public virtual bool HasPicture => View is not null;
+
+    // Stopped for good (a video Windows can't play): the next of a set shows instead.
+    public virtual bool HasFailed => false;
+
     // True when the picture changed and the window needs drawing again.
     public abstract bool Update(ID3D11Device device, ID3D11DeviceContext context);
 
@@ -148,8 +153,10 @@ internal abstract class Backdrop : IDisposable
 
     // Once is for a set, where the next one follows; alone, a video plays round and round. Nothing here touches the
     // disk: a file that can't be opened fails at Update.
-    public static Backdrop Open(BackdropChoice item, bool once = false)
+    // own: the window under Glass, never shown behind itself.
+    public static Backdrop Open(BackdropChoice item, bool once = false, nint own = 0)
     {
+        if (BackdropText.IsWindowText(item.File)) return new WindowBackdrop(BackdropText.WindowProgram(item.File), own);
         if (item.IsVideo) return new VideoBackdrop(item.File.Trim(), once, item.Speed);
         if (item.IsLink) return new LinkedPicture(item);
         return new OpeningPicture(item);
@@ -555,6 +562,8 @@ internal sealed class VideoBackdrop(string file, bool once = false, int speed = 
     private bool CanPlaySilently => !_silentTried && _error == CodecNotFound;
 
     public bool Failed => _failed && !CanPlaySilently;
+
+    public override bool HasFailed => Failed;
     internal bool PlaysWithoutSound => _silent is not null;
 
     public override bool Ended => _ended;

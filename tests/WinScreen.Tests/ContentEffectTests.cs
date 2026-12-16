@@ -1518,6 +1518,40 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
         finally { Directory.Delete(folder, true); }
     }
 
+    // EFF-C1: another app's window plays live behind Glass, and keeps playing once a view parks it out of sight.
+    [GraphicsCardFact]
+    public void Another_window_shows_live_behind_glass_even_once_parked()
+    {
+        Color green = Color.FromArgb(0x20, 0xB0, 0x40);
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        using var source = new TargetProcess(new Rectangle(760, 160, 640, 480), "20B040");
+        string program = WindowInfo.ProgramOf(source.Handle);
+        Assert.NotEqual("", program);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+            effects.SetBackgrounds(_ => new BackdropSet([new(BackdropText.WindowText(program), BackdropFit.Fill)]));
+            Color Now() => Middle(Desktop.BoundsOf(target.Handle));
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                Pump(() => Desktop.IsNear(Now(), green, 16), 8000);
+                Assert.True(Desktop.IsNear(Now(), green, 16), $"{Now()} rather than the window behind");
+                windows.Hide(source.Handle);
+                windows.Park(source.Handle);
+                Pump(() => false, 2500);
+                Assert.True(Desktop.IsNear(Now(), green, 16), $"{Now()} once the window was parked");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
     // The owner, 23 Nov, after Lively: a background's sound plays only while its app is in front, unless the person
     // turns that off; WinScreen's own windows coming forward (its menu) change nothing.
     [GraphicsCardFact]

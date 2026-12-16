@@ -126,9 +126,9 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 
         Column();
         _items.AccessibleName = T("settings.backgrounds.items");
-        PlainButton add = Small(T("common.add")), link = Small(T("settings.backgrounds.addLink"));
+        PlainButton add = Small(T("common.add")), link = Small(T("settings.backgrounds.addLink")), window = Small(T("settings.backgrounds.addWindow"));
         var buttons = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = SettingsStyle.Card };
-        buttons.Controls.AddRange([add, link, _remove, _applyAll]);
+        buttons.Controls.AddRange([add, link, window, _remove, _applyAll]);
         Section(T("settings.backgrounds.file"),
             CardRow(T("settings.backgrounds.items"), _items), CardRow("", buttons),
             CardRow(T("settings.backgrounds.fit"), _fit), CardRow(T("settings.backgrounds.sound"), _volume),
@@ -144,6 +144,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
         };
         add.Click += (_, _) => AddFiles();
         link.Click += (_, _) => { if (LinkDialog.Ask(this) is { } address) Add([address]); };
+        window.Click += (_, _) => { if (WindowDialog.Ask(this) is { } program) Add([program]); };
         _remove.Click += (_, _) => Remove();
         _applyAll.Click += (_, _) => Change(choice => choice.WithLookOf(At));
         _fit.SelectedIndexChanged += (_, _) => ChangeItem(item => item with { Fit = (BackdropFit)Math.Max(0, _fit.SelectedIndex) });
@@ -244,7 +245,9 @@ internal sealed class GlassLevelsWindow : ThemedDialog
         try
         {
             string[] names = items.Count == 0 ? [T("settings.backgrounds.none")]
-                : [.. items.Select(item => BackdropChoice.IsLinkText(item.File) ? item.File : Path.GetFileName(item.File))];
+                : [.. items.Select(item => Glass.BackdropText.IsFileText(item.File) ? Path.GetFileName(item.File)
+                    : Glass.BackdropText.IsWindowText(item.File) ? string.Format(T("settings.backgrounds.windowName"), Glass.BackdropText.WindowProgram(item.File))
+                    : item.File)];
             if (!names.SequenceEqual(_items.Items.Cast<string>()))
             {
                 _items.Items.Clear();
@@ -300,7 +303,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
             Filter = $"{T("settings.backgrounds.files")}|{pictures};{videos}|{T("settings.backgrounds.pictures")}|{pictures}|{T("settings.backgrounds.videos")}|{videos}",
             Multiselect = true,
         };
-        string? folder = _choice.Items.Select(item => item.File).Where(file => !BackdropChoice.IsLinkText(file))
+        string? folder = _choice.Items.Select(item => item.File).Where(Glass.BackdropText.IsFileText)
             .Select(Path.GetDirectoryName).FirstOrDefault(Directory.Exists);
         if (folder is not null) dialog.InitialDirectory = folder;
         if (dialog.ShowDialog(this) == DialogResult.OK) Add(dialog.FileNames);

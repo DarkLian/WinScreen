@@ -24,9 +24,15 @@ internal static class PipShaders
             return sourceTexture.SampleLevel(linearSampler, clamp(p, crop.xy + 0.5, crop.xy + crop.zw - 0.5) / surface.xy, 0);
         }
         float luma(float4 c) { return dot(c.rgb, float3(0.299, 0.587, 0.114)); }
-        float3 looked(float3 c) {
-            // After scaling there are no neighbours to read, so the pixel's own colour stands for them.
-            if (look.z == 1) c = Darkened(c, c, dark.x, dark.y, dark.z);
+        // At 1:1 the pixels beside it are read as Dark reads them on the window, so ClearType fringes keep the right
+        // colour. Scaled, the pixel's own colour stands for them.
+        float3 acrossAt(int2 at) {
+            float3 across = 0;
+            for (int k = -2; k <= 2; k++) across += texel(at + int2(k, 0)).rgb;
+            return across / 5;
+        }
+        float3 looked(float3 c, float3 across) {
+            if (look.z == 1) c = Darkened(c, across, dark.x, dark.y, dark.z);
             if (look.x != 0) c = pow(saturate(c), exp2(-1.5 * look.x));
             if (look.y != 0) c = saturate((c - 0.5) * (look.y >= 0 ? 1 + 2 * look.y : 1 + look.y) + 0.5);
             return c;
@@ -118,7 +124,12 @@ internal static class PipShaders
             float4 color;
             if (options.z == 1) color = sourceTexture.Load(int3(int2(upright),0));
             else color = area(upright, orient.zw);
-            color.rgb = looked(color.rgb);
+            float3 across = color.rgb;
+            if (look.z == 1) {
+                if (options.z == 1) across = acrossAt(int2(upright));
+                else if (all(abs(crop.zw / orient.zw - 1) < 0.0001)) across = acrossAt(int2(floor(crop.xy + upright + 0.5)));
+            }
+            color.rgb = looked(color.rgb, across);
             float alpha = options.x;
             if (options.w == 1 && (any(p < selection.xy) || any(p >= selection.xy+selection.zw))) alpha *= 90.0/255;
             return float4(color.rgb * alpha,1);

@@ -94,6 +94,7 @@
                     <pages:ButtonRow>
                         <Button x:Name="ChooseFile" />
                         <Button x:Name="AddLink" Content="{local:T Key=settings.backgrounds.addLink}" />
+                        <Button x:Name="AddWindow" Content="{local:T Key=settings.backgrounds.addWindow}" />
                         <Button x:Name="RemoveItem" />
                         <Button x:Name="ItemUp" Content="{local:T Key=settings.backgrounds.moveUp}" />
                         <Button x:Name="ItemDown" Content="{local:T Key=settings.backgrounds.moveDown}" />

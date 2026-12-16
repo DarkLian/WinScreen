@@ -63,10 +63,8 @@ internal sealed unsafe class ContentOverlay : Form
     private volatile KeptAreaFollower? _follower;
     private volatile bool _leaveAlreadyDark;
     private volatile BackdropSet? _backdrop;
-    private volatile BackdropChoice? _showing;
-    private volatile int _showingAt = -1;
-    private const int NoJump = -1, NextOne = int.MaxValue;
-    private int _jump = NoJump;
+    private volatile BackdropPlayer? _player;
+    private int _jump = BackdropPlayer.NoJump;
     private volatile bool _hidden;
     private volatile bool _audible;
     private volatile bool _held;
@@ -137,14 +135,14 @@ internal sealed unsafe class ContentOverlay : Form
     public BackdropSet? Background => _backdrop;
 
     // The one of the set showing now.
-    public BackdropChoice? Showing => _showing;
+    public BackdropChoice? Showing => _player?.Showing;
 
-    public int ShowingAt => _showing is null ? -1 : _showingAt;
+    public int ShowingAt => _player?.ShowingAt ?? -1;
 
     // One of the set now, or its next one for null.
     public void Jump(int? index)
     {
-        Interlocked.Exchange(ref _jump, index ?? NextOne);
+        Interlocked.Exchange(ref _jump, index ?? BackdropPlayer.NextOne);
         Wake();
     }
 
@@ -551,10 +549,8 @@ internal sealed unsafe class ContentOverlay : Form
         ID3D11ShaderResourceView? cacheView = null;
         ID3D11RenderTargetView? cacheTarget = null;
         ID3D11UnorderedAccessView? finalView = null;
-        Backdrop? backdrop = null, leaving = null, rereading = null;
-        BackdropChoice? left = null;
-        BackdropSet? shown = null;
-        var turns = new Turns();
+        var player = _player = new BackdropPlayer(_look == ContentLook.Glass, (item, once) => Backdrop.Open(item, once, _source), Report,
+            () => SystemInformation.VirtualScreen.Size);
         bool drawn = false;
         int gapFor = 0;
         try
@@ -567,156 +563,22 @@ internal sealed unsafe class ContentOverlay : Form
                     gapFor = hz;
                     SetCaptureGap(hz);
                 }
-                TimeSpan wait = Milliseconds(backdrop?.Wait ?? Timeout.Infinite);
-                if (backdrop is { AsksEachRefresh: true }) wait = Sooner(wait, TimeSpan.FromSeconds(1.0 / hz));
-                // Nothing could be opened: a drive or the internet may come back, so it is tried again now and then.
-                if (backdrop is null && !_hidden && !_held && turns.RetryAt != long.MaxValue)
-                    wait = Milliseconds((int)Math.Clamp(turns.RetryAt - Environment.TickCount64, 1, int.MaxValue));
-                // Hidden or held, nothing changes until it shows again.
-                if (backdrop is not null && !_hidden && !_held && turns.ChangeAt != long.MaxValue)
-                    wait = Sooner(wait, Milliseconds((int)Math.Clamp(turns.ChangeAt - Environment.TickCount64, 1, int.MaxValue)));
+                TimeSpan wait = player.Wait(hz, _hidden, _held);
                 if (WaitForWork(wait) == 1)
                     break;
 
                 if (_loseDevice) throw new SharpGen.Runtime.SharpGenException(new SharpGen.Runtime.Result(DeviceReset));
-                bool redraw = false;
                 bool changed = _changed;
                 _changed = false;
-                BackdropSet? chosen = _backdrop;
-                // A new fit, volume, speed, order, switch or minutes is taken as it is: opening the file again would start
-                // a video over.
-                if (!Equals(chosen, shown))
+                bool redraw = player.Choose(_backdrop);
+                int jump = player.HasSet && !_hidden && !_held ? Interlocked.Exchange(ref _jump, BackdropPlayer.NoJump) : BackdropPlayer.NoJump;
+                redraw |= player.Turn(_hidden, _held, jump);
+                redraw |= player.Update(_device!, _context!, _hidden, _held, _audible, (item, backdrop) => Detail(item, backdrop, size));
+                // A new item's own levels are drawn after this pass took the request: taken here, or a still window kept the
+                // last one's levels until it drew again.
+                if (player.LevelsChanged || _changed)
                 {
-                    if (!(chosen?.SameItems(shown) ?? shown is null))
-                    {
-                        backdrop?.Dispose();
-                        leaving?.Dispose();
-                        leaving = null;
-                        turns = new Turns(chosen is { Items.Count: > 0 } && _look == ContentLook.Glass
-                            ? new BackdropSequence(chosen.Items.Count, chosen.Order, Random.Shared) : null);
-                        backdrop = chosen is null ? null : OpenNext(chosen, turns);
-                        if (chosen is null && _showing is not null)
-                        {
-                            changed |= _showing.Glass is not null;
-                            _showing = null;
-                            _showingAt = -1;
-                        }
-                    }
-                    else if (chosen is not null && shown is not null)
-                    {
-                        // What shows plays on; a new order or switch is for the ones after it.
-                        if (chosen.Order != shown.Order && turns.Sequence is not null)
-                        {
-                            turns.Sequence = new BackdropSequence(chosen.Items.Count, chosen.Order, Random.Shared);
-                            if (turns.Showing >= 0) turns.Sequence.After(turns.Showing);
-                        }
-                        if (backdrop is not null && turns.Showing >= 0)
-                        {
-                            BackdropChoice now = chosen.Items[turns.Showing];
-                            changed |= now.Glass != _showing?.Glass;
-                            _showing = now;
-                            if (chosen.PlaysOnce != shown.PlaysOnce) backdrop.PlayOnce(chosen.PlaysOnce);
-                            // New minutes count from now, so the one showing isn't cut off.
-                            if (turns.Seen && (chosen.Minutes != shown.Minutes || chosen.Switch != shown.Switch))
-                                turns.Since = Environment.TickCount64;
-                            turns.ChangeAt = chosen.StayMilliseconds(now) is { } stay ? turns.Since + stay : long.MaxValue;
-                        }
-                    }
-                    shown = chosen;
-                    redraw = true;
-                }
-                if (backdrop is null && shown is not null && !_hidden && !_held && Environment.TickCount64 >= turns.RetryAt)
-                {
-                    turns.Failed = 0;
-                    backdrop = OpenNext(shown, turns);
-                }
-                int jump = shown is { Items.Count: > 1 } && !_hidden && !_held ? Interlocked.Exchange(ref _jump, NoJump) : NoJump;
-                bool jumped = jump == NextOne || jump >= 0 && jump < shown!.Items.Count && jump != turns.Showing;
-                if (jumped && jump != NextOne) turns.Sequence?.Ask(jump);
-                // The next of a set: the video played through, or its time is up. The last one's picture stays until the
-                // next has one, so no plain Glass shows in between.
-                if (backdrop is not null && shown is { Items.Count: > 1 } && !_hidden && !_held &&
-                    (jumped || backdrop.Ended || Environment.TickCount64 >= turns.ChangeAt))
-                {
-                    if (backdrop.View is not null)
-                    {
-                        leaving?.Dispose();
-                        (leaving, left) = (backdrop, _showing);
-                        leaving.Sound(0);
-                        leaving.Pause(true);
-                    }
-                    else backdrop.Dispose();
-                    backdrop = OpenNext(shown, turns);
-                    redraw = true;
-                }
-                // A new fit, or another display, may need more or less of a picture than was kept.
-                if (backdrop is { View: not null } && leaving is null && _showing is { } wanted && AgainFrom(backdrop, wanted, turns) is { } again)
-                {
-                    (leaving, left) = (backdrop, wanted);
-                    backdrop = rereading = again;
-                }
-                if (backdrop is not null)
-                {
-                    try
-                    {
-                        backdrop.Pause(_hidden || _held);
-                        backdrop.Sound(_audible && !_hidden && !_held ? _showing?.Volume ?? 0 : 0);
-                        backdrop.Speed(_showing?.Speed ?? 100);
-                        if (_showing is { } shownItem) backdrop.Detail = Detail(shownItem, backdrop, size);
-                        if (backdrop.Update(_device!, _context!))
-                        {
-                            redraw = true;
-                            turns.Failed = 0;
-                            turns.RetryWait = Turns.FirstRetry;
-                            // Its time counts from when it shows, not from when its link was asked for.
-                            if (!turns.Seen)
-                            {
-                                turns.Seen = true;
-                                turns.Since = Environment.TickCount64;
-                                if (shown is not null && _showing is { } item)
-                                    turns.ChangeAt = shown.StayMilliseconds(item) is { } stay ? turns.Since + stay : long.MaxValue;
-                            }
-                        }
-                        if (backdrop is VideoBackdrop { Failed: true }) throw new NotSupportedException();
-                        if (leaving is not null && backdrop.View is not null)
-                        {
-                            leaving.Dispose();
-                            leaving = null;
-                            rereading = null;
-                            redraw = true;
-                        }
-                    }
-                    catch (Exception failure) when (ReferenceEquals(backdrop, rereading) && leaving is not null &&
-                                                    failure is NotSupportedException)
-                    {
-                        // What shows stays when its file can't be read again for a new fit or display.
-                        Diagnostics.Log.Swallowed(failure);
-                        backdrop.Dispose();
-                        (backdrop, leaving, rereading) = (leaving, null, null);
-                    }
-                    catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or NotSupportedException
-                                                        or InvalidOperationException or ArgumentException)
-                    {
-                        Diagnostics.Log.Error("effect.backdropFailed", failure);
-                        backdrop.Dispose();
-                        Report(_showing, failure);
-                        turns.Failed++;
-                        // With others in the set, the next one shows instead.
-                        backdrop = shown is null ? null : OpenNext(shown, turns);
-                        redraw = true;
-                    }
-                }
-                if (backdrop is null && leaving is not null)
-                {
-                    leaving.Dispose();
-                    leaving = null;
-                    redraw = true;
-                }
-
-                // OpenNext asks for its own levels to be drawn after this pass took the request: taken here, or a still
-                // window kept the last one's levels until it drew again.
-                if (_changed)
-                {
+                    player.LevelsChanged = false;
                     _changed = false;
                     changed = true;
                 }
@@ -788,7 +650,7 @@ internal sealed unsafe class ContentOverlay : Form
 
                 // Only a window with a background needs somewhere to put the two together, unless it goes straight
                 // into the swap chain.
-                if ((leaving ?? backdrop)?.View is null || _drawsIntoChain)
+                if (player.Drawn?.View is null || _drawsIntoChain)
                 {
                     DisposeAll(final, finalView);
                     final = null;
@@ -800,7 +662,7 @@ internal sealed unsafe class ContentOverlay : Form
                     finalView = _device.CreateUnorderedAccessView(final);
                 }
                 if (drawn && redraw)
-                    Present(size, final, finalView, leaving ?? backdrop, leaving is not null ? left : _showing);
+                    Present(size, final, finalView, player.Drawn, player.DrawnItem);
             }
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
@@ -815,8 +677,7 @@ internal sealed unsafe class ContentOverlay : Form
         }
         finally
         {
-            backdrop?.Dispose();
-            leaving?.Dispose();
+            player.Dispose();
             DisposeAll(cache, final, cacheView, cacheTarget, finalView);
             if (Interlocked.Exchange(ref _renderEnd, RenderEnded) == RenderHandedOver)
                 Release();
@@ -847,84 +708,8 @@ internal sealed unsafe class ContentOverlay : Form
         return WaitHandle.WaitAny(_timed);
     }
 
-    private static TimeSpan Milliseconds(int wait) => wait == Timeout.Infinite ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(wait);
-
-    private static TimeSpan Sooner(TimeSpan wait, TimeSpan other) =>
-        wait == Timeout.InfiniteTimeSpan ? other : other == Timeout.InfiniteTimeSpan || wait < other ? wait : other;
-
     internal static (int Width, int Height) Copyable(Size content, Size surface) =>
         (Math.Min(content.Width, surface.Width), Math.Min(content.Height, surface.Height));
-
-    // Where the drawing thread is in a set: which shows, when the next is due, how many failed in a row, and when to try
-    // again once none opened, each time after twice as long.
-    private sealed class Turns(BackdropSequence? sequence = null)
-    {
-        public BackdropSequence? Sequence = sequence;
-        public int Showing = -1;
-        public bool Seen;
-        public (Backdrop? Backdrop, BackdropFit Fit, Size Displays) Asked;
-        public long Since;
-        public const int FirstRetry = 5_000, LongestRetry = 300_000;
-        public int RetryWait = FirstRetry;
-        public long RetryAt = long.MaxValue;
-        public long ChangeAt = long.MaxValue;
-        public int Failed;
-    }
-
-    private Backdrop? OpenNext(BackdropSet set, Turns turns)
-    {
-        turns.Seen = false;
-        turns.RetryAt = long.MaxValue;
-        while (turns.Sequence is { } sequence && turns.Failed < set.Items.Count)
-        {
-            turns.Showing = sequence.Next();
-            BackdropChoice item = set.Items[turns.Showing];
-            _showingAt = turns.Showing;
-            // Its own Glass levels are drawn from the next frame on, which a still window doesn't send.
-            if (item.Glass != _showing?.Glass) _changed = true;
-            _showing = item;
-            turns.Since = Environment.TickCount64;
-            turns.ChangeAt = set.StayMilliseconds(item) is { } stay ? turns.Since + stay : long.MaxValue;
-            try
-            {
-                return Backdrop.Open(item, once: set.PlaysOnce);
-            }
-            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException or OutOfMemoryException
-                                                or NotSupportedException or ExternalException)
-            {
-                Diagnostics.Log.Error("effect.backdropFailed", failure);
-                Report(item, failure);
-                turns.Failed++;
-            }
-        }
-        if (_showing?.Glass is not null) _changed = true;
-        _showing = null;
-        turns.ChangeAt = long.MaxValue;
-        if (turns.Sequence is not null)
-        {
-            turns.RetryAt = Environment.TickCount64 + turns.RetryWait;
-            turns.RetryWait = Math.Min(turns.RetryWait * 2, Turns.LongestRetry);
-        }
-        return null;
-    }
-
-    // What shows isn't asked about again until the fit or the displays change.
-    private static Backdrop? AgainFrom(Backdrop backdrop, BackdropChoice item, Turns turns)
-    {
-        var asked = (backdrop, item.Fit, SystemInformation.VirtualScreen.Size);
-        if (turns.Asked == asked) return null;
-        turns.Asked = asked;
-        try
-        {
-            return backdrop.Again(item);
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException or OutOfMemoryException
-                                            or NotSupportedException or ExternalException)
-        {
-            Diagnostics.Log.Swallowed(failure);
-            return null;
-        }
-    }
 
     private void Report(BackdropChoice? item, Exception failure)
     {
@@ -991,7 +776,7 @@ internal sealed unsafe class ContentOverlay : Form
     private ContentLevels Effective()
     {
         ContentLevels levels = _levels.Value;
-        if (_look != ContentLook.Glass || levels.Plain || _showing?.Glass is not { } own) return levels;
+        if (_look != ContentLook.Glass || levels.Plain || _player?.Showing?.Glass is not { } own) return levels;
         return levels.WithGlass(own);
     }
 

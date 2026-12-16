@@ -27,7 +27,7 @@ internal sealed class BackgroundPictures
 
     private static async Task<Picture?> Read(string file, uint size)
     {
-        if (file.Length == 0 || BackdropText.IsLinkText(file)) return null;
+        if (!BackdropText.IsFileText(file)) return null;
         try
         {
             StorageFile storage = await StorageFile.GetFileFromPathAsync(file);

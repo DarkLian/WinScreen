@@ -269,7 +269,7 @@ internal sealed class ContentEffects : IDisposable
         {
             // Once for each file, until the backgrounds change.
             if (!_reported.Add(file)) return;
-            string name = BackdropChoice.IsLinkText(file) ? file : Path.GetFileName(file);
+            string name = BackdropText.IsFileText(file) ? Path.GetFileName(file) : file;
             Problem?.Invoke(string.Format(missing
                 ? Localization.UiText.T("errors.glass.backdropMissing") : Localization.UiText.T("errors.glass.backdropNamed"), name));
         };

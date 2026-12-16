@@ -67,6 +67,32 @@ internal static class Dialogs
         return link.Length > 0 ? link : null;
     }
 
+    // An app whose largest window Glass shows live, or null.
+    internal static async Task<string?> Window(FrameworkElement over)
+    {
+        string[]? running = null;
+        var box = new AutoSuggestBox
+        {
+            Header = UiText.T("settings.backgrounds.window.label"), PlaceholderText = UiText.T("programs.nameHint"), HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(box, UiText.T("settings.backgrounds.window.label"));
+        box.TextChanged += (sender, args) => Pages.PageParts.Suggest(sender, args, ref running);
+        box.SuggestionChosen += (sender, args) => sender.Text = args.SelectedItem as string ?? sender.Text;
+        var dialog = new ContentDialog
+        {
+            Title = UiText.T("settings.backgrounds.window.title"),
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Children = { box, new TextBlock { Text = UiText.T("settings.backgrounds.window.help"), Style = Note("CardNote") } },
+            },
+            PrimaryButtonText = Pages.PageParts.ButtonText(UiText.T("common.add")), CloseButtonText = UiText.T("common.cancel"), DefaultButton = ContentDialogButton.Primary,
+        };
+        if (await Show(dialog, over) != ContentDialogResult.Primary) return null;
+        string program = box.Text.Trim();
+        return program.Length > 0 ? BackdropText.WindowText(program) : null;
+    }
+
     // Done gives the colour shown; Cancel gives null.
     internal static async Task<DrawingColor?> PickColor(FrameworkElement over, DrawingColor start)
     {

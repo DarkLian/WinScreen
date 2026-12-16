@@ -496,6 +496,7 @@ settings.apps.ownDark 057DB9975379CB8F
 settings.apps.ownGlass 0CBD2EFC2D6D61A5
 settings.backgrounds 358511C8C09805C9
 settings.backgrounds.addLink B1109578FAEFFC9B
+settings.backgrounds.addWindow B7283E2A89B85B34
 settings.backgrounds.andMore 531D105AD6C51463
 settings.backgrounds.appNone 2DB7E0C9D5E182A3
 settings.backgrounds.applyAll DB84154B4DA79FF6
@@ -548,6 +549,11 @@ settings.backgrounds.switch.videoEnds 46FFF066C7444901
 settings.backgrounds.tile 6EA3C1948E8295CC
 settings.backgrounds.title 89DD748442C19485
 settings.backgrounds.videos C9A9639463C21952
+settings.backgrounds.window.help AF48AE4F5C9F50AC
+settings.backgrounds.window.label 0D04BFEB7D64B71C
+settings.backgrounds.window.title B7283E2A89B85B34
+settings.backgrounds.windowName F7219CCDC55CA8EE
+settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE
 settings.customization 3907FA7F80722A6F
 settings.dark.colors 7020DD4981FD3583

@@ -247,6 +247,7 @@ internal sealed class EffectsEditor(Func<AppSettings> current, Action<Action<App
     internal string NameOf(string file)
     {
         if (BackdropText.IsLinkText(file)) return file.Trim();
+        if (BackdropText.IsWindowText(file)) return string.Format(T("settings.backgrounds.windowName"), BackdropText.WindowProgram(file));
         string name = Path.GetFileName(file);
         return Gone.Contains(file) ? string.Format(T("settings.backgrounds.missing"), name) : name;
     }
@@ -265,12 +266,12 @@ internal sealed class EffectsEditor(Func<AppSettings> current, Action<Action<App
     // Every file chosen on this PC or a share, to look up whether it is still there.
     internal IEnumerable<string> Files =>
         Settings.Backgrounds.Everywhere.Items.Concat(Settings.Backgrounds.Apps.SelectMany(app => app.Background.Items)).Select(item => item.File)
-            .Where(file => file.Length > 0 && !BackdropText.IsLinkText(file)).Distinct(StringComparer.OrdinalIgnoreCase);
+            .Where(BackdropText.IsFileText).Distinct(StringComparer.OrdinalIgnoreCase);
 
     // Where a file picker starts: by the one shown, or else by any other, as backgrounds tend to be kept together.
     internal IEnumerable<string> Folders =>
         new[] { Choice, Settings.Backgrounds.Everywhere }.Concat(Settings.Backgrounds.Apps.Select(app => app.Background)).SelectMany(choice => choice.Items)
-            .Select(item => item.File).Where(file => file.Length > 0 && !BackdropText.IsLinkText(file))
+            .Select(item => item.File).Where(BackdropText.IsFileText)
             .Select(Path.GetDirectoryName).OfType<string>().Where(folder => folder.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
 
     // Areas to keep: each app's areas go together.

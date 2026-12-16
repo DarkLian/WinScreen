@@ -1,0 +1,111 @@
+using Vortice.Direct3D11;
+using Windows.Graphics.Capture;
+using Windows.Graphics.DirectX;
+using WinScreen.Pip;
+using WinScreen.Windows;
+
+namespace WinScreen.Glass;
+
+// Another app's window, live behind Glass: its largest window on screen, captured on the effect's own device at the
+// window's own pace. A window a view keeps hidden still draws, so it can play behind Glass while out of sight. Looked
+// for again every two seconds while that app has no such window.
+internal sealed class WindowBackdrop(string program, nint own) : Backdrop
+{
+    private const int LookAgainMilliseconds = 2000;
+    private nint _window;
+    private long _lookedAt = long.MinValue;
+    private bool _paused;
+    private global::Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice? _captureDevice;
+    private Direct3D11CaptureFramePool? _pool;
+    private GraphicsCaptureSession? _session;
+    private global::Windows.Graphics.SizeInt32 _poolSize;
+
+    internal nint Window => _window;
+
+    public override bool AsksEachRefresh => !_paused && _window != 0;
+
+    public override int Wait => _window == 0 ? LookAgainMilliseconds : Timeout.Infinite;
+
+    public override void Pause(bool paused) => _paused = paused;
+
+    public override bool Update(ID3D11Device device, ID3D11DeviceContext context)
+    {
+        if (_window != 0 && !Native.User32.IsWindow(_window)) StopCapture();
+        if (_window == 0)
+        {
+            if (Environment.TickCount64 - _lookedAt < LookAgainMilliseconds) return false;
+            _lookedAt = Environment.TickCount64;
+            if (Find(program, own) is not { } found) return false;
+            StartCapture(device, found);
+        }
+        Direct3D11CaptureFrame? next = null;
+        while (_pool!.TryGetNextFrame() is { } newer)
+        {
+            next?.Dispose();
+            next = newer;
+        }
+        if (next is null || _paused)
+        {
+            next?.Dispose();
+            return false;
+        }
+        using (next)
+        {
+            var size = new Size(next.ContentSize.Width, next.ContentSize.Height);
+            if (size.Width < 1 || size.Height < 1) return false;
+            if (next.ContentSize.Width != _poolSize.Width || next.ContentSize.Height != _poolSize.Height)
+            {
+                _poolSize = next.ContentSize;
+                _pool.Recreate(_captureDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, _poolSize);
+            }
+            using ID3D11Texture2D frame = WgcInterop.Texture(next);
+            (int width, int height) = ContentOverlay.Copyable(size, new Size((int)frame.Description.Width, (int)frame.Description.Height));
+            if (Texture is null || Size != new Size(width, height)) Allocate(device, new Size(width, height));
+            context.CopySubresourceRegion(Texture!, 0, 0, 0, 0, frame, 0, new Vortice.Mathematics.Box(0, 0, 0, width, height, 1));
+            if (Detail > 0) context.GenerateMips(View!);
+        }
+        return true;
+    }
+
+    // The app's largest window on screen, never the window under Glass itself.
+    internal static nint? Find(string program, nint own)
+    {
+        StackedWindow? best = null;
+        foreach (StackedWindow window in WindowStack.Read())
+            if (window.Handle != own && string.Equals(WindowInfo.ProgramOf(window.Handle), program, StringComparison.OrdinalIgnoreCase) &&
+                (best is null || Area(window.Bounds) > Area(best.Value.Bounds)))
+                best = window;
+        return best?.Handle;
+    }
+
+    private static long Area(Rectangle bounds) => (long)bounds.Width * bounds.Height;
+
+    private void StartCapture(ID3D11Device device, nint window)
+    {
+        _captureDevice ??= WgcInterop.Device(device);
+        GraphicsCaptureItem item = WgcInterop.Item(window);
+        _poolSize = item.Size;
+        _pool = Direct3D11CaptureFramePool.CreateFreeThreaded(_captureDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, _poolSize);
+        _session = _pool.CreateCaptureSession(item);
+        if (global::Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsCursorCaptureEnabled"))
+            _session.IsCursorCaptureEnabled = false;
+        CaptureBorder.TryHide(_session, wait: 0);
+        _session.StartCapture();
+        _window = window;
+    }
+
+    private void StopCapture()
+    {
+        try { _session?.Dispose(); } catch (System.Runtime.InteropServices.COMException caught) { Diagnostics.Log.Swallowed(caught); }
+        try { _pool?.Dispose(); } catch (System.Runtime.InteropServices.COMException caught) { Diagnostics.Log.Swallowed(caught); }
+        (_session, _pool, _window) = (null, null, 0);
+    }
+
+    public override void Dispose()
+    {
+        StopCapture();
+        _captureDevice?.Dispose();
+        _captureDevice = null;
+        base.Dispose();
+    }
+}

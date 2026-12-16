@@ -290,6 +290,16 @@ public sealed class PageColourTests
 // A view's Picture -> Dark is Dark mode's own formula, on the card and for copies taken from the view.
 public sealed class ViewDarkTests
 {
+    // The renderer compiles these only when a view opens, so a mistake would show first on a real view.
+    [Theory]
+    [InlineData("VS", "vs_4_0")]
+    [InlineData("PS", "ps_4_0")]
+    [InlineData("CS", "cs_5_0")]
+    [InlineData("CSCubic", "cs_5_0")]
+    public void The_view_shaders_compile(string entry, string profile) =>
+        Assert.NotEmpty(Vortice.D3DCompiler.Compiler.Compile((profile.StartsWith("cs", StringComparison.Ordinal) ? "#define COMPUTE\n" : "") +
+            Pip.PipShaders.Source, entry, "PipShaders", profile).ToArray());
+
     [Theory]
     [InlineData(25f / 255, 1f, 0f)]
     [InlineData(0.3f, 0.8f, 0f)]

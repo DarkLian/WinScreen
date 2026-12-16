@@ -142,6 +142,10 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         {
             if (await Dialogs.Link(this) is { } link) Edit(() => _editor.AddItem(link));
         };
+        AddWindow.Click += async (_, _) =>
+        {
+            if (await Dialogs.Window(this) is { } window) Edit(() => _editor.AddItem(window));
+        };
         RemoveItem.Click += (_, _) => Edit(_editor.RemoveItem);
         ItemUp.Click += (_, _) => Edit(() => _editor.MoveItem(-1));
         ItemDown.Click += (_, _) => Edit(() => _editor.MoveItem(1));
@@ -387,6 +391,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         Preview.Opacity = own ? 1 : 0.5;
         string? empty = item is null ? UiText.T("settings.backgrounds.drop")
             : BackdropText.IsLinkText(item.File) ? string.Format(UiText.T("settings.backgrounds.linkPreview"), item.File.Trim())
+            : BackdropText.IsWindowText(item.File) ? string.Format(UiText.T("settings.backgrounds.windowPreview"), BackdropText.WindowProgram(item.File))
             : _editor.Gone.Contains(item.File) ? string.Format(UiText.T("settings.backgrounds.missingPreview"), Path.GetFileName(item.File))
             : null;
         PreviewEmpty.Visibility = PreviewDash.Visibility = Shown(empty is not null);

@@ -8,6 +8,24 @@ internal static class BackdropText
     internal static readonly string[] Animations = [".gif"];
     internal static readonly string[] Videos = [".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm"];
 
+    // Another app's window shown live behind Glass: "window:" and the app's name without ".exe".
+    internal const string WindowPrefix = "window:";
+
+    internal static bool IsWindowText(string? file) => file?.TrimStart().StartsWith(WindowPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
+    internal static string WindowProgram(string file) => WithoutExe(file.Trim()[WindowPrefix.Length..]);
+
+    internal static string WindowText(string program) => WindowPrefix + WithoutExe(program);
+
+    private static string WithoutExe(string program)
+    {
+        string name = program.Trim();
+        return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4].TrimEnd() : name;
+    }
+
+    // A file on this PC or a share, as against a link or a window.
+    internal static bool IsFileText(string? file) => !string.IsNullOrWhiteSpace(file) && !IsLinkText(file) && !IsWindowText(file);
+
     internal static bool IsLinkText(string? file) =>
         Uri.TryCreate(file?.Trim(), UriKind.Absolute, out Uri? link) && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp);
 
