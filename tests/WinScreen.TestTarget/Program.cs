@@ -287,6 +287,13 @@ internal static class Program
                             Console.WriteLine("dialog " + dialog.Handle.ToInt64());
                             Console.Out.Flush();
                         });
+                    if (parts[0] == "onclose")
+                        window.BeginInvoke(() =>
+                        {
+                            window.OnClose = parts[1];
+                            Console.WriteLine("onclose");
+                            Console.Out.Flush();
+                        });
                     if (parts[0] == "slow")
                         window.BeginInvoke(() =>
                         {
@@ -585,6 +592,44 @@ internal sealed partial class TargetForm : Form
     }
 
     protected override bool ShowWithoutActivation => true;
+
+    /// <summary>What the next close asked by the person does instead: "ask" (a modal "Save changes?", reported as
+    /// "asked &lt;handle&gt;"), "slow &lt;ms&gt;" (closes that much later) or "hide" (goes to the tray, as some apps do).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public string OnClose { get; set; } = "";
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        string how = OnClose;
+        if (how.Length != 0 && e.CloseReason == CloseReason.UserClosing)
+        {
+            OnClose = "";
+            e.Cancel = true;
+            if (how == "hide")
+            {
+                Hide();
+                Report("hidden");
+            }
+            else if (how.StartsWith("slow ", StringComparison.Ordinal))
+            {
+                var later = new System.Windows.Forms.Timer { Interval = int.Parse(how[5..]) };
+                later.Tick += (_, _) => { later.Dispose(); Close(); };
+                later.Start();
+            }
+            else if (how == "ask")
+                BeginInvoke(() =>
+                {
+                    using var question = new Form
+                    {
+                        FormBorderStyle = FormBorderStyle.FixedDialog, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent,
+                        Size = new Size(300, 160), Text = "Save changes?", MinimizeBox = false, MaximizeBox = false,
+                    };
+                    question.Shown += (_, _) => Report("asked " + question.Handle.ToInt64());
+                    question.ShowDialog(this);
+                });
+        }
+        base.OnFormClosing(e);
+    }
 
     /// <summary>How long each move or resize takes to handle, like an app that's slow to lay itself out.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]

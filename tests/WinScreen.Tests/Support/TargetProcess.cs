@@ -145,6 +145,16 @@ internal sealed class TargetProcess : IDisposable
         return (nint)long.Parse(report[6..]);
     }
 
+    /// <summary>The next close the person asks for does this instead: "ask" (a modal "Save changes?", reported as
+    /// "asked &lt;handle&gt;"), "slow &lt;ms&gt;" (closes that much later) or "hide" (to the tray, reported as "hidden").</summary>
+    internal void OnClose(string how)
+    {
+        _process.StandardInput.WriteLine("onclose " + how);
+        _process.StandardInput.Flush();
+        if (NextReport() != "onclose")
+            throw new InvalidOperationException("Test target didn't take the close behaviour.");
+    }
+
     /// <summary>Makes every move or resize take this long for the window to handle.</summary>
     internal void BeSlow(int milliseconds)
     {

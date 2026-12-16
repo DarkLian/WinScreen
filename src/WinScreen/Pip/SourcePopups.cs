@@ -177,6 +177,45 @@ internal sealed class SourcePopups
         }
     }
 
+    // A dialog its app placed by the parked original stays there when the original goes home: it goes the same way,
+    // or onto the middle of the original when it wasn't beside it, inside the working area. One fully on a working
+    // area is the app's choice and stays.
+    public void BringQuestionsHome(Rectangle parked, Rectangle home)
+    {
+        if (home.IsEmpty) return;
+        uint thread = User32.GetWindowThreadProcessId(_source, out uint process);
+        if (thread == 0) return;
+        var dialogs = new List<nint>();
+        TopWindows.Each(window =>
+        {
+            if (window != _source && User32.IsWindowVisible(window) && IsPopupOf(window, _source, process) && KindOf(window) == Kind.Dialog)
+                dialogs.Add(window);
+            return true;
+        });
+        Rectangle[] areas = [.. Screen.AllScreens.Select(screen => screen.WorkingArea)];
+        foreach (nint dialog in dialogs)
+        {
+            if (!User32.GetWindowRect(dialog, out Rect r)) continue;
+            var bounds = Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
+            if (QuestionPlace(bounds, parked, home, areas) is not { } place) continue;
+            User32.SetWindowPos(dialog, 0, place.X, place.Y, 0, 0, Move);
+            Diagnostics.Log.Event("view.questionBroughtHome", ("program", Diagnostics.LogValue.ProgramOf(_source)));
+        }
+    }
+
+    internal static Point? QuestionPlace(Rectangle dialog, Rectangle parked, Rectangle home, IReadOnlyList<Rectangle> areas)
+    {
+        if (areas.Any(area => area.Contains(dialog))) return null;
+        Rectangle near = parked;
+        near.Inflate(dialog.Width, dialog.Height);
+        Point wanted = !parked.IsEmpty && near.IntersectsWith(dialog)
+            ? new Point(home.X + dialog.X - parked.X, home.Y + dialog.Y - parked.Y)
+            : new Point(home.X + (home.Width - dialog.Width) / 2, home.Y + (home.Height - dialog.Height) / 2);
+        Rectangle area = areas.OrderByDescending(a => { Rectangle i = Rectangle.Intersect(a, home); return (long)i.Width * i.Height; })
+            .FirstOrDefault(home);
+        return PipGeometry.KeepInside(new Rectangle(wanted, dialog.Size), area);
+    }
+
     // Also one of its program's own menus, which Windows gives no owner.
     internal static bool IsPopupOf(nint window, nint source, uint sourceProcess)
     {

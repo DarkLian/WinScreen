@@ -940,6 +940,81 @@ public sealed class InteractiveViewTests
         });
     }
 
+    // PIP-550: Close from the view waited one second and then showed whatever was still there. Now it waits for the
+    // original to go, hide itself or ask, and shows it only for the question or after ten seconds.
+    [Theory]
+    [InlineData("ask")]
+    [InlineData("slow 2500")]
+    [InlineData("hide")]
+    public void Close_from_the_view_waits_for_the_original_to_go_ask_or_hide_itself(string how)
+    {
+        using var source = new TargetProcess(SourceSpot);
+        source.UseFrame();
+        source.OnClose(how);
+        Size original = Desktop.BoundsOf(source.Handle).Size;
+        Point close = FindOnTitleBar(source.Handle, 20);
+        Drive(source, (view, _) =>
+        {
+            Hover(InView(view, original, close), view);
+            Desktop.MouseButton(true);
+            Desktop.MouseButton(false);
+            switch (how)
+            {
+                case "ask":
+                    string? asked = ReportStarting(source, "asked ");
+                    Assert.True(asked?.StartsWith("asked ", StringComparison.Ordinal) == true, "No question: " + asked);
+                    nint question = (nint)long.Parse(asked![6..]);
+                    Assert.True(Desktop.WaitFor(() => !WindowInfo.IsConcealed(source.Handle), 2000), "The original stayed hidden with its question.");
+                    Assert.True(Desktop.WaitFor(() => OnAWorkingArea(question), 1000), $"The question stayed off the screen at {Desktop.BoundsOf(question)}.");
+                    Assert.False(view.IsDisposed, "The view went while its original asked.");
+                    break;
+                case "slow 2500":
+                    Thread.Sleep(1500);
+                    Assert.True(WindowInfo.IsConcealed(source.Handle), "The original was shown while it was still closing.");
+                    Assert.True(Desktop.WaitFor(() => source.HasExited, 4000), "The original didn't close.");
+                    Assert.True(Desktop.WaitFor(() => !view.Visible || view.IsDisposed, 2000), "The view stayed.");
+                    break;
+                case "hide":
+                    Assert.Equal("hidden", ReportStarting(source, "hidden"));
+                    Assert.True(Desktop.WaitFor(() => view.IsDisposed || !view.Visible, 2000), "The view of a window gone to the tray stayed.");
+                    Thread.Sleep(300);
+                    Assert.False(User32.IsWindowVisible(source.Handle), "Closing the view showed a window its app had hidden.");
+                    break;
+            }
+        });
+    }
+
+    // PIP-550: a question that comes while the pointer is elsewhere sat by the hidden original, unseen, until the person
+    // went to the window. It is shown now, on the screen, without the focus: keys typed elsewhere mustn't answer it.
+    [Fact]
+    public void A_question_from_a_hidden_original_between_visits_is_shown_without_the_focus()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        source.UseFrame();
+        Drive(source, (view, _) =>
+        {
+            Desktop.MoveMouse(new Point(view.Bounds.Left - 200, view.Bounds.Top - 100));
+            Assert.True(Desktop.WaitFor(() => view.LiveInteraction is null, 2000), "A visit went on with the pointer away.");
+            Assert.True(WindowInfo.IsConcealed(source.Handle));
+            nint question = source.ShowDialog();
+            nint asked = User32.GetForegroundWindow(); // The test target's dialog activates itself, as some apps' do.
+            Assert.True(Desktop.WaitFor(() => !WindowInfo.IsConcealed(source.Handle), 3000), "The question's original stayed hidden.");
+            Assert.True(Desktop.WaitFor(() => OnAWorkingArea(question), 1000), $"The question stayed off the screen at {Desktop.BoundsOf(question)}.");
+            nint front = User32.GetForegroundWindow();
+            Assert.True(front == asked || front != source.Handle && front != question, "Showing the question gave it the focus.");
+        });
+    }
+
+    private static string? ReportStarting(TargetProcess source, string start)
+    {
+        for (long until = Environment.TickCount64 + 3000; Environment.TickCount64 < until;)
+            if (source.NextReport(300) is { } report && report.StartsWith(start, StringComparison.Ordinal)) return report;
+        return null;
+    }
+
+    private static bool OnAWorkingArea(nint window) =>
+        Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(Desktop.BoundsOf(window)));
+
     [Fact]
     public void A_question_from_the_original_ends_the_visit_and_shows_the_original()
     {

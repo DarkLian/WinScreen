@@ -1543,7 +1543,10 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         EnsureResponsive(window);
         _changed[window].Identity.Require();
         const int showNormal = 1;
-        if (placement.ShowCommand == showNormal)
+        // Hidden by its own app (gone to the tray) while WinScreen had it: put back where it was, still hidden.
+        if (!User32.IsWindowVisible(window))
+            placement.ShowCommand = User32.SW_HIDE;
+        else if (placement.ShowCommand == showNormal)
             placement.ShowCommand = User32.SW_SHOWNOACTIVATE;
         if (!User32.SetWindowPlacement(window, ref placement))
             throw Failure(T("actions.restorePosition"), window);
