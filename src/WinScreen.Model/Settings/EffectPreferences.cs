@@ -11,7 +11,7 @@ public sealed record EffectPreferences
     public int BackgroundPercent { get; init; } = 15;
     public int TextPercent { get; init; } = 100;
     public int FadeRangePercent { get; init; } = 100;
-    public Glass.GlassText TextColor { get; init; }
+    public WinScreen.Glass.GlassText TextColor { get; init; }
     public int ShadowPercent { get; init; } = 100;
     public int ShadowWidth { get; init; } = TextShadowLevels.Width;
     // Read by copies from before 1.5.3 only.
@@ -19,6 +19,22 @@ public sealed record EffectPreferences
     public int DarkPagePercent { get; init; } = 10;
     public int DarkTextPercent { get; init; } = 100;
     public int DarkColorsPercent { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GlassLevels Glass
+    {
+        get => new(BackgroundPercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth);
+        init => (BackgroundPercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth) =
+            (value.PagePercent, value.TextPercent, value.FadeRangePercent, value.TextColor, value.ShadowPercent, value.ShadowWidth);
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DarkLevels Dark
+    {
+        get => new(DarkPagePercent, DarkTextPercent, DarkColorsPercent);
+        init => (DarkPagePercent, DarkTextPercent, DarkColorsPercent) = (value.PagePercent, value.TextPercent, value.ColorsPercent);
+    }
+
     // Apps with their own Glass or Dark levels, or both; every other app, and the other part, use the ones above.
     public List<AppGlassLevels> Apps { get; init; } = [];
 
@@ -41,19 +57,7 @@ public sealed record EffectPreferences
         foreach (AppGlassLevels? app in Apps ?? [])
             if (app is { OwnGlass: true } or { OwnDark: true } && BackgroundPreferences.ProgramKey(app.Program) is { Length: > 0 } program && seen.Add(program))
                 apps.Add(app.Validated() with { Program = program });
-        return this with
-        {
-            BackgroundPercent = Math.Clamp(BackgroundPercent, 0, 100),
-            TextPercent = Math.Clamp(TextPercent, 0, 100),
-            FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
-            TextColor = Enum.IsDefined(TextColor) ? TextColor : Glass.GlassText.AsItIs,
-            DarkPagePercent = Math.Clamp(DarkPagePercent, 0, MostDarkPage),
-            DarkTextPercent = Math.Clamp(DarkTextPercent, 0, 100),
-            DarkColorsPercent = Math.Clamp(DarkColorsPercent, 0, 100),
-            ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
-            ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
-            Apps = apps,
-        };
+        return this with { Glass = Glass.Validated(), Dark = Dark.Validated(), Apps = apps };
     }
 
     internal AppGlassLevels? OwnOf(string program)
@@ -87,13 +91,7 @@ public sealed record EffectPreferences
         return own.OwnDark ? glass : glass.WithDarkOf(main);
     }
 
-    internal AppGlassLevels Main(string program) => new()
-    {
-        Program = BackgroundPreferences.ProgramKey(program),
-        BackgroundPercent = BackgroundPercent, TextPercent = TextPercent, FadeRangePercent = FadeRangePercent,
-        TextColor = TextColor, ShadowPercent = ShadowPercent, ShadowWidth = ShadowWidth,
-        DarkPagePercent = DarkPagePercent, DarkTextPercent = DarkTextPercent, DarkColorsPercent = DarkColorsPercent,
-    };
+    internal AppGlassLevels Main(string program) => new() { Program = BackgroundPreferences.ProgramKey(program), Glass = Glass, Dark = Dark };
 }
 
 public sealed record AppGlassLevels
@@ -104,7 +102,7 @@ public sealed record AppGlassLevels
     public int BackgroundPercent { get; init; } = 15;
     public int TextPercent { get; init; } = 100;
     public int FadeRangePercent { get; init; } = 100;
-    public Glass.GlassText TextColor { get; init; }
+    public WinScreen.Glass.GlassText TextColor { get; init; }
     public int ShadowPercent { get; init; } = 100;
     public int ShadowWidth { get; init; } = TextShadowLevels.Width;
     // Read by copies from before 1.5.3 only.
@@ -113,30 +111,26 @@ public sealed record AppGlassLevels
     public int DarkTextPercent { get; init; } = 100;
     public int DarkColorsPercent { get; init; }
 
-    internal AppGlassLevels Validated() => this with
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GlassLevels Glass
     {
-        Program = Program?.Trim() ?? "",
-        BackgroundPercent = Math.Clamp(BackgroundPercent, 0, 100),
-        TextPercent = Math.Clamp(TextPercent, 0, 100),
-        FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
-        TextColor = Enum.IsDefined(TextColor) ? TextColor : Glass.GlassText.AsItIs,
-        DarkPagePercent = Math.Clamp(DarkPagePercent, 0, EffectPreferences.MostDarkPage),
-        DarkTextPercent = Math.Clamp(DarkTextPercent, 0, 100),
-        DarkColorsPercent = Math.Clamp(DarkColorsPercent, 0, 100),
-        ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
-        ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
-    };
+        get => new(BackgroundPercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth);
+        init => (BackgroundPercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth) =
+            (value.PagePercent, value.TextPercent, value.FadeRangePercent, value.TextColor, value.ShadowPercent, value.ShadowWidth);
+    }
 
-    internal AppGlassLevels WithGlassOf(AppGlassLevels other) => this with
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DarkLevels Dark
     {
-        BackgroundPercent = other.BackgroundPercent, TextPercent = other.TextPercent, FadeRangePercent = other.FadeRangePercent,
-        TextColor = other.TextColor, ShadowPercent = other.ShadowPercent, ShadowWidth = other.ShadowWidth,
-    };
+        get => new(DarkPagePercent, DarkTextPercent, DarkColorsPercent);
+        init => (DarkPagePercent, DarkTextPercent, DarkColorsPercent) = (value.PagePercent, value.TextPercent, value.ColorsPercent);
+    }
 
-    internal AppGlassLevels WithDarkOf(AppGlassLevels other) => this with
-    {
-        DarkPagePercent = other.DarkPagePercent, DarkTextPercent = other.DarkTextPercent, DarkColorsPercent = other.DarkColorsPercent,
-    };
+    internal AppGlassLevels Validated() => this with { Program = Program?.Trim() ?? "", Glass = Glass.Validated(), Dark = Dark.Validated() };
+
+    internal AppGlassLevels WithGlassOf(AppGlassLevels other) => this with { Glass = other.Glass };
+
+    internal AppGlassLevels WithDarkOf(AppGlassLevels other) => this with { Dark = other.Dark };
 }
 
 // The shadow behind Glass's text: how solid it is (ShadowPercent, 0 for none) and how far it reaches, in pixels at 100%

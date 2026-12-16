@@ -56,7 +56,7 @@ internal sealed class D3D11Renderer : IDisposable
         : Turn.Oriented(PipRenderGeometry.Crop(requestedCrop, SourceSize).Size);
 
     // Each part at its place in the destination, through the pixel shader; the target is already black.
-    private void DrawAreas(Size surface, Rectangle destination, float alpha, Vector4 look)
+    private void DrawAreas(Size surface, Rectangle destination, float alpha, Vector4 look, Vector4 dark)
     {
         Rectangle[] crops = [.. Areas.Select(area => PipRenderGeometry.Crop(area, SourceSize))];
         Rectangle[] places = ViewAreas.Places([.. crops.Select(crop => crop.Size)], destination);
@@ -78,6 +78,7 @@ internal sealed class D3D11Renderer : IDisposable
                 Options = new(alpha, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, 0),
                 Orient = new(0, 0, place.Width, place.Height),
                 Look = look,
+                Dark = dark,
             };
             _context.UpdateSubresource(in constants, _constants!);
             _context.RSSetViewport(new Viewport(place.X, place.Y, place.Width, place.Height));
@@ -98,7 +99,7 @@ internal sealed class D3D11Renderer : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct Constants
     {
-        public Vector4 Crop, Viewport, Surface, Selection, Options, Orient, Look;
+        public Vector4 Crop, Viewport, Surface, Selection, Options, Orient, Look, Dark;
     }
 
     internal D3D11Renderer(nint hwnd, nint monitor, PipPreferences preferences, PipDiagnostics diagnostics, bool software,
@@ -369,7 +370,7 @@ internal sealed class D3D11Renderer : IDisposable
         {
             _context.ClearRenderTargetView(_recordView!, new Color4(0, 0, 0, 1));
             _context.OMSetRenderTargets(_recordView!);
-            DrawAreas(frame, RecordingGeometry.Letterbox(Shown(requestedCrop), frame), 1, Look.ForShader);
+            DrawAreas(frame, RecordingGeometry.Letterbox(Shown(requestedCrop), frame), 1, Look.ForShader, Look.DarkForShader);
             _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
             return Staged(slot, frame);
         }
@@ -385,6 +386,7 @@ internal sealed class D3D11Renderer : IDisposable
             Options = new(1, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, 0),
             Orient = new(Turn.Turns, Turn.Mirrored ? 1 : 0, upright.Width, upright.Height),
             Look = Look.ForShader,
+            Dark = Look.DarkForShader,
         };
         _context.UpdateSubresource(in constants, _constants!);
         _context.ClearRenderTargetView(_recordView!, new Color4(0, 0, 0, 1));
@@ -477,7 +479,7 @@ internal sealed class D3D11Renderer : IDisposable
         {
             _context.ClearRenderTargetView(_sampleView!, new Color4(0, 0, 0, 1));
             _context.OMSetRenderTargets(_sampleView!);
-            DrawAreas(size, new Rectangle(Point.Empty, size), 1, Vector4.Zero);
+            DrawAreas(size, new Rectangle(Point.Empty, size), 1, Vector4.Zero, Vector4.Zero);
             _context.OMSetRenderTargets(0, Array.Empty<ID3D11RenderTargetView>(), null);
             _context.CopyResource(_sampleStaging!, _sampleTarget!);
             _samplePending = true;
@@ -587,7 +589,7 @@ internal sealed class D3D11Renderer : IDisposable
         {
             _context.ClearRenderTargetView(_renderTarget!, new Color4(0, 0, 0, 1));
             _context.OMSetRenderTargets(_renderTarget!);
-            DrawAreas(client, destination, opacity / 255f, Look.ForShader);
+            DrawAreas(client, destination, opacity / 255f, Look.ForShader, Look.DarkForShader);
             _diagnostics.FilterMode = $"{Areas.Length} areas (raster PS4)";
             return Present(destination, timestamp, newFrame, present, arrivalTimestamp);
         }
@@ -603,6 +605,7 @@ internal sealed class D3D11Renderer : IDisposable
             Options = new(opacity / 255f, ViewScaling == PipScaling.Auto && _software ? 3 : (int)ViewScaling, 0, selection.HasValue ? 1 : 0),
             Orient = new(Turn.Turns, Turn.Mirrored ? 1 : 0, upright.Width, upright.Height),
             Look = Look.ForShader,
+            Dark = Look.DarkForShader,
         };
         bool compute = _compute is not null && ViewScaling == PipScaling.Auto &&
             crop.Width >= upright.Width && crop.Height >= upright.Height;

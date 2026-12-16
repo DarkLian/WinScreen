@@ -6,7 +6,8 @@ internal static class ContentShaders
     // colour of the few pixels across is put back: grey text's fringes cancel there, so it stays crisp; coloured parts
     // flip their brightness and keep their colour. A white page becomes #191919 rather than black, as the filter kind
     // does; the rest is lifted in step.
-    private const string Flip = """
+    // Shared with views (PipShaders), whose Picture -> Dark is this same Dark.
+    internal const string Flip = """
         float3 Turned(float3 c, float3 across) {
             float3 hue = across - dot(across, float3(0.3,0.59,0.11));
             float light = dot(c, float3(0.3,0.59,0.11));

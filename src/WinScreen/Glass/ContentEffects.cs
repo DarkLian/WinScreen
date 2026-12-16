@@ -16,15 +16,23 @@ internal sealed class ContentEffects : IDisposable
         };
     }
     private Func<string, ContentLevels> _levelsOf = _ => new(0.15f, 1);
-    // Set from a window's own Glass panel, for that window only, until it closes or its app's levels are saved.
-    private readonly Dictionary<nint, ContentLevels> _ownLevels = [];
-    // As _ownLevels, for what shows behind it. Empty for none.
-    private readonly Dictionary<nint, BackdropSet> _ownBackgrounds = [];
-    // Glass that makes only the page colour see-through, drawn here so the kept areas stay as they are.
-    private readonly HashSet<nint> _plain = [];
+    // What a window has of its own beside its overlay. Levels and background come from its Effect settings panel, for that
+    // window only, until it closes or its app's are saved (a background of nothing shows none); Plain is Glass that makes
+    // only the page colour see-through, drawn here so the kept areas stay as they are. Dark without a graphics card has no
+    // overlay here but can have levels of its own.
+    private sealed class Own
+    {
+        public ContentLevels? Levels;
+        public BackdropSet? Background;
+        public bool Plain;
+        public string? Program;
+    }
+
+    private readonly Dictionary<nint, Own> _own = [];
+
+    private Own OwnOf(nint window) => _own.TryGetValue(window, out Own? own) ? own : _own[window] = new Own();
     private Func<string, BackdropSet?> _backgroundOf = _ => null;
     private Func<string, IReadOnlyList<Settings.KeptArea>> _keptOf = _ => [];
-    private readonly Dictionary<nint, string> _programs = [];
     private readonly HashSet<string> _reported = new(StringComparer.OrdinalIgnoreCase);
     // Sound comes from one window at a time, the one with sound that was in front last: two windows playing the same
     // video would otherwise be heard twice, out of step. With SoundOnlyInFront, only while that window is the one in front.
@@ -102,8 +110,7 @@ internal sealed class ContentEffects : IDisposable
     // Null goes back to the levels of the window's app.
     public void SetWindowLevels(nint window, ContentLevels? levels)
     {
-        if (levels is { } own) _ownLevels[window] = own;
-        else _ownLevels.Remove(window);
+        OwnOf(window).Levels = levels;
         if (_overlays.TryGetValue(window, out ContentOverlay? overlay)) overlay.SetLevels(LevelsOf(window));
         LevelsChanged?.Invoke();
     }
@@ -111,13 +118,14 @@ internal sealed class ContentEffects : IDisposable
     // Levels of a window or app changed, as Dark without a graphics card needs to know.
     public event Action? LevelsChanged;
 
-    public bool HasOwnLevels(nint window) => _ownLevels.ContainsKey(window);
+    internal ContentLevels? OwnLevelsOf(nint window) => _own.GetValueOrDefault(window)?.Levels;
+
+    public bool HasOwnLevels(nint window) => _own.TryGetValue(window, out Own? own) && own.Levels is not null;
 
     // Null goes back to the background of the window's app; a set of nothing shows none.
     public void SetWindowBackground(nint window, BackdropSet? own)
     {
-        if (own is null) _ownBackgrounds.Remove(window);
-        else _ownBackgrounds[window] = own;
+        OwnOf(window).Background = own;
         if (!_overlays.TryGetValue(window, out ContentOverlay? overlay) || overlay.Look != ContentLook.Glass) return;
         overlay.SetBackdrop(BackgroundOf(window));
         if (HasSound(window)) CameForward(window);
@@ -128,7 +136,7 @@ internal sealed class ContentEffects : IDisposable
         }
     }
 
-    public bool HasOwnBackground(nint window) => _ownBackgrounds.ContainsKey(window);
+    public bool HasOwnBackground(nint window) => _own.TryGetValue(window, out Own? own) && own.Background is not null;
 
     internal int ShowingAt(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.ShowingAt : -1;
 
@@ -138,10 +146,10 @@ internal sealed class ContentEffects : IDisposable
         if (_overlays.TryGetValue(window, out ContentOverlay? overlay)) overlay.Jump(index);
     }
 
-    public bool IsPlain(nint window) => _plain.Contains(window);
+    public bool IsPlain(nint window) => _own.TryGetValue(window, out Own? own) && own.Plain;
 
     internal ContentLevels LevelsOf(nint window) =>
-        (_ownLevels.TryGetValue(window, out ContentLevels own) ? own : _levelsOf(ProgramOf(window))) with { Plain = _plain.Contains(window) };
+        (_own.GetValueOrDefault(window)?.Levels ?? _levelsOf(ProgramOf(window))) with { Plain = IsPlain(window) };
 
     // Called for each window's program, by name without ".exe".
     public void SetBackgrounds(Func<string, BackdropSet?> backgroundOf)
@@ -175,11 +183,11 @@ internal sealed class ContentEffects : IDisposable
 
     private string ProgramOf(nint window)
     {
-        if (!_programs.TryGetValue(window, out string? program)) _programs[window] = program = WindowInfo.ProgramOf(window);
-        return program;
+        Own own = OwnOf(window);
+        return own.Program ??= WindowInfo.ProgramOf(window);
     }
 
-    private BackdropSet? BackgroundOf(nint window) => _ownBackgrounds.TryGetValue(window, out BackdropSet? own) ? own.Items.Count > 0 ? own : null :
+    private BackdropSet? BackgroundOf(nint window) => _own.GetValueOrDefault(window)?.Background is { } own ? own.Items.Count > 0 ? own : null :
         ProgramOf(window) is { Length: > 0 } program ? _backgroundOf(program) : null;
 
     private bool HasSound(nint window) =>
@@ -217,6 +225,7 @@ internal sealed class ContentEffects : IDisposable
 
     public bool Toggle(nint window, ContentLook look, bool plain = false)
     {
+        CancelRestart(window);
         if (_overlays.TryGetValue(window, out ContentOverlay? existing))
         {
             TurnOff(window);
@@ -224,8 +233,7 @@ internal sealed class ContentEffects : IDisposable
                 return false;
         }
 
-        if (plain && look == ContentLook.Glass) _plain.Add(window);
-        else _plain.Remove(window);
+        OwnOf(window).Plain = plain && look == ContentLook.Glass;
         var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window));
         try
         {
@@ -265,6 +273,7 @@ internal sealed class ContentEffects : IDisposable
             Problem?.Invoke(string.Format(missing
                 ? Localization.UiText.T("errors.glass.backdropMissing") : Localization.UiText.T("errors.glass.backdropNamed"), name));
         };
+        overlay.DeviceLost += () => StartAgainAfterLoss(window, overlay);
         overlay.CameForward += () => CameForward(window);
         overlay.FrontChanged += front => FrontMoved(window, front);
         overlay.SetHeld(_held);
@@ -300,13 +309,33 @@ internal sealed class ContentEffects : IDisposable
     private void Forget(nint window)
     {
         _overlays.Remove(window);
-        _programs.Remove(window);
-        _ownLevels.Remove(window);
-        _ownBackgrounds.Remove(window);
-        _plain.Remove(window);
+        _own.Remove(window);
         if (window != _audible) return;
         TakeOver();
         Hear();
+    }
+
+    // What a window's effect had, to start it again as it was.
+    private sealed record Kept(ContentLook Look, bool Plain, ContentLevels? Levels, BackdropSet? Background, int Showing);
+
+    private Kept KeepOf(nint window, ContentOverlay overlay) => new(overlay.Look, IsPlain(window),
+        _own.GetValueOrDefault(window)?.Levels, _own.GetValueOrDefault(window)?.Background, overlay.ShowingAt);
+
+    private bool StartAgain(nint window, Kept kept)
+    {
+        if (_overlays.ContainsKey(window) || !Native.User32.IsWindow(window)) return false;
+        OwnOf(window).Levels = kept.Levels;
+        OwnOf(window).Background = kept.Background;
+        try
+        {
+            if (Toggle(window, kept.Look, kept.Plain) && kept.Showing >= 0) ShowBackground(window, kept.Showing);
+            return true;
+        }
+        catch (WindowOperationException failure)
+        {
+            Problem?.Invoke(failure.Message);
+            return false;
+        }
     }
 
     // Windows said yes after these effects started with the border: started again, keeping their own levels,
@@ -316,33 +345,72 @@ internal sealed class ContentEffects : IDisposable
         foreach ((nint window, ContentOverlay overlay) in _overlays.ToArray())
         {
             if (!overlay.BorderShown) continue;
-            ContentLook look = overlay.Look;
-            bool plain = _plain.Contains(window), ownLevels = _ownLevels.TryGetValue(window, out ContentLevels levels),
-                ownBackground = _ownBackgrounds.TryGetValue(window, out BackdropSet? background);
-            int showing = overlay.ShowingAt;
+            Kept kept = KeepOf(window, overlay);
             TurnOff(window);
-            if (_overlays.ContainsKey(window) || !Native.User32.IsWindow(window)) continue;
-            if (ownLevels) _ownLevels[window] = levels;
-            if (ownBackground) _ownBackgrounds[window] = background!;
-            try
-            {
-                if (Toggle(window, look, plain) && showing >= 0) ShowBackground(window, showing);
-            }
-            catch (WindowOperationException failure) { Problem?.Invoke(failure.Message); }
+            StartAgain(window, kept);
         }
+    }
+
+    // A reset graphics card: each effect starts again once on a new device, a little later, as it was. A second loss soon
+    // after, or a start that fails, turns it off and says so.
+    private const int LossWait = 1500, LossesApart = 30_000;
+    private readonly Dictionary<nint, long> _lostAt = [];
+    private readonly Dictionary<nint, (Kept Kept, System.Windows.Forms.Timer Timer)> _restarting = [];
+
+    private void StartAgainAfterLoss(nint window, ContentOverlay lost)
+    {
+        if (!_overlays.TryGetValue(window, out ContentOverlay? overlay) || overlay != lost) return;
+        long now = Environment.TickCount64;
+        bool soonAgain = _lostAt.TryGetValue(window, out long last) && now - last < LossesApart;
+        _lostAt[window] = now;
+        Kept kept = KeepOf(window, overlay);
+        TurnOff(window);
+        if (soonAgain || _overlays.ContainsKey(window))
+        {
+            Problem?.Invoke(Localization.UiText.T("errors.glass.stopped"));
+            return;
+        }
+        var timer = new System.Windows.Forms.Timer { Interval = LossWait };
+        _restarting[window] = (kept, timer);
+        timer.Tick += (_, _) =>
+        {
+            CancelRestart(window);
+            if (!StartAgain(window, kept) && !_overlays.ContainsKey(window) && Native.User32.IsWindow(window))
+                Problem?.Invoke(Localization.UiText.T("errors.glass.stopped"));
+        };
+        timer.Start();
+    }
+
+    internal bool Restarting(nint window) => _restarting.ContainsKey(window);
+
+    internal void LoseDevice(nint window)
+    {
+        if (_overlays.TryGetValue(window, out ContentOverlay? overlay)) overlay.LoseDevice();
+    }
+
+    private void CancelRestart(nint window)
+    {
+        if (!_restarting.Remove(window, out var pending)) return;
+        pending.Timer.Stop();
+        pending.Timer.Dispose();
     }
 
     public void TurnAllOff()
     {
+        foreach (nint window in _restarting.Keys.ToArray())
+            CancelRestart(window);
         foreach (nint window in _overlays.Keys.ToArray())
             TurnOff(window);
     }
 
     public void DropClosed()
     {
-        // Dark without a graphics card has no overlay here but can have levels of its own.
-        foreach (nint window in _ownLevels.Keys.Where(window => !_overlays.ContainsKey(window) && !Native.User32.IsWindow(window)).ToArray())
-            _ownLevels.Remove(window);
+        foreach (nint window in _own.Keys.Where(window => !_overlays.ContainsKey(window) && !Native.User32.IsWindow(window)).ToArray())
+            _own.Remove(window);
+        foreach (nint window in _restarting.Keys.Where(window => !Native.User32.IsWindow(window)).ToArray())
+            CancelRestart(window);
+        foreach (nint window in _lostAt.Keys.Where(window => !Native.User32.IsWindow(window)).ToArray())
+            _lostAt.Remove(window);
         foreach (nint window in _overlays.Keys.Where(window => !Native.User32.IsWindow(window)).ToArray())
             if (_overlays.TryGetValue(window, out ContentOverlay? overlay))
             {

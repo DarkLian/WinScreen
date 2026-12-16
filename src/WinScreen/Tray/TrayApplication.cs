@@ -44,6 +44,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private System.Windows.Forms.Timer? _helperCheck;
     private int _helperStarts;
     private readonly Glass.ContentEffects _content;
+    private readonly Glass.EffectLooks _looks;
     private readonly PinBorders _borders = new();
     private readonly ActionFlash _flash = new();
     private readonly SnapPreview _snapPreview = new();
@@ -156,6 +157,8 @@ public sealed partial class TrayApplication : ApplicationContext
         };
         _windows.ConcealmentChanged += _recoveryWatcher.Follow;
         _content = new Glass.ContentEffects(_windows);
+        _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
+            window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
         _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay : _dark.OverlayOf(window);
         _content.Problem += text => Alert(T("errors.operation.title"), text);
         _windows.ChangeUndone += (_, text) => Alert(T("errors.operation.title"), text, ToolTipIcon.Info);
@@ -830,7 +833,12 @@ public sealed partial class TrayApplication : ApplicationContext
             _anchors.Configure(_settings.Anchors);
             _automaticAnchors.Configure(_settings.Anchors.Automatic, _settings.Anchors.AvoidContent, _settings.Anchors.Minimized);
         });
-        if (Changed(settings => settings.Effects)) Part(() => _content.SetLevels(_settings.Effects.LevelsFor));
+        if (Changed(settings => settings.Effects))
+            Part(() =>
+            {
+                _content.SetLevels(_settings.Effects.LevelsFor);
+                foreach (PipWindow view in _viewsInOrder) view.FollowDarkLevels();
+            });
         if (Changed(settings => settings.Backgrounds))
         {
             Settings.BackgroundPreferences backgrounds = _settings.Backgrounds;
@@ -1194,7 +1202,7 @@ public sealed partial class TrayApplication : ApplicationContext
         long now = Environment.TickCount64;
         if (!_setupFirstSeen.TryGetValue(window, out long firstSeen)) _setupFirstSeen[window] = firstSeen = now;
         if (setup.Dark && now - firstSeen < NewWindowDrawsWithin &&
-            DarkLook(window) == Look.None && _dark.LooksDark(window))
+            _looks.DarkLook(window) == Glass.EffectLook.None && _dark.LooksDark(window))
         {
             _setupRetryAt[window] = now + 500;
             return;
@@ -1213,7 +1221,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 Screen.AllScreens.Any(screen => string.Equals(screen.DeviceName, setup.Display, StringComparison.OrdinalIgnoreCase)),
                 () => _placer.MoveToDisplay(window, setup.Display!));
             Do(SetupPart.Place, setup.Place is not null, () => _placer.Align(window, setup.Place!.Value));
-            Do(SetupPart.Dark, setup.Dark && DarkLook(window) == Look.None, () => ToggleDark(window));
+            Do(SetupPart.Dark, setup.Dark && _looks.DarkLook(window) == Glass.EffectLook.None, () => _looks.ToggleDark(window));
             Do(SetupPart.Anchor, setup.Anchor && !_anchors.HasManual(window),
                 () => _anchors.AddManual(window, setup.AnchorAt is { } at ? new Point(at.X, at.Y) : null));
             Do(SetupPart.View, true, () => RestoreSavedView(window, setup));
@@ -1540,8 +1548,8 @@ public sealed partial class TrayApplication : ApplicationContext
                 return;
             }
             // Colour-key Glass can't leave a part solid, so the window moves to the same look drawn by the effect.
-            if (areas.Count == 0 || GlassLook(window) != Look.ColorGlass || !Glass.ContentOverlay.GraphicsCardPresent) return;
-            try { SwitchLook(window, Look.ColorGlass, Look.None, Look.PlainGlass, replace: true); }
+            if (areas.Count == 0 || _looks.GlassLook(window) != Glass.EffectLook.ColorGlass || !Glass.ContentOverlay.GraphicsCardPresent) return;
+            try { _looks.Switch(window, Glass.EffectLook.ColorGlass, Glass.EffectLook.None, Glass.EffectLook.PlainGlass, replace: true); }
             catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.operation.title"), failure.Message); }
         };
         _cropping = overlay;
@@ -1571,8 +1579,8 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private void OpenGlassLevels(nint window)
     {
-        bool dark = DarkLook(window) != Look.None;
-        if (!dark && GlassLook(window) != Look.LayeredGlass)
+        bool dark = _looks.DarkLook(window) != Glass.EffectLook.None;
+        if (!dark && _looks.GlassLook(window) != Glass.EffectLook.LayeredGlass)
             throw new WindowOperationException(T("errors.effects.glassFirst"));
         string program = WindowInfo.ProgramOf(window);
         if (program.Length == 0) return;
@@ -1599,7 +1607,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 SetWindowBackground(window, null);
                 return (_settings.Effects.LevelsOf(program), _settings.Backgrounds.OwnOf(program) ?? _settings.Backgrounds.Everywhere);
             },
-            StillOn = () => identity.Matches() && (dark ? DarkLook(window) != Look.None : GlassLook(window) == Look.LayeredGlass),
+            StillOn = () => identity.Matches() && (dark ? _looks.DarkLook(window) != Glass.EffectLook.None : _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass),
             Showing = () => _content.ShowingAt(window),
             Show = index => _content.ShowBackground(window, index),
         }, _content.HasOwnLevels(window), _content.HasOwnBackground(window), dark);
@@ -2288,9 +2296,13 @@ public sealed partial class TrayApplication : ApplicationContext
         set;
     }
 
+    private (float Page, float Text, float Colors) DarkLevelsFor(string program) =>
+        _settings.Effects.LevelsFor(program) is var levels ? (levels.DarkPage, levels.DarkText, levels.DarkColors) : default;
+
     private void OpenView(PipWindow pip)
     {
         pip.Pictures = Pictures;
+        pip.UseDarkLevels(DarkLevelsFor);
         _viewsInOrder.Add(pip);
         pip.FormClosed += (_, _) => _viewsInOrder.Remove(pip);
         pip.Problem += text => Alert(T("errors.operation.title"), text);
@@ -2465,107 +2477,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    private static bool IsExpected(Exception failure) => failure is WindowOperationException or IOException
-        or UnauthorizedAccessException or System.Security.SecurityException or ExternalException;
-
-    private enum Look { None, FilterDark, ContentDark, ColorGlass, LayeredGlass, PlainGlass }
-
-    private Look DarkLook(nint window) =>
-        _dark.IsDark(window) ? Look.FilterDark : _content.Has(window, Glass.ContentLook.Dark) ? Look.ContentDark : Look.None;
-
-    private Look GlassLook(nint window) =>
-        _windows.IsGlass(window) ? Look.ColorGlass :
-        _content.Has(window, Glass.ContentLook.Glass) ? _content.IsPlain(window) ? Look.PlainGlass : Look.LayeredGlass : Look.None;
-
-    // Glass goes first: the two can't share a window.
-    private void ToggleDark(nint window) => SwitchLook(window, DarkLook(window), GlassLook(window),
-        Glass.ContentOverlay.GraphicsCardPresent ? Look.ContentDark : Look.FilterDark);
-
-    // Plain Glass is the colour-key kind's look, drawn by the effect when the app has areas kept as they are.
-    private void ToggleGlass(nint window) => SwitchLook(window, GlassLook(window), DarkLook(window),
-        !Glass.ContentOverlay.GraphicsCardPresent ? Look.ColorGlass : _settings.Effects.LayeredGlass ? Look.LayeredGlass :
-        _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0 ? Look.PlainGlass : Look.ColorGlass);
-
-    // When the new look fails or is refused the old one is put back, so a window never ends up with both, and never
-    // loses one for nothing.
-    // With replace, the current look is swapped for the wanted one, and put back if that fails.
-    private void SwitchLook(nint window, Look current, Look other, Look wanted, bool replace = false)
-    {
-        if (replace && current != Look.None)
-        {
-            SetLook(window, current, false);
-            try { SetLook(window, wanted, true); }
-            catch (Exception failure) when (IsExpected(failure))
-            {
-                SetLook(window, current, true);
-                throw;
-            }
-            if (GlassLook(window) != wanted && DarkLook(window) != wanted) SetLook(window, current, true);
-            return;
-        }
-        if (current != Look.None)
-        {
-            SetLook(window, current, false);
-            return;
-        }
-        // Hidden behind a view or tile: both looks work from what is on screen, where it isn't.
-        if (_windows.IsHidden(window) && !_content.Has(window))
-            throw new WindowOperationException(T("errors.window.showFirst"));
-        if (other != Look.None)
-        {
-            SetLook(window, other, false);
-            if (Has(other)) throw new WindowOperationException(T("errors.effects.otherStayed"));
-        }
-        try
-        {
-            SetLook(window, wanted, true);
-            if (Has(wanted)) return;
-        }
-        catch (Exception failure) when (IsExpected(failure) && other != Look.None)
-        {
-            PutBack(failure.Message);
-            throw;
-        }
-        if (other != Look.None) PutBack(null); // Refused without an error, as Dark is for a window that is dark already.
-
-        bool Has(Look look) => look is Look.FilterDark or Look.ContentDark ? DarkLook(window) == look : GlassLook(window) == look;
-
-        void PutBack(string? problem)
-        {
-            try { SetLook(window, other, true); }
-            catch (Exception failure) when (IsExpected(failure))
-            {
-                throw new WindowOperationException(problem is null ? failure.Message : problem + Environment.NewLine + failure.Message);
-            }
-        }
-    }
-
-    private void SetLook(nint window, Look look, bool on)
-    {
-        switch (look)
-        {
-            case Look.FilterDark:
-                if (_dark.IsDark(window) != on) _dark.Toggle(window);
-                break;
-            case Look.ContentDark:
-                if (on && !_content.Has(window, Glass.ContentLook.Dark) && _dark.RefusesAsAlreadyDark(window)) break;
-                if (on != _content.Has(window, Glass.ContentLook.Dark)) _content.Toggle(window, Glass.ContentLook.Dark);
-                break;
-            case Look.LayeredGlass:
-                if (on != _content.Has(window, Glass.ContentLook.Glass)) _content.Toggle(window, Glass.ContentLook.Glass);
-                break;
-            case Look.PlainGlass:
-                if (on != _content.Has(window, Glass.ContentLook.Glass)) _content.Toggle(window, Glass.ContentLook.Glass, plain: true);
-                break;
-            case Look.ColorGlass:
-                if (_windows.IsGlass(window) != on) _windows.ToggleGlass(window);
-                break;
-        }
-        // Which kind ran, and what became of the original: hidden under the effect, and whether it still takes presses.
-        Diagnostics.Log.Event("effect", ("look", look), ("on", on), ("program", Diagnostics.LogValue.ProgramOf(window)),
-            ("concealed", WindowInfo.IsConcealed(window)),
-            ("clickThrough", (User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE) & User32.WS_EX_TRANSPARENT) != 0));
-    }
+    private static bool IsExpected(Exception failure) => WindowOperationException.IsExpected(failure);
 
     private readonly PressWatch _pressWatch = new();
 
@@ -2584,9 +2496,9 @@ public sealed partial class TrayApplication : ApplicationContext
             .ToList();
         foreach (nint window in _pressWatch.Check(answers, Environment.TickCount64))
         {
-            Look look = DarkLook(window) is var dark and not Look.None ? dark : GlassLook(window);
-            if (look is Look.None or Look.ColorGlass) continue;
-            try { SetLook(window, look, false); }
+            Glass.EffectLook look = _looks.LookOf(window);
+            if (look is Glass.EffectLook.None or Glass.EffectLook.ColorGlass) continue;
+            try { _looks.Set(window, look, false); }
             catch (Exception failure) when (IsExpected(failure))
             {
                 Diagnostics.Log.Swallowed(failure);

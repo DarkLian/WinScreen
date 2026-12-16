@@ -379,7 +379,7 @@ public sealed class BackdropTests
             new BackgroundItem { File = @"C:\a\hills.jpg" }]);
         Assert.Equal(own, set.GlassLevels);
         Assert.Equal([own, null], set.Items.Select(item => item.GlassLevels));
-        Assert.Equal([new GlassOver(0.7f, 0.9f, 0.4f, GlassText.Dark, 0, 5), (GlassOver?)null], set.Backdrop!.Items.Select(item => item.Glass));
+        Assert.Equal([new GlassLevels(70, 90, 40, GlassText.Dark, 0, 5), (GlassLevels?)null], set.Backdrop!.Items.Select(item => item.Glass));
         Assert.All(set.WithLookOf(0).Items, item => Assert.Equal(own, item.GlassLevels));
         Assert.All(set.WithLookOf(1).Items, item => Assert.Null(item.GlassLevels));
         Assert.NotEqual(set, set.WithItems([set.Items[0] with { GlassLevels = own with { PagePercent = 10 } }, set.Items[1]]));
@@ -1105,7 +1105,7 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
                     Pump(() => Desktop.IsNear(Middle(bounds), picture, 24));
                     Assert.True(Desktop.IsNear(Middle(bounds), picture, 24), $"{Middle(bounds)} rather than the red picture");
 
-                    effects.SetBackgrounds(_ => new BackdropSet([new(red, BackdropFit.Fill, Glass: new GlassOver(1, 1, 1, GlassText.AsItIs, 0, 3))]));
+                    effects.SetBackgrounds(_ => new BackdropSet([new(red, BackdropFit.Fill, Glass: new GlassLevels(100, 100, 100, GlassText.AsItIs, 0, 3))]));
                     Pump(() => Desktop.IsNear(Middle(bounds), Color.White, 24));
                     Assert.True(Desktop.IsNear(Middle(bounds), Color.White, 24), $"{Middle(bounds)} rather than the page over the picture");
                 }
@@ -1145,7 +1145,7 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
                 var windows = new WindowController([]);
                 using var effects = new ContentEffects(windows);
                 effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
-                var solidPage = new GlassOver(1, 1, 1, GlassText.AsItIs, 0, 3);
+                var solidPage = new GlassLevels(100, 100, 100, GlassText.AsItIs, 0, 3);
                 effects.SetBackgrounds(_ => new BackdropSet([new(r, BackdropFit.Fill, Glass: solidPage), new(g, BackdropFit.Fill)]));
                 void Shows(Color color)
                 {
@@ -1826,6 +1826,41 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
                 effects.TurnAllOff();
                 windows.RestoreAll();
             }
+        });
+    }
+
+    // A driver update or a graphics reset used to end every effect for good. It starts again once, as it was; a second
+    // loss soon after turns it off and says so.
+    [GraphicsCardFact]
+    public void An_effect_starts_again_as_it_was_after_the_graphics_card_resets()
+    {
+        using var target = new TargetProcess(Spot, "E8E8E8");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            var problems = new List<string>();
+            effects.Problem += problems.Add;
+            var own = new ContentLevels(0.4f, 1, Shadow: 0);
+            Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+            effects.SetWindowLevels(target.Handle, own);
+            nint first = effects.OverlayOf(target.Handle);
+
+            effects.LoseDevice(target.Handle);
+            Pump(() => effects.Restarting(target.Handle));
+            Assert.True(effects.Restarting(target.Handle), "The effect wasn't set to start again.");
+            Pump(() => effects.Has(target.Handle, ContentLook.Glass), 5000);
+            Assert.True(effects.Has(target.Handle, ContentLook.Glass), "The effect didn't start again.");
+            Assert.NotEqual(first, effects.OverlayOf(target.Handle));
+            Assert.Equal(own, effects.LevelsOf(target.Handle));
+            Assert.Empty(problems);
+
+            effects.LoseDevice(target.Handle);
+            Pump(() => problems.Count > 0);
+            Assert.False(effects.Has(target.Handle));
+            Assert.False(effects.Restarting(target.Handle));
+            Assert.Single(problems);
+            Assert.False(WindowInfo.IsConcealed(target.Handle));
         });
     }
 

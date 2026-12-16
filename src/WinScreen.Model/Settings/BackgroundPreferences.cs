@@ -100,27 +100,23 @@ public sealed record ItemGlass
     public int PagePercent { get; init; } = 15;
     public int TextPercent { get; init; } = 100;
     public int FadeRangePercent { get; init; } = 100;
-    public Glass.GlassText TextColor { get; init; }
+    public WinScreen.Glass.GlassText TextColor { get; init; }
     public int ShadowPercent { get; init; } = 100;
     public int ShadowWidth { get; init; } = TextShadowLevels.Width;
     // Read by copies from before 1.5.3 only.
     public bool TextShadow => ShadowPercent > 0;
 
-    internal static ItemGlass From(AppGlassLevels levels) => new()
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GlassLevels Glass
     {
-        PagePercent = levels.BackgroundPercent, TextPercent = levels.TextPercent, FadeRangePercent = levels.FadeRangePercent,
-        TextColor = levels.TextColor, ShadowPercent = levels.ShadowPercent, ShadowWidth = levels.ShadowWidth,
-    };
+        get => new(PagePercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth);
+        init => (PagePercent, TextPercent, FadeRangePercent, TextColor, ShadowPercent, ShadowWidth) =
+            (value.PagePercent, value.TextPercent, value.FadeRangePercent, value.TextColor, value.ShadowPercent, value.ShadowWidth);
+    }
 
-    internal ItemGlass Validated() => this with
-    {
-        PagePercent = Math.Clamp(PagePercent, 0, 100),
-        TextPercent = Math.Clamp(TextPercent, 0, 100),
-        FadeRangePercent = Math.Clamp(FadeRangePercent, 1, EffectPreferences.MostFadeRange),
-        TextColor = Enum.IsDefined(TextColor) ? TextColor : WinScreen.Glass.GlassText.AsItIs,
-        ShadowPercent = Math.Clamp(ShadowPercent, 0, 100),
-        ShadowWidth = Math.Clamp(ShadowWidth, TextShadowLevels.Thinnest, TextShadowLevels.Widest),
-    };
+    internal static ItemGlass From(AppGlassLevels levels) => new() { Glass = levels.Glass };
+
+    internal ItemGlass Validated() => this with { Glass = Glass.Validated() };
 }
 
 // A background is one picture or video, or several taking turns. The first is kept in File, Fit, Volume, Speed and

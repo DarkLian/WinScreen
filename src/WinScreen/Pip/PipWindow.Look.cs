@@ -12,14 +12,28 @@ public sealed partial class PipWindow
 
     internal ViewLook Look => _look;
 
+    private Func<string, (float Page, float Text, float Colors)> _darkLevelsOf = _ => (ViewLook.PageLevel, 1, 0);
+
+    // Dark mode's page, text and keep-colours levels for an app (by name without ".exe"), so a view's Dark matches the
+    // window's.
+    internal void UseDarkLevels(Func<string, (float Page, float Text, float Colors)> levelsOf)
+    {
+        _darkLevelsOf = levelsOf;
+        SetLook(_look);
+    }
+
     internal void SetLook(ViewLook look)
     {
-        look = look.Validated();
+        (float page, float text, float colors) = _darkLevelsOf(_program);
+        look = (look with { DarkPage = page, DarkText = text, DarkColors = colors }).Validated();
         if (look == _look) return;
         _look = look;
         _thumbnail?.SetLook(look);
         Diagnostics.Log.Event("view.look", ("brightness", look.Brightness), ("contrast", look.Contrast), ("dark", look.Dark));
     }
+
+    // Dark mode's levels changed in Settings.
+    internal void FollowDarkLevels() => SetLook(_look);
 
     private ToolStripMenuItem BuildLookItem()
     {

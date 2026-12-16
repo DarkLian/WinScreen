@@ -19,10 +19,7 @@ internal static class ModelBehaviour
 
     extension(AppGlassLevels levels)
     {
-        internal ContentLevels Levels =>
-            new(levels.BackgroundPercent / 100f, levels.TextPercent / 100f, levels.FadeRangePercent / 100f, TextColor: levels.TextColor,
-                Shadow: levels.ShadowPercent / 100f, ShadowWidth: levels.ShadowWidth, DarkPage: levels.DarkPagePercent / 100f,
-                DarkText: levels.DarkTextPercent / 100f, DarkColors: levels.DarkColorsPercent / 100f);
+        internal ContentLevels Levels => ContentLevels.Of(levels.Glass, levels.Dark);
     }
 
     extension(BackgroundPreferences backgrounds)
@@ -38,13 +35,7 @@ internal static class ModelBehaviour
 
     extension(BackgroundItem item)
     {
-        internal BackdropChoice Backdrop => new(item.File, item.Fit, item.Volume, item.Speed, item.Brightness, item.GlassLevels?.Over);
-    }
-
-    extension(ItemGlass glass)
-    {
-        internal GlassOver Over => new(glass.PagePercent / 100f, glass.TextPercent / 100f, glass.FadeRangePercent / 100f, glass.TextColor,
-            glass.ShadowPercent / 100f, glass.ShadowWidth);
+        internal BackdropChoice Backdrop => new(item.File, item.Fit, item.Volume, item.Speed, item.Brightness, item.GlassLevels?.Glass);
     }
 
     extension(PipPreset preset)

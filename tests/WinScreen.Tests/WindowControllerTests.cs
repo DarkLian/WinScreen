@@ -478,6 +478,30 @@ public class WindowControllerTests
             "Background didn't come back.");
     }
 
+    // Glass takes the colour the window draws most, read from the window itself: read off the screen, a window covering
+    // most of it chose the colour.
+    [Fact]
+    public void Glass_takes_the_windows_own_page_colour_when_another_window_covers_most_of_it()
+    {
+        using var back = new TargetProcess(Spot, "1E64C8");
+        using var front = new TargetProcess(Spot, "202020,202020,FFFFFF");
+        using var cover = new TargetProcess(new Rectangle(Spot.Left + 100, Spot.Top, Spot.Width, Spot.Height), "1EC81E");
+        Desktop.GainForegroundRights();
+        Desktop.Activate(back.Handle);
+        Desktop.Activate(front.Handle);
+        Desktop.Activate(cover.Handle);
+        var background = new Rectangle(Spot.Left + 40, Spot.Top + 80, 30, 30);
+        Assert.True(Desktop.WaitFor(() => Desktop.IsNear(Desktop.ColorOnScreen(background), Color.FromArgb(0x20, 0x20, 0x20))));
+
+        var windows = NewController();
+        Assert.True(windows.ToggleGlass(front.Handle));
+
+        Color blue = Color.FromArgb(0x1E, 0x64, 0xC8);
+        Assert.True(Desktop.WaitFor(() => Desktop.IsNear(Desktop.ColorOnScreen(background), blue)),
+            $"Background showed {Desktop.ColorOnScreen(background)}.");
+        windows.RestoreAll();
+    }
+
     [Fact]
     public void Restore_all_ends_glass()
     {

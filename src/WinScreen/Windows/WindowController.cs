@@ -221,9 +221,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
                 // Its colour is read off the screen, where a hidden window isn't.
                 if (state.Hidden || state.PlacementBeforePeek is not null)
                     throw new WindowOperationException(T("errors.window.showFirst"));
-                if (!User32.GetWindowRect(window, out Rect r))
+                if (!User32.IsWindow(window))
                     throw Failure(T("actions.readPosition"), window);
-                after = ScreenColors.MostCommon(Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+                after = ScreenColors.MostCommonOf(window);
             }
 
             EnsureLayeringSafe(state);

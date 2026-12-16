@@ -287,3 +287,64 @@ public sealed class PageColourTests
     }
 }
 
+// A view's Picture -> Dark is Dark mode's own formula, on the card and for copies taken from the view.
+public sealed class ViewDarkTests
+{
+    [Theory]
+    [InlineData(25f / 255, 1f, 0f)]
+    [InlineData(0.3f, 0.8f, 0f)]
+    [InlineData(0.1f, 1f, 1f)]
+    public unsafe void A_copy_is_darkened_as_the_card_darkens_the_view(float page, float text, float colors)
+    {
+        const string Probe = """
+            RWStructuredBuffer<float4> io : register(u0);
+            cbuffer Levels : register(b0) { float4 levels; };
+            [numthreads(64,1,1)]
+            void Main(uint3 id : SV_DispatchThreadID) { float3 c = io[id.x].rgb; io[id.x] = float4(Darkened(c, c, levels.x, levels.y, levels.z), 1); }
+            """;
+        var random = new Random(3);
+        var colours = new System.Numerics.Vector4[256];
+        for (int i = 0; i < colours.Length; i++)
+            colours[i] = new(random.NextSingle(), random.NextSingle(), random.NextSingle(), 1);
+        colours[0] = new(1, 1, 1, 1);
+        colours[1] = new(0, 0, 0, 1);
+        colours[2] = new(1, 0, 0, 1);
+        using var warp = new WarpPasses();
+        byte[] code = Vortice.D3DCompiler.Compiler.Compile(ContentShaders.Flip + Probe, "Main", "probe", "cs_5_0").ToArray();
+        using var shader = warp.Device.CreateComputeShader(code);
+        using var levels = warp.Device.CreateBuffer(new Vortice.Direct3D11.BufferDescription(16, Vortice.Direct3D11.BindFlags.ConstantBuffer));
+        var values = new System.Numerics.Vector4(page, text, colors, 0);
+        warp.Context.UpdateSubresource(in values, levels);
+        Vortice.Direct3D11.ID3D11Buffer io;
+        fixed (System.Numerics.Vector4* start = colours)
+            io = warp.Device.CreateBuffer(new Vortice.Direct3D11.BufferDescription(256 * 16, Vortice.Direct3D11.BindFlags.UnorderedAccess,
+                Vortice.Direct3D11.ResourceUsage.Default, Vortice.Direct3D11.CpuAccessFlags.None, Vortice.Direct3D11.ResourceOptionFlags.BufferStructured, 16),
+                new Vortice.Direct3D11.SubresourceData((nint)start));
+        using (io)
+        using (var view = warp.Device.CreateUnorderedAccessView(io))
+        using (var staging = warp.Device.CreateBuffer(new Vortice.Direct3D11.BufferDescription(256 * 16, Vortice.Direct3D11.BindFlags.None,
+                   Vortice.Direct3D11.ResourceUsage.Staging, Vortice.Direct3D11.CpuAccessFlags.Read, Vortice.Direct3D11.ResourceOptionFlags.BufferStructured, 16)))
+        {
+            warp.Context.CSSetShader(shader);
+            warp.Context.CSSetConstantBuffer(0, levels);
+            warp.Context.CSSetUnorderedAccessView(0, view);
+            warp.Context.Dispatch(4, 1, 1);
+            warp.Context.CSSetUnorderedAccessView(0, null);
+            warp.Context.CopyResource(staging, io);
+            var map = warp.Context.Map(staging, 0, Vortice.Direct3D11.MapMode.Read);
+            try
+            {
+                var shown = (System.Numerics.Vector4*)map.DataPointer;
+                var look = new Pip.ViewLook(Dark: true, DarkPage: page, DarkText: text, DarkColors: colors);
+                for (int i = 0; i < colours.Length; i++)
+                {
+                    var c = new System.Numerics.Vector3(colours[i].X, colours[i].Y, colours[i].Z);
+                    System.Numerics.Vector3 copy = look.Apply(c);
+                    var card = new System.Numerics.Vector3(shown[i].X, shown[i].Y, shown[i].Z);
+                    Assert.True((copy - card).Length() < 0.002f, $"{c}: copy {copy}, card {card}");
+                }
+            }
+            finally { warp.Context.Unmap(staging, 0); }
+        }
+    }
+}

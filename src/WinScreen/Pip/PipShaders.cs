@@ -5,7 +5,7 @@ internal static class PipShaders
     // Same coverage integration in CS5 and PS4. Integer loads give exact edges at 1:1.
     // options.y is the scaling (PipScaling): 0 Auto, 1 Crisp (nearest texel when enlarging), 2 Smooth (linear), 3 Auto without
     // the cubic filters (Windows' software renderer, where every extra texel read is the processor's).
-    internal const string Source = """
+    internal const string Source = Glass.ContentShaders.Flip + """
         Texture2D<float4> sourceTexture : register(t0);
         SamplerState linearSampler : register(s0);
         cbuffer Geometry : register(b0) {
@@ -13,8 +13,9 @@ internal static class PipShaders
             float4 selection; float4 options;
             // orient: quarter turns clockwise, mirrored left to right (1), and the upright picture's size.
             float4 orient;
-            // look: brightness and contrast (-1 to 1), Dark (1); ViewLook.Apply does the same for copies.
-            float4 look;
+            // look: brightness and contrast (-1 to 1), Dark (1); dark: Dark's page, text and keep-colours levels.
+            // ViewLook.Apply does the same for copies.
+            float4 look; float4 dark;
         };
         // Reads stay inside the crop, whose edge texels repeat beyond it as the frame's do: what lies outside a crop
         // never bleeds into its edge.
@@ -24,12 +25,8 @@ internal static class PipShaders
         }
         float luma(float4 c) { return dot(c.rgb, float3(0.299, 0.587, 0.114)); }
         float3 looked(float3 c) {
-            if (look.z == 1) {
-                float light = dot(c, float3(0.3,0.59,0.11));
-                float3 hue = c - light;
-                float coloured = smoothstep(0.04, 0.12, length(hue));
-                c = 25.0 / 255 + saturate(lerp(1 - c + 2 * hue, c + (1 - 2 * light), coloured)) * (1 - 25.0 / 255);
-            }
+            // After scaling there are no neighbours to read, so the pixel's own colour stands for them.
+            if (look.z == 1) c = Darkened(c, c, dark.x, dark.y, dark.z);
             if (look.x != 0) c = pow(saturate(c), exp2(-1.5 * look.x));
             if (look.y != 0) c = saturate((c - 0.5) * (look.y >= 0 ? 1 + 2 * look.y : 1 + look.y) + 0.5);
             return c;

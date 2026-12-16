@@ -15,8 +15,23 @@ namespace WinScreen.Glass;
 
 internal enum ContentLook { Glass, Dark }
 
+// The levels as the shaders take them, 0 to 1 (fade range up to 6.5); from the settings' percentages in one place.
 internal readonly record struct ContentLevels(float Background, float Text, float FadeRange = 1, bool Plain = false,
-    GlassText TextColor = GlassText.AsItIs, float Shadow = 1, int ShadowWidth = Settings.TextShadowLevels.Width, float DarkPage = 0.1f, float DarkText = 1, float DarkColors = 0);
+    GlassText TextColor = GlassText.AsItIs, float Shadow = 1, int ShadowWidth = Settings.TextShadowLevels.Width, float DarkPage = 0.1f, float DarkText = 1, float DarkColors = 0)
+{
+    internal static ContentLevels Of(Settings.GlassLevels glass, Settings.DarkLevels dark) => new ContentLevels(0, 0).WithGlass(glass).WithDark(dark);
+
+    internal ContentLevels WithGlass(Settings.GlassLevels glass) => this with
+    {
+        Background = glass.PagePercent / 100f, Text = glass.TextPercent / 100f, FadeRange = glass.FadeRangePercent / 100f,
+        TextColor = glass.TextColor, Shadow = glass.ShadowPercent / 100f, ShadowWidth = glass.ShadowWidth,
+    };
+
+    internal ContentLevels WithDark(Settings.DarkLevels dark) => this with
+    {
+        DarkPage = dark.PagePercent / 100f, DarkText = dark.TextPercent / 100f, DarkColors = dark.ColorsPercent / 100f,
+    };
+}
 
 internal sealed unsafe class ContentOverlay : Form
 {
@@ -88,6 +103,27 @@ internal sealed unsafe class ContentOverlay : Form
 
     public event Action<string>? Failed;
 
+    // The graphics card was reset or removed (a driver update, a hang Windows recovered from): the effect can start again.
+    public event Action? DeviceLost;
+
+    private volatile bool _loseDevice;
+
+    // For tests: the next pass fails as a reset graphics card does.
+    internal void LoseDevice()
+    {
+        _loseDevice = true;
+        Wake();
+    }
+
+    private const int DeviceRemoved = unchecked((int)0x887A0005), DeviceHung = unchecked((int)0x887A0006), DeviceReset = unchecked((int)0x887A0007);
+
+    private int? DeviceLostBy(Exception failure)
+    {
+        int code = failure is SharpGen.Runtime.SharpGenException sharp ? sharp.ResultCode.Code : failure.HResult;
+        if (code is DeviceRemoved or DeviceHung or DeviceReset) return (_device?.DeviceRemovedReason.Code is { } reason && reason != 0) ? reason : code;
+        try { return _device?.DeviceRemovedReason.Code is { } reason && reason != 0 ? reason : null; }
+        catch (ObjectDisposedException) { return null; }
+    }
 
     // With the file or link that couldn't be opened or stopped playing, and whether it is a file that isn't there.
     public event Action<string, bool>? BackdropFailed;
@@ -542,6 +578,7 @@ internal sealed unsafe class ContentOverlay : Form
                 if (WaitForWork(wait) == 1)
                     break;
 
+                if (_loseDevice) throw new SharpGen.Runtime.SharpGenException(new SharpGen.Runtime.Result(DeviceReset));
                 bool redraw = false;
                 bool changed = _changed;
                 _changed = false;
@@ -768,8 +805,13 @@ internal sealed unsafe class ContentOverlay : Form
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
         {
-            if (!_stopping)
-                Post(() => Failed?.Invoke(Localization.UiText.T("errors.glass.stopped")));
+            if (_stopping) { }
+            else if (DeviceLostBy(failure) is { } code)
+            {
+                Diagnostics.Log.Event("effect.deviceLost", ("code", Diagnostics.LogValue.Code(code)));
+                Post(() => DeviceLost?.Invoke());
+            }
+            else Post(() => Failed?.Invoke(Localization.UiText.T("errors.glass.stopped")));
         }
         finally
         {
@@ -950,7 +992,7 @@ internal sealed unsafe class ContentOverlay : Form
     {
         ContentLevels levels = _levels.Value;
         if (_look != ContentLook.Glass || levels.Plain || _showing?.Glass is not { } own) return levels;
-        return levels with { Background = own.Page, Text = own.Text, FadeRange = own.FadeRange, TextColor = own.TextColor, Shadow = own.Shadow, ShadowWidth = own.ShadowWidth };
+        return levels.WithGlass(own);
     }
 
     private static void DisposeAll(params IDisposable?[] items)
