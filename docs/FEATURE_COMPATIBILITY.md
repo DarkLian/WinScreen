@@ -193,7 +193,7 @@ the window's pace, about 60 a second. A pinned window's border moves with the wi
 | Picture-in-Picture | ⚠️ The effect is turned off first. |
 | WinScreen restarting or updating | ✅ Since 16 Dec 2026, with **Bring back Glass and Dark mode when WinScreen starts again** on (the default): the same windows get their look, own levels, own background and the item showing back about 1.5 s after start. Not after a crash or a sign-out, and not for windows that closed meanwhile (`Glass/EffectSession.cs`, `EffectCommandTests`). |
 | Windows switching between light and dark mode | ✅ With **Dark mode follows Windows** on: light mode takes Dark off, dark mode puts it back on the same windows (`TrayApplication.FollowWindowsDark`). |
-| Another app's window as a background | ✅ / ⚠️ Since 16 Dec 2026 (Add a window): the app's largest window is shown live, even while a view keeps it hidden. With the app closed nothing shows and WinScreen looks again every 2 s. A minimized window can't be shown (`Glass/WindowBackdrop.cs`). |
+| Another app's window as a background | ✅ / ⚠️ Since 16 Dec 2026 (Add a window): the app's largest window is shown live, even while a view keeps it hidden. With the app closed nothing shows and WinScreen looks again every 2 s. A minimized window can't be shown: another window of the app shows instead, or the last picture stays until one does; Glass stays on that window until it goes (`Glass/WindowBackdrop.cs`). |
 | Remember setup | ✅ Remembers Dark mode or Glass (Glass since 16 Dec 2026), not a window's own levels or background. |
 
 **Own transparency** windows (the app made itself see-through): Opacity, Click-through, hiding and Glass are refused
