@@ -64,7 +64,7 @@ internal static class CaptureBorder
     }
 
     // The Store edition: Windows asks the person, so not at start but when a view or an effect first wants the border
-    // gone (owner, 12 Dec 2026). An answer given before is taken as it is.
+    // gone. An answer given before is taken as it is.
     internal static void AskWhenNeeded(SynchronizationContext ui, Func<bool?> earlier)
     {
         lock (Gate)

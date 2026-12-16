@@ -374,6 +374,29 @@ public class InvariantTests
         Assert.True(outside.Count == 0, string.Join(Environment.NewLine, outside.Select(pair => $"{pair.Key}: {pair.Value}")));
     }
 
+    // Dates, owner reports and audit or roadmap numbers belong in the local docs; a comment holds what the code can't
+    // show (AGENTS "Source Code Comments", TD-82, PIP-556). INV-nn pointers may stay.
+    private static readonly Regex DatedNote = new(
+        """\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\b(?:TD|PIP|EFF|ANC|CMP)-\d+\b|\(D\d+\)|\bP[0-3]-\d+\b""");
+
+    internal static List<string> DatedComments(IEnumerable<KeyValuePair<string, string>> sources) =>
+        [.. sources.SelectMany(pair => Comments.Matches(Strings.Replace(pair.Value, m => new string(' ', m.Length)))
+            .Where(comment => DatedNote.IsMatch(comment.Value))
+            .Select(comment => $"{pair.Key}: {comment.Value.Trim()}"))];
+
+    [Fact]
+    public void Comments_in_the_program_carry_no_dates_owner_notes_or_audit_numbers()
+    {
+        List<string> found = DatedComments(Sources.Value);
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+        Assert.Equal(5, DatedComments(new Dictionary<string, string>
+        {
+            ["A.cs"] = "// (owner, 12 Dec 2026)\n// The owner, 28 Nov: no\n// tells instead (D14).\n// see TD-82\n/* P1-9 */\n" +
+                       "// INV-20 keeps it; Windows 10 2004 and later; 1920 pixels; Windows 10 may refuse; the token's owner, which\n" +
+                       "string s = \"// 12 Dec\";",
+        }).Count);
+    }
+
     [Fact]
     public void The_ratchet_fails_when_a_count_grows_or_shrinks_without_its_baseline()
     {

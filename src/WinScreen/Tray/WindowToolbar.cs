@@ -291,7 +291,7 @@ public sealed class WindowToolbar : Form
         return (bar, ToolbarGeometry.CaptionButtonsZone(window, area, reserved, caption));
     }
 
-    // The owner, 28 Nov: one look with the pointer a few pixels off the bar was enough to close it.
+    // One look with the pointer a few pixels off the bar must not close it.
     private void StayOrHide(Point cursor)
     {
         if (!TargetIsCurrent(sameBounds: false))
@@ -343,7 +343,7 @@ public sealed class WindowToolbar : Form
             return drawn.Contains(cursor);
         nint wanted = trigger == ToolbarTrigger.MinimizeButton ? User32.HTMINBUTTON : User32.HTCAPTION;
         if (Answers(window, cursor).Contains(wanted)) return true;
-        // A browser's tabs answer "content" (the owner, 28 Nov: no bar over a Chrome tab), yet they share their row
+        // A browser's tabs answer "content" (no bar over a tab), yet they share their row
         // with the window's own minimize, maximize and close buttons: that row is the title bar.
         return trigger == ToolbarTrigger.TitleBar && Answer(window, cursor) == User32.HTCLIENT && InButtonRow(window, cursor.Y);
     }

@@ -1310,7 +1310,7 @@ public sealed partial class PipWindow : Form
     // Why the pointer last moved over the view without starting a visit; for tests.
     internal string NoVisitBecause { get; private set; } = "";
 
-    // Interactive only: in Watch only a click shows nothing (owner, 12 Dec 2026).
+    // Interactive only: in Watch only a click shows nothing.
     internal bool OpensOriginalOnClick => _origin.IsWindow && _hideItem.Checked && _interactiveItem.Checked && ShowsOriginalOnly;
 
     internal bool UsingOriginal => _usingOriginal;

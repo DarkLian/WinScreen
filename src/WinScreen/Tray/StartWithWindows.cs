@@ -107,8 +107,8 @@ public sealed class StartWithWindows(string keyPath = StartWithWindows.RunKey, I
     }
 
     // The helper's task starts the starter in the protected copy. The one elevated copy (no helper) updates itself where
-    // it is installed, which a copy under Program Files couldn't, so its task starts the program itself, as before
-    // (owner, 8 Dec 2026). A build without the starter makes no helper task rather than a weaker one.
+    // it is installed, which a copy under Program Files couldn't, so its task starts the program itself, as before.
+    // A build without the starter makes no helper task rather than a weaker one.
     private string TaskCommand()
     {
         if (_copy is null || TaskArguments != AppRoles.HelperArgument) return Command;

@@ -925,7 +925,7 @@ public sealed partial class TrayApplication : ApplicationContext
         });
         Part(() =>
         {
-            // A copy that can't install (a portable one) tells instead (D14). Off means no network at all.
+            // A copy that can't install (a portable one) tells instead. Off means no network at all.
             bool looking = _settings.Updates != UpdateMode.Off && !StorePackage.Installed;
             bool installing = _settings.Updates == UpdateMode.Install && VelopackUpdateSession.IsInstalled;
             if (looking && !_updatesWereOn)
