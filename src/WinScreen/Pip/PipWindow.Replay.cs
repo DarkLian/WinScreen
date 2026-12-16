@@ -74,7 +74,7 @@ public sealed partial class PipWindow
             // Windows' own to the hardware one when the check, still running on the first replay of a run, passes.
             VideoFileWriter.CheckHardware();
             _replaySoftware = !VideoFileWriter.HardwareProven;
-            if (_replaySoftware && !VideoFileWriter.HardwareCheck.IsCompleted) UseHardwareOnceProven();
+            if (_replaySoftware) UseHardwareOnceProven();
             _replayTurn.Start();
             StartReplayPart();
         }
