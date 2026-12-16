@@ -116,6 +116,61 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
         }
     }
 
+    // The first replay of a run starts while the hardware encoder check is still running (about half a second on an RX
+    // 9060 XT). It used to stay on Windows' own encoder for as long as it ran, about 50 % of one core against 11 % for
+    // every later replay; it moves to the hardware encoder as soon as the check passes.
+    [WgcFact]
+    public void A_replay_started_before_the_encoder_check_passes_moves_to_the_hardware_encoder()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        VideoFileWriter.CheckHardware();
+        VideoFileWriter.HardwareCheck.Wait(TimeSpan.FromSeconds(8));
+        bool realHardware = VideoFileWriter.HardwareProven;
+        var checkField = typeof(VideoFileWriter).GetField("_hardwareCheck", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        object? realCheck = checkField.GetValue(null);
+        var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string folder = Directory.CreateTempSubdirectory("winscreen-replay-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E,1E64C8");
+        target.Animate(30);
+        checkField.SetValue(null, pending.Task);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var view = new PipWindow(target.Handle, new WindowController([]))
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder, ReplaySeconds = () => 30 } };
+                view.ShowOnTop();
+                view.Location = new Point(900, 200);
+                var software = typeof(PipWindow).GetField("_replaySoftware", Private)!;
+                var order = typeof(PipWindow).GetField("_replayOrder", Private)!;
+                view.SetReplay(true);
+                Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                Assert.True((bool)software.GetValue(view)!);
+                PumpFor(1000);
+                long before = (long)order.GetValue(view)!;
+                pending.SetResult(true);
+                // Long before the ten-second turn.
+                Assert.True(Desktop.WaitFor(() => (long)order.GetValue(view)! > before, 2000, Application.DoEvents), "No new part started once the check passed.");
+                Assert.False((bool)software.GetValue(view)!);
+                var part = (ViewRecording)typeof(PipWindow).GetField("_replayPart", Private)!.GetValue(view)!;
+                PumpFor(1500);
+                view.SetReplay(false);
+                Assert.True(Desktop.WaitFor(() => part.Completion.IsCompleted, 10000, Application.DoEvents));
+                RecordingResult result = part.Completion.Result;
+                output.WriteLine($"Part after the check: {result.Frames} frames, hardware {result.Hardware}; this PC's check passes: {realHardware}");
+                Assert.Equal(0, result.Problem);
+                if (realHardware) Assert.True(result.Hardware);
+                view.Close();
+                PumpFor(300);
+            });
+        }
+        finally
+        {
+            checkField.SetValue(null, realCheck);
+            try { Directory.Delete(folder, true); } catch (IOException) { }
+        }
+    }
+
     private static readonly System.Reflection.BindingFlags Private =
         System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 

@@ -32,9 +32,10 @@ internal sealed class VideoFileWriter : IDisposable
     internal static bool Supported => Started.Value && CanEncode.Value;
 
     // A hardware encoder is used once it has finished a file of its own. One (AMD Radeon RX 9060 XT, driver
-    // 32.0.32029.2010) took every frame and never finished: the file stayed empty and Finalize never returned, with or
-    // without a device manager. So it is tried once per run on a scratch file, off to the side, and Windows' own
-    // encoder does the work until it passes, or for good if it never does.
+    // 32.0.32029.2010) has taken every frame and never finished: the file stayed empty and Finalize never returned, with
+    // or without a device manager; the same card and driver have also passed, in about half a second. So it is tried
+    // once per run on a scratch file, off to the side, and Windows' own encoder does the work until it passes, or for
+    // good if it never does.
     private static Task<bool>? _hardwareCheck;
     private const int HardwareCheckMilliseconds = 5000;
 

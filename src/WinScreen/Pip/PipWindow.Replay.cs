@@ -70,10 +70,11 @@ public sealed partial class PipWindow
             ClearOldReplays();
             _replayFailures = 0;
             _replayBuffers.Open();
-            // One encoder for the whole replay: parts from two encoders can't be joined without encoding again. Hardware
-            // only once it has proven itself before this.
+            // Parts from two encoders can't be joined without encoding again, so the encoder changes at most once: from
+            // Windows' own to the hardware one when the check, still running on the first replay of a run, passes.
             VideoFileWriter.CheckHardware();
             _replaySoftware = !VideoFileWriter.HardwareProven;
+            if (_replaySoftware && !VideoFileWriter.HardwareCheck.IsCompleted) UseHardwareOnceProven();
             _replayTurn.Start();
             StartReplayPart();
         }
@@ -88,6 +89,22 @@ public sealed partial class PipWindow
             _thumbnail?.Configure(BackendPreferences());
         }
         Diagnostics.Log.Event("view.replay", ("on", on));
+    }
+
+    // Windows' own encoder costs several times what a hardware one does at a view's size and rate. The parts before the
+    // change drop out of saves (VideoJoin.Joinable) and go as the newer ones fill the length.
+    private async void UseHardwareOnceProven()
+    {
+        try
+        {
+            bool proven = await VideoFileWriter.HardwareCheck;
+            await UiThread.Back(this);
+            if (!proven || !_replayOn || !_replaySoftware || _cleaned || IsDisposed) return;
+            _replaySoftware = false;
+            Diagnostics.Log.Event("view.replayHardware");
+            TurnReplayPart();
+        }
+        catch (Exception failure) { Unexpected(failure); }
     }
 
     // A new part, which ends the one before: the capture takes one recording at a time.
