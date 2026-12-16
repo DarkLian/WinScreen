@@ -233,10 +233,11 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         if (_disposed) return;
         _source.Require();
         _client = client;
-        if (_preferences.Backend == PipBackendPreference.Dwm && _advanced is null) return;
+        // Also in Standard mode: the display's rate is 60 until Windows has answered, and a recording keeps the rate its
+        // first frame had, so the answer must be in before Record moves the view to capture. Until it is, every tick asks.
         if (Stopwatch.GetElapsedTime(_lastDisplayCheck).TotalSeconds >= 1)
         {
-            _lastDisplayCheck = Stopwatch.GetTimestamp();
+            if (PipDisplay.RefreshKnown(_hwnd).IsCompleted) _lastDisplayCheck = Stopwatch.GetTimestamp();
             nint monitor = Native.User32.MonitorFromWindow(_hwnd);
             _sourceHz = _source.RefreshRate; _targetHz = PipDisplay.CachedRefresh(_hwnd);
             if (_monitor != 0 && _monitor != monitor && _advanced is not null && !_policy.Pinned)
@@ -245,6 +246,7 @@ internal sealed class PipBackendSelector : IPipRenderBackend
             }
             _monitor = monitor;
         }
+        if (_preferences.Backend == PipBackendPreference.Dwm && _advanced is null) return;
         if (_advanced is null && _preferences.Backend != PipBackendPreference.Dwm && !_policy.Pinned)
             Start();
         if (_advanced is not { } advanced) return;

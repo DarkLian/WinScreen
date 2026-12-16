@@ -387,6 +387,31 @@ public sealed class ViewRecordingEndToEndTests(Xunit.Abstractions.ITestOutputHel
         });
     }
 
+    // The display's rate is asked of Windows off the UI thread and is 60 until it answers. A Standard view didn't ask
+    // until Record moved it to capture, so the first recording of a run, or the first after a display change, took 60
+    // for its whole file (a 144 Hz display: later recordings 144).
+    [WgcFact]
+    public void A_standard_views_first_recording_after_the_display_rate_was_forgotten_has_the_displays_rate()
+    {
+        WithView(scene =>
+        {
+            scene.View.ApplyPipPreferences(new PipPreferences { Backend = PipBackendPreference.Dwm });
+            Assert.True(Desktop.WaitFor(() => scene.View.BackendKind == PipBackendKind.DwmThumbnail, 5000, () => scene.Pump(20)));
+            // As a display change does, and as a new run starts.
+            PipDisplay.InvalidateRefresh();
+            scene.Pump(1500);
+            ViewRecording recording = Start(scene);
+            scene.Target.Animate(60);
+            scene.Pump(1500);
+            scene.View.Run(AppCommand.ViewRecord);
+            RecordingResult result = Finished(scene, recording);
+            int display = PipDisplay.RefreshKnown(scene.View.Handle).Result;
+            using VideoFile video = VideoFile.Read(result.File!, _ => false);
+            output.WriteLine($"display {display} Hz, recorded {result.Rate}");
+            Assert.Equal(RecordingGeometry.RateFor(scene.View.BackendKind == PipBackendKind.WgcSoftware ? Math.Min(display, 30) : display, video.Size), result.Rate);
+        });
+    }
+
     [WgcFact]
     public void A_view_in_standard_mode_records_by_capture_and_goes_back_after()
     {
