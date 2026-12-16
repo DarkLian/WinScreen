@@ -17,8 +17,9 @@
 
 .PARAMETER Scenario
     Which scenarios to run; all by default. tray, toolbar, pinned, view, smooth30, smooth60, smooth3, dark (the filter kind),
-    darkpicture (picture-keeping Dark), visit. Not by default: glass, glasspicture (7680 x 4320), glassgif (the file given
-    as -Gif), glassvideo (the one given as -Video), glassgif3 (three windows with that GIF). Their files are made on the spot.
+    darkpicture (picture-keeping Dark), visit. Not by default: dark3 (Dark on three scrolling pages), glass, glasspicture
+    (7680 x 4320), glassgif (the file given as -Gif), glassvideo (the one given as -Video), glassgif3 (three windows with
+    that GIF). Their files are made on the spot.
 
 .PARAMETER MovePointer
     Lets the 'visit' scenario sweep the real pointer over a view used directly. Without it that scenario is skipped.
@@ -198,6 +199,8 @@ $scenarios = [ordered]@{
                   Setup = { foreach ($i in 1..3) { Start-Video "WinScreen perf video $i" (60 * $i) (60 * $i); Send-WinScreen 'OpenPip' "title:WinScreen perf video $i" } } }
     dark     = @{ Text = 'Dark on a scrolling page'; Settings = @{}
                   Setup = { Start-Video 'WinScreen perf page' -Scrolling; Send-WinScreen 'ToggleDark' 'title:WinScreen perf page' } }
+    dark3    = @{ Text = 'Dark on three scrolling pages'; Settings = @{}
+                  Setup = { foreach ($i in 1..3) { Start-Video "WinScreen perf page $i" (60 * $i) (60 * $i) -Scrolling; Send-WinScreen 'ToggleDark' "title:WinScreen perf page $i" } } }
     darkpicture = @{ Text = 'Picture-keeping Dark on a scrolling page'; Settings = @{ Effects = @{ PictureSafeDark = $true } }
                   Setup = { Start-Video 'WinScreen perf page' -Scrolling; Send-WinScreen 'ToggleDark' 'title:WinScreen perf page' } }
     visit    = @{ Text = 'One view with the pointer moving over it'; Settings = @{ Pip = @{ Backend = 'Dwm' } }
