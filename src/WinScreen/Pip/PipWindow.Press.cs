@@ -16,7 +16,7 @@ public sealed partial class PipWindow
         Offer(_pressFeedback.Note(outcome, Environment.TickCount64, CanOffer));
     }
 
-    private bool CanOffer => _hideItem.Checked && !_usingOriginal && !ShowsOriginalOnly;
+    private bool CanOffer => _keptHidden && !_usingOriginal && !ShowsOriginalOnly;
 
     internal void Offer(PressOffer offer)
     {

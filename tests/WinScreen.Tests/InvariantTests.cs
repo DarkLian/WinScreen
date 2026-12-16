@@ -397,6 +397,20 @@ public class InvariantTests
         }).Count);
     }
 
+    // PIP-544: a view's modes are its fields (_interactive, _keptHidden), not its menu's checkmarks. The two items are
+    // only drawn from them, in PipWindow.Menu.cs.
+    [Fact]
+    public void A_views_modes_are_never_read_from_its_menu_items()
+    {
+        var mention = new Regex("""_(?:interactiveItem|hideItem)\.Checked\b(?<assigned>\s*=(?!=))?""");
+        var found = new List<string>();
+        foreach (var (path, code) in Sources.Value.Where(pair => pair.Key.StartsWith("Pip/PipWindow", StringComparison.Ordinal)))
+            foreach (Match match in mention.Matches(WithoutComments(code)))
+                if (path != "Pip/PipWindow.Menu.cs" || !match.Groups["assigned"].Success)
+                    found.Add($"{path}: {match.Value}");
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+    }
+
     [Fact]
     public void The_ratchet_fails_when_a_count_grows_or_shrinks_without_its_baseline()
     {

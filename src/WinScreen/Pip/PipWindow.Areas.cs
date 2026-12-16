@@ -57,7 +57,7 @@ public sealed partial class PipWindow
         _zoom = PipGeometry.WholeView;
         if (HasAreas)
         {
-            if (_interactiveItem.Checked) SetInteractive(false);
+            if (_interactive) SetInteractive(false);
             EndLive(VisitEnd.Areas);
             DropHoverPreview();
         }

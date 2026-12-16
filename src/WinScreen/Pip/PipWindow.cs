@@ -131,6 +131,8 @@ public sealed partial class PipWindow : Form
     private SourcePopups? _popups;
     private int _popupTick;
     private bool _liveStartedZoomed;
+    // Used directly, and Keep hidden: the person's choices as they stand (PublishInteractionMode), drawn on the menu.
+    private bool _interactive, _keptHidden;
     // Close asked from the view: until the original goes, hides itself, asks something or CloseWait passes.
     private long _closeAskedAt;
     private const long CloseWait = 10_000;
@@ -293,7 +295,7 @@ public sealed partial class PipWindow : Form
     internal bool CanRetryCapture => _suspended || _thumbnail?.CanRetry == true;
     internal string InputDescription => _overrides.ClickThrough ? T("pip.state.clickThrough") :
         !_origin.IsWindow ? T("pip.input.viewOnly") :
-        _interactiveItem.Checked ? T("pip.interactive") : T("pip.input.viewOnly");
+        _interactive ? T("pip.interactive") : T("pip.input.viewOnly");
     internal string MenuTitle
     {
         get
@@ -310,7 +312,7 @@ public sealed partial class PipWindow : Form
         _suspended ? T("pip.state.suspended") : _thumbnail?.StatusText ?? T("common.unavailable"),
         Frozen ? T("pip.state.frozen") : "",
         InputDescription,
-        _hideItem.Checked ? T("pip.state.originalHidden") : "",
+        _keptHidden ? T("pip.state.originalHidden") : "",
         _awayFrom != Guid.Empty ? T("pip.state.awayHidden") : "",
         _minimizedOriginal ? T("pip.state.minimizedHidden") : "",
     }.Where(value => value.Length > 0));
@@ -367,7 +369,7 @@ public sealed partial class PipWindow : Form
             TaskbarProxy = new PipTaskbarProxy(_origin.Title, _sourceIcon, Bounds, TaskbarPreview, ResumeView, Close);
         CheckState();
         CheckRequest(before, ViewState.Request.Minimize);
-        Diagnostics.Log.Event("view.minimized", ("program", Diagnostics.LogValue.ProgramOf(_source)), ("hidden", _hideItem.Checked),
+        Diagnostics.Log.Event("view.minimized", ("program", Diagnostics.LogValue.ProgramOf(_source)), ("hidden", _keptHidden),
             ("foreground", Diagnostics.LogValue.ProgramOf(User32.GetForegroundWindow())));
     }
 
@@ -592,9 +594,9 @@ public sealed partial class PipWindow : Form
 
     private Size WholeSize() => _thumbnail is null ? Size.Empty : _origin.Whole(_thumbnail.SourceSize).Size;
 
-    internal bool KeepsUpdating => _hideItem.Checked;
+    internal bool KeepsUpdating => _keptHidden;
 
-    internal bool IsInteractive => _interactiveItem.Checked;
+    internal bool IsInteractive => _interactive;
 
     internal void ApplyPreset(PipPreset preset)
     {
@@ -609,7 +611,7 @@ public sealed partial class PipWindow : Form
         _crop = preset.CropFor(WholeSize());
         _areas = _crop.IsEmpty || preset.Areas is not { } areas ? []
             : [.. areas.Select(area => area.Within(WholeSize())).Take(ViewAreas.Most - 1)];
-        if (HasAreas && _interactiveItem.Checked) SetInteractive(false);
+        if (HasAreas && _interactive) SetInteractive(false);
         _thumbnail?.Configure(BackendPreferences());
         _zoom = PipGeometry.WholeView;
         if (preset.Covers is { } covers)
@@ -766,8 +768,8 @@ public sealed partial class PipWindow : Form
     // a window that can't be hidden just stays as it is, unsaid.
     internal void HideOriginalByDefault()
     {
-        if (!_origin.IsWindow || _hideItem.Checked) return;
-        ChangeInteractionMode(_interactiveItem.Checked, true, quiet: true);
+        if (!_origin.IsWindow || _keptHidden) return;
+        ChangeInteractionMode(_interactive, true, quiet: true);
     }
 
     internal void InteractiveByDefault()
@@ -802,9 +804,9 @@ public sealed partial class PipWindow : Form
         }
         // Hidden only while the person is on another desktop, or because they minimized it, isn't their Keep hidden:
         // the menu, the saved setup and the state line don't show it.
-        _hideItem.Checked = hidden && _awayFrom == Guid.Empty && !_minimizedOriginal;
-        _interactiveItem.Checked = interactive && hidden;
-        _hideItem.Enabled = !_interactiveItem.Checked;
+        _keptHidden = hidden && _awayFrom == Guid.Empty && !_minimizedOriginal;
+        _interactive = interactive && hidden;
+        DrawModeItems();
     }
 
     private bool SetConcealment(bool hidden, bool quiet = false, bool keepOnTaskbar = false)
@@ -913,7 +915,7 @@ public sealed partial class PipWindow : Form
         if (m.Msg == User32.WM_NCHITTEST && !_overrides.ClickThrough)
         {
             var point = new Point((short)m.LParam.ToInt64(), (short)(m.LParam.ToInt64() >> 16));
-            int hit = _interactiveItem.Checked
+            int hit = _interactive
                 ? PipGeometry.SizingHit(point, Bounds, Dpi.Scale(PipGeometry.DirectEdgeBand, DeviceDpi), Dpi.Scale(PipGeometry.DirectCornerBand, DeviceDpi))
                 : PipGeometry.SizingHit(point, Bounds, Dpi.Scale(PipGeometry.EdgeBand, DeviceDpi));
             if (hit != 0) { m.Result = hit; return; }
@@ -947,7 +949,7 @@ public sealed partial class PipWindow : Form
         {
             _pressVisit = null;
             MouseButtons button = m.Msg == WM_RBUTTONDOWN ? MouseButtons.Right : MouseButtons.Left;
-            if (_live is null && _interactiveItem.Checked &&
+            if (_live is null && _interactive &&
                 (button == MouseButtons.Right || (m.WParam.ToInt64() & 0x0008) == 0 && AdministratorInFront()) &&
                 GivePressToVisit(ClientPointOf(m.LParam), button)) return;
         }
@@ -1092,7 +1094,7 @@ public sealed partial class PipWindow : Form
         PointedAt = Environment.TickCount64;
         _panning = false; // A release lost to another window mustn't turn this press into a pan.
         // Only while watching: used directly, the press is the app's.
-        if (CanPan && !_interactiveItem.Checked &&
+        if (CanPan && !_interactive &&
             (e.Button == MouseButtons.Middle || e.Button == MouseButtons.Left && _shiftAtPress && !_controlAtPress))
         {
             _panning = true;
@@ -1120,9 +1122,9 @@ public sealed partial class PipWindow : Form
     {
         base.OnMouseMove(e);
         PointedAt = Environment.TickCount64;
-        if (_interactiveItem.Checked && e.Button == MouseButtons.None && !_pressed)
+        if (_interactive && e.Button == MouseButtons.None && !_pressed)
             BeginLive(e.Location);
-        else if (_interactiveItem.Checked)
+        else if (_interactive)
             NoVisitBecause = $"move with {e.Button}, pressed {_pressed}";
         if (_panning && (e.Button & _panButton) != 0)
         {
@@ -1290,7 +1292,7 @@ public sealed partial class PipWindow : Form
         LetGoOfReplay();
         _thumbnail?.Dispose();
         _thumbnail = null;
-        if ((_hideItem.Checked || _awayFrom != Guid.Empty || _minimizedOriginal) && _origin.IsAvailable)
+        if ((_keptHidden || _awayFrom != Guid.Empty || _minimizedOriginal) && _origin.IsAvailable)
             ChangeInteractionMode(false, false);
         _popups?.ShowAll();
         DropHoverPreview();
@@ -1319,7 +1321,7 @@ public sealed partial class PipWindow : Form
             }
             if (target.OriginalMinimized) HideAsMinimized(backOnTaskbar: !_offTaskbarBeforeInteractive);
             else ChangeInteractionMode(target.Interactive, target.Hidden, quiet);
-            if (on && _interactiveItem.Checked && _overrides.ClickThrough)
+            if (on && _interactive && _overrides.ClickThrough)
                 Overrides = _overrides with { ClickThrough = false };
         }
         finally { CheckRequest(before, request, hiddenBefore, minimizedBefore); }
@@ -1331,7 +1333,7 @@ public sealed partial class PipWindow : Form
     internal string NoVisitBecause { get; private set; } = "";
 
     // Interactive only: in Watch only a click shows nothing.
-    internal bool OpensOriginalOnClick => _origin.IsWindow && _hideItem.Checked && _interactiveItem.Checked && ShowsOriginalOnly;
+    internal bool OpensOriginalOnClick => _origin.IsWindow && _keptHidden && _interactive && ShowsOriginalOnly;
 
     internal bool UsingOriginal => _usingOriginal;
 
@@ -1344,7 +1346,7 @@ public sealed partial class PipWindow : Form
         return ViewState.ProblemOf(CurrentModes());
     }
 
-    private ViewState.Modes CurrentModes() => new(Interactive: _interactiveItem.Checked, Hidden: _hideItem.Checked,
+    private ViewState.Modes CurrentModes() => new(Interactive: _interactive, Hidden: _keptHidden,
         Visiting: _live is not null, Suspended: _suspended, InputPaused: _inputPaused, UsingOriginal: _usingOriginal,
         MayInteract: CanInteract, TakingDrop: _dropSince != 0, Away: _awayFrom != Guid.Empty, OriginalMinimized: _minimizedOriginal);
 
@@ -1382,7 +1384,7 @@ public sealed partial class PipWindow : Form
     {
         ViewState.Modes before = CurrentModes();
         if (!_origin.IsWindow || ViewState.Apply(before, ViewState.Request.UseOriginal) == before) return;
-        bool interactive = _interactiveItem.Checked;
+        bool interactive = _interactive;
         GoToSource();
         if (IsDisposed || !_origin.IsAvailable || _windows.IsHidden(_source)) return;
         _usingOriginal = true;
@@ -1589,7 +1591,8 @@ public sealed partial class PipWindow : Form
             SetInputPassesThrough(false);
             // Not SetInteractive(false): a visit that fails to start is often an app that isn't answering, and showing
             // its original then fails too. Kept hidden is the safe state (InteractiveViewTests' hung-app test).
-            _interactiveItem.Checked = false;
+            _interactive = false;
+            DrawModeItems();
             Problem?.Invoke(failure.Message);
         }
     }
@@ -1879,7 +1882,7 @@ public sealed partial class PipWindow : Form
         else
         {
             ViewState.Modes before = CurrentModes();
-            if (_hideItem.Checked) _interactiveBeforeShown = _interactiveItem.Checked;
+            if (_keptHidden) _interactiveBeforeShown = _interactive;
             ChangeInteractionMode(false, false);
             CheckRequest(before, ViewState.Request.ShowOriginal);
         }
@@ -1911,7 +1914,7 @@ public sealed partial class PipWindow : Form
     // Minimizing minimizes the view instead (a minimized window has no picture), and maximizing goes to the original.
     private void FollowOriginalState()
     {
-        if (!_interactiveItem.Checked || _suspended || !_origin.IsAvailable)
+        if (!_interactive || _suspended || !_origin.IsAvailable)
             return;
         if (User32.IsIconic(_source) && _windows.IsHidden(_source))
         {
@@ -1940,7 +1943,7 @@ public sealed partial class PipWindow : Form
         bool minimized = _origin.IsWindow && User32.IsIconic(_source);
         bool justMinimized = minimized && !_sourceWasMinimized;
         _sourceWasMinimized = minimized;
-        if (!justMinimized || _hideItem.Checked || _suspended || _usingOriginal || _awayFrom != Guid.Empty ||
+        if (!justMinimized || _keptHidden || _suspended || _usingOriginal || _awayFrom != Guid.Empty ||
             _dropSince != 0 || !_origin.IsAvailable) return;
         ViewState.Modes before = CurrentModes();
         if (_minimizedOriginal)
@@ -1963,7 +1966,7 @@ public sealed partial class PipWindow : Form
         ViewState.Modes target = ViewState.Apply(before, request);
         ChangeInteractionMode(target.Interactive, target.Hidden, quiet: true);
         CheckRequest(before, request);
-        Diagnostics.Log.Event("view.minimizedOriginalHidden", ("program", Diagnostics.LogValue.ProgramOf(_source)), ("hidden", _hideItem.Checked));
+        Diagnostics.Log.Event("view.minimizedOriginalHidden", ("program", Diagnostics.LogValue.ProgramOf(_source)), ("hidden", _keptHidden));
     }
 
     // Hidden behind the view, but on the taskbar and in Alt+Tab. Coming back from direct use, which took it off them,
@@ -2087,7 +2090,7 @@ public sealed partial class PipWindow : Form
             LiftedArrived(before);
             return;
         }
-        var facts = new ViewState.Facts(Hidden: _hideItem.Checked, Away: _awayFrom != Guid.Empty, Visiting: _live is not null,
+        var facts = new ViewState.Facts(Hidden: _keptHidden, Away: _awayFrom != Guid.Empty, Visiting: _live is not null,
             // The focus coming back from a visit, not the hand-off of this view being minimized since (that came within
             // half a second of the visit ending in a Windows 10 VM).
             JustAfterVisit: now - _liveEndedAt < RevealGrace && !(_suspended && _suspendedAt >= _liveEndedAt),
@@ -2199,7 +2202,7 @@ public sealed partial class PipWindow : Form
         // Hidden already by something else (another view, a look) is left to it.
         // Not while Go to it is taking the person to the window's desktop: until that switch is over the window is on
         // another desktop, and hiding it then would cancel the switch.
-        bool mayHide = !away && _goingToUntil == 0 && _origin.IsWindow && _origin.IsAvailable && !_hideItem.Checked && !_windows.IsHidden(_source) && !_usingOriginal && _live is null &&
+        bool mayHide = !away && _goingToUntil == 0 && _origin.IsWindow && _origin.IsAvailable && !_keptHidden && !_windows.IsHidden(_source) && !_usingOriginal && _live is null &&
             _thumbnail is not null && !SwitcherHidingStopsView && !User32.IsIconic(_source);
         bool here = away || !mayHide || VirtualDesktops.OnCurrentDesktop(_source);
         if (!away && here) return; // The usual case costs one question.
@@ -2244,7 +2247,7 @@ public sealed partial class PipWindow : Form
             return;
         }
         if (_resumeRequested && _retiringCapture.IsCompleted) ResumeView();
-        PublishInteractionMode(_interactiveItem.Checked);
+        PublishInteractionMode(_interactive);
         // A display's place or a part of the view (the title bar coming) can bring it over the area it shows.
         FollowScreenCapture();
 
@@ -2305,7 +2308,7 @@ public sealed partial class PipWindow : Form
         // A hidden original's link text, tooltips and anything it keeps open after a visit would show where it really is;
         // every fifth tick is enough.
         // Right after Close every tick, for the question an app asks then.
-        if (_live is null && _hideItem.Checked && _dropSince == 0 && _windows.IsHidden(_source) && (++_popupTick % 5 == 0 || _closeAskedAt != 0))
+        if (_live is null && _keptHidden && _dropSince == 0 && _windows.IsHidden(_source) && (++_popupTick % 5 == 0 || _closeAskedAt != 0))
             FollowQuestion((_popups ??= CreateSourcePopups()).Sweep(null));
         else if (!_windows.IsHidden(_source)) { _questionSince = 0; _questionShown = false; } // Hidden again, it is asked again.
         if (_pressed && MouseButtons == MouseButtons.None)
@@ -2527,7 +2530,7 @@ public sealed partial class PipWindow : Form
     internal void KeepUpdating()
     {
         SetOriginalHidden(true);
-        if (_hideItem.Checked && User32.IsIconic(_source))
+        if (_keptHidden && User32.IsIconic(_source))
             User32.ShowWindow(_source, User32.SW_SHOWNOACTIVATE);
         StayOnTop();
     }
@@ -2565,7 +2568,7 @@ public sealed partial class PipWindow : Form
         }
 
         ViewState.Modes before = CurrentModes();
-        if (_hideItem.Checked) _interactiveBeforeShown = _interactiveItem.Checked;
+        if (_keptHidden) _interactiveBeforeShown = _interactive;
         ChangeInteractionMode(false, false);
         CheckRequest(before, ViewState.Request.ShowOriginal);
         if (_windows.IsHidden(_source) || _windows.IsOutOfSwitcher(_source))

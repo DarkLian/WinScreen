@@ -182,6 +182,15 @@ public sealed partial class PipWindow
         _titleIcon = icon;
     }
 
+    // The menu shows the modes; _interactive and _keptHidden hold them (InvariantTests: read nowhere else).
+    private void DrawModeItems()
+    {
+        _interactiveItem.Checked = _interactive;
+        _viewOnlyItem.Checked = !_interactive;
+        _hideItem.Checked = _keptHidden;
+        _hideItem.Enabled = !_interactive;
+    }
+
     private void RefreshMenuItems()
     {
         ToolStripItem title = _menu.Items["inputStatus"]!;
@@ -192,9 +201,9 @@ public sealed partial class PipWindow
         bool canInteract = CanInteract;
         _viewOnlyItem.Available = _interactiveItem.Available = canInteract;
         _useSeparator.Available = _retryItem.Available && canInteract;
-        _viewOnlyItem.Checked = !_interactiveItem.Checked;
+        DrawModeItems();
         // Available is what is asked for; Visible would also say whether the menu is open, and it isn't yet.
-        bool showInteractionOptions = canInteract && _interactiveItem.Checked;
+        bool showInteractionOptions = canInteract && _interactive;
         _enhancedHoverItem.Available = showInteractionOptions && !ShowsOriginalOnly && PipEnhancedHover.CanOffer(_source);
         // With Enhanced hover on, a browser's own middle-click scrolling works and is the better one.
         _middleScrollItem.Available = showInteractionOptions && !(_enhancedHoverItem.Checked && AppScrollsWithHover);
@@ -202,7 +211,7 @@ public sealed partial class PipWindow
         _originalSeparator.Available = _origin.IsWindow && (_retryItem.Available || canInteract);
         _awayItem.Available = _origin.IsWindow && _awayFrom != Guid.Empty;
         _quickSeparator.Available = _retryItem.Available || canInteract || _origin.IsWindow;
-        _useOriginalItem.Available = _origin.IsWindow && _hideItem.Checked;
+        _useOriginalItem.Available = _origin.IsWindow && _keptHidden;
         bool? muted = _origin.IsWindow ? SoundState?.Invoke() : null;
         _muteItem.Available = muted is not null;
         _muteItem.Checked = muted == true;
@@ -299,9 +308,9 @@ public sealed partial class PipWindow
             case AppCommand.ViewCover when _thumbnail is not null && !HasAreas: EditCovers(); break;
             case AppCommand.ViewRecord when _thumbnail is not null: ToggleRecording(); break;
             case AppCommand.ViewSaveReplay when _replayOn: SaveReplay(); break;
-            case AppCommand.ViewKeepHidden when there && !_interactiveItem.Checked: SetOriginalHidden(!_hideItem.Checked); break;
-            case AppCommand.ViewInteractive when there && CanInteract: SetInteractive(!_interactiveItem.Checked); break;
-            case AppCommand.ViewUseOriginal when there && _hideItem.Checked: UseOriginal(); break;
+            case AppCommand.ViewKeepHidden when there && !_interactive: SetOriginalHidden(!_keptHidden); break;
+            case AppCommand.ViewInteractive when there && CanInteract: SetInteractive(!_interactive); break;
+            case AppCommand.ViewUseOriginal when there && _keptHidden: UseOriginal(); break;
             case AppCommand.ViewGoToOriginal when there: GoToSource(); break;
             case AppCommand.ViewMute when _origin.IsWindow && SoundState?.Invoke() is bool muted: ChooseMute(!muted); break;
             case AppCommand.ViewFreeze when Frozen || _thumbnail?.CanFreeze == true: SetFrozen(!Frozen); break;
@@ -318,8 +327,8 @@ public sealed partial class PipWindow
 
     internal bool IsOn(AppCommand command) => command switch
     {
-        AppCommand.ViewKeepHidden => _hideItem.Checked,
-        AppCommand.ViewInteractive => _interactiveItem.Checked,
+        AppCommand.ViewKeepHidden => _keptHidden,
+        AppCommand.ViewInteractive => _interactive,
         AppCommand.ViewMute => _origin.IsWindow && SoundState?.Invoke() == true,
         AppCommand.ViewFreeze => Frozen,
         AppCommand.ViewMinimize => _suspended,
@@ -350,7 +359,7 @@ public sealed partial class PipWindow
             old.Dispose();
         }
         int at = 0;
-        foreach (NoteRow line in MenuParts.Notes(_interactiveItem.Checked ? T("pip.controls.directHelp") : T("pip.controls.help")))
+        foreach (NoteRow line in MenuParts.Notes(_interactive ? T("pip.controls.directHelp") : T("pip.controls.help")))
             _helpItem.DropDownItems.Insert(at++, line);
     }
 
@@ -519,7 +528,7 @@ public sealed partial class PipWindow
     {
         if (!IsHandleCreated || IsDisposed || User32.GetForegroundWindow() != Handle)
             return;
-        bool hiddenSource = _foregroundBeforeMenu == _source && _hideItem.Checked;
+        bool hiddenSource = _foregroundBeforeMenu == _source && _keptHidden;
         if (_foregroundBeforeMenu != 0 && !hiddenSource)
             User32.SetForegroundWindow(_foregroundBeforeMenu);
     }
