@@ -17,4 +17,4 @@ Security fixes are shipped in the latest release, which targets Windows 10 and W
 
 WinScreen verifies every update against a signature embedded in the application before installing it, protecting updates against tampering in transit. Automatic updates remain off unless you explicitly enable them.
 
-Because the installer is not code-signed yet, Windows SmartScreen may show a warning the first time you run it. Only download WinScreen from this repository's official [Releases](https://github.com/DarkLian/WinScreen/releases) page.
+Because the installer is not code-signed, Windows SmartScreen may show a warning the first time you run it. Only download WinScreen from this repository's official [Releases](https://github.com/DarkLian/WinScreen/releases) page.

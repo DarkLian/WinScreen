@@ -160,7 +160,7 @@
 
 追加ランタイムのインストールや管理者権限は不要です。起動するとシステムトレイに常駐します。
 
-インストーラーは現在未署名のため、Windows SmartScreen の警告が表示される場合があります。**詳細情報**をクリックし、**実行**を選択して進めてください。アンインストールは Windows の **設定 → アプリ → インストールされているアプリ** から行えます。
+インストーラーは未署名のため、Windows SmartScreen の警告が表示される場合があります。**詳細情報**をクリックし、**実行**を選択して進めてください。アンインストールは Windows の **設定 → アプリ → インストールされているアプリ** から行えます。
 
 [Scoop](https://scoop.sh) をお使いの場合は、次の 2 行でポータブル版を導入できます（更新も Scoop に任せられます）：
 
@@ -243,15 +243,9 @@ WinScreen を気に入っていただけたら、[Ko-fi で支援](https://ko-fi
 
 各機能がウィンドウの種類ごとにどう振る舞うか、またコードのどこで制御しているかについては、[機能互換性ドキュメント](../FEATURE_COMPATIBILITY.md)（英語）をご覧ください。
 
-## コード署名ポリシー
+## プライバシー
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen は無料コード署名を申請済みですが、現時点では承認待ちです（SignPath Foundation の基準として、まずユーザー数を増やす必要があるため）。それまでのリリースは未署名となります。承認後は、インストーラーおよび WinScreen 本体のバイナリを GitHub Actions で本リポジトリからビルドし、SignPath 上で手動承認を行ったうえでのみ署名する運用となります。
-
-- **コミッターおよびレビュアー：** [DarkLian](https://github.com/DarkLian) が AI エージェントの助けを借りながら WinScreen のコード記述・レビューを行っています。外部からのコントリビューションもマージ前に必ず DarkLian がレビューしており、他の誰かがコードを変更したりリリースを公開したりすることはできません。
-- **承認者：** すべての署名リクエストおよびリリースは [DarkLian](https://github.com/DarkLian) が手動で承認します。
-- **プライバシー：** WinScreen がユーザーや PC に関する情報を外部へ送信することはありません。インターネットへ接続するのは、更新通知・自動更新を有効にしている場合や **Check for updates** を実行した場合（GitHub に最新バージョンを問い合わせるのみ：[GitHub プライバシーステートメント](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）に限られます。ガラス効果の背景に Web リンクを指定した場合はその URL から素材を取得するため、先方のサイトには通常のブラウザーと同じアクセスが届きます。トラブルシューティング用に短いログを PC 内に保存しますが、ご自身で送信しない限り外部に出ることはありません。
+WinScreen がユーザーや PC に関する情報を外部へ送信することはありません。インターネットへ接続するのは、更新通知・自動更新を有効にしている場合や **Check for updates** を実行した場合（GitHub に最新バージョンを問い合わせるのみ：[GitHub プライバシーステートメント](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）に限られます。ガラス効果の背景に Web リンクを指定した場合はその URL から素材を取得するため、先方のサイトには通常のブラウザーと同じアクセスが届きます。トラブルシューティング用に短いログを PC 内に保存しますが、ご自身で送信しない限り外部に出ることはありません。
 
 ## ライセンス
 

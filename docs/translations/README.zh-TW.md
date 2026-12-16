@@ -157,7 +157,7 @@
 
 無需安裝額外執行階段，也不需要系統管理員權限。啟動後，WinScreen 會在系統匣中安靜運作。
 
-由於安裝程式目前尚未進行程式碼簽署，Windows SmartScreen 可能會跳出安全提示，點選**其他資訊** → **仍要執行**即可繼續。如需解除安裝，請在 Windows 的**設定 → 應用程式 → 已安裝的應用程式**中移除。
+由於安裝程式未進行程式碼簽署，Windows SmartScreen 可能會跳出安全提示，點選**其他資訊** → **仍要執行**即可繼續。如需解除安裝，請在 Windows 的**設定 → 應用程式 → 已安裝的應用程式**中移除。
 
 如果你使用 [Scoop](https://scoop.sh)，只需兩行命令即可安裝可攜版（後續更新由 Scoop 自動管理）：
 
@@ -240,15 +240,9 @@ WinScreen 由 DarkLian 在 AI 助手的協助下開發維護。你能給予的�
 
 若想了解各功能在不同類型視窗上的具體表現及原始碼中的判定邏輯，請參閱[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
-## 程式碼簽署政策
+## 隱私承諾
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen 已提出免費程式碼簽署申請，目前仍在等待核准：SignPath Foundation 希望專案先累積更多使用者。在此之前，發布版本均保持未簽署狀態。獲准後，安裝程式及 WinScreen 自身的程式檔案將由 GitHub Actions 直接從本儲存庫建置，且僅在 SignPath 後台經人工核准後才會執行簽署。
-
-- **提交者與審查者：**[DarkLian](https://github.com/DarkLian) 在 AI 助手的協助下負責 WinScreen 的程式碼撰寫與審查。所有外部貢獻均須經 DarkLian 審核後方可合併，其他人無權修改程式碼或發布版本。
-- **核准者：**[DarkLian](https://github.com/DarkLian) 負責逐一核准每次簽署請求與版本發布。
-- **隱私承諾：**WinScreen 絕不會向外部傳送任何關於你或你電腦的資訊。僅在你開啟更新通知、自動更新或手動點選**檢查更新**時才會連網，且只向 GitHub 查詢最新版本號（參見 [GitHub 隱私權聲明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。當你為玻璃背景指定網頁連結時，程式會直接向該位址拉取素材，目標網站看到的僅是與一般瀏覽器一致的存取請求。本機保留的簡短排查記錄絕不會離開你的電腦，除非你主動傳送。
+WinScreen 絕不會向外部傳送任何關於你或你電腦的資訊。僅在你開啟更新通知、自動更新或手動點選**檢查更新**時才會連網，且只向 GitHub 查詢最新版本號（參見 [GitHub 隱私權聲明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。當你為玻璃背景指定網頁連結時，程式會直接向該位址拉取素材，目標網站看到的僅是與一般瀏覽器一致的存取請求。本機保留的簡短排查記錄絕不會離開你的電腦，除非你主動傳送。
 
 ## 授權
 

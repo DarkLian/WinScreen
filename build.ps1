@@ -17,8 +17,7 @@
     .\build.ps1 -Architecture arm64 A compile check only: ARM64 isn't officially supported. Builds the program into
                                     dist\win-arm64 and stops; no installer, portable zip or update feed. Tests run
                                     only on a machine that can run ARM64 code.
-    .\build.ps1 -Stage Publish      Stops once the program is in dist\win-<arch>, so its files can be
-                                    code-signed before they go into the installer.
+    .\build.ps1 -Stage Publish      Stops once the program is in dist\win-<arch>, before the installer is made.
     .\build.ps1 -Stage Pack         Makes the installer from what's already in dist\win-<arch>.
     .\build.ps1 -Version 1.2.4 -PreviousPackage <folder>\WinScreen-1.2.3-full.nupkg
                                     Also makes a delta update from that release's full package.
@@ -27,8 +26,8 @@
   Every build is local unless -Release is given. A local build goes to dist\local\<version>\<arch>, and its installer
   and portable zip are named with the version, the release type and the architecture, for example
   WinScreen-0.8.0-beta.4-local-x64-Setup.exe. Its program's file description says "WinScreen (local build)".
-  A release goes to dist\release with Velopack's own names (WinScreen-win-Setup.exe), which code signing expects; the
-  Release workflow renames them to WinScreen-<version>-release-x64-Setup.exe after signing.
+  A release goes to dist\release with Velopack's own names (WinScreen-win-Setup.exe); the Release workflow renames
+  them to WinScreen-<version>-release-x64-Setup.exe.
   Only x64 is packaged and released, on the update channel "win". The ARM64 copies of 0.8.1-beta and earlier look for
   their own channel ("win-arm64"), which is no longer published, so they can never take an x64 update.
   Each package folder gets two update feeds: releases.win.json (the full package, for copies from before deltas) and
@@ -105,7 +104,7 @@ foreach ($folder in $(if ($packaged) { $program, $packageFolder } else { , $prog
     if (-not $resolvedOutput.StartsWith([IO.Path]::GetFullPath($PSScriptRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw "Build output is outside the workspace: $resolvedOutput"
     }
-    # Packing on its own uses the program that's already there, which may have been signed since.
+    # Packing on its own uses the program that's already there.
     if ((Test-Path $folder) -and -not ($Stage -eq 'Pack' -and $folder -eq $program)) { Remove-Item $folder -Recurse -Force }
 }
 if ($Stage -eq 'Pack' -and -not (Test-Path (Join-Path $program 'WinScreen.exe'))) {
@@ -159,9 +158,6 @@ $packageArguments = @('tool', 'run', 'vpk', '--', 'pack',
     '--packId', 'WinScreen', '--packVersion', $Version, '--packDir', $program, '--mainExe', 'WinScreen.exe',
     '--runtime', $runtime, '--channel', $channel, '--packTitle', 'WinScreen', '--packAuthors', 'WinScreen', '--icon', 'src\WinScreen\Assets\WinScreen.ico',
     '--outputDir', $packageFolder)
-if ($env:WINSCREEN_AUTHENTICODE_SIGN_PARAMS) {
-    $packageArguments += @('--signParams', $env:WINSCREEN_AUTHENTICODE_SIGN_PARAMS)
-}
 Step 'Make the installer' $packageArguments
 Step 'Write the update feeds' @('run', '--project', 'tools\WinScreen.UpdateSigning\WinScreen.UpdateSigning.csproj', '-c', 'Release', '--',
     'feeds', $packageFolder, $Version)

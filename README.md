@@ -168,7 +168,7 @@ WinScreen supports 64-bit Intel and AMD PCs (x64) running Windows 10 (version 20
 
 No extra runtimes or administrator privileges are required. WinScreen runs quietly in the system tray.
 
-Because the installer is currently unsigned, Windows SmartScreen may show a warning. Click **More info**, then
+Because the installer isn't code-signed, Windows SmartScreen may show a warning. Click **More info**, then
 **Run anyway**. To uninstall, open Windows **Settings → Apps → Installed apps**.
 
 If you use [Scoop](https://scoop.sh), you can install the portable version in two commands (and let Scoop handle updates):
@@ -270,17 +270,9 @@ be generated in `dist\local`.
 For details on how each feature behaves across different window types—and where those decisions live in the codebase—see
 [Feature compatibility](docs/FEATURE_COMPATIBILITY.md).
 
-## Code signing policy
+## Privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen has applied for free signing, though approval is still pending: SignPath Foundation requires a larger user
-base before granting a certificate. Until then, releases remain unsigned. Once approved, the installer and WinScreen's
-own binaries will be built from this repository via GitHub Actions and signed only after manual approval in SignPath.
-
-- **Committers and reviewers:** [DarkLian](https://github.com/DarkLian) writes and reviews WinScreen's code with help from AI agents. External contributions are reviewed by DarkLian before merging. Nobody else has write access or release permissions.
-- **Approvers:** [DarkLian](https://github.com/DarkLian) manually approves every signing request and every release.
-- **Privacy:** WinScreen sends nothing about you or your PC anywhere. It only connects to the internet when you enable update notifications/auto-updates or click **Check for updates**, in which case it simply queries GitHub for the latest release ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you supply a web URL for a Glass background, the media is fetched directly from that address, so the host sees a normal browser-like request. A brief local diagnostic log is kept on your PC for troubleshooting and never leaves your machine unless you send it yourself.
+WinScreen sends nothing about you or your PC anywhere. It only connects to the internet when you enable update notifications/auto-updates or click **Check for updates**, in which case it simply queries GitHub for the latest release ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you supply a web URL for a Glass background, the media is fetched directly from that address, so the host sees a normal browser-like request. A brief local diagnostic log is kept on your PC for troubleshooting and never leaves your machine unless you send it yourself.
 
 ## License
 
