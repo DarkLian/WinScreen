@@ -1075,7 +1075,9 @@ public sealed class InteractiveViewTests
                     string? keep = ReportStarting(source, "asked ");
                     Assert.True(keep is not null, "No question.");
                     nint asking = (nint)long.Parse(keep![6..]);
-                    Assert.True(Desktop.WaitFor(() => view.IsDisposed || !view.Visible, 3000), "The view of a window gone to the tray stayed.");
+                    Assert.True(Desktop.WaitFor(() => view.IsDisposed || !view.Visible, 3000),
+                        $"The view of a window gone to the tray stayed: {view.StateDescription}; concealed {WindowInfo.IsConcealed(source.Handle)}, " +
+                        $"visible {User32.IsWindowVisible(source.Handle)}, enabled {User32.IsWindowEnabled(source.Handle)}, front {Desktop.FrontDescription()}");
                     Assert.True(Desktop.WaitFor(() => OnAWorkingArea(asking), 1000), $"Its question stayed off the screen at {Desktop.BoundsOf(asking)}.");
                     Assert.False(User32.IsWindowVisible(source.Handle), "Closing the view showed a window its app had hidden.");
                     break;

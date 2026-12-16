@@ -191,15 +191,7 @@ internal sealed class SourcePopups
     public void BringQuestionsHome(Rectangle parked, Rectangle home)
     {
         if (home.IsEmpty) return;
-        uint thread = User32.GetWindowThreadProcessId(_source, out uint process);
-        if (thread == 0) return;
-        var dialogs = new List<nint>();
-        TopWindows.Each(window =>
-        {
-            if (window != _source && User32.IsWindowVisible(window) && IsPopupOf(window, _source, process) && KindOf(window) == Kind.Dialog)
-                dialogs.Add(window);
-            return true;
-        });
+        List<nint> dialogs = OpenDialogs();
         Rectangle[] areas = [.. Screen.AllScreens.Select(screen => screen.WorkingArea)];
         foreach (nint dialog in dialogs)
         {
@@ -209,6 +201,21 @@ internal sealed class SourcePopups
             User32.SetWindowPos(dialog, 0, place.X, place.Y, 0, 0, Move);
             Diagnostics.Log.Event("view.questionBroughtHome", ("program", Diagnostics.LogValue.ProgramOf(_source)));
         }
+    }
+
+    // The original's dialogs showing now.
+    internal List<nint> OpenDialogs()
+    {
+        var dialogs = new List<nint>();
+        uint thread = User32.GetWindowThreadProcessId(_source, out uint process);
+        if (thread == 0) return dialogs;
+        TopWindows.Each(window =>
+        {
+            if (window != _source && User32.IsWindowVisible(window) && IsPopupOf(window, _source, process) && KindOf(window) == Kind.Dialog)
+                dialogs.Add(window);
+            return true;
+        });
+        return dialogs;
     }
 
     internal static Point? QuestionPlace(Rectangle dialog, Rectangle parked, Rectangle home, IReadOnlyList<Rectangle> areas)

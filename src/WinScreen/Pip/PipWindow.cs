@@ -837,6 +837,7 @@ public sealed partial class PipWindow : Form
                 // Remembered before hiding: a hidden original shows on every desktop and has none of its own.
                 if (!_windows.IsConcealedBy(_source, this)) _ownDesktop = VirtualDesktops.DesktopOf(_source);
                 _windows.HideOwned(_source, this);
+                _dialogsWhenHidden ??= [.. (_popups ??= CreateSourcePopups()).OpenDialogs()];
                 // Minimized by the person, it stays on the taskbar and in Alt+Tab, where they look for it.
                 if (!keepOnTaskbar)
                 {
@@ -1545,11 +1546,12 @@ public sealed partial class PipWindow : Form
         ViewState.Modes before = CurrentModes();
         if (ViewState.Apply(before, ViewState.Request.VisitStarts) == before) { NoVisitBecause = "state " + before; return; }
         // A frozen picture isn't what the window shows now, so presses on it would land somewhere else.
+        // Closing (Close from the view), the original is waited for, not used.
         if (_thumbnail is null || !_origin.IsAvailable || !_windows.IsHidden(_source) ||
-            _menu.Visible || TopLayer.InputBlocked || ShowsOriginalOnly || Frozen || Picking)
+            _menu.Visible || TopLayer.InputBlocked || ShowsOriginalOnly || Frozen || Picking || _closeAskedAt != 0)
         {
             NoVisitBecause = $"picture {_thumbnail is not null}, available {_origin.IsAvailable}, hidden {_windows.IsHidden(_source)}, menu {_menu.Visible}, " +
-                $"blocked {TopLayer.InputBlocked}, original only {ShowsOriginalOnly}, frozen {Frozen}, picking {Picking}";
+                $"blocked {TopLayer.InputBlocked}, original only {ShowsOriginalOnly}, frozen {Frozen}, picking {Picking}, closing {_closeAskedAt != 0}";
             return;
         }
         Rectangle area = PictureArea;
@@ -1894,7 +1896,8 @@ public sealed partial class PipWindow : Form
 
     private void ShowQuestion(bool activate)
     {
-        if (!_origin.IsWindow || !_origin.IsAvailable) return;
+        // An original its app hid (gone to the tray) isn't shown for it: FollowClose brings the dialog home.
+        if (!_origin.IsWindow || !_origin.IsAvailable || !User32.IsWindowVisible(_source)) return;
         Rectangle parked = User32.GetWindowRect(_source, out Rect p) ? Rectangle.FromLTRB(p.Left, p.Top, p.Right, p.Bottom) : Rectangle.Empty;
         if (activate) GoToSource();
         else
