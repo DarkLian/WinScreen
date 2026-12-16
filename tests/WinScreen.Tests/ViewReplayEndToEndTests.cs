@@ -73,6 +73,49 @@ public sealed class ViewReplayEndToEndTests(Xunit.Abstractions.ITestOutputHelper
         }
     }
 
+    // PIP-546: the replay is a recording that never stops, cut into parts. Where one part ends and the next begins no
+    // stretch of a moving window may go missing from the saved video.
+    [WgcFact]
+    public void A_moving_window_loses_no_frames_where_one_replay_part_ends_and_the_next_begins()
+    {
+        if (!ViewRecording.Supported) { Skipped.Because("Windows' video encoder isn't on this PC (an N edition)."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-replay-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 160, 400, 300), "C81E1E,1E64C8");
+        target.Animate(30);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                using var view = new PipWindow(target.Handle, new WindowController([]))
+                    { Pictures = new PictureShelf { RecordingFolder = () => folder, ReplaySeconds = () => 10 } };
+                view.ShowOnTop();
+                view.Location = new Point(900, 200);
+                ((System.Windows.Forms.Timer)typeof(PipWindow).GetField("_replayTurn", Private)!.GetValue(view)!).Interval = 1500;
+                view.SetReplay(true);
+                Assert.True(Desktop.WaitFor(() => view.BackendKind != PipBackendKind.DwmThumbnail, 15000, Application.DoEvents), view.DiagnosticSnapshot);
+                PumpFor(6500); // Four part boundaries.
+                Task<string?> saving = view.SaveReplayAsync();
+                Assert.True(Desktop.WaitFor(() => saving.IsCompleted, 20000, Application.DoEvents));
+                Assert.NotNull(saving.Result);
+                using (VideoFile video = VideoFile.Read(saving.Result!, _ => false))
+                {
+                    long gap = 0;
+                    for (int i = 1; i < video.Times.Count; i++) gap = Math.Max(gap, video.Times[i] - video.Times[i - 1]);
+                    output.WriteLine($"{video.Frames} frames over {video.Times[^1] / 1e7:0.00} s, {view.ReplayKept:0.0} s kept; largest gap {gap / 1e4:0} ms");
+                    Assert.True(video.Times[^1] / 1e7 > 4, $"Only {video.Times[^1] / 1e7:0.00} s were kept.");
+                    Assert.True(gap < 250 * 10_000L, $"{gap / 1e4:0} ms of a window changing 30 times a second went missing.");
+                }
+                view.SetReplay(false);
+                view.Close();
+                PumpFor(300);
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(folder, true); } catch (IOException) { }
+        }
+    }
+
     private static readonly System.Reflection.BindingFlags Private =
         System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
