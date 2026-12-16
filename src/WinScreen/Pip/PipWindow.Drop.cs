@@ -67,7 +67,7 @@ public sealed partial class PipWindow
         // Where the pointer is now: it may have gone on into the view since the drag came in at its edge.
         Point pointer = Cursor.Position;
         if (!RectangleToScreen(PictureArea).Contains(pointer)) return;
-        EndLive();
+        EndLive(VisitEnd.Drop);
         Point spot = SourceSpotAt(pointer);
         if (!User32.GetWindowRect(_source, out Rect bounds)) return;
         Rectangle at = DragAndDrop.DropPlace(pointer, spot, new Size(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top),
@@ -107,7 +107,7 @@ public sealed partial class PipWindow
         Point grab = item?.FromCorner ?? SourceSpotAt(pressed);
         if (!User32.GetWindowRect(_source, out Rect bounds)) return;
         nint before = _foregroundBeforeLive;
-        EndLive(keepFocus: true); // The hook goes first: the press given below must reach the window.
+        EndLive(VisitEnd.DragPickedUp, keepFocus: true); // The hook goes first: the press given below must reach the window.
         // The press was the hook's, so Windows doesn't know the button is down: let go meanwhile, there is nothing to
         // hand on.
         if (live.HandedOverReleased) return;

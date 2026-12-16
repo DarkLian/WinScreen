@@ -307,7 +307,7 @@ public sealed partial class PipWindow : Form
         EndDrop();
         StepAside(false);
         CancelPress();
-        EndLive();
+        EndLive(VisitEnd.Minimized);
         // The chip and the hover preview sit over the view: gone first, or the taskbar's picture holds them.
         DropHoverPreview();
         _titleBar?.Dismiss();
@@ -764,7 +764,7 @@ public sealed partial class PipWindow : Form
         _awayFrom = Guid.Empty; // And any choice replaces "hidden while you're on another desktop"
         _minimizedOriginal = false; // and "hidden while minimized".
         StepAside(false);
-        if (!interactive || !hidden) EndLive();
+        if (!interactive || !hidden) EndLive(VisitEnd.ModeChanged);
         bool changed = SetConcealment(hidden, quiet, keepOnTaskbar);
         PublishInteractionMode(interactive && changed);
         CheckState();
@@ -775,7 +775,7 @@ public sealed partial class PipWindow : Form
         bool hidden = _origin.IsWindow && _origin.IsAvailable && _windows.IsConcealedBy(_source, this);
         if (!hidden)
         {
-            EndLive();
+            EndLive(VisitEnd.OriginalShown);
             _awayFrom = Guid.Empty;
             _minimizedOriginal = false;
         }
@@ -790,7 +790,7 @@ public sealed partial class PipWindow : Form
     {
         if (!_origin.IsWindow)
             return false;
-        if (!hidden) EndLive();
+        if (!hidden) EndLive(VisitEnd.OriginalShown);
         try
         {
             _origin.Require();
@@ -1013,7 +1013,7 @@ public sealed partial class PipWindow : Form
         if (_cleaned || IsDisposed) return;
         if (_origin.IsWindow && _origin.IsAvailable && _windows.IsParked(_source))
         {
-            EndLive(); // Its mapping was for the old layout; the next move starts a new visit.
+            EndLive(VisitEnd.Displays); // Its mapping was for the old layout; the next move starts a new visit.
             Attempt(() => _windows.Repark(_source));
         }
         Rectangle area = Screen.FromControl(this).WorkingArea;
@@ -1219,7 +1219,7 @@ public sealed partial class PipWindow : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        EndLive();
+        EndLive(VisitEnd.Closed);
         // Keep the recovery surface reachable if a concealed source is temporarily unresponsive. Only what this view did
         // holds it: an original that Glass, Dark or a tile hides is theirs to show, and the view closed over it before.
         bool hiddenByAnother = _origin.IsWindow && _windows.IsHidden(_source) && !_windows.IsConcealedBy(_source, this);
@@ -1255,7 +1255,7 @@ public sealed partial class PipWindow : Form
         _watch.Dispose();
         _autoMove.Dispose();
         ClaimEscape(false);
-        EndLive();
+        EndLive(VisitEnd.Closed);
         _growing?.Dispose();
         _titleIcon?.Dispose();
         _titleIcon = null;
@@ -1402,7 +1402,7 @@ public sealed partial class PipWindow : Form
     internal void SetEnhancedHover(bool enabled)
     {
         bool restart = _live is not null;
-        if (restart) EndLive();
+        if (restart) EndLive(VisitEnd.EnhancedHover);
         _enhancedHoverItem.Checked = enabled;
         if (restart) BeginLive(PointToClient(Cursor.Position));
         else PlaceForHover();
@@ -1431,7 +1431,8 @@ public sealed partial class PipWindow : Form
     }
 
     internal string LastVisitEnd { get; private set; } = "";
-    private string? _endReason; // Said by whatever ends the visit; without it, the caller is named.
+    private int _visitEndsLogged;
+    private long _visitEndLogSince = -100_000;
 
     internal Rectangle? TitleBarBounds => _titleBar is { Visible: true } bar ? bar.Bounds : null;
 
@@ -1461,7 +1462,7 @@ public sealed partial class PipWindow : Form
         if (on && _thumbnail?.CanFreeze != true) return;
         _frozen = on;
         _thumbnail?.SetFrozen(on);
-        if (on) EndLive();
+        if (on) EndLive(VisitEnd.Frozen);
         Diagnostics.Log.Event("view.frozen", ("on", on));
         CheckState();
     }
@@ -1488,7 +1489,7 @@ public sealed partial class PipWindow : Form
         if (_thumbnail is null) return;
         ViewTurn turn = CanTurnNow ? _turn : ViewTurn.Upright;
         if (turn == _appliedTurn) return;
-        EndLive(); // Its mapping was for the old turn; the next move starts a new visit.
+        EndLive(VisitEnd.Turned); // Its mapping was for the old turn; the next move starts a new visit.
         _appliedTurn = turn;
         _thumbnail.SetTurn(turn);
         // Turned a quarter, the view swaps its sides about its middle.
@@ -1535,7 +1536,7 @@ public sealed partial class PipWindow : Form
         live.EnhancedHover = _enhancedHoverItem.Checked;
         // Posted, so they can arrive once a restart (Enhanced hover) has begun the next visit: not for that one.
         void ForThisVisit(Action action) => BeginInvokeIfAlive(() => { if (_live is null || _live == live) action(); });
-        live.Left += () => ForThisVisit(() => { _endReason = "the pointer left"; EndLive(); });
+        live.Left += () => ForThisVisit(() => EndLive(VisitEnd.PointerLeft));
         live.Pressed += outcome =>
         {
             _pressOutcomes.Enqueue(outcome);
@@ -1591,15 +1592,13 @@ public sealed partial class PipWindow : Form
 
     // In this order: the source stops taking clicks, goes home, the hook goes, the view takes input, keys come back.
     // keepFocus: a drag handed to the original keeps the focus it has, or the drag would be cancelled.
-    private void EndLive(bool keepFocus = false, [System.Runtime.CompilerServices.CallerMemberName] string caller = "",
-        [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+    private void EndLive(VisitEnd why, bool keepFocus = false, nint to = 0)
     {
         ClaimEscape(_selecting); // Scrolling must not keep a global Escape claim after a visit/suspension ends.
-        string? reason = _endReason;
-        _endReason = null;
         if (_live is not { } live)
             return;
-        LastVisitEnd = reason ?? $"{caller} ({line})";
+        LastVisitEnd = to == 0 ? why.ToString() : $"{why} to 0x{to:X} ({WindowInfo.ClassName(to)})";
+        LogVisitEnd(why, to);
         ViewState.Modes before = CurrentModes();
         _live = null;
         _liveEndedAt = Environment.TickCount64;
@@ -1623,6 +1622,15 @@ public sealed partial class PipWindow : Form
 
         if (!IsDisposed)
             StayOnTop();
+    }
+
+    private void LogVisitEnd(VisitEnd why, nint to)
+    {
+        long now = Environment.TickCount64;
+        if (now - _visitEndLogSince > 60_000) { _visitEndLogSince = now; _visitEndsLogged = 0; }
+        if (++_visitEndsLogged > 40) return;
+        Diagnostics.Log.Event("view.visitEnded", ("why", why), ("lasted", now - _liveStartedAt),
+            ("to", Diagnostics.LogValue.ProgramOf(to)), ("toClass", Diagnostics.LogValue.ClassOf(to)));
     }
 
     private void SetInputPassesThrough(bool on)
@@ -1782,7 +1790,7 @@ public sealed partial class PipWindow : Form
         if (paused)
         {
             CancelPress();
-            EndLive();
+            EndLive(VisitEnd.Paused);
             DropHoverPreview();
             if (!keepTitleBar && !_menu.Visible) _titleBar?.Dismiss();
         }
@@ -1797,14 +1805,14 @@ public sealed partial class PipWindow : Form
         if (IsHandleCreated) StayOnTop();
     }
 
-    internal void EndVisit() => EndLive();
+    internal void EndVisit(VisitEnd why) => EndLive(why);
 
     private void OnCaption(CaptionAction action)
     {
         switch (action)
         {
             case CaptionAction.Close:
-                EndLive();
+                EndLive(VisitEnd.CaptionClose);
                 User32.PostMessage(_source, 0x0112 /* WM_SYSCOMMAND */, 0xF060 /* SC_CLOSE */, 0);
                 // The view closes with the original. If it's still there, it asked something: show it.
                 _closeCheck?.Dispose();
@@ -1824,7 +1832,7 @@ public sealed partial class PipWindow : Form
                 GoToSource();
                 break;
             case CaptionAction.Menu:
-                EndLive();
+                EndLive(VisitEnd.Menu);
                 _menu.Show(Cursor.Position);
                 break;
         }
@@ -1833,8 +1841,7 @@ public sealed partial class PipWindow : Form
     // A question nobody can see mustn't wait, so the original is shown.
     private void OnQuestion()
     {
-        _endReason = "the original asked something";
-        EndLive();
+        EndLive(VisitEnd.Question);
         if (_origin.IsAvailable) GoToSource();
     }
 
@@ -1845,7 +1852,7 @@ public sealed partial class PipWindow : Form
             return;
         if (User32.IsIconic(_source) && _windows.IsHidden(_source))
         {
-            EndLive();
+            EndLive(VisitEnd.OriginalMinimized);
             User32.ShowWindow(_source, User32.SW_SHOWNOACTIVATE);
             SuspendView();
         }
@@ -1856,7 +1863,7 @@ public sealed partial class PipWindow : Form
         }
         else if (_live is not null && !_liveStartedZoomed && User32.IsZoomed(_source))
         {
-            EndLive();
+            EndLive(VisitEnd.OriginalMaximized);
             GoToSource();
         }
     }
@@ -2260,9 +2267,8 @@ public sealed partial class PipWindow : Form
             // Windows drops a hook it thinks is slow. The source must not stay clickable if that happens.
             if (switchedAway || hookLost || !Bounds.Contains(Cursor.Position) && MouseButtons == MouseButtons.None && !_live.InPopup)
             {
-                _endReason = switchedAway ? $"switched to 0x{foreground:X} ({WindowInfo.ClassName(foreground)})"
-                    : hookLost ? "the hook stopped seeing the pointer" : "the pointer was outside";
-                EndLive();
+                if (switchedAway) EndLive(VisitEnd.SwitchedAway, to: foreground);
+                else EndLive(hookLost ? VisitEnd.HookLost : VisitEnd.PointerOutside);
             }
         }
 

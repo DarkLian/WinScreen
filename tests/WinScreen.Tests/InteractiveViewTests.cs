@@ -344,6 +344,35 @@ public sealed class InteractiveViewTests
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool IsHungAppWindow(nint window);
 
+    // PIP-552: every way a visit ends says why in a word, never the method and line that ended it.
+    [Fact]
+    public void A_visit_ended_by_a_display_change_a_turn_or_a_freeze_says_so_in_a_word()
+    {
+        using var source = new TargetProcess(SourceSpot);
+        source.UseFrame();
+        Drive(source, (view, ui) =>
+        {
+            Rectangle frame = view.Bounds;
+            var inside = new Point(frame.Left + frame.Width / 2, frame.Top + frame.Height / 2);
+            var ends = new List<(string Expected, Action End, Action After)> { ("Displays", view.FollowDisplays, () => { }) };
+            if (view.CanTurn)
+            {
+                ends.Add(("Turned", () => view.SetTurn(ViewTurn.Upright.RotatedRight), () => view.SetTurn(ViewTurn.Upright)));
+                ends.Add(("Frozen", () => view.SetFrozen(true), () => view.SetFrozen(false)));
+            }
+            for (int i = 0; i < ends.Count; i++)
+            {
+                Hover(i % 2 == 0 ? inside : inside with { X = inside.X + 2 }, view);
+                ui(ends[i].End);
+                Assert.True(Desktop.WaitFor(() => view.LiveInteraction is null, 1000), "The visit didn't end for " + ends[i].Expected);
+                Assert.Equal(ends[i].Expected, view.LastVisitEnd);
+                ui(ends[i].After);
+                Thread.Sleep(150);
+            }
+            Assert.DoesNotMatch(@"\(\d+\)$", view.LastVisitEnd);
+        });
+    }
+
     [Fact]
     public void A_press_lands_on_the_point_the_view_shows_and_the_visit_leaves_nothing_behind()
     {

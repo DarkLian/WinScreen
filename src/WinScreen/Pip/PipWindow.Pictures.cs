@@ -188,7 +188,7 @@ public sealed partial class PipWindow
     internal void CopyText()
     {
         if (Picking) return;
-        EndLive();
+        EndLive(VisitEnd.CopyText);
         CancelPress();
         Rectangle area = PictureArea;
         var picker = new ViewAreaPicker(RectangleToScreen(area), T("pip.copyText.title"), T("pip.copyText.instructions"));
@@ -221,7 +221,7 @@ public sealed partial class PipWindow
     internal void EditCovers()
     {
         if (_thumbnail is null || _lastShown.IsEmpty || Picking) return;
-        EndLive();
+        EndLive(VisitEnd.Covers);
         CancelPress();
         Rectangle area = PictureArea;
         var mapping = new PipMapping(area, _lastShown, _appliedTurn);

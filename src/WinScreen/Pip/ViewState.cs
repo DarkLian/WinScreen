@@ -98,3 +98,32 @@ internal static class ViewState
         _ => m,
     };
 }
+
+// Why a visit ended: in LastVisitEnd and the log (view.visitEnded). Names only; not saved.
+internal enum VisitEnd
+{
+    PointerLeft,
+    PointerOutside,
+    SwitchedAway,
+    HookLost,
+    Question,
+    ModeChanged,
+    OriginalShown,
+    OriginalMinimized,
+    OriginalMaximized,
+    Minimized,
+    Paused,
+    Menu,
+    CaptionClose,
+    Displays,
+    Turned,
+    Frozen,
+    EnhancedHover,
+    Areas,
+    CopyText,
+    Covers,
+    Drop,
+    DragPickedUp,
+    WinScreenMenu,
+    Closed,
+}

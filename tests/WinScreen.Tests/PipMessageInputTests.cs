@@ -122,7 +122,7 @@ public sealed class PipMessageInputTests(Xunit.Abstractions.ITestOutputHelper ou
         Drive(source, (view, ui, _) =>
         {
             Hover(view);
-            ui(view.EndVisit);
+            ui(() => view.EndVisit(VisitEnd.WinScreenMenu));
             Assert.Null(view.LiveInteraction);
             while (source.NextReport(50) is not null) { }
             // The visit's end gave the focus back to the window in front before it, which may be an administrator's.

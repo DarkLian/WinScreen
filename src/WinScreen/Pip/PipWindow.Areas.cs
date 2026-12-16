@@ -58,7 +58,7 @@ public sealed partial class PipWindow
         if (HasAreas)
         {
             if (_interactiveItem.Checked) SetInteractive(false);
-            EndLive();
+            EndLive(VisitEnd.Areas);
             DropHoverPreview();
         }
         // Only capture draws them.
@@ -72,7 +72,7 @@ public sealed partial class PipWindow
     internal void ChooseAreas()
     {
         if (_thumbnail is null || Picking) return;
-        EndLive();
+        EndLive(VisitEnd.Areas);
         CancelPress();
         Rectangle[] before = [.. Areas];
         (Rectangle crop, List<Rectangle> areas, RectangleF zoom) kept = (_crop, _areas, _zoom);

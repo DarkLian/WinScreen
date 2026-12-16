@@ -1803,7 +1803,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private void EndVisits()
     {
         foreach (PipWindow view in _viewsInOrder.ToArray())
-            if (!view.IsDisposed) view.EndVisit();
+            if (!view.IsDisposed) view.EndVisit(VisitEnd.WinScreenMenu);
     }
 
     // Lowest first.
