@@ -48,10 +48,8 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         items.Add(Command(AppCommand.ToggleGlass));
         items.Add(Command(AppCommand.ToggleDark));
         items.Add(Command(AppCommand.CoverWindow));
-        items.Add(Command(AppCommand.ToggleBorderless));
-        items.Add(new FillDisplay(WithTarget, fill, staleTarget, Hotkey?.Invoke(AppCommand.ToggleBorderlessFill)));
         var effects = new ToolStripMenuItem(T("menu.effects")) { Tag = new Group() }.WithIcon(MenuParts.Repair);
-        foreach (AppCommand? command in new AppCommand?[] { AppCommand.GlassLevels, AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop, null, AppCommand.ToggleDarkTitleBar })
+        foreach (AppCommand? command in new AppCommand?[] { AppCommand.GlassLevels, AppCommand.PauseBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop, null, AppCommand.ToggleDarkTitleBar })
             effects.DropDownItems.Add(command is { } entry ? Command(entry) : new ToolStripSeparator());
         items.Add(effects);
 
@@ -115,7 +113,12 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             items.Add(sizes);
         }
         foreach (AppCommand? action in CommandCatalog.ArrangeMenu.SkipWhile(action => action is { } place && CommandCatalog.PlaceOf(place) is not null).Skip(1))
-            items.Add(action is { } entry ? Command(entry) : new ToolStripSeparator());
+            items.Add(action switch
+            {
+                AppCommand.ToggleBorderlessFill => (ToolStripItem)new FillDisplay(WithTarget, fill, staleTarget, Hotkey?.Invoke(AppCommand.ToggleBorderlessFill)),
+                { } entry => Command(entry),
+                null => new ToolStripSeparator(),
+            });
     }
 
     // Made again when the displays changed, as FillDisplay is: the tray menu is made once and kept.
@@ -204,7 +207,8 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         foreach (ToolStripItem item in items.Cast<ToolStripItem>().ToArray())
         {
             if (Shown(item)) { items.Remove(item); item.Dispose(); continue; }
-            if (item is not ToolStripMenuItem { HasDropDownItems: true } parent || item.Tag is AppCommand) continue;
+            // Arrange's own list is left without what the bar has too; Fill display's list of displays is not a group.
+            if (item is not ToolStripMenuItem { HasDropDownItems: true } parent || item.Tag is AppCommand and not AppCommand.Arrange) continue;
             LeaveOut(parent.DropDownItems, onBar);
             if (!parent.DropDownItems.OfType<ToolStripMenuItem>().Any()) { items.Remove(item); item.Dispose(); continue; }
             if (item.Tag is not MoreGroup) continue;

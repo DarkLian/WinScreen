@@ -379,7 +379,6 @@ public sealed partial class TrayApplication : ApplicationContext
         menu.Opening += (_, _) => { restart.Visible = _updates.Ready; check.Visible = !restart.Visible && !StorePackage.Installed; };
         menu.Items.Add(check);
         menu.Items.Add(restart);
-        menu.Items.Add(new ToolStripMenuItem(T("whatsNew.open"), MenuParts.Icon(MenuParts.News), (_, _) => ShowWhatsNew()));
         menu.Items.Add(new ToolStripMenuItem(T("app.saveDiagnostics"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveDiagnostics()));
         menu.Items.Add(new ToolStripMenuItem(T("app.about"), MenuParts.Icon(MenuParts.Info), (_, _) => ThemedMessage.Show(null,
             string.Format(T("app.version"), AppInfo.Version), "WinScreen")));
@@ -388,12 +387,7 @@ public sealed partial class TrayApplication : ApplicationContext
         void Ticks()
         {
             builder.Refresh(_targetTitle.DropDownItems);
-            everywhere[AppCommand.ClickThroughOffEverywhere].Available = AnyClickThrough;
-            everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
-            everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
-            everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
-            everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
-            everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
+            ShowEverywhere(everywhere);
             screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
         }
         StayingOpen.Follow(menu, Ticks);
@@ -413,13 +407,8 @@ public sealed partial class TrayApplication : ApplicationContext
             newView.ShortcutKeyDisplayString = MenuHotkey(AppCommand.PickPipSource);
             foreach ((AppCommand command, ToolStripMenuItem item) in everywhere.Concat(screenItems))
                 item.ShortcutKeyDisplayString = MenuHotkey(command);
-            everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
+            ShowEverywhere(everywhere);
             screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
-            everywhere[AppCommand.ClickThroughOffEverywhere].Available = AnyClickThrough;
-            everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
-            everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
-            everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
-            everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
             _statusItem.Available = _lastStatus != T("tray.noActions");
             for (int index = menu.Items.IndexOf(viewsEnd) - 1; index > menu.Items.IndexOf(viewsStart); index--)
             {
@@ -596,7 +585,7 @@ public sealed partial class TrayApplication : ApplicationContext
         foreach (nint source in _covers.Windows.Where(source => !_content.Has(source)).ToArray())
         {
             var item = new ToolStripMenuItem(MenuText(WindowInfo.Title(source)) + " - " + T("covers.covered"));
-            item.DropDownItems.Add(T("covers.remove"), null, (_, _) => Run(AppCommand.CoverWindow, source));
+            item.DropDownItems.Add(T("covers.remove"), null, (_, _) => _covers.TurnOff(source));
             items.Add(item);
         }
         // The helper's, for administrator apps: shown here, done there.
@@ -1630,7 +1619,8 @@ public sealed partial class TrayApplication : ApplicationContext
         foreach (PipWindow view in _viewsInOrder.Where(view => view.Covers.Count > 0).ToArray()) view.SetCovers([]);
     }
 
-    // The app's covered parts, as kept areas are marked; done, the window is covered by them (or whole, with none).
+    // The app's covered parts, as kept areas are marked; done, the window is covered by them instead of whole. Done with
+    // none, a window covered in parts is uncovered; one covered whole stays so.
     private void EditCoverParts(nint window)
     {
         if (OwnProcess.Owns(window)) throw new WindowOperationException(T("errors.covers.view"));
@@ -1662,7 +1652,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 _settings.CoveredAreas = before.With(program, chosen);
                 SaveSettings(_settings);
                 _covers.SetParts(_settings.CoveredAreas.For);
-                _covers.TurnOn(window);
+                if (chosen.Count > 0) _covers.TurnOn(window, Glass.CoverMode.Parts);
                 User32.SetForegroundWindow(window);
                 DescribeKeptAreas(window, program, frame, chosen.Zip(areas).Where(pair => !pair.First.Follows).ToList(), covered: true);
             }
@@ -1762,12 +1752,12 @@ public sealed partial class TrayApplication : ApplicationContext
         {
             if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view.
             Glass.EffectLook look = _settings.BringBackEffects ? _looks.LookOf(window) : Glass.EffectLook.None;
-            bool covered = _covers.Has(window);
-            if (look == Glass.EffectLook.None && !covered) continue;
+            bool covered = _covers.Has(window, Glass.CoverMode.Whole), inParts = _covers.Has(window, Glass.CoverMode.Parts);
+            if (look == Glass.EffectLook.None && !covered && !inParts) continue;
             try
             {
                 saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, _content.OwnLevelsOf(window),
-                    _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window), covered));
+                    _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window), covered, inParts));
             }
             catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
         }
@@ -1778,11 +1768,11 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private void BringBackCovers()
     {
-        foreach (Glass.SavedEffect effect in _savedEffects.Where(effect => effect.Covered))
+        foreach (Glass.SavedEffect effect in _savedEffects.Where(effect => effect.Covered || effect.CoveredParts))
         {
             WindowIdentity identity = effect.Identity;
             if (!identity.Matches() || _covers.Has(identity.Window)) continue;
-            try { _covers.TurnOn(identity.Window); }
+            try { _covers.TurnOn(identity.Window, effect.Covered ? Glass.CoverMode.Whole : Glass.CoverMode.Parts); }
             catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
         }
     }
@@ -1883,7 +1873,8 @@ public sealed partial class TrayApplication : ApplicationContext
     // Held still behind a full-screen game, or while Windows saves battery, as the person chose.
     private void FollowBackgroundPause()
     {
-        if (_content.Count == 0) return;
+        // With no Glass now, still held: Glass turned on while paused from the tray starts paused.
+        if (_content.Count == 0) { _content.Hold(_backgroundsPaused); return; }
         BackgroundPreferences backgrounds = _settings.Backgrounds;
         // A window with Glass that is itself full screen is the one being watched: its background goes on.
         _content.Hold(_backgroundsPaused || backgrounds.PauseInFullScreen && FullScreenNow() != FullScreenState.None && !_content.Has(User32.GetForegroundWindow()) ||
@@ -2456,6 +2447,26 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
+    // Each only while there is something for it to do, or, for those that hide or pause, while it is on, to undo it. The
+    // helper's windows count: this tray is the way back to them too.
+    private void ShowEverywhere(IReadOnlyDictionary<AppCommand, ToolStripMenuItem> everywhere)
+    {
+        everywhere[AppCommand.ClickThroughOffEverywhere].Available = AnyClickThrough;
+        everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
+        everywhere[AppCommand.EffectsOffEverywhere].Available = AnyLooks || HelperCount(2) > 0;
+        everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
+        everywhere[AppCommand.HideAnchors].Available = _anchors.Hidden || _anchors.Count > 0 || HelperCount(3) > 0;
+        everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
+        everywhere[AppCommand.HideToolbar].Available = _toolbarHidden || _settings.ShowToolbar;
+        everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
+        everywhere[AppCommand.PauseBackgrounds].Available = _backgroundsPaused || AnyBackgrounds || HelperCount(4) > 0;
+        everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
+    }
+
+    private bool AnyLooks => _content.Count > 0 || _dark.Targets.Any() || _windows.GlassWindows.Any();
+
+    private bool AnyBackgrounds => _content.Sources.Any(source => _content.BackdropOf(source) is { Items.Count: > 0 });
+
     private bool _toolbarHidden;
 
     // Paused from the tray: kept until played again or WinScreen restarts, beside the automatic pauses.
@@ -2497,13 +2508,12 @@ public sealed partial class TrayApplication : ApplicationContext
         return failed;
     }
 
-    private void NextBackground(nint window)
+    private void PauseBackground(nint window)
     {
-        if (_content.BackdropOf(window) is not { Items.Count: > 1 })
+        if (_content.IsPaused(window)) { _content.Pause(window, false); return; }
+        if (_content.BackdropOf(window) is not { Items.Count: > 0 })
             throw new WindowOperationException(T("errors.effects.noBackgrounds"));
-        // Held, the next one would wait unseen and jump in on play.
-        if (_content.Held) throw new WindowOperationException(T("errors.effects.backgroundsPaused"));
-        _content.ShowBackground(window, null);
+        _content.Pause(window, true);
     }
 
     private void Attempt(Action action)

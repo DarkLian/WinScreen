@@ -126,9 +126,18 @@ internal sealed class GlassLevelsWindow : ThemedDialog
 
         Column();
         _items.AccessibleName = T("settings.backgrounds.items");
-        PlainButton add = Small(T("common.add")), link = Small(T("settings.backgrounds.addLink")), window = Small(T("settings.backgrounds.addWindow"));
+        // A file, a link or a window from one button: five buttons were wider than the row, and a second row made the
+        // window too tall for a small screen.
+        PlainButton add = Small(T("common.add") + " ▾");
+        var addMenu = new ContextMenuStrip();
+        addMenu.Items.Add(T("settings.backgrounds.files"), null, (_, _) => AddFiles());
+        addMenu.Items.Add(T("settings.backgrounds.addLink"), null, (_, _) => { if (LinkDialog.Ask(this) is { } address) Add([address]); });
+        addMenu.Items.Add(T("settings.backgrounds.addWindow"), null, (_, _) => { if (WindowDialog.Ask(this) is { } program) Add([program]); });
+        Tray.MenuRenderer.Apply(addMenu);
+        Disposed += (_, _) => addMenu.Dispose();
+        add.Click += (_, _) => addMenu.Show(add, new Point(0, add.Height));
         var buttons = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = SettingsStyle.Card };
-        buttons.Controls.AddRange([add, link, window, _remove, _applyAll]);
+        buttons.Controls.AddRange([add, _remove, _applyAll]);
         Section(T("settings.backgrounds.file"),
             CardRow(T("settings.backgrounds.items"), _items), CardRow("", buttons),
             CardRow(T("settings.backgrounds.fit"), _fit), CardRow(T("settings.backgrounds.sound"), _volume),
@@ -142,9 +151,6 @@ internal sealed class GlassLevelsWindow : ThemedDialog
             ShowBackground(At);
             if (_choice.Items.Count > 1) _actions.Show(At);
         };
-        add.Click += (_, _) => AddFiles();
-        link.Click += (_, _) => { if (LinkDialog.Ask(this) is { } address) Add([address]); };
-        window.Click += (_, _) => { if (WindowDialog.Ask(this) is { } program) Add([program]); };
         _remove.Click += (_, _) => Remove();
         _applyAll.Click += (_, _) => Change(choice => choice.WithLookOf(At));
         _fit.SelectedIndexChanged += (_, _) => ChangeItem(item => item with { Fit = (BackdropFit)Math.Max(0, _fit.SelectedIndex) });

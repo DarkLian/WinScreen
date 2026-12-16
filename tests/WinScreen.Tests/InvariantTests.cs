@@ -150,7 +150,7 @@ public class InvariantTests
             "ViewRotateRight=49 ViewRotateLeft=50 ViewMirrorAcross=51 ViewMirrorDown=52 ViewUpright=53 ViewResetZoom=54 " +
             "ViewMinimize=55 ViewCopyPicture=56 ViewFreezeCopy=57 ViewCopyText=58 ViewCover=59 ViewRecord=60 ViewSaveReplay=61 " +
             "NextBackground=62 PauseBackgrounds=63 EffectsOffEverywhere=64 CoverWindow=65 CoverParts=66 CoverScreen=67 " +
-            "PrivacyScreen=68 RemoveAllCovers=69",
+            "PrivacyScreen=68 RemoveAllCovers=69 PauseBackground=70",
         ["WinScreen.Settings.AnchorLook"] = "Dark=0 Light=1 NoBackground=2",
         ["WinScreen.Settings.AnchorSide"] = "Right=0 Left=1 NearWindow=2",
         ["WinScreen.Settings.ModifierKey"] = "Alt=0 Win=1",
@@ -553,7 +553,7 @@ public class InvariantTests
     {
         string settings = WithoutComments(Source("Settings/AppSettings.cs"));
         string tray = WithoutComments(Source("Tray/TrayApplication.cs"));
-        List<string> problems = CommandProblems(Enum.GetValues<AppCommand>(),
+        List<string> problems = CommandProblems([.. Enum.GetValues<AppCommand>().Except(CommandCatalog.Retired)],
             MethodBody(settings, "public static string Name(AppCommand command)"),
             [CatalogKeys("en"), CatalogKeys("zh-Hans"), CatalogKeys("zh-Hant")],
             CommandCatalog.All, CommandCatalog.Everywhere,

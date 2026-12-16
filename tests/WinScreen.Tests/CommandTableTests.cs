@@ -17,7 +17,7 @@ public sealed class CommandTableTests
     {
         CommandDefinition[] definitions = Definitions();
         Assert.Empty(definitions.GroupBy(definition => definition.Command).Where(group => group.Count() > 1).Select(group => group.Key));
-        Assert.Empty(Enum.GetValues<AppCommand>().Except(definitions.Select(definition => definition.Command)));
+        Assert.Empty(Enum.GetValues<AppCommand>().Except(CommandCatalog.Retired).Except(definitions.Select(definition => definition.Command)));
         _ = new CommandTable(definitions); // and the table accepts them
     }
 

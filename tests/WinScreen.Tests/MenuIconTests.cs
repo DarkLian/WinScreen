@@ -60,7 +60,7 @@ public sealed class MenuIconTests
             Assert.NotNull(menu.Items.OfType<OpacityRow>().Single().Image);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == Localization.UiText.T("menu.effects"));
             Assert.NotNull(effects.Image);
-            Image?[] frames = [.. menu.Items.OfType<ToolStripMenuItem>()
+            Image?[] frames = [.. menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.Arrange).DropDownItems.OfType<ToolStripMenuItem>()
                 .Where(item => item.Tag is AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill).Select(item => item.Image)];
             Assert.Equal(2, frames.Length);
             Assert.All(frames, Assert.NotNull);

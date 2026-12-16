@@ -229,7 +229,8 @@ public class SettingsTests
     [Fact]
     public void Every_command_has_one_place_and_a_name()
     {
-        Assert.Equal(Enum.GetValues<AppCommand>().Length, CommandCatalog.All.Distinct().Count());
+        Assert.Equal(Enum.GetValues<AppCommand>().Except(CommandCatalog.Retired).Count(), CommandCatalog.All.Distinct().Count());
+        Assert.Empty(CommandCatalog.All.Intersect(CommandCatalog.Retired));
         Assert.All(CommandCatalog.All,
             command => Assert.NotEqual(command.ToString(), CommandCatalog.Name(command)));
     }

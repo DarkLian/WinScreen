@@ -80,10 +80,24 @@ internal sealed class ContentEffects : IDisposable
     {
         if (_held == held) return;
         _held = held;
-        foreach (ContentOverlay overlay in _overlays.Values) overlay.SetHeld(held);
+        foreach ((nint window, ContentOverlay overlay) in _overlays) overlay.SetHeld(HeldFor(window));
     }
 
     public bool Held => _held;
+
+    // One window's background stops where it is, beside the pause for all; until played again or its Glass goes.
+    private readonly HashSet<nint> _paused = [];
+
+    public bool IsPaused(nint window) => _paused.Contains(window) && _overlays.ContainsKey(window);
+
+    public void Pause(nint window, bool paused)
+    {
+        if (paused) _paused.Add(window);
+        else _paused.Remove(window);
+        if (_overlays.TryGetValue(window, out ContentOverlay? overlay)) overlay.SetHeld(HeldFor(window));
+    }
+
+    private bool HeldFor(nint window) => _held || _paused.Contains(window);
 
     internal bool Hearing => _audible != 0 && (!_soundOnlyInFront || _front);
 
@@ -324,7 +338,7 @@ internal sealed class ContentEffects : IDisposable
         overlay.DeviceLost += () => StartAgainAfterLoss(window, overlay);
         overlay.CameForward += () => CameForward(window);
         overlay.FrontChanged += front => FrontMoved(window, front);
-        overlay.SetHeld(_held);
+        overlay.SetHeld(HeldFor(window));
         if (HasSound(window))
         {
             _audible = window; // Just turned on: what the person is looking at, unless another app is in front.
@@ -361,6 +375,7 @@ internal sealed class ContentEffects : IDisposable
     {
         _overlays.Remove(window);
         _own.Remove(window);
+        _paused.Remove(window);
         if (window != _audible) return;
         TakeOver();
         Hear();
@@ -415,12 +430,14 @@ internal sealed class ContentEffects : IDisposable
         bool soonAgain = _lostAt.TryGetValue(window, out long last) && now - last < LossesApart;
         _lostAt[window] = now;
         Kept kept = KeepOf(window, overlay);
+        bool paused = _paused.Contains(window);
         TurnOff(window);
         if (soonAgain || _overlays.ContainsKey(window))
         {
             Problem?.Invoke(Localization.UiText.T("errors.glass.stopped"));
             return;
         }
+        if (paused) _paused.Add(window);
         var timer = new System.Windows.Forms.Timer { Interval = LossWait };
         _restarting[window] = (kept, timer);
         timer.Tick += (_, _) =>

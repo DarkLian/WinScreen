@@ -50,6 +50,8 @@ internal sealed class AnchorSet : IDisposable
 
     public bool HasAny(nint window) => _entries.ContainsKey(window);
 
+    public int Count => _entries.Count;
+
     internal IReadOnlyCollection<nint> Automatic => [.. _entries.Where(pair => pair.Value.Automatic).Select(pair => pair.Key)];
 
     internal IReadOnlyCollection<AnchorButton> Buttons => [.. _entries.Values.Select(entry => entry.Button)];

@@ -102,16 +102,17 @@ public sealed partial class TrayApplication
             with { IsOn = window => _windows.IsGlass(window) || _content.Has(window, Glass.ContentLook.Glass), Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect] },
         Define(AppCommand.KeepAreas, window => KeepAreas(window))
             with { IsOn = window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
-        Define(AppCommand.NextBackground, window => NextBackground(window)) with { Undoes = [WindowPart.ContentEffect] },
+        Define(AppCommand.PauseBackground, window => PauseBackground(window))
+            with { IsOn = window => _content.IsPaused(window), Undoes = [WindowPart.ContentEffect] },
         Define(AppCommand.GlassLevels, window => OpenGlassLevels(window))
             with { IsOn = window => _content.HasOwnLevels(window) || _content.HasOwnBackground(window), Undoes = [WindowPart.ContentEffect], Opens = Always },
     ];
 
     private IEnumerable<CommandDefinition> CoverCommands() =>
     [
-        Define(AppCommand.CoverWindow, window => ToggleCover(window)) with { IsOn = window => _covers.Has(window), Undoes = [WindowPart.Cover] },
+        Define(AppCommand.CoverWindow, window => ToggleCover(window)) with { IsOn = window => _covers.Has(window, Glass.CoverMode.Whole), Undoes = [WindowPart.Cover] },
         Define(AppCommand.CoverParts, window => EditCoverParts(window))
-            with { IsOn = window => _settings.CoveredAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
+            with { IsOn = window => _covers.Has(window, Glass.CoverMode.Parts), Undoes = [WindowPart.CropChoice, WindowPart.Cover], Opens = Always },
         Define(AppCommand.CoverScreen, _ => _screenCovers.Edit()) with { Target = CommandTarget.NoWindow, Opens = Always },
         Define(AppCommand.PrivacyScreen, _ => _screenCovers.TogglePrivacy()) with { Target = CommandTarget.NoWindow, IsOn = _ => _screenCovers.PrivacyOn },
     ];

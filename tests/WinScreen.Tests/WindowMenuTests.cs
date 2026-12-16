@@ -123,18 +123,22 @@ public sealed class WindowMenuBuilderTests
             var builder = new WindowMenuBuilder(() => null, (_, _) => { }, (_, _) => { }, (_, _) => true, (_, _) => false, () => { });
             builder.Populate(menu.Items);
             ToolStripMenuItem effects = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == UiText.T("menu.effects"));
-            Assert.Equal([AppCommand.GlassLevels, AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
+            Assert.Equal([AppCommand.GlassLevels, AppCommand.PauseBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop, (AppCommand)(-1), AppCommand.ToggleDarkTitleBar],
                 effects.DropDownItems.OfType<ToolStripItem>().Select(item => item.Tag is AppCommand command ? command : (AppCommand)(-1)));
             // 9 Dec 2026, owner: no headings, a divider before each group. After one: Glass, Dark mode, Cover window
-            // (16 Dec 2026, the toolbar's order), Borderless and Fill display, then Effects.
+            // (16 Dec 2026, the toolbar's order), then Effects. 17 Dec 2026, owner: Borderless and Fill display moved to
+            // Arrange window.
             Assert.DoesNotContain(menu.Items.Cast<ToolStripItem>(), item => Equals(item.Tag, MenuParts.HeaderTag));
             int elsewhere = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.OpenPip));
             Assert.IsType<ToolStripSeparator>(menu.Items[elsewhere - 1]);
             int look = menu.Items.IndexOf(menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.ToggleGlass)) - 1;
             Assert.IsType<ToolStripSeparator>(menu.Items[look]);
-            Assert.Equal(new AppCommand?[] { AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill },
-                Enumerable.Range(look + 1, 5).Select(index => menu.Items[index].Tag as AppCommand?));
-            Assert.Same(effects, menu.Items[look + 6]);
+            Assert.Equal(new AppCommand?[] { AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow },
+                Enumerable.Range(look + 1, 3).Select(index => menu.Items[index].Tag as AppCommand?));
+            Assert.Same(effects, menu.Items[look + 4]);
+            ToolStripMenuItem arrange = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.Arrange);
+            foreach (AppCommand command in new[] { AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill })
+                Assert.Contains(arrange.DropDownItems.OfType<ToolStripMenuItem>(), item => Equals(item.Tag, command));
             Assert.Equal(UiText.T("window.keepAreas"), effects.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Tag is AppCommand.KeepAreas).Text);
             Assert.Equal("Select areas to keep", UiText.T("window.keepAreas"));
         });
@@ -159,18 +163,17 @@ public sealed class WindowMenuBuilderTests
                 WindowMenuBuilder.LeaveOut(menu.Items, onBar);
                 return menu.Items;
             }
-            // With every button, the menu keeps only what no button has: the next background and the window's details.
+            // With every button, the menu keeps only what no button has: pausing the background and the window's details.
+            // Fill display's list of displays is in Arrange window, which has a button.
             ToolStripItemCollection every = Built(CommandCatalog.ToolbarButtons.ToHashSet());
-            Assert.Equal(Screen.AllScreens.Length > 1 ? new[] { AppCommand.ToggleBorderlessFill, AppCommand.NextBackground, AppCommand.ShowWindowInfo }
-                    : new[] { AppCommand.NextBackground, AppCommand.ShowWindowInfo },
-                Commands(every).Select(item => item.Tag).OfType<AppCommand>());
+            Assert.Equal(new[] { AppCommand.PauseBackground, AppCommand.ShowWindowInfo }, Commands(every).Select(item => item.Tag).OfType<AppCommand>());
             Assert.DoesNotContain(every.Cast<ToolStripItem>(), item => item is OpacityRow);
             Assert.Contains(every.Cast<ToolStripItem>(), item => item.Text == UiText.T("common.copy"));
             Tidy(every);
             ToolStripItemCollection all = Built(CommandCatalog.ToolbarButtons.Except(CommandCatalog.AddedToolbarButtons).Except(CommandCatalog.CoverToolbarButtons).ToHashSet());
             AppCommand[] left = Commands(all).Select(item => item.Tag).OfType<AppCommand>().ToArray();
-            Assert.Equal([AppCommand.MinimizeToAnchor, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.GlassLevels,
-                AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleDarkTitleBar, AppCommand.ShowWindowInfo], left);
+            Assert.Equal([AppCommand.MinimizeToAnchor, AppCommand.CoverWindow, AppCommand.GlassLevels,
+                AppCommand.PauseBackground, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleDarkTitleBar, AppCommand.ShowWindowInfo], left);
             Assert.DoesNotContain(all.Cast<ToolStripItem>(), item => item is PlacementRow);
             Assert.DoesNotContain(all.Cast<ToolStripItem>(), item => item is OpacityRow);
             Assert.Contains(all.Cast<ToolStripItem>(), item => item.Text == UiText.T("window.openLocation"));
@@ -178,6 +181,12 @@ public sealed class WindowMenuBuilderTests
             Assert.DoesNotContain(all.Cast<ToolStripItem>(), item => item.Text == UiText.T("menu.more"));
             Tidy(all);
 
+            // Without Arrange on the bar, its list leaves out the buttons the bar has.
+            ToolStripItemCollection noArrange = Built(CommandCatalog.ToolbarButtons.Where(command => command != AppCommand.Arrange).ToHashSet());
+            ToolStripMenuItem arrange = Commands(noArrange).Single(item => Equals(item.Tag, AppCommand.Arrange));
+            Assert.Single(arrange.DropDownItems.OfType<PlacementRow>());
+            Assert.DoesNotContain(Commands(arrange.DropDownItems), item => Equals(item.Tag, AppCommand.ToggleBorderless));
+            Tidy(noArrange);
             // A bar with only Pin keeps the slider, Arrange with its grid, and the effects.
             ToolStripItemCollection few = Built(new HashSet<AppCommand> { AppCommand.TogglePin });
             Tidy(few);

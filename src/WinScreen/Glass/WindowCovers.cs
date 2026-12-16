@@ -3,12 +3,14 @@ using WinScreen.Windows;
 namespace WinScreen.Glass;
 
 // Covered windows. A cover is drawn by the window's overlay: its Dark or Glass one while it has a look (ContentEffects),
-// else one of its own with no look, which hides nothing of the window but the covered parts. What is covered is its
-// app's covered parts, or the whole client area when the app has none.
+// else one of its own with no look, which hides nothing of the window but the covered parts. A window is covered whole
+// (Cover window) or in its app's covered parts (Cover parts), never both: the one asked for last replaces the other.
+internal enum CoverMode { Whole, Parts }
+
 internal sealed class WindowCovers : IDisposable
 {
     private readonly ContentEffects _content;
-    private readonly HashSet<nint> _covered = [];
+    private readonly Dictionary<nint, CoverMode> _covered = [];
     private readonly Dictionary<nint, ContentOverlay> _alone = [];
     private readonly Dictionary<nint, string> _programs = [];
     private readonly Dictionary<nint, System.Windows.Forms.Timer> _restarting = [];
@@ -18,7 +20,7 @@ internal sealed class WindowCovers : IDisposable
     public WindowCovers(ContentEffects content)
     {
         _content = content;
-        content.UseCovers(window => _covered.Contains(window) ? CoverOf(window) : null);
+        content.UseCovers(window => _covered.ContainsKey(window) ? CoverOf(window) : null);
         content.LookStarted += window =>
         {
             if (_alone.Remove(window, out ContentOverlay? alone)) alone.Dispose();
@@ -27,7 +29,7 @@ internal sealed class WindowCovers : IDisposable
         // counted as on, so a look coming back takes them.
         content.LookEnding += window =>
         {
-            if (!_covered.Contains(window) || _alone.ContainsKey(window)) return;
+            if (!_covered.ContainsKey(window) || _alone.ContainsKey(window)) return;
             try { StartAlone(window); }
             catch (WindowOperationException failure)
             {
@@ -41,11 +43,13 @@ internal sealed class WindowCovers : IDisposable
 
     public event Action<nint>? Created;
 
-    public bool Has(nint window) => _covered.Contains(window);
+    public bool Has(nint window) => _covered.ContainsKey(window);
+
+    public bool Has(nint window, CoverMode mode) => _covered.TryGetValue(window, out CoverMode now) && now == mode;
 
     public int Count => _covered.Count;
 
-    internal IEnumerable<nint> Windows => _covered;
+    internal IEnumerable<nint> Windows => _covered.Keys;
 
     internal nint OverlayOf(nint window) =>
         _alone.TryGetValue(window, out ContentOverlay? overlay) && overlay.IsHandleCreated ? overlay.Handle : 0;
@@ -54,31 +58,40 @@ internal sealed class WindowCovers : IDisposable
     // with no overlay to say where (one starting again), the whole frame.
     internal Rectangle[] PlacesOf(nint window, Size frame)
     {
-        if (!_covered.Contains(window)) return [];
+        if (!_covered.ContainsKey(window)) return [];
         if (_alone.TryGetValue(window, out ContentOverlay? overlay) && !_restarting.ContainsKey(window)) return overlay.CoverPlaces(frame);
         if (_content.Has(window)) return _content.CoverPlacesOf(window, frame);
         return frame.IsEmpty ? [] : [new Rectangle(Point.Empty, frame)];
     }
 
+    // Cover window: covered in parts, it is covered whole instead.
     public bool Toggle(nint window)
     {
-        if (_covered.Contains(window))
+        if (Has(window, CoverMode.Whole))
         {
             TurnOff(window);
             return false;
         }
-        TurnOn(window);
+        TurnOn(window, CoverMode.Whole);
         return true;
     }
 
-    public void TurnOn(nint window)
+    // In parts its app has none of (removed since), nothing is covered.
+    public void TurnOn(nint window, CoverMode mode = CoverMode.Whole)
     {
-        if (_covered.Contains(window)) return;
+        if (mode == CoverMode.Parts && PartsOf(window).Count == 0) return;
+        if (_covered.TryGetValue(window, out CoverMode now))
+        {
+            if (now == mode) return;
+            _covered[window] = mode;
+            ShowCover(window);
+            return;
+        }
         if (OwnProcess.Owns(window)) throw new WindowOperationException(Localization.UiText.T("errors.covers.view"));
         if (!ContentOverlay.GraphicsCardPresent) throw new WindowOperationException(Localization.UiText.T("errors.covers.noGraphicsCard"));
         if (!Native.User32.IsWindow(window) || !Native.User32.IsWindowVisible(window))
             throw new WindowOperationException(Localization.UiText.T("errors.window.showFirst"));
-        _covered.Add(window);
+        _covered[window] = mode;
         if (_content.SetCover(window, CoverOf(window))) return;
         try { StartAlone(window); }
         catch
@@ -90,38 +103,49 @@ internal sealed class WindowCovers : IDisposable
 
     public void TurnOff(nint window)
     {
-        if (!_covered.Contains(window)) return;
+        if (!_covered.ContainsKey(window)) return;
         Forget(window);
         _content.SetCover(window, null);
     }
 
     public void TurnAllOff()
     {
-        foreach (nint window in _covered.ToArray()) TurnOff(window);
+        foreach (nint window in _covered.Keys.ToArray()) TurnOff(window);
     }
 
-    // Called for each window's program, by name without ".exe".
+    // Called for each window's program, by name without ".exe". A window covered in parts its app no longer has is
+    // uncovered.
     public void SetParts(Func<string, IReadOnlyList<Settings.KeptArea>> partsOf)
     {
         _partsOf = partsOf;
-        foreach (nint window in _covered)
+        foreach (nint window in _covered.Keys.ToArray())
         {
-            WindowCover cover = CoverOf(window);
-            if (!_content.SetCover(window, cover) && _alone.TryGetValue(window, out ContentOverlay? overlay)) overlay.SetCover(cover);
+            if (_covered[window] == CoverMode.Parts && PartsOf(window).Count == 0) TurnOff(window);
+            else ShowCover(window);
         }
     }
 
     public void DropClosed()
     {
-        foreach (nint window in _covered.Where(window => !Native.User32.IsWindow(window)).ToArray()) Forget(window);
-        foreach (nint window in _programs.Keys.Where(window => !_covered.Contains(window)).ToArray()) _programs.Remove(window);
+        foreach (nint window in _covered.Keys.Where(window => !Native.User32.IsWindow(window)).ToArray()) Forget(window);
+        foreach (nint window in _programs.Keys.Where(window => !_covered.ContainsKey(window)).ToArray()) _programs.Remove(window);
     }
 
-    private WindowCover CoverOf(nint window)
+    private void ShowCover(nint window)
+    {
+        WindowCover cover = CoverOf(window);
+        if (!_content.SetCover(window, cover) && _alone.TryGetValue(window, out ContentOverlay? overlay)) overlay.SetCover(cover);
+    }
+
+    private IReadOnlyList<Settings.KeptArea> PartsOf(nint window)
     {
         if (!_programs.TryGetValue(window, out string? program)) _programs[window] = program = WindowInfo.ProgramOf(window);
-        return new WindowCover(program.Length > 0 ? [.. _partsOf(program)] : []);
+        return program.Length > 0 ? _partsOf(program) : [];
     }
+
+    // No parts is the whole client area.
+    private WindowCover CoverOf(nint window) =>
+        new(_covered.GetValueOrDefault(window) == CoverMode.Parts ? [.. PartsOf(window)] : []);
 
     private void StartAlone(nint window)
     {
@@ -143,14 +167,14 @@ internal sealed class WindowCovers : IDisposable
     private void StartAgainLater(nint window, int tries, ContentOverlay? lost = null)
     {
         if (lost is not null && (!_alone.TryGetValue(window, out ContentOverlay? now) || now != lost)) return;
-        if (!_covered.Contains(window) || _restarting.ContainsKey(window)) return;
+        if (!_covered.ContainsKey(window) || _restarting.ContainsKey(window)) return;
         var timer = new System.Windows.Forms.Timer { Interval = LossWait };
         _restarting[window] = timer;
         timer.Tick += (_, _) =>
         {
             CancelRestart(window);
             if (_alone.Remove(window, out ContentOverlay? old)) old.Dispose();
-            if (!_covered.Contains(window) || _content.Has(window)) return;
+            if (!_covered.ContainsKey(window) || _content.Has(window)) return;
             try { StartAlone(window); }
             catch (WindowOperationException failure)
             {

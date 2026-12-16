@@ -68,7 +68,7 @@ public enum AppCommand
     ViewCover,
     ViewRecord,
     ViewSaveReplay,
-    NextBackground,
+    NextBackground, // No longer offered (Effect settings choose the one shown); kept so the numbers after it stay.
     PauseBackgrounds,
     EffectsOffEverywhere,
     CoverWindow,
@@ -76,6 +76,7 @@ public enum AppCommand
     CoverScreen,
     PrivacyScreen,
     RemoveAllCovers,
+    PauseBackground,
 }
 
 public enum ModifierKey { Alt, Win }
@@ -218,9 +219,10 @@ public static class CommandCatalog
     [
         AppCommand.TogglePin, AppCommand.ToggleDefaultOpacity, AppCommand.ToggleClickThrough,
         AppCommand.OpenPip, AppCommand.ToggleAnchor, AppCommand.MinimizeToAnchor,
-        AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
+        AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.CoverWindow,
         AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.CoverParts, AppCommand.ToggleShrink, AppCommand.ToggleCrop,
-        AppCommand.ToggleDarkTitleBar, AppCommand.Arrange, AppCommand.SaveWindowSetup, AppCommand.RestoreWindow, AppCommand.ShowWindowMenu,
+        AppCommand.ToggleDarkTitleBar, AppCommand.Arrange, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
+        AppCommand.SaveWindowSetup, AppCommand.RestoreWindow, AppCommand.ShowWindowMenu,
     ];
 
     // On the bar, default opacity's button opens the slider with default opacity under it.
@@ -271,7 +273,7 @@ public static class CommandCatalog
         AppCommand.AlignBottom, AppCommand.AlignBottomRight, AppCommand.MoveToNextDisplay, AppCommand.PlaceExactly,
         AppCommand.RestorePlacement, AppCommand.SendToBottom, AppCommand.ShowWindowInfo, AppCommand.ToggleRollUp,
         AppCommand.ShowWindowMenu, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDarkTitleBar,
-        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, AppCommand.NextBackground,
+        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, AppCommand.PauseBackground,
         AppCommand.CoverWindow, AppCommand.CoverParts, AppCommand.CoverScreen, AppCommand.PrivacyScreen, .. View,
     ];
 
@@ -292,7 +294,8 @@ public static class CommandCatalog
         AppCommand.AlignTopLeft, AppCommand.AlignTop, AppCommand.AlignTopRight, AppCommand.AlignLeft,
         AppCommand.AlignCenter, AppCommand.AlignRight, AppCommand.AlignBottomLeft, AppCommand.AlignBottom,
         AppCommand.AlignBottomRight, null, AppCommand.MoveToNextDisplay, AppCommand.PlaceExactly,
-        AppCommand.RestorePlacement, null, AppCommand.ToggleRollUp, AppCommand.SendToBottom,
+        AppCommand.RestorePlacement, null, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, null,
+        AppCommand.ToggleRollUp, AppCommand.SendToBottom,
     ];
 
     public static Windows.WindowPlace? PlaceOf(AppCommand command) =>
@@ -302,18 +305,20 @@ public static class CommandCatalog
 
     public static IEnumerable<AppCommand> All => Ordered.Concat(Extra).Concat(Everywhere);
 
+    // No longer offered anywhere; kept in AppCommand for the numbers.
+    public static readonly AppCommand[] Retired = [AppCommand.NextBackground];
+
     public static ActionGroup GroupOf(AppCommand command) => command switch
     {
         AppCommand.OpenPip or AppCommand.PickPipSource => ActionGroup.Views,
         _ when ForView(command) => ActionGroup.Views,
         AppCommand.RestoreAll => ActionGroup.Everywhere,
         _ when Everywhere.Contains(command) || Screen.Contains(command) => ActionGroup.Everywhere,
-        AppCommand.ToggleDark or AppCommand.ToggleGlass or AppCommand.GlassLevels or AppCommand.NextBackground or AppCommand.KeepAreas or
+        AppCommand.ToggleDark or AppCommand.ToggleGlass or AppCommand.GlassLevels or AppCommand.PauseBackground or AppCommand.KeepAreas or
             AppCommand.CoverWindow or AppCommand.CoverParts or
-            AppCommand.ToggleShrink or AppCommand.ToggleCrop or AppCommand.ToggleDarkTitleBar or
-            AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill => ActionGroup.Effects,
+            AppCommand.ToggleShrink or AppCommand.ToggleCrop or AppCommand.ToggleDarkTitleBar => ActionGroup.Effects,
         AppCommand.Arrange or AppCommand.MoveToNextDisplay or AppCommand.PlaceExactly or AppCommand.RestorePlacement or
-            AppCommand.SendToBottom or AppCommand.ToggleRollUp => ActionGroup.Place,
+            AppCommand.SendToBottom or AppCommand.ToggleRollUp or AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill => ActionGroup.Place,
         _ when PlaceOf(command) is not null => ActionGroup.Place,
         _ => ActionGroup.Window,
     };
@@ -337,7 +342,7 @@ public static class CommandCatalog
 
     public static bool EndsGroup(AppCommand command) =>
         command is AppCommand.ToggleClickThrough or AppCommand.MinimizeToAnchor or AppCommand.ToggleDarkTitleBar or
-            AppCommand.Arrange or AppCommand.RestoreWindow;
+            AppCommand.ToggleBorderlessFill or AppCommand.RestoreWindow;
 
     public static string Name(AppCommand command) => command switch
     {
@@ -383,7 +388,7 @@ public static class CommandCatalog
         AppCommand.MinimizeToAnchor => T("anchor.minimize"),
         AppCommand.KeepAreas => T("window.keepAreas"),
         AppCommand.GlassLevels => T("window.glassLevels"),
-        AppCommand.NextBackground => T("window.nextBackground"),
+        AppCommand.PauseBackground => T("window.pauseBackground"),
         AppCommand.PauseBackgrounds => T("everywhere.pauseBackgrounds"),
         AppCommand.EffectsOffEverywhere => T("everywhere.effectsOff"),
         AppCommand.CoverWindow => T("window.cover"),
@@ -828,7 +833,7 @@ public sealed class AppSettings
         }
 
         foreach (AppCommand command in loaded.Hotkeys.Keys
-                     .Where(command => !Enum.IsDefined(command) || loaded.Hotkeys[command] is null).ToArray())
+                     .Where(command => !Enum.IsDefined(command) || command == AppCommand.NextBackground || loaded.Hotkeys[command] is null).ToArray())
             loaded.Hotkeys.Remove(command);
         return loaded;
     }

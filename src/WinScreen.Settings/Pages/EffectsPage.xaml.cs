@@ -365,7 +365,7 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         BackgroundItem? item = _editor.Item;
         bool chosen = item is not null, several = items.Count > 1;
         bool video = chosen && BackdropText.IsVideoText(item!.File);
-        ChooseFile.IsEnabled = own;
+        ChooseFile.IsEnabled = AddLink.IsEnabled = AddWindow.IsEnabled = own;
         RemoveItem.IsEnabled = own && chosen;
         ItemUp.Visibility = ItemDown.Visibility = Shown(several);
         ItemUp.IsEnabled = own && _editor.ItemAt > 0;

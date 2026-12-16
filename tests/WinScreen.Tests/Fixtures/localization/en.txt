@@ -113,7 +113,7 @@ common.yes 85A39AB345D672FF
 covers.covered DA69BF500ED87251
 covers.off 16DF620D64EBA7B4
 covers.on 40B71247A2D75B24
-covers.parts.instructions 92CFDBB11F01A0A5
+covers.parts.instructions 77B5C480A9908C43
 covers.privacy C1E6EE7276B87AC1
 covers.privacy.hint E624EFFD249427C0
 covers.remove 01D3CACEC4B2E15B
@@ -144,9 +144,8 @@ errors.covers.view 60AA65B2FE1D999A
 errors.crop.customShape 41EAF7F2ED983194
 errors.crop.empty C7D487A92850D48A
 errors.dark.filterUnavailable 72A79FF9979591DD
-errors.effects.backgroundsPaused 4A16C4D668932F31
 errors.effects.glassFirst EF900EA881132BCD
-errors.effects.noBackgrounds 3F8021C1F5D78259
+errors.effects.noBackgrounds 0271FB9AA7B06B26
 errors.effects.otherStayed 4E4FF099F6BD1430
 errors.effects.stoppedPresses 960A9D5AD07B0120
 errors.fullScreen.exclusiveView 600FD179D8834166
@@ -572,7 +571,7 @@ settings.backgrounds.window.title B7283E2A89B85B34
 settings.backgrounds.windowName F7219CCDC55CA8EE
 settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE
-settings.coveredAreas.help F09BCDA731817375
+settings.coveredAreas.help 825611FB51131C60
 settings.coveredAreas.list 63413CE68EFDCCAA
 settings.coveredAreas.title 3119BE718C2E3541
 settings.customization 3907FA7F80722A6F
@@ -830,12 +829,12 @@ window.info.title 7E8CD2056DA73A7F
 window.keepAreas 0BB7F970B01C3737
 window.menu 7878B3439786E119
 window.minimize 5CD543869AA4DEE0
-window.nextBackground B8BD05E65CEE284A
 window.opacity.decrease 0AEB5947E1194A74
 window.opacity.increase E049149F55A3C70E
 window.opacity.percent F002DBD8D1CDEA66
 window.opacity.toggleDefault 0A7A0D70FC9D9E85
 window.openLocation 87B0F855C97C6840
+window.pauseBackground 8358DE4BD2AF9121
 window.pin 15EDECC03650CCDB
 window.restore 64F647E96C408A74
 window.restoreAll D12CB061E3120F52

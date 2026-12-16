@@ -130,8 +130,10 @@ public sealed class WindowCoverTests
         });
     }
 
+    // 17 Dec 2026, owner: Cover parts, then Cover window, left the window uncovered (one state for both). Now the one
+    // chosen last replaces the other.
     [GraphicsCardFact]
-    public void Only_the_marked_part_of_a_window_is_covered()
+    public void Only_the_marked_part_of_a_window_is_covered_and_cover_window_covers_it_whole_instead()
     {
         using var target = new TargetProcess(Spot, Stripes);
         WindowMenuBuilderTests.OnUiThread(() =>
@@ -147,12 +149,28 @@ public sealed class WindowCoverTests
                 float scale = User32.GetDpiForWindow(target.Handle) / 96f;
                 KeptArea left = KeptArea.Of(new Rectangle(0, 0, frame.Width / 2, frame.Height), frame.Size, scale);
                 covers.SetParts(_ => [left]);
-                covers.TurnOn(target.Handle);
+                covers.TurnOn(target.Handle, CoverMode.Parts);
                 Color Left() => Desktop.ColorOnScreen(StripeAt(target.Handle, frame.Width / 4, 150));
                 Color Right() => Desktop.ColorOnScreen(StripeAt(target.Handle, frame.Width * 3 / 4, 150));
                 Pump(() => Grey(Left()));
                 Assert.True(Grey(Left()), $"{Left()} in the covered part");
                 Assert.True(Plain(Right()), $"{Right()} outside it");
+
+                Assert.True(covers.Toggle(target.Handle)); // Cover window
+                Assert.True(covers.Has(target.Handle, CoverMode.Whole));
+                Pump(() => Grey(Right()));
+                Assert.True(Grey(Left()) && Grey(Right()), $"{Left()} {Right()} covered whole");
+
+                Assert.False(covers.Toggle(target.Handle));
+                Assert.False(covers.Has(target.Handle));
+                Pump(() => Plain(Left()));
+                Assert.True(Plain(Left()) && Plain(Right()), $"{Left()} {Right()} uncovered");
+
+                covers.TurnOn(target.Handle, CoverMode.Parts);
+                covers.SetParts(_ => []); // The app's parts removed in Settings.
+                Assert.False(covers.Has(target.Handle));
+                covers.TurnOn(target.Handle, CoverMode.Parts);
+                Assert.False(covers.Has(target.Handle));
             }
             finally
             {

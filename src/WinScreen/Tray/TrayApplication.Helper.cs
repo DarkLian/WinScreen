@@ -86,7 +86,8 @@ public sealed partial class TrayApplication
             HelperLink.HelperItem[] tiles = _shrunk.Where(pair => !pair.Value.IsDisposed)
                 .Select(pair => new HelperLink.HelperItem(pair.Key, pair.Value.Text)).ToArray();
             HelperLink.HelperItem[] effects = _content.Sources.Select(source => new HelperLink.HelperItem(source, Windows.WindowInfo.Title(source))).ToArray();
-            var state = new HelperLink.Message(HelperLink.State, Window: watched, Counts: [_windows.ClickThroughCount, _windows.PinnedCount],
+            var state = new HelperLink.Message(HelperLink.State, Window: watched, Counts: [_windows.ClickThroughCount, _windows.PinnedCount,
+                    AnyLooks ? 1 : 0, _anchors.Count, AnyBackgrounds ? 1 : 0],
                 Views: views, On: on, Tiles: tiles, Effects: effects);
             string encoded = HelperLink.Encode(state);
             if (encoded != _stateSent && ordinary.Send(state)) _stateSent = encoded;
