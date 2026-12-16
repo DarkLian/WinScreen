@@ -13,8 +13,9 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
 {
     private const int LookAgainMilliseconds = 2000;
     private nint _window;
-    private long _lookedAt = long.MinValue;
+    private long _lookedAt = long.MinValue / 2;
     private bool _paused;
+    private bool _mipsStale;
     private global::Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice? _captureDevice;
     private Direct3D11CaptureFramePool? _pool;
     private GraphicsCaptureSession? _session;
@@ -47,7 +48,11 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
         if (next is null || _paused)
         {
             next?.Dispose();
-            return false;
+            // Shown smaller now than when its last frame came (a still window sends no more): its smaller copies are made late.
+            if (!_mipsStale || Detail <= 0 || View is null) return false;
+            context.GenerateMips(View);
+            _mipsStale = false;
+            return true;
         }
         using (next)
         {
@@ -63,6 +68,7 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
             if (Texture is null || Size != new Size(width, height)) Allocate(device, new Size(width, height));
             context.CopySubresourceRegion(Texture!, 0, 0, 0, 0, frame, 0, new Vortice.Mathematics.Box(0, 0, 0, width, height, 1));
             if (Detail > 0) context.GenerateMips(View!);
+            _mipsStale = Detail <= 0;
         }
         return true;
     }

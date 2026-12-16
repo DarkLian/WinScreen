@@ -124,11 +124,9 @@ internal static class PipShaders
             float4 color;
             if (options.z == 1) color = sourceTexture.Load(int3(int2(upright),0));
             else color = area(upright, orient.zw);
+            // options.z: the picture was scaled already, so the pixels beside it aren't the window's.
             float3 across = color.rgb;
-            if (look.z == 1) {
-                if (options.z == 1) across = acrossAt(int2(upright));
-                else if (all(abs(crop.zw / orient.zw - 1) < 0.0001)) across = acrossAt(int2(floor(crop.xy + upright + 0.5)));
-            }
+            if (look.z == 1 && options.z != 1 && all(abs(crop.zw / orient.zw - 1) < 0.0001)) across = acrossAt(int2(floor(crop.xy + upright + 0.5)));
             color.rgb = looked(color.rgb, across);
             float alpha = options.x;
             if (options.w == 1 && (any(p < selection.xy) || any(p >= selection.xy+selection.zw))) alpha *= 90.0/255;
