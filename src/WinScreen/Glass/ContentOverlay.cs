@@ -253,6 +253,7 @@ internal sealed unsafe class ContentOverlay : Form
         try
         {
             CreateDevice(frame.Size);
+            if (_look == ContentLook.None) ShowCoversBeforeFirstFrame(frame);
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or InvalidOperationException or NotSupportedException or ArgumentException)
         {
@@ -261,7 +262,6 @@ internal sealed unsafe class ContentOverlay : Form
             throw new WindowOperationException(Localization.UiText.T("errors.glass.unavailable"));
         }
 
-        if (_look == ContentLook.None) ShowCoversBeforeFirstFrame(frame);
         Show();
         Follow();
         User32.GetWindowThreadProcessId(_source, out uint process);

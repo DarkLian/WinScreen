@@ -46,12 +46,22 @@ internal sealed class ScreenCovers : IDisposable
         var editor = new KeptAreaOverlay(display, shown.Keys, MostPerDisplay, T("pip.covers.title"), T("covers.screen.instructions"), Color.Black);
         _editing = editor;
         Created?.Invoke(editor.Handle);
+        // The editor closes before it says what was marked, so the picture goes once it has (or once Esc closed it).
+        bool done = false;
         editor.FormClosed += (_, _) =>
         {
             if (_editing == editor) _editing = null;
-            snapshot.Dispose();
+            if (!editor.Finishing) snapshot.Dispose();
         };
         editor.Done += areas =>
+        {
+            if (done) return;
+            done = true;
+            using (snapshot) Apply(areas);
+        };
+        editor.ShowOnTop();
+
+        void Apply(IReadOnlyList<Rectangle> areas)
         {
             float scale = Dpi.ScaleOf(MonitorOf(display)) / 100f;
             foreach ((Rectangle area, CoverWindow cover) in shown)
@@ -63,8 +73,7 @@ internal sealed class ScreenCovers : IDisposable
             foreach (Rectangle area in areas.Where(area => !shown.ContainsKey(area)))
                 Add(area with { X = area.X + display.X, Y = area.Y + display.Y }, snapshot.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppRgb), scale);
             Diagnostics.Log.Event("covers.screen", ("count", _covers.Count));
-        };
-        editor.ShowOnTop();
+        }
     }
 
     // A cover of this part of the screen as it is now, in screen pixels.
@@ -96,8 +105,9 @@ internal sealed class ScreenCovers : IDisposable
 
     public void PrivacyOff()
     {
-        foreach (PrivacyWindow screen in _privacy) screen.Dispose();
+        PrivacyWindow[] screens = [.. _privacy];
         _privacy.Clear();
+        foreach (PrivacyWindow screen in screens) screen.Dispose();
     }
 
     private void PrivacyOnEveryDisplay()
@@ -107,6 +117,8 @@ internal sealed class ScreenCovers : IDisposable
         foreach ((Rectangle bounds, Bitmap picture) in made)
         {
             var screen = new PrivacyWindow(bounds, picture, PrivacyOff);
+            // Closed some other way (Alt+F4): the whole privacy screen goes, as with Esc.
+            screen.FormClosed += (_, _) => { if (_privacy.Remove(screen)) PrivacyOff(); };
             screen.Show();
             _privacy.Add(screen);
             Created?.Invoke(screen.Handle);

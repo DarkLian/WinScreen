@@ -1,4 +1,5 @@
 using System.Reflection;
+using WinScreen.Native;
 using WinScreen.Pip;
 using WinScreen.Settings;
 using WinScreen.Tests.Support;
@@ -290,6 +291,55 @@ public sealed class ViewPictureEndToEndTests(Xunit.Abstractions.ITestOutputHelpe
                     pump(200);
                     foreach (Bitmap picture in shelf.Pictures) picture.Dispose();
                 }
+            });
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    // A view of a covered window blurs what the window's covers blur, to its edges: its copies, recordings and anyone
+    // sharing the view never see it plain. Black and white stripes 21 px wide turn grey under the blur, every one.
+    [WgcFact]
+    public void A_view_of_a_covered_window_blurs_its_covers_to_the_edge()
+    {
+        if (!WinScreen.Glass.ContentOverlay.GraphicsCardPresent) { Skipped.Because("Window covers need a graphics card."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-windowcovers-").FullName;
+        using var target = new TargetProcess(new Rectangle(240, 200, 420, 300), string.Join(",", Enumerable.Repeat("000000,FFFFFF", 10)), "Covered source");
+        try
+        {
+            OnUiThread(pump =>
+            {
+                Desktop.GainForegroundRights();
+                var controller = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
+                var settings = new AppSettings { ShowToolbar = false, Notifications = NotificationMode.Problems, WelcomeShown = true };
+                using var app = new TrayApplication(controller, settings, Path.Combine(folder, "settings.json"), startup: Setup.OwnStartup());
+                var shelf = new Shelf();
+                app.Pictures = shelf.Make();
+                MethodInfo run = typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                try
+                {
+                    run.Invoke(app, [AppCommand.CoverWindow, target.Handle]);
+                    pump(500);
+                    run.Invoke(app, [AppCommand.OpenPip, target.Handle]);
+                    pump(200);
+                    PipWindow view = Field<Dictionary<nint, PipWindow>>(app, "_pips")[target.Handle];
+                    Assert.True(Desktop.WaitFor(() => Drawn(view), 15000, () => pump(20)), view.DiagnosticSnapshot);
+                    pump(800);
+                    int before = shelf.Pictures.Count;
+                    view.Run(AppCommand.ViewCopyPicture);
+                    Assert.True(Desktop.WaitFor(() => shelf.Pictures.Count > before, 8000, () => pump(20)), "No picture copied.");
+                    Bitmap picture = shelf.Pictures[^1];
+                    Assert.True(User32.GetClientRect(target.Handle, out Rect client));
+                    int width = (client.Right - client.Left) / 20;
+                    var plain = new List<string>();
+                    for (int stripe = 0; stripe < 20; stripe++)
+                    {
+                        if (PictureSpot(view, new Point(stripe * width + width / 2, 150)) is not { } at) continue;
+                        Color c = picture.GetPixel(at.X, at.Y);
+                        if (c.R < 25 || c.R > 230) plain.Add($"stripe {stripe}: {c}");
+                    }
+                    Assert.True(plain.Count == 0, "Plain under the window's cover: " + string.Join("; ", plain));
+                }
+                finally { app.ExitThread(); pump(200); }
             });
         }
         finally { Directory.Delete(folder, true); }

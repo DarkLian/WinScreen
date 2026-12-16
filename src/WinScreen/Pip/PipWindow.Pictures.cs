@@ -22,23 +22,30 @@ public sealed partial class PipWindow
 
     internal IReadOnlyList<Rectangle> Covers => _covers;
 
-    // The window's own covers (WindowCovers), in its surface's pixels: drawn as the view's too, so what the window hides
-    // stays hidden in the view, its copies, recordings and anyone sharing it. Not the view's to change or keep.
+    // The window's own covers (WindowCovers), in its frame's pixels as the view's own are: drawn as the view's too, so
+    // what the window hides stays hidden in the view, its copies, recordings and anyone sharing it. Not the view's to
+    // change or keep.
     private Rectangle[] _windowCovers = [];
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<nint, Size, Rectangle[]>? WindowCoversOf { get; set; }
 
-    private bool HasCovers => _covers.Count > 0 || _windowCovers.Length > 0;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<nint, bool>? WindowCovered { get; set; }
 
-    // In the source's surface pixels, where the crop and the backends work: the view's covers and its window's.
-    private Rectangle[] SurfaceCovers() => [.. ViewCovers.Moved(_covers, _whole.Location), .. _windowCovers];
+    // A covered window counts before its covers' places are known, so the view starts on capture.
+    private bool HasCovers => _covers.Count > 0 || _windowCovers.Length > 0 || _origin.IsWindow && WindowCovered?.Invoke(_source) == true;
+
+    // In the source's surface pixels, where the crop and the backends work: the view's covers and its window's. A covered
+    // window whose covers aren't placed yet (a view just made) is covered whole until they are.
+    private Rectangle[] SurfaceCovers() => [.. ViewCovers.Moved(_covers, _whole.Location),
+        .. _windowCovers.Length == 0 && _origin.IsWindow && WindowCovered?.Invoke(_source) == true ? [new Rectangle(0, 0, 1 << 20, 1 << 20)]
+            : ViewCovers.Moved(_windowCovers, _whole.Location)];
 
     // Each tick: the window's covers come and go, and follow the window's size and controls.
     private void FollowWindowCovers()
     {
-        Rectangle[] now = _origin.IsWindow && WindowCoversOf is { } coversOf && _thumbnail is { } view && !view.SourceSize.IsEmpty
-            ? coversOf(_source, view.SourceSize) : [];
+        Rectangle[] now = _origin.IsWindow && WindowCoversOf is { } coversOf && !_whole.IsEmpty ? coversOf(_source, _whole.Size) : [];
         if (now.AsSpan().SequenceEqual(_windowCovers)) return;
         bool had = HasCovers;
         _windowCovers = now;

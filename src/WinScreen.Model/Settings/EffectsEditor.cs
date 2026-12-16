@@ -277,6 +277,5 @@ internal sealed class EffectsEditor(Func<AppSettings> current, Action<Action<App
     // Areas to keep: each app's areas go together.
     internal void RemoveKept(string program) => change(settings => settings.KeptAreas = settings.KeptAreas.Without([program]));
 
-    // Areas to cover, the same way.
     internal void RemoveCovered(string program) => change(settings => settings.CoveredAreas = settings.CoveredAreas.Without([program]));
 }

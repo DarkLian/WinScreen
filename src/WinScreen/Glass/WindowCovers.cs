@@ -23,14 +23,16 @@ internal sealed class WindowCovers : IDisposable
         {
             if (_alone.Remove(window, out ContentOverlay? alone)) alone.Dispose();
         };
+        // Refused now (as in the middle of a graphics card reset), the covers are tried again a little later, still
+        // counted as on, so a look coming back takes them.
         content.LookEnding += window =>
         {
             if (!_covered.Contains(window) || _alone.ContainsKey(window)) return;
             try { StartAlone(window); }
             catch (WindowOperationException failure)
             {
-                Forget(window);
-                Problem?.Invoke(failure.Message);
+                Diagnostics.Log.Swallowed(failure);
+                StartAgainLater(window, tries: 2);
             }
         };
     }
@@ -48,10 +50,15 @@ internal sealed class WindowCovers : IDisposable
     internal nint OverlayOf(nint window) =>
         _alone.TryGetValue(window, out ContentOverlay? overlay) && overlay.IsHandleCreated ? overlay.Handle : 0;
 
-    // Where the covers are now, in the window's frame (its captured picture's pixels); empty when it has none.
-    internal Rectangle[] PlacesOf(nint window, Size frame) =>
-        !_covered.Contains(window) ? [] : _alone.TryGetValue(window, out ContentOverlay? overlay) ? overlay.CoverPlaces(frame)
-            : _content.CoverPlacesOf(window, frame);
+    // Where the covers are now, in the window's frame (its captured picture's pixels); empty when it has none. Covered
+    // with no overlay to say where (one starting again), the whole frame.
+    internal Rectangle[] PlacesOf(nint window, Size frame)
+    {
+        if (!_covered.Contains(window)) return [];
+        if (_alone.TryGetValue(window, out ContentOverlay? overlay) && !_restarting.ContainsKey(window)) return overlay.CoverPlaces(frame);
+        if (_content.Has(window)) return _content.CoverPlacesOf(window, frame);
+        return frame.IsEmpty ? [] : [new Rectangle(Point.Empty, frame)];
+    }
 
     public bool Toggle(nint window)
     {
@@ -126,31 +133,28 @@ internal sealed class WindowCovers : IDisposable
             throw;
         }
         _alone[window] = overlay;
-        overlay.Failed += message =>
-        {
-            if (!_alone.TryGetValue(window, out ContentOverlay? now) || now != overlay) return;
-            Forget(window);
-            Problem?.Invoke(message);
-        };
-        overlay.DeviceLost += () => StartAgainAfterLoss(window, overlay);
+        // A reset graphics card or a stopped drawing thread: started again a little later, the old overlay kept until then.
+        overlay.Failed += _ => StartAgainLater(window, tries: 1, lost: overlay);
+        overlay.DeviceLost += () => StartAgainLater(window, tries: 1, lost: overlay);
         Created?.Invoke(overlay.Handle);
     }
 
-    // A reset graphics card: the covers' overlay starts again a little later on a new device; a start that fails then says so.
-    private void StartAgainAfterLoss(nint window, ContentOverlay lost)
+    // Each try waits a little; when none is left the covers go and say so.
+    private void StartAgainLater(nint window, int tries, ContentOverlay? lost = null)
     {
-        if (!_alone.TryGetValue(window, out ContentOverlay? overlay) || overlay != lost) return;
-        _alone.Remove(window);
-        overlay.Dispose();
+        if (lost is not null && (!_alone.TryGetValue(window, out ContentOverlay? now) || now != lost)) return;
+        if (!_covered.Contains(window) || _restarting.ContainsKey(window)) return;
         var timer = new System.Windows.Forms.Timer { Interval = LossWait };
         _restarting[window] = timer;
         timer.Tick += (_, _) =>
         {
             CancelRestart(window);
-            if (!_covered.Contains(window) || _alone.ContainsKey(window) || _content.Has(window)) return;
+            if (_alone.Remove(window, out ContentOverlay? old)) old.Dispose();
+            if (!_covered.Contains(window) || _content.Has(window)) return;
             try { StartAlone(window); }
             catch (WindowOperationException failure)
             {
+                if (tries > 1) { StartAgainLater(window, tries - 1); return; }
                 Forget(window);
                 Problem?.Invoke(failure.Message);
             }

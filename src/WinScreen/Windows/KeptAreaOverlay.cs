@@ -202,11 +202,15 @@ public sealed class KeptAreaOverlay : Form
         Finish(keep: true);
     }
 
+    // True from a finish that will raise Done, while the editor closes just before it.
+    internal bool Finishing { get; private set; }
+
     private void Finish(bool keep)
     {
         if (_finished)
             return;
         _finished = true;
+        Finishing = keep;
         _finder?.Dispose();
         _finder = null;
         _words?.Close();

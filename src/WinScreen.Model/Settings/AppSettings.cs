@@ -460,8 +460,16 @@ public sealed class AppSettings
         }
     }
 
-    private static void AddCoverButtons(JsonObject root) =>
-        AddButtons(root, [.. CommandCatalog.ToolbarButtons.Except(CommandCatalog.CoverToolbarButtons)], CommandCatalog.CoverToolbarButtons);
+    // Every button of format 7, frozen here: a button added later mustn't stop this step.
+    private static readonly AppCommand[] SeventhToolbarButtons =
+    [
+        AppCommand.TogglePin, AppCommand.ToggleDefaultOpacity, AppCommand.ToggleClickThrough, AppCommand.OpenPip, AppCommand.ToggleAnchor,
+        AppCommand.MinimizeToAnchor, AppCommand.ToggleGlass, AppCommand.ToggleDark, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill,
+        AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, AppCommand.ToggleDarkTitleBar,
+        AppCommand.Arrange, AppCommand.SaveWindowSetup, AppCommand.RestoreWindow, AppCommand.ShowWindowMenu,
+    ];
+
+    private static void AddCoverButtons(JsonObject root) => AddButtons(root, SeventhToolbarButtons, CommandCatalog.CoverToolbarButtons);
 
     // Only a bar nobody took a button off: someone who chose a short one keeps it.
     private static void AddButtons(JsonObject root, AppCommand[] before, AppCommand[] added)
@@ -491,16 +499,7 @@ public sealed class AppSettings
     private static void AddToolbarButtons(JsonObject root)
     {
         if (root[nameof(Toolbar)] is not JsonObject toolbar || toolbar[nameof(ToolbarPreferences.Buttons)] is not JsonArray buttons) return;
-        var shown = new HashSet<AppCommand>();
-        foreach (JsonNode? button in buttons)
-        {
-            if (button is not JsonValue value) continue;
-            if (value.TryGetValue(out string? name) && Enum.TryParse(name, true, out AppCommand named)) shown.Add(named);
-            else if (value.TryGetValue(out JsonElement element) && element.ValueKind == JsonValueKind.String &&
-                     Enum.TryParse(element.GetString(), true, out AppCommand read)) shown.Add(read);
-            else if (value.TryGetValue(out JsonElement number) && number.ValueKind == JsonValueKind.Number && number.TryGetInt32(out int known))
-                shown.Add((AppCommand)known);
-        }
+        HashSet<AppCommand> shown = ButtonsOf(buttons);
         if (!CommandCatalog.HadEveryFirstButton(shown)) return;
         foreach (AppCommand added in CommandCatalog.AddedToolbarButtons.Where(added => !shown.Contains(added))) buttons.Add(added.ToString());
     }

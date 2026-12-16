@@ -302,6 +302,9 @@ public sealed partial class TrayApplication : ApplicationContext
 
         _watch.Tick += (_, _) => Watch();
         _watch.Start();
+        // Covers at once (they change nothing of the window, so nothing waits for the journal); looks a moment later.
+        _savedEffects = Glass.EffectSession.TakeOut(_effectsFile);
+        BringBackCovers();
         _bringBack.Tick += (_, _) =>
         {
             _bringBack.Stop();
@@ -1619,7 +1622,6 @@ public sealed partial class TrayApplication : ApplicationContext
         else Confirm(T("covers.off"), WindowInfo.Title(window));
     }
 
-    // Windows, the screen and views: every cover goes.
     private void RemoveAllCovers()
     {
         _covers.TurnAllOff();
@@ -1772,21 +1774,30 @@ public sealed partial class TrayApplication : ApplicationContext
         Glass.EffectSession.Save(_effectsFile, saved);
     }
 
+    private Glass.SavedEffect[] _savedEffects = [];
+
+    private void BringBackCovers()
+    {
+        foreach (Glass.SavedEffect effect in _savedEffects.Where(effect => effect.Covered))
+        {
+            WindowIdentity identity = effect.Identity;
+            if (!identity.Matches() || _covers.Has(identity.Window)) continue;
+            try { _covers.TurnOn(identity.Window); }
+            catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+        }
+    }
+
     // A moment after start, when the journal has put back what the last exit left.
     private void BringBackEffects()
     {
-        Glass.SavedEffect[] saved = Glass.EffectSession.TakeOut(_effectsFile);
+        Glass.SavedEffect[] saved = _savedEffects;
+        _savedEffects = [];
         int back = 0;
         foreach (Glass.SavedEffect effect in saved)
         {
             WindowIdentity identity = effect.Identity;
             if (!identity.Matches()) continue;
             nint window = identity.Window;
-            if (effect.Covered && !_covers.Has(window))
-            {
-                try { _covers.TurnOn(window); }
-                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
-            }
             if (!_settings.BringBackEffects || effect.Look == Glass.EffectLook.None ||
                 _looks.LookOf(window) != Glass.EffectLook.None || _looks.RefusesAsHidden(window)) continue;
             try
@@ -2601,6 +2612,7 @@ public sealed partial class TrayApplication : ApplicationContext
         };
         pip.GlassAsked += ToggleViewGlass;
         pip.WindowCoversOf = _covers.PlacesOf;
+        pip.WindowCovered = _covers.Has;
         pip.Problem += text => Alert(T("errors.operation.title"), text);
         pip.ShowInfo = ShowInfo;
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);
