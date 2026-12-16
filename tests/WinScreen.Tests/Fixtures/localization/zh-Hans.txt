@@ -388,7 +388,6 @@ pip.size.medium A567BDAA11367F26
 pip.size.small 6A7339BB759788F3
 pip.source.display 00081E19E6F4BC26
 pip.source.region 9F1A1E0A0FF9AF6A
-pip.source.restoredMinimized 98D1C52B81C480DE
 pip.sources.count.displays 57990B3D4E0C9093
 pip.sources.count.oneDisplay 8F2669A84DD00704
 pip.sources.count.oneSaved C7A012AD41048E18
@@ -405,7 +404,6 @@ pip.sources.previewMinimized 6CB591F06FE6F7DA
 pip.sources.refresh FEC6DD9954D31D79
 pip.sources.region 3382870BC4ADA94E
 pip.sources.regionBounds 270AB8DEB45A3316
-pip.sources.restoreWarning 1625CA08B8B75D15
 pip.sources.search 1A5A883A972F9222
 pip.sources.selectRegion 8B34C0FD32BE5F41
 pip.sources.window 9EFE01F647D67D91

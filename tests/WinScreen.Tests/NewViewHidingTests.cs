@@ -130,6 +130,57 @@ public sealed class NewViewHidingTests
     }
 
     /// <summary>
+    /// PIP-549: a view of a minimized window used to ask first, then say it had restored the window, and the window
+    /// showed at its own place for a moment before it was parked. Now it says nothing and is hidden before it is
+    /// restored: never seen at its place.
+    /// </summary>
+    [Fact]
+    public void A_minimized_window_opens_its_view_hidden_without_showing_at_its_place_or_saying_anything()
+    {
+        using var target = new TargetProcess(Spot, "C81E1E");
+        target.UseFrame();
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            var windows = new WindowController([]);
+            try
+            {
+                User32.ShowWindow(target.Handle, User32.SW_MINIMIZE);
+                Assert.True(Desktop.WaitFor(() => User32.IsIconic(target.Handle), 2000), "The window didn't minimize.");
+                var shown = new List<string>();
+                using var stop = new ManualResetEventSlim();
+                var watcher = new Thread(() =>
+                {
+                    while (!stop.IsSet)
+                    {
+                        if (!User32.IsIconic(target.Handle) && !WindowInfo.IsConcealed(target.Handle))
+                            shown.Add(Desktop.BoundsOf(target.Handle).ToString());
+                        Thread.Sleep(1);
+                    }
+                });
+                watcher.Start();
+                var said = new List<string>();
+                using var view = new PipWindow(target.Handle, windows) { HiddenFromTheStart = true };
+                view.Problem += said.Add;
+                view.Notice += said.Add;
+                try
+                {
+                    view.ShowOnTop();
+                    view.HideOriginalByDefault();
+                    TestDesktop.Pump(300);
+                }
+                finally { stop.Set(); watcher.Join(); }
+                Assert.Empty(said);
+                Assert.True(view.KeepsUpdating, "Keep hidden didn't come on.");
+                Assert.True(windows.IsParked(target.Handle), "The original wasn't parked.");
+                Assert.False(User32.IsIconic(target.Handle), "The original stayed minimized.");
+                Assert.True(shown.Count == 0, "The original showed at its place: " + string.Join(", ", shown.Distinct()));
+            }
+            finally { windows.RestoreAll(); }
+        });
+    }
+
+    /// <summary>
     /// Minimizing the window in front (the owner: VS Code), or the view itself, makes Windows give the focus to the
     /// next window in line, and a hidden original, lifted above the others, was that window. Windows' hand-off isn't
     /// the person asking for the original: it stays hidden, and Keep hidden stays on.

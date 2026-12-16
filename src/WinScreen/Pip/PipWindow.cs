@@ -196,6 +196,11 @@ public sealed partial class PipWindow : Form
         }
     }
 
+    // Kept hidden once open (Keep hidden for new views): a minimized original is hidden before it is restored, so it
+    // never shows at its own place on the way to being parked.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool HiddenFromTheStart { get; init; }
+
     // Created on top rather than pinned afterwards: pinning needs the focus, which Windows can refuse and which belongs
     // to the app in use.
     public void ShowOnTop()
@@ -203,10 +208,12 @@ public sealed partial class PipWindow : Form
         _origin.Require();
         _sourceIcon ??= LoadSourceIcon();
         Icon = _sourceIcon;
-        // A minimized window has no shape or picture to show, so opening a view needs it back, and says so.
-        bool restored = User32.IsIconic(_source);
-        if (restored)
+        // A minimized window has no shape or picture to show, so opening a view needs it back.
+        if (_origin.IsWindow && User32.IsIconic(_source))
+        {
+            if (HiddenFromTheStart) HideBeforeRestoring();
             User32.ShowWindow(_source, User32.SW_SHOWNOACTIVATE);
+        }
         try
         {
             KeepOutOfScreenCapture();
@@ -225,14 +232,33 @@ public sealed partial class PipWindow : Form
             if ((User32.GetWindowLongPtr(Handle, User32.GWL_EXSTYLE) & User32.WS_EX_TOPMOST) == 0)
                 WindowController.Pin(Handle);
             _watch.Start();
-            if (restored)
-                Notice?.Invoke(string.Format(T("pip.source.restoredMinimized"),
-                    WindowInfo.Title(_source)));
         }
         catch
         {
+            if (_origin.IsWindow && _windows.IsConcealedBy(_source, this))
+            {
+                try { _windows.ShowOwned(_source, this); }
+                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+            }
             Close();
             throw;
+        }
+    }
+
+    // The journalled hide parking uses; the rest of Keep hidden (taskbar, parking) follows once the view is open. One
+    // that can't be hidden is restored as it is.
+    private void HideBeforeRestoring()
+    {
+        try
+        {
+            _ownDesktop = VirtualDesktops.DesktopOf(_source);
+            _windows.HideOwned(_source, this);
+            Diagnostics.Log.Event("view.minimizedHiddenFirst", ("program", Diagnostics.LogValue.ProgramOf(_source)));
+        }
+        catch (WindowOperationException failure)
+        {
+            _ownDesktop = null;
+            Diagnostics.Log.Swallowed(failure);
         }
     }
 

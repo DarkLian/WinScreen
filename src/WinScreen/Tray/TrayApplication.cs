@@ -2428,14 +2428,10 @@ public sealed partial class TrayApplication : ApplicationContext
             if (!tile.IsDisposed) throw new WindowOperationException(T("errors.window.showFirst"));
         }
         WindowIdentity identity = WindowIdentity.Capture(window);
-        // Asked before the effect goes: Cancel leaves Dark or Glass on.
-        if (User32.IsIconic(window) && ThemedMessage.Show(null, string.Format(T("pip.sources.restoreWarning"), WindowInfo.Title(window)),
-            T("pip.open"), okCancel: true) != DialogResult.OK)
-            return null;
         identity.Require();
         _content.TurnOff(window);
         if (_content.Has(window)) throw new WindowOperationException(T("errors.window.showFirst"));
-        var pip = new PipWindow(window, _windows);
+        var pip = new PipWindow(window, _windows) { HiddenFromTheStart = hideOriginal && _settings.PipViews.KeepHiddenOnNewViews };
         _pips[window] = pip;
         pip.FormClosed += (_, _) => { _pips.Remove(window); _sound.Unmute(window); };
         pip.SoundState = () => _sound.State(window);
