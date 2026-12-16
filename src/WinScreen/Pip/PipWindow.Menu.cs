@@ -15,11 +15,11 @@ public sealed partial class PipWindow
     private void BuildMenu()
     {
         _hideItem = new ToolStripMenuItem(T("menu.original.keepHidden"), null,
-            (_, _) => SetOriginalHidden(!_hideItem!.Checked));
+            (_, _) => SetOriginalHidden(!_keptHidden));
         _autoMoveItem = new ToolStripMenuItem(T("pip.autoMove"), null,
             (_, _) => SetAutoMove(!_autoMoveItem!.Checked));
         _interactiveItem = new ToolStripMenuItem(T("menu.view.interactive"), null,
-            (_, _) => SetInteractive(!_interactiveItem!.Checked));
+            (_, _) => SetInteractive(!_interactive));
         _interactiveItem.OneOf();
         _middleScrollItem = new ToolStripMenuItem(T("menu.view.middleScroll"), null,
             (_, _) => SetMiddleClickScroll(!_middleScrollItem!.Checked));
@@ -251,7 +251,7 @@ public sealed partial class PipWindow
         _coverItem.Enabled &= !HasAreas;
         _lookItem.Enabled = CanTurn || !_look.IsPlain;
         // Turning, looks and areas need capture: greyed for want of it, they say why, as Record does.
-        string? noCapture = CanTurn ? null : CaptureRefusedBecause();
+        string? noCapture = CanTurn ? null : PictureRefusedBecause();
         _pictureNote.Text = noCapture ?? "";
         _pictureNote.Available = noCapture is not null;
         RefreshTurnItems();

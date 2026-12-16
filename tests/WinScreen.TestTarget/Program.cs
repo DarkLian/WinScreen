@@ -594,7 +594,8 @@ internal sealed partial class TargetForm : Form
     protected override bool ShowWithoutActivation => true;
 
     /// <summary>What the next close asked by the person does instead: "ask" (a modal "Save changes?", reported as
-    /// "asked &lt;handle&gt;"), "slow &lt;ms&gt;" (closes that much later) or "hide" (goes to the tray, as some apps do).</summary>
+    /// "asked &lt;handle&gt;"), "slow &lt;ms&gt;" (closes that much later), "hide" (goes to the tray, as some apps do) or
+    /// "hideask" (goes to the tray and asks whether to keep running).</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public string OnClose { get; set; } = "";
 
@@ -605,10 +606,22 @@ internal sealed partial class TargetForm : Form
         {
             OnClose = "";
             e.Cancel = true;
-            if (how == "hide")
+            if (how is "hide" or "hideask")
             {
                 Hide();
                 Report("hidden");
+                if (how == "hideask")
+                {
+                    // As a tray app asks whether to keep running: placed by its (parked) window, which it has hidden.
+                    var question = new Form
+                    {
+                        FormBorderStyle = FormBorderStyle.FixedDialog, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual,
+                        Bounds = new Rectangle(Left + 60, Top + 60, 300, 160), Text = "Keep running in the background?",
+                        MinimizeBox = false, MaximizeBox = false,
+                    };
+                    question.Show(this);
+                    Report("asked " + question.Handle.ToInt64());
+                }
             }
             else if (how.StartsWith("slow ", StringComparison.Ordinal))
             {

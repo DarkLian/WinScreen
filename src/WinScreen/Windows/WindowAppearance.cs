@@ -377,7 +377,8 @@ public sealed partial class WindowController
     {
         if (!state.TaskbarButtonRemoved) return;
         state.Identity.Require();
-        if (!TaskbarList.Add(window)) throw Failure(T("actions.restorePosition"), window);
+        // Hidden by its own app (gone to the tray), it has no button to come back: one added now would stay, empty.
+        if (User32.IsWindowVisible(window) && !TaskbarList.Add(window)) throw Failure(T("actions.restorePosition"), window);
         state.TaskbarButtonRemoved = false;
     }
 

@@ -402,7 +402,7 @@ public class InvariantTests
     [Fact]
     public void A_views_modes_are_never_read_from_its_menu_items()
     {
-        var mention = new Regex("""_(?:interactiveItem|hideItem)\.Checked\b(?<assigned>\s*=(?!=))?""");
+        var mention = new Regex("""_(?:interactiveItem|hideItem)!?\.Checked\b(?<assigned>\s*=(?!=))?""");
         var found = new List<string>();
         foreach (var (path, code) in Sources.Value.Where(pair => pair.Key.StartsWith("Pip/PipWindow", StringComparison.Ordinal)))
             foreach (Match match in mention.Matches(WithoutComments(code)))

@@ -354,6 +354,9 @@ pip.picture.copy 043A57F12FB2C8B7
 pip.picture.copyText 29636E43FDB4F595
 pip.picture.cover DCC666E59BDC62B1
 pip.picture.freezeCopy 0C8E75DA173319B4
+pip.picture.noCapture C3AEAC852056BA79
+pip.picture.notHidden 4DF716A9AA980605
+pip.picture.notOutOfSwitcher 6BB03BA41BE5FFF2
 pip.picture.record 4B6EF790032F7A87
 pip.picture.stopRecording 94B41466E6B3E57A
 pip.picture.uncover 6D8BF5FA9661B092

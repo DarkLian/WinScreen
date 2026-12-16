@@ -354,9 +354,9 @@ public sealed class ViewRecordingEndToEndTests(Xunit.Abstractions.ITestOutputHel
             string? note = scene.View.PictureNote;
             output.WriteLine($"Windows build {Environment.OSVersion.Version.Build}: can turn {scene.View.CanTurn}, note '{note}'");
             if (scene.View.CanTurn) Assert.Null(note);
-            else Assert.Equal(scene.View.RecordingRefusedBecause(), note);
+            else Assert.Equal(scene.View.PictureRefusedBecause(), note);
             if (Environment.OSVersion.Version.Build < 22000)
-                Assert.Equal(Localization.UiText.T("pip.record.notHidden"), note);
+                Assert.Equal(Localization.UiText.T("pip.picture.notHidden"), note);
         });
     }
 

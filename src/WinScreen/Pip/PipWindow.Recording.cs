@@ -18,14 +18,17 @@ public sealed partial class PipWindow
     // Why this view can't record now, or null when it can.
     internal string? RecordingRefusedBecause() => ViewRecording.Supported ? CaptureRefusedBecause() : T("pip.record.noEncoder");
 
-    // Why capture can't draw this view now (said as a recording's reason), or null.
-    private string? CaptureRefusedBecause()
+    // Why Rotate or mirror, Colors and brightness and Several areas are greyed, or null.
+    internal string? PictureRefusedBecause() => CaptureRefusedBecause(picture: true);
+
+    // Why capture can't draw this view now, said as a recording's reason or the Picture items', or null.
+    private string? CaptureRefusedBecause(bool picture = false)
     {
         if (_origin.IsWindow && (_parkedCaptureFallback || _windows.IsParked(_source) && !CaptureBorder.TryHide(_ => { }, wait: 0)))
-            return T("pip.record.notHidden");
+            return picture ? T("pip.picture.notHidden") : T("pip.record.notHidden");
         if (_origin.IsWindow && Environment.OSVersion.Version.Build < FirstBuildCapturingSwitcherHiddenWindows && _windows.IsOutOfSwitcher(_source))
-            return T("pip.record.notOutOfSwitcher");
-        if (_thumbnail is { CanCapture: false }) return T("pip.record.noCapture");
+            return picture ? T("pip.picture.notOutOfSwitcher") : T("pip.record.notOutOfSwitcher");
+        if (_thumbnail is { CanCapture: false }) return picture ? T("pip.picture.noCapture") : T("pip.record.noCapture");
         return null;
     }
 

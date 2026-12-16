@@ -140,9 +140,12 @@ public sealed partial class PipWindow : Form
     private const long CloseWait = 10_000;
     // A question between visits counts once it has lasted QuestionHold (an app disables its window for a moment while
     // busy) and is shown once until it goes.
-    private long _questionSince;
+    private long _questionSince, _closeHiddenAt;
     private bool _questionShown;
-    private const long QuestionHold = 300;
+    // Dialogs already open when the original was hidden are the app's own business (a Find box): only a new one, or
+    // the original disabled, is a question.
+    private HashSet<nint>? _dialogsWhenHidden;
+    private const long QuestionHold = 300, HiddenAfterCloseSettles = 500;
 
     internal bool CanInteract => _origin.IsWindow && !HasAreas;
 
@@ -241,7 +244,7 @@ public sealed partial class PipWindow : Form
         {
             if (_origin.IsWindow && _windows.IsConcealedBy(_source, this))
             {
-                try { _windows.ShowOwned(_source, this); }
+                try { _windows.ShowOwned(_source, this); ReturnToOwnDesktop(); }
                 catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
             }
             Close();
@@ -773,7 +776,9 @@ public sealed partial class PipWindow : Form
     {
         ViewState.Modes before = CurrentModes();
         ViewState.Modes target = ViewState.Apply(before, request);
-        if (target == before) return false;
+        // Nothing to change, unless the modes haven't caught up with the window yet (a view just opened).
+        bool concealed = _origin.IsWindow && _windows.IsConcealedBy(_source, this);
+        if (target == before && concealed == (target.Hidden || target.Away || target.OriginalMinimized)) return false;
         ChangeInteractionMode(target.Interactive, target.Hidden, quiet);
         CheckRequest(before, request);
         return true;
@@ -1299,7 +1304,7 @@ public sealed partial class PipWindow : Form
         LetGoOfReplay();
         _thumbnail?.Dispose();
         _thumbnail = null;
-        if ((_keptHidden || _awayFrom != Guid.Empty || _minimizedOriginal) && _origin.IsAvailable)
+        if ((_keptHidden || _awayFrom != Guid.Empty || _minimizedOriginal || _origin.IsWindow && _windows.IsConcealedBy(_source, this)) && _origin.IsAvailable)
             ChangeInteractionMode(false, false);
         _popups?.ShowAll();
         DropHoverPreview();
@@ -1661,7 +1666,8 @@ public sealed partial class PipWindow : Form
         long now = Environment.TickCount64;
         if (now - _visitEndLogSince > 60_000) { _visitEndLogSince = now; _visitEndsLogged = 0; }
         if (++_visitEndsLogged > 40) return;
-        Diagnostics.Log.Event("view.visitEnded", ("why", why), ("lasted", now - _liveStartedAt),
+        if (to == 0) Diagnostics.Log.Event("view.visitEnded", ("why", why), ("lasted", now - _liveStartedAt));
+        else Diagnostics.Log.Event("view.visitEnded", ("why", why), ("lasted", now - _liveStartedAt),
             ("to", Diagnostics.LogValue.ProgramOf(to)), ("toClass", Diagnostics.LogValue.ClassOf(to)));
     }
 
@@ -1870,9 +1876,12 @@ public sealed partial class PipWindow : Form
 
     // Between visits the sweep's answer: the original is shown with its question on the screen. Only after Close, or
     // in a visit, does it take the focus: otherwise the person is typing elsewhere, and a key could answer it.
-    private void FollowQuestion(bool asking)
+    private void FollowQuestion(SourcePopups popups)
     {
-        if (!asking) { _questionSince = 0; _questionShown = false; return; }
+        _dialogsWhenHidden ??= [.. popups.LastDialogs];
+        bool asking = popups.LastDisabled || popups.LastDialogs.Any(dialog => !_dialogsWhenHidden.Contains(dialog));
+        // One hidden by its app is FollowClose's.
+        if (!asking || !User32.IsWindowVisible(_source)) { _questionSince = 0; _questionShown = false; return; }
         long now = Environment.TickCount64;
         if (_questionSince == 0) _questionSince = now;
         if (_questionShown || now - _questionSince < QuestionHold) return;
@@ -1907,11 +1916,22 @@ public sealed partial class PipWindow : Form
         if (!_windows.IsHidden(_source)) { _closeAskedAt = 0; return; }
         if (!User32.IsWindowVisible(_source))
         {
+            // It may ask something as it goes ("Keep running in the background?"): given a moment, then the view goes
+            // and any dialog it placed by the parked original comes home with it.
+            long now = Environment.TickCount64;
+            if (_closeHiddenAt == 0) _closeHiddenAt = now;
+            if (now - _closeHiddenAt < HiddenAfterCloseSettles) return;
             _closeAskedAt = 0;
+            _closeHiddenAt = 0;
             Diagnostics.Log.Event("view.originalHidItself", ("program", Diagnostics.LogValue.ProgramOf(_source)));
+            Rectangle parked = User32.GetWindowRect(_source, out Rect p) ? Rectangle.FromLTRB(p.Left, p.Top, p.Right, p.Bottom) : Rectangle.Empty;
+            SourcePopups popups = _popups ??= CreateSourcePopups();
             Close();
+            if (User32.IsWindow(_source) && User32.GetWindowRect(_source, out Rect h))
+                popups.BringQuestionsHome(parked, Rectangle.FromLTRB(h.Left, h.Top, h.Right, h.Bottom));
             return;
         }
+        _closeHiddenAt = 0;
         if (Environment.TickCount64 - _closeAskedAt < CloseWait) return;
         _closeAskedAt = 0;
         Diagnostics.Log.Event("view.originalStayedAfterClose", ("program", Diagnostics.LogValue.ProgramOf(_source)));
@@ -2339,8 +2359,12 @@ public sealed partial class PipWindow : Form
         // every fifth tick is enough.
         // Right after Close every tick, for the question an app asks then.
         if (_live is null && _keptHidden && _dropSince == 0 && _windows.IsHidden(_source) && (++_popupTick % 5 == 0 || _closeAskedAt != 0))
-            FollowQuestion((_popups ??= CreateSourcePopups()).Sweep(null));
-        else if (!_windows.IsHidden(_source)) { _questionSince = 0; _questionShown = false; } // Hidden again, it is asked again.
+        {
+            SourcePopups popups = _popups ??= CreateSourcePopups();
+            popups.Sweep(null);
+            FollowQuestion(popups);
+        }
+        else if (!_windows.IsHidden(_source)) { _questionSince = 0; _questionShown = false; _dialogsWhenHidden = null; }
         return true;
     }
 

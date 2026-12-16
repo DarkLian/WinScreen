@@ -37,6 +37,10 @@ internal sealed class SourcePopups
     // view is null at rest, between visits. True if the original is asking something.
     public bool Sweep(Rectangle? view) => SweepCore(view, null, null);
 
+    // What the last sweep found: the dialogs showing, and whether the original was disabled (a modal question).
+    internal nint[] LastDialogs { get; private set; } = [];
+    internal bool LastDisabled { get; private set; }
+
     internal bool SweepMapped(Rectangle view, Point pointer, Point mapped, nint viewWindow) => SweepCore(view, pointer, mapped, viewWindow);
 
     private bool SweepCore(Rectangle? view, Point? pointer, Point? mapped, nint viewWindow = 0)
@@ -57,6 +61,8 @@ internal sealed class SourcePopups
                 });
 
             bool question = thread != 0 && !User32.IsWindowEnabled(_source), opened = false;
+            LastDisabled = question;
+            var dialogs = new List<nint>();
             foreach (nint popup in seen.Keys)
             {
                 if (!User32.GetWindowRect(popup, out Rect r)) continue;
@@ -64,6 +70,7 @@ internal sealed class SourcePopups
                 if (kind == Kind.Dialog)
                 {
                     question = true;
+                    dialogs.Add(popup);
                     continue;
                 }
                 if (kind == Kind.Interactive && pointer is { } at && mapped is { } sourcePoint)
@@ -122,6 +129,7 @@ internal sealed class SourcePopups
             foreach (nint gone in _settling.Keys.Where(popup => !seen.ContainsKey(popup)).ToArray()) _settling.Remove(gone);
             foreach (nint gone in _hidden.Keys.Where(popup => !seen.ContainsKey(popup)).ToArray())
                 Show(gone); // Closed, or hidden by its app: put back as it was for next time.
+            LastDialogs = [.. dialogs];
             if (_placed.Count != 0 && (opened || OutOfOrder(seen, viewDepth)))
                 RaisePopups(_placed.OrderBy(entry => entry.Value.Order).Select(entry => entry.Key).ToArray());
             return question;
@@ -205,7 +213,8 @@ internal sealed class SourcePopups
 
     internal static Point? QuestionPlace(Rectangle dialog, Rectangle parked, Rectangle home, IReadOnlyList<Rectangle> areas)
     {
-        if (areas.Any(area => area.Contains(dialog))) return null;
+        static long Area(Rectangle r) => r.Width <= 0 || r.Height <= 0 ? 0 : (long)r.Width * r.Height;
+        if (areas.Sum(area => Area(Rectangle.Intersect(area, dialog))) >= Area(dialog)) return null; // Seen whole, across displays too.
         Rectangle near = parked;
         near.Inflate(dialog.Width, dialog.Height);
         Point wanted = !parked.IsEmpty && near.IntersectsWith(dialog)
