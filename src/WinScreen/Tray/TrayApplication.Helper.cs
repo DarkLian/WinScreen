@@ -165,8 +165,8 @@ public sealed partial class TrayApplication
                     return;
                 }
                 _anchors.Rearrange();
-                // A helper started since anchors or the toolbar were hidden hides them too.
-                foreach (AppCommand hide in new[] { AppCommand.HideAnchors, AppCommand.HideToolbar })
+                // A helper started since anchors or the toolbar were hidden, or backgrounds paused, does the same.
+                foreach (AppCommand hide in new[] { AppCommand.HideAnchors, AppCommand.HideToolbar, AppCommand.PauseBackgrounds })
                     if (IsHidden(hide) == true) _helper?.Send(new HelperLink.Message(HelperLink.Run, (int)hide, Text: "on"));
             });
             _helper.Start();

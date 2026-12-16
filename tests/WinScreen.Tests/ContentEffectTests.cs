@@ -1531,7 +1531,7 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
             using var effects = new ContentEffects(windows);
             effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
             using var view = new Pip.PipWindow(source.Handle, windows);
-            effects.UseOwnWindows(window => window == view.Handle ? new ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, 255) : null);
+            effects.UseOwnWindows(window => window == view.Handle ? new ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, 255, view.CanHaveGlass) : null);
             view.ShowOnTop();
             view.Bounds = new Rectangle(940, 240, 420, 300);
             Color Now() => Middle(Desktop.BoundsOf(view.Handle));
@@ -1590,6 +1590,39 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
             {
                 effects.TurnAllOff();
                 windows.RestoreAll();
+            }
+        });
+    }
+
+    // The window behind Glass minimized: the app's other window is looked for and shows instead of the last frame.
+    [GraphicsCardFact]
+    public void A_minimized_window_behind_glass_gives_way_to_another_of_its_app()
+    {
+        Color green = Color.FromArgb(0x20, 0xB0, 0x40), blue = Color.FromArgb(0x1E, 0x64, 0xC8);
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        using var large = new TargetProcess(new Rectangle(760, 160, 640, 480), "20B040");
+        using var small = new TargetProcess(new Rectangle(760, 660, 320, 200), "1E64C8");
+        string program = WindowInfo.ProgramOf(large.Handle);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+            effects.SetBackgrounds(_ => new BackdropSet([new(BackdropText.WindowText(program), BackdropFit.Fill)]));
+            Color Now() => Middle(Desktop.BoundsOf(target.Handle));
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                Pump(() => Desktop.IsNear(Now(), green, 16), 8000);
+                Assert.True(Desktop.IsNear(Now(), green, 16), $"{Now()} rather than the app's largest window");
+                User32.ShowWindow(large.Handle, 6); // SW_MINIMIZE
+                Pump(() => Desktop.IsNear(Now(), blue, 16), 8000);
+                Assert.True(Desktop.IsNear(Now(), blue, 16), $"{Now()} once the largest window was minimized");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                User32.ShowWindow(large.Handle, 9); // SW_RESTORE
             }
         });
     }

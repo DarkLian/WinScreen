@@ -132,6 +132,7 @@ errors.clipboard.busy 85BC58488EDE0EB2
 errors.crop.customShape 0BA2E720C778AD08
 errors.crop.empty 58153305216D97BF
 errors.dark.filterUnavailable 8F12437D7FC4DA35
+errors.effects.backgroundsPaused 34F0B49BF9225002
 errors.effects.glassFirst A5DD8E0E19A71014
 errors.effects.noBackgrounds 091BC7B77330230D
 errors.effects.otherStayed EE2280A5563AAB12

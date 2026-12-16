@@ -100,6 +100,10 @@ internal static class WindowStack
         return false;
     }
 
+    // On screen as Read() finds windows: not closed, hidden, minimized or on another desktop.
+    public static bool Shown(nint window) =>
+        User32.IsWindow(window) && User32.IsWindowVisible(window) && !User32.IsIconic(window) && !IsCloaked(window);
+
     private static bool IsCloaked(nint window) =>
         Dwmapi.DwmGetWindowAttribute(window, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
 

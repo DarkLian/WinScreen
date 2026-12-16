@@ -8,12 +8,13 @@ namespace WinScreen.Glass;
 
 // Another app's window, live behind Glass: its largest window on screen, captured on the effect's own device at the
 // window's own pace. A window a view keeps hidden still draws, so it can play behind Glass while out of sight. Looked
-// for again every two seconds while that app has no such window.
+// for again every two seconds while that app has no such window, and once the one shown is minimized, hidden or moved
+// to another desktop; until another is found the last frame stays.
 internal sealed class WindowBackdrop(string program, nint own) : Backdrop
 {
-    private const int LookAgainMilliseconds = 2000;
+    private const int LookAgainMilliseconds = 2000, CheckMilliseconds = 500;
     private nint _window;
-    private long _lookedAt = long.MinValue / 2;
+    private long _lookedAt = long.MinValue / 2, _checkedAt = long.MinValue / 2;
     private bool _paused;
     private bool _mipsStale;
     private global::Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice? _captureDevice;
@@ -31,7 +32,11 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
 
     public override bool Update(ID3D11Device device, ID3D11DeviceContext context)
     {
-        if (_window != 0 && !Native.User32.IsWindow(_window)) StopCapture();
+        if (_window != 0 && Environment.TickCount64 - _checkedAt >= CheckMilliseconds)
+        {
+            _checkedAt = Environment.TickCount64;
+            if (!WindowStack.Shown(_window)) StopCapture();
+        }
         if (_window == 0)
         {
             if (Environment.TickCount64 - _lookedAt < LookAgainMilliseconds) return false;

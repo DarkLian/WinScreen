@@ -51,8 +51,7 @@ internal sealed class EffectLooks(WindowController windows, DarkMode dark, Conte
             Set(window, current, false);
             return;
         }
-        // Hidden behind a view or tile: both looks work from what is on screen, where it isn't.
-        if (windows.IsHidden(window) && !content.Has(window))
+        if (RefusesAsHidden(window))
             throw new WindowOperationException(Localization.UiText.T("errors.window.showFirst"));
         if (other != EffectLook.None)
         {
@@ -82,6 +81,9 @@ internal sealed class EffectLooks(WindowController windows, DarkMode dark, Conte
             }
         }
     }
+
+    // Hidden behind a view or tile: both looks work from what is on screen, where it isn't.
+    public bool RefusesAsHidden(nint window) => windows.IsHidden(window) && !content.Has(window);
 
     public void Set(nint window, EffectLook look, bool on)
     {

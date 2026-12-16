@@ -138,6 +138,12 @@ internal sealed class BackdropPlayer(bool sequences, Func<BackdropChoice, bool, 
     }
 
     // The one showing, kept up to date; one that fails gives way to the next. True when the window needs drawing again.
+    private static int? RemovedReason(ID3D11Device device)
+    {
+        try { return device.DeviceRemovedReason.Code is var code and not 0 ? code : null; }
+        catch (ObjectDisposedException) { return null; }
+    }
+
     public bool Update(ID3D11Device device, ID3D11DeviceContext context, bool hidden, bool held, bool audible, Func<BackdropChoice, Backdrop, float> detail)
     {
         bool redraw = false;
@@ -171,6 +177,13 @@ internal sealed class BackdropPlayer(bool sequences, Func<BackdropChoice, bool, 
                     _rereading = null;
                     redraw = true;
                 }
+            }
+            // A reset graphics card isn't the backdrop's fault: it goes up as that, and the effect starts again on a new device.
+            catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or NotSupportedException
+                                                or InvalidOperationException or ArgumentException && RemovedReason(device) is int code)
+            {
+                Diagnostics.Log.Swallowed(failure);
+                throw new SharpGen.Runtime.SharpGenException(new SharpGen.Runtime.Result(code));
             }
             catch (Exception failure) when (ReferenceEquals(backdrop, _rereading) && _leaving is not null && failure is NotSupportedException)
             {

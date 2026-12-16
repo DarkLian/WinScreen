@@ -34,7 +34,7 @@ internal sealed class ContentEffects : IDisposable
 
     // One of WinScreen's own windows (a view): it hides itself under its overlay, and its app's levels and background
     // are the app it shows.
-    internal sealed record OwnWindow(string Program, Action<bool> Conceal, byte Opacity);
+    internal sealed record OwnWindow(string Program, Action<bool> Conceal, byte Opacity, bool CanHaveGlass);
 
     private Func<nint, OwnWindow?> _ownWindow = _ => null;
 
@@ -348,7 +348,7 @@ internal sealed class ContentEffects : IDisposable
 
     private bool StartAgain(nint window, Kept kept)
     {
-        if (_overlays.ContainsKey(window) || !Native.User32.IsWindow(window)) return false;
+        if (_overlays.ContainsKey(window) || !Native.User32.IsWindow(window) || _ownWindow(window) is { CanHaveGlass: false }) return false;
         OwnOf(window).Levels = kept.Levels;
         OwnOf(window).Background = kept.Background;
         try
@@ -400,7 +400,9 @@ internal sealed class ContentEffects : IDisposable
         timer.Tick += (_, _) =>
         {
             CancelRestart(window);
-            if (!StartAgain(window, kept) && !_overlays.ContainsKey(window) && Native.User32.IsWindow(window))
+            // A view hidden from capture meanwhile: capture would show it black, so it stays off, as it would have.
+            if (!StartAgain(window, kept) && !_overlays.ContainsKey(window) && Native.User32.IsWindow(window) &&
+                _ownWindow(window) is not { CanHaveGlass: false })
                 Problem?.Invoke(Localization.UiText.T("errors.glass.stopped"));
         };
         timer.Start();

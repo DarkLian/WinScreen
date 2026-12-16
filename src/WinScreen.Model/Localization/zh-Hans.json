@@ -130,6 +130,7 @@
   "errors.crop.customShape": "“{0}”自行绘制窗口形状，无法裁剪。",
   "errors.crop.empty": "请选择要保留的区域。",
   "errors.dark.filterUnavailable": "此电脑目前无法使用深色模式。",
+  "errors.effects.backgroundsPaused": "背景目前已暂停，因此无法显示下一个。",
   "errors.effects.glassFirst": "请先为此窗口开启深色模式或玻璃模式。需在设置中开启“平滑淡化页面”后，才能调节玻璃强度。",
   "errors.effects.noBackgrounds": "此窗口的玻璃后面没有一组图片或视频，因此没有下一个。",
   "errors.effects.otherStayed": "无法关闭当前启用的另一项效果，因此未作任何更改。",

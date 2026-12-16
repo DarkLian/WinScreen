@@ -159,7 +159,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _effectsFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, AppRoles.EffectsFile(_role));
         _content = new Glass.ContentEffects(_windows);
         _content.UseOwnWindows(window => _viewsInOrder.FirstOrDefault(view => view.IsHandleCreated && view.Handle == window) is { } view
-            ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, view.GlassOpacity) : null);
+            ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass, view.GlassOpacity, view.CanHaveGlass) : null);
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
         _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay : _dark.OverlayOf(window);
@@ -1668,7 +1668,7 @@ public sealed partial class TrayApplication : ApplicationContext
         foreach (Glass.SavedEffect effect in saved)
         {
             WindowIdentity identity = effect.Identity;
-            if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None) continue;
+            if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None || _looks.RefusesAsHidden(identity.Window)) continue;
             nint window = identity.Window;
             try
             {
@@ -2365,6 +2365,8 @@ public sealed partial class TrayApplication : ApplicationContext
     {
         if (_content.BackdropOf(window) is not { Items.Count: > 1 })
             throw new WindowOperationException(T("errors.effects.noBackgrounds"));
+        // Held, the next one would wait unseen and jump in on play.
+        if (_content.Held) throw new WindowOperationException(T("errors.effects.backgroundsPaused"));
         _content.ShowBackground(window, null);
     }
 

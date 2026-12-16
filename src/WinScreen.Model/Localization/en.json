@@ -130,6 +130,7 @@
   "errors.crop.customShape": "\"{0}\" draws its own shape, so it can't be cropped.",
   "errors.crop.empty": "Select an area to keep.",
   "errors.dark.filterUnavailable": "Dark mode isn't available on this PC right now.",
+  "errors.effects.backgroundsPaused": "Backgrounds are paused right now, so there's no next one to show.",
   "errors.effects.glassFirst": "Turn on Dark mode or Glass for this window first. Glass levels require \"Fade the page smoothly\" to be enabled in Settings.",
   "errors.effects.noBackgrounds": "This window shows no set of pictures or videos behind its Glass, so there's no next one.",
   "errors.effects.otherStayed": "The active effect couldn't be turned off, so no changes were made.",
