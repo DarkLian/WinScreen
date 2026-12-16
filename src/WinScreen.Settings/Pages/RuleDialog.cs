@@ -16,6 +16,7 @@ internal sealed class RuleDialog
     private readonly ProgramSetup _rule;
     private readonly TextBox _title = Box(UiText.T("rule.titleContains")), _class = Box(UiText.T("rule.windowClass"));
     private readonly CheckBox _pinned = Check(CommandCatalog.Name(AppCommand.TogglePin)), _dark = Check(CommandCatalog.Name(AppCommand.ToggleDark)),
+        _glass = Check(CommandCatalog.Name(AppCommand.ToggleGlass)),
         _borderless = Check(CommandCatalog.Name(AppCommand.ToggleBorderless)), _anchor = Check(CommandCatalog.Name(AppCommand.ToggleAnchor)),
         _noToolbar = Check(UiText.T("rule.noToolbar")), _byPosition = Check(UiText.T("rule.toolbarByPosition")),
         _everyTime = Check(UiText.T("rule.everyTime")), _off = Check(UiText.T("rule.off"));
@@ -35,6 +36,7 @@ internal sealed class RuleDialog
         _opacity.Value = Math.Max(AppSettings.LowestOpacityPercent, WindowOpacity.PercentOf(rule.Alpha));
         AutomationProperties.SetName(_opacity.Slider, UiText.T("rule.opacity").TrimEnd(':', '：'));
         _dark.IsChecked = rule.Dark;
+        _glass.IsChecked = rule.Glass;
         _place.Items.Add(UiText.T("rule.asItIs"));
         foreach (AppCommand command in Enum.GetValues<AppCommand>().Where(command => CommandCatalog.PlaceOf(command) is not null))
             _place.Items.Add(CommandCatalog.Name(command));
@@ -79,7 +81,7 @@ internal sealed class RuleDialog
                      dialog._title, new TextBlock { Text = UiText.T("rule.titleHint"), Style = (Style)Application.Current.Resources["CardNote"] },
                      dialog._class, dialog._matches, dialog._pinned,
                      new StackPanel { Spacing = 4, Children = { new TextBlock { Text = UiText.T("rule.opacity").TrimEnd(':', '：') }, dialog._opacity } },
-                     dialog._dark, dialog._place, dialog._display,
+                     dialog._dark, dialog._glass, dialog._place, dialog._display,
                      dialog._borderless, dialog._anchor, dialog._noToolbar, dialog._byPosition, dialog._everyTime, dialog._off,
                  })
             content.Children.Add(part);
@@ -105,6 +107,7 @@ internal sealed class RuleDialog
         int percent = Math.Clamp(_opacity.Value, AppSettings.LowestOpacityPercent, 100);
         _rule.Alpha = (byte)Math.Round(percent * 255 / 100.0);
         _rule.Dark = _dark.IsChecked == true;
+        _rule.Glass = _glass.IsChecked == true;
         _rule.Place = _place.SelectedIndex > 0 ? (WindowPlace)(_place.SelectedIndex - 1) : null;
         _rule.Display = _display.SelectedIndex > 0 ? _displays[_display.SelectedIndex - 1] : null;
         _rule.Borderless = _borderless.IsChecked == true;

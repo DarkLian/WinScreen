@@ -77,7 +77,9 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         (UiText.T("settings.apps.ownDark"), DarkPage), (UiText.T("settings.dark.page").TrimEnd(':', '：'), DarkPage),
         (UiText.T("settings.dark.text").TrimEnd(':', '：'), DarkText), (UiText.T("settings.dark.colors").TrimEnd(':', '：'), DarkColors),
         (UiText.T("settings.effects.layeredGlass"), LayeredGlass), (UiText.T("settings.dark.detect"), DetectDark),
-        (UiText.T("settings.effects.clickWatch"), ClickWatch), (UiText.T("settings.backgrounds.soundInFront"), SoundInFront),
+        (UiText.T("settings.dark.followsWindows"), FollowsWindows),
+        (UiText.T("settings.effects.clickWatch"), ClickWatch), (UiText.T("settings.effects.bringBack"), BringBack),
+        (UiText.T("settings.backgrounds.soundInFront"), SoundInFront),
         (UiText.T("settings.backgrounds.pauseFullScreen"), PauseFullScreen), (UiText.T("settings.backgrounds.pauseSaver"), PauseSaver),
         (UiText.T("settings.keptAreas.title"), KeptList),
     ];
@@ -184,9 +186,15 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         DarkText.Changed += value => Edit(() => _editor.ChangeGlass(levels => levels with { DarkTextPercent = value }, dark: true));
         DarkColors.Changed += value => Edit(() => _editor.ChangeGlass(levels => levels with { DarkColorsPercent = value }, dark: true));
 
-        LayeredGlass.Toggled += (_, _) => Change(settings => settings.Effects = settings.Effects with { LayeredGlass = LayeredGlass.IsOn });
+        LayeredGlass.Toggled += (_, _) =>
+        {
+            Change(settings => settings.Effects = settings.Effects with { LayeredGlass = LayeredGlass.IsOn });
+            if (!_loading) Show();
+        };
         DetectDark.Toggled += (_, _) => Change(settings => settings.DetectAlreadyDark = DetectDark.IsOn);
+        FollowsWindows.Toggled += (_, _) => Change(settings => settings.DarkFollowsWindows = FollowsWindows.IsOn);
         ClickWatch.Toggled += (_, _) => Change(settings => settings.StopEffectsWithoutClicks = ClickWatch.IsOn);
+        BringBack.Toggled += (_, _) => Change(settings => settings.BringBackEffects = BringBack.IsOn);
         SoundInFront.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { SoundOnlyInFront = SoundInFront.IsOn });
         PauseFullScreen.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { PauseInFullScreen = PauseFullScreen.IsOn });
         PauseSaver.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { PauseOnBatterySaver = PauseSaver.IsOn });
@@ -313,7 +321,12 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         BackgroundHeading.Text = string.Format(UiText.T("settings.effects.backgroundFor"), name);
         GlassHeading.Text = string.Format(UiText.T("settings.effects.glassFor"), name);
         DarkHeading.Text = string.Format(UiText.T("settings.effects.darkFor"), name);
-        bool own = _editor.OwnBackground;
+        // Without fading Glass only plain Glass shows a background, and only apps with areas to keep get that.
+        AppSettings settings = _session.Draft.Current;
+        bool works = settings.Effects.LayeredGlass || (_editor.App is { } program ? settings.KeptAreas.For(program).Count > 0 : settings.KeptAreas.Apps.Count > 0);
+        BackgroundFadeOff.Visibility = Shown(!works);
+        OwnBackgroundCard.IsEnabled = works;
+        bool own = _editor.OwnBackground && works;
         OwnBackgroundCard.Visibility = Shown(_editor.App is not null);
         OwnBackground.IsOn = own;
 
@@ -353,11 +366,11 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         SpeedCard.IsEnabled = own && (video || chosen && BackdropText.Kind(item!.File) == ".gif");
 
         ItemOwnGlassCard.Visibility = Shown(chosen);
-        ItemOwnGlassCard.IsEnabled = own;
+        ItemOwnGlassCard.IsEnabled = own && settings.Effects.LayeredGlass;
         ItemOwnGlass.IsOn = item?.GlassLevels is not null;
         // Only while it has its own: otherwise they would repeat the Glass levels below.
         ItemGlassCards.Visibility = Shown(item?.GlassLevels is not null);
-        foreach (SettingsCard card in ItemGlassCards.Children.OfType<SettingsCard>()) card.IsEnabled = own;
+        foreach (SettingsCard card in ItemGlassCards.Children.OfType<SettingsCard>()) card.IsEnabled = own && settings.Effects.LayeredGlass;
         ItemGlass glass = _editor.ItemGlassShown;
         ItemPage.Value = glass.PagePercent;
         ItemText.Value = glass.TextPercent;
@@ -456,8 +469,12 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         DarkPage.Value = Math.Clamp(shown.DarkPagePercent, 0, EffectPreferences.MostDarkPage);
         DarkText.Value = Math.Clamp(shown.DarkTextPercent, 0, 100);
         DarkColors.Value = Math.Clamp(shown.DarkColorsPercent, 0, 100);
+        // Levels are for fading Glass only: the other kinds show the page colour or nothing.
+        bool fades = _session.Draft.Current.Effects.LayeredGlass;
+        GlassFadeOff.Visibility = Shown(!fades);
+        OwnGlassCard.IsEnabled = fades;
         foreach (SettingsCard card in new[] { GlassPageCard, GlassTextCard, GlassFadeCard, GlassTextColorCard, GlassShadowCard, GlassShadowWidthCard })
-            card.IsEnabled = _editor.OwnGlass;
+            card.IsEnabled = _editor.OwnGlass && fades;
         foreach (SettingsCard card in new[] { DarkPageCard, DarkTextCard, DarkColorsCard }) card.IsEnabled = _editor.OwnDark;
     }
 
@@ -466,7 +483,9 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         AppSettings settings = _session.Draft.Current;
         LayeredGlass.IsOn = settings.Effects.LayeredGlass;
         DetectDark.IsOn = settings.DetectAlreadyDark;
+        FollowsWindows.IsOn = settings.DarkFollowsWindows;
         ClickWatch.IsOn = settings.StopEffectsWithoutClicks;
+        BringBack.IsOn = settings.BringBackEffects;
         SoundInFront.IsOn = settings.Backgrounds.SoundOnlyInFront;
         PauseFullScreen.IsOn = settings.Backgrounds.PauseInFullScreen;
         PauseSaver.IsOn = settings.Backgrounds.PauseOnBatterySaver;

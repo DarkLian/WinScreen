@@ -33,6 +33,7 @@
 
         <TextBlock x:Name="BackgroundHeading" Style="{StaticResource SectionHeading}" />
         <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.backgroundAbout}" />
+        <TextBlock x:Name="BackgroundFadeOff" Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.backgrounds.fadeOff}" />
         <tk:SettingsCard x:Name="OwnBackgroundCard" Header="{local:T Key=settings.apps.ownBackground}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE91B;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="OwnBackground" />
@@ -159,11 +160,12 @@
 
         <TextBlock x:Name="GlassHeading" Style="{StaticResource SectionHeading}" />
         <TextBlock Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.glassAbout}" />
+        <TextBlock x:Name="GlassFadeOff" Style="{StaticResource PageNote}" Margin="1,0,0,6" Text="{local:T Key=settings.effects.fadeOff}" />
         <tk:SettingsCard x:Name="OwnGlassCard" Header="{local:T Key=settings.apps.ownGlass}" Description="{local:T Key=settings.apps.glassHelp}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE771;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="OwnGlass" />
         </tk:SettingsCard>
-        <tk:SettingsCard x:Name="GlassPageCard" Header="{local:T Key=settings.effects.background, Label=True}">
+        <tk:SettingsCard x:Name="GlassPageCard" Header="{local:T Key=settings.effects.background, Label=True}" Description="{local:T Key=settings.effects.backgroundHelp}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
             <pages:Level x:Name="GlassPage" Maximum="100" />
         </tk:SettingsCard>
@@ -220,9 +222,17 @@
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="DetectDark" />
         </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.dark.followsWindows}" Description="{local:T Key=settings.dark.followsWindowsHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="FollowsWindows" />
+        </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=settings.effects.clickWatch}" Description="{local:T Key=settings.effects.clickWatchHelp}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7C9;" /></tk:SettingsCard.HeaderIcon>
             <ToggleSwitch x:Name="ClickWatch" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.effects.bringBack}" Description="{local:T Key=settings.effects.bringBackHelp}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
+            <ToggleSwitch x:Name="BringBack" />
         </tk:SettingsCard>
         <tk:SettingsCard Header="{local:T Key=settings.backgrounds.soundInFront}">
             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE767;" /></tk:SettingsCard.HeaderIcon>

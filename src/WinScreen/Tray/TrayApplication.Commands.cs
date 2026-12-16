@@ -101,6 +101,7 @@ public sealed partial class TrayApplication
             with { IsOn = window => _windows.IsGlass(window) || _content.Has(window, Glass.ContentLook.Glass), Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect] },
         Define(AppCommand.KeepAreas, window => KeepAreas(window))
             with { IsOn = window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
+        Define(AppCommand.NextBackground, window => NextBackground(window)) with { Undoes = [WindowPart.ContentEffect] },
         Define(AppCommand.GlassLevels, window => OpenGlassLevels(window))
             with { IsOn = window => _content.HasOwnLevels(window) || _content.HasOwnBackground(window), Undoes = [WindowPart.ContentEffect], Opens = Always },
     ];
@@ -314,9 +315,13 @@ public sealed partial class TrayApplication
     // stays running.
     private bool TakeEverythingAwayForExit()
     {
+        SaveEffects();
         foreach (WindowPart part in PutBackOrder.Exit)
             if (TakeAwayEverywhere(part) != 0)
+            {
+                Glass.EffectSession.Save(_effectsFile, []); // Still running: a crash later must bring nothing back.
                 return false;
+            }
         return true;
     }
 }

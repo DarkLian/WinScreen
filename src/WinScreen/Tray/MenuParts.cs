@@ -169,6 +169,9 @@ internal static class MenuParts
         AppCommand.ToggleClickThrough or AppCommand.ClickThroughOffEverywhere => Pointer,
         AppCommand.HideAnchors => Pinned,
         AppCommand.HideToolbar => Bar,
+        AppCommand.NextBackground => Picture,
+        AppCommand.PauseBackgrounds => Pause,
+        AppCommand.EffectsOffEverywhere => Repair,
         AppCommand.OpenPip or AppCommand.PickPipSource => NewWindow,
         AppCommand.ToggleAnchor => Pinned,
         AppCommand.ToggleDarkTitleBar => Moon,
@@ -585,7 +588,7 @@ internal static class StayingOpen
         AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDark, AppCommand.ToggleGlass,
         AppCommand.ToggleDefaultOpacity, AppCommand.OpacityUp, AppCommand.OpacityDown, AppCommand.RestoreWindow,
         AppCommand.RestoreAll, AppCommand.ClickThroughOffEverywhere, AppCommand.UnpinEverywhere, AppCommand.HideAnchors,
-        AppCommand.HideToolbar,
+        AppCommand.HideToolbar, AppCommand.EffectsOffEverywhere, AppCommand.PauseBackgrounds,
     ];
 
     internal static T Keep<T>(T item) where T : ToolStripItem

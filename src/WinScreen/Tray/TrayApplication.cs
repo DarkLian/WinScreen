@@ -156,6 +156,7 @@ public sealed partial class TrayApplication : ApplicationContext
             });
         };
         _windows.ConcealmentChanged += _recoveryWatcher.Follow;
+        _effectsFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, AppRoles.EffectsFile(_role));
         _content = new Glass.ContentEffects(_windows);
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
@@ -291,6 +292,12 @@ public sealed partial class TrayApplication : ApplicationContext
 
         _watch.Tick += (_, _) => Watch();
         _watch.Start();
+        _bringBack.Tick += (_, _) =>
+        {
+            _bringBack.Stop();
+            if (!Exiting) BringBackEffects();
+        };
+        _bringBack.Start();
         _updateTimer.Tick += async (_, _) =>
         {
             _updateTimer.Interval = 6 * 60 * 60 * 1000;
@@ -368,6 +375,7 @@ public sealed partial class TrayApplication : ApplicationContext
             everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
             everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
             everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
+            everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
         }
         StayingOpen.Follow(menu, Ticks);
         menu.Opening += (_, _) =>
@@ -390,6 +398,7 @@ public sealed partial class TrayApplication : ApplicationContext
             everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
             everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
             everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
+            everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
             _statusItem.Available = _lastStatus != T("tray.noActions");
             for (int index = menu.Items.IndexOf(viewsEnd) - 1; index > menu.Items.IndexOf(viewsStart); index--)
             {
@@ -729,6 +738,12 @@ public sealed partial class TrayApplication : ApplicationContext
 
     internal bool Exiting { get; private set; }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _bringBack.Dispose();
+        base.Dispose(disposing);
+    }
+
     // A new language needs a new start, which goes the way exit does: every view closes and every window is put back
     // first; if one can't be, WinScreen stays running and says so.
     private void RestartForLanguage(bool asked = false)
@@ -796,13 +811,49 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private void FollowWindowsTheme(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
     {
-        if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || _settings.Theme is "light" or "dark") return;
+        if (e.Category != Microsoft.Win32.UserPreferenceCategory.General) return;
+        FollowWindowsDark(WindowsTheme.AppsDark);
+        if (_settings.Theme is "light" or "dark") return;
         if (MenuStyle.Dark == _wasDark) return;
         _wasDark = MenuStyle.Dark;
         _settingsHost?.Theme(MenuStyle.Dark, SystemInformation.HighContrast);
     }
 
     private bool _wasDark = MenuStyle.Dark;
+
+    private bool _windowsWasDark = WindowsTheme.AppsDark;
+    // Windows that had Dark mode when Windows turned light, to get it back when Windows turns dark again.
+    private readonly List<WindowIdentity> _darkUntilLight = [];
+
+    internal void FollowWindowsDark(bool dark)
+    {
+        if (dark == _windowsWasDark) return;
+        _windowsWasDark = dark;
+        if (!_settings.DarkFollowsWindows) return;
+        if (!dark)
+        {
+            foreach (nint window in _content.Sources.Concat(_dark.Targets).Distinct().ToArray())
+            {
+                Glass.EffectLook look = _looks.DarkLook(window);
+                if (look == Glass.EffectLook.None) continue;
+                try
+                {
+                    WindowIdentity identity = WindowIdentity.Capture(window);
+                    _looks.Set(window, look, false);
+                    _darkUntilLight.Add(identity);
+                }
+                catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
+            }
+            return;
+        }
+        foreach (WindowIdentity identity in _darkUntilLight.ToArray())
+        {
+            if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None) continue;
+            try { _looks.ToggleDark(identity.Window); }
+            catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
+        }
+        _darkUntilLight.Clear();
+    }
 
     // With the settings in effect before, only parts whose settings changed are touched: Settings applies each change
     // as it is made, and resetting the toolbar or every view for an unrelated switch would be felt.
@@ -1221,7 +1272,9 @@ public sealed partial class TrayApplication : ApplicationContext
                 Screen.AllScreens.Any(screen => string.Equals(screen.DeviceName, setup.Display, StringComparison.OrdinalIgnoreCase)),
                 () => _placer.MoveToDisplay(window, setup.Display!));
             Do(SetupPart.Place, setup.Place is not null, () => _placer.Align(window, setup.Place!.Value));
-            Do(SetupPart.Dark, setup.Dark && _looks.DarkLook(window) == Glass.EffectLook.None, () => _looks.ToggleDark(window));
+            Do(SetupPart.Dark, setup.Dark && (!_settings.DarkFollowsWindows || _windowsWasDark) && _looks.DarkLook(window) == Glass.EffectLook.None,
+                () => _looks.ToggleDark(window));
+            Do(SetupPart.Glass, setup.Glass && !setup.Dark && _looks.GlassLook(window) == Glass.EffectLook.None, () => _looks.ToggleGlass(window));
             Do(SetupPart.Anchor, setup.Anchor && !_anchors.HasManual(window),
                 () => _anchors.AddManual(window, setup.AnchorAt is { } at ? new Point(at.X, at.Y) : null));
             Do(SetupPart.View, true, () => RestoreSavedView(window, setup));
@@ -1262,7 +1315,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    private enum SetupPart { Pin, Opacity, Borderless, Display, Place, Dark, Anchor, View }
+    private enum SetupPart { Pin, Opacity, Borderless, Display, Place, Dark, Glass, Anchor, View }
 
     // Whether this hasn't been said about the window before.
     private bool Told(nint window, string problem)
@@ -1325,6 +1378,7 @@ public sealed partial class TrayApplication : ApplicationContext
             Pinned = _windows.IsPinned(window),
             Alpha = _windows.OpacityOf(window),
             Dark = _dark.IsDark(window) || _content.Has(window, Glass.ContentLook.Dark),
+            Glass = _looks.GlassLook(window) != Glass.EffectLook.None,
         };
         if (_pips.TryGetValue(window, out PipWindow? view))
         {
@@ -1565,6 +1619,54 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
+    private readonly string _effectsFile;
+    // Goes with this copy: a copy closed within its first moments must not take what the next one is to bring back.
+    private readonly System.Windows.Forms.Timer _bringBack = new() { Interval = 1500 };
+
+    // Written as WinScreen exits or restarts, before the effects go; read once at the next start.
+    private void SaveEffects()
+    {
+        var saved = new List<Glass.SavedEffect>();
+        if (_settings.BringBackEffects)
+            foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct())
+            {
+                Glass.EffectLook look = _looks.LookOf(window);
+                if (look == Glass.EffectLook.None) continue;
+                try
+                {
+                    saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, _content.OwnLevelsOf(window),
+                        _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window)));
+                }
+                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+            }
+        Glass.EffectSession.Save(_effectsFile, saved);
+    }
+
+    // A moment after start, when the journal has put back what the last exit left.
+    private void BringBackEffects()
+    {
+        Glass.SavedEffect[] saved = Glass.EffectSession.TakeOut(_effectsFile);
+        if (!_settings.BringBackEffects) return;
+        int back = 0;
+        foreach (Glass.SavedEffect effect in saved)
+        {
+            WindowIdentity identity = effect.Identity;
+            if (!identity.Matches() || _looks.LookOf(identity.Window) != Glass.EffectLook.None) continue;
+            nint window = identity.Window;
+            try
+            {
+                _looks.Set(window, effect.Look, true);
+                if (_looks.LookOf(window) == Glass.EffectLook.None) continue;
+                if (effect.Levels is { } levels) _content.SetWindowLevels(window, levels);
+                if (effect.Background is { } background) SetWindowBackground(window, background);
+                if (effect.Showing >= 0) _content.ShowBackground(window, effect.Showing);
+                back++;
+            }
+            catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
+        }
+        if (saved.Length > 0) Diagnostics.Log.Event("effects.broughtBack", ("saved", saved.Length), ("back", back));
+    }
+
     private Settings.GlassLevelsWindow? _glassLevels;
     // As chosen in the panel; what it shows is ContentEffects' own.
     private readonly Dictionary<nint, BackgroundChoice> _ownBackgrounds = [];
@@ -1637,7 +1739,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_content.Count == 0) return;
         BackgroundPreferences backgrounds = _settings.Backgrounds;
         // A window with Glass that is itself full screen is the one being watched: its background goes on.
-        _content.Hold(backgrounds.PauseInFullScreen && FullScreenNow() != FullScreenState.None && !_content.Has(User32.GetForegroundWindow()) ||
+        _content.Hold(_backgroundsPaused || backgrounds.PauseInFullScreen && FullScreenNow() != FullScreenState.None && !_content.Has(User32.GetForegroundWindow()) ||
                       backgrounds.PauseOnBatterySaver && BatterySaverOn());
     }
 
@@ -1923,6 +2025,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
 
         _updateTimer.Dispose();
+        _bringBack.Dispose();
         _menuGuard.Dispose();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= FollowWindowsTheme;
         Microsoft.Win32.SystemEvents.SessionEnding -= PutBackForSessionEnd;
@@ -2174,6 +2277,14 @@ public sealed partial class TrayApplication : ApplicationContext
                 _toolbar.Enable(_settings.ShowToolbar && !_toolbarHidden);
                 Done(_toolbarHidden ? T("everywhere.toolbar.hidden") : T("everywhere.toolbar.shown"));
                 break;
+            case AppCommand.EffectsOffEverywhere:
+                Report(EffectsOffEverywhere(), T("everywhere.effectsOff.done"));
+                break;
+            case AppCommand.PauseBackgrounds:
+                _backgroundsPaused = !_backgroundsPaused;
+                FollowBackgroundPause();
+                Done(_backgroundsPaused ? T("everywhere.pauseBackgrounds.paused") : T("everywhere.pauseBackgrounds.playing"));
+                break;
         }
 
         void Report(int failed, string done)
@@ -2194,12 +2305,47 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private bool _toolbarHidden;
 
+    // Paused from the tray: kept until played again or WinScreen restarts, beside the automatic pauses.
+    private bool _backgroundsPaused;
+
     private bool? IsHidden(AppCommand command) => command switch
     {
         AppCommand.HideAnchors => _anchors.Hidden,
         AppCommand.HideToolbar => _toolbarHidden,
+        AppCommand.PauseBackgrounds => _backgroundsPaused,
         _ => null,
     };
+
+    // Every Glass and Dark mode of this copy off; the number that wouldn't go.
+    private int EffectsOffEverywhere()
+    {
+        int failed = 0;
+        foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct().ToArray())
+        {
+            try
+            {
+                Glass.EffectLook look;
+                while ((look = _looks.LookOf(window)) != Glass.EffectLook.None)
+                {
+                    _looks.Set(window, look, false);
+                    if (_looks.LookOf(window) == look) throw new WindowOperationException(T("errors.effects.otherStayed"));
+                }
+            }
+            catch (Exception failure) when (IsExpected(failure))
+            {
+                Diagnostics.Log.Swallowed(failure);
+                failed++;
+            }
+        }
+        return failed;
+    }
+
+    private void NextBackground(nint window)
+    {
+        if (_content.BackdropOf(window) is not { Items.Count: > 1 })
+            throw new WindowOperationException(T("errors.effects.noBackgrounds"));
+        _content.ShowBackground(window, null);
+    }
 
     private void Attempt(Action action)
     {

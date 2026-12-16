@@ -50,7 +50,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         items.Add(Command(AppCommand.ToggleBorderless));
         items.Add(new FillDisplay(WithTarget, fill, staleTarget, Hotkey?.Invoke(AppCommand.ToggleBorderlessFill)));
         var effects = new ToolStripMenuItem(T("menu.effects")) { Tag = new Group() }.WithIcon(MenuParts.Repair);
-        foreach (AppCommand? command in new AppCommand?[] { AppCommand.GlassLevels, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, null, AppCommand.ToggleDarkTitleBar })
+        foreach (AppCommand? command in new AppCommand?[] { AppCommand.GlassLevels, AppCommand.NextBackground, AppCommand.KeepAreas, AppCommand.ToggleShrink, AppCommand.ToggleCrop, null, AppCommand.ToggleDarkTitleBar })
             effects.DropDownItems.Add(command is { } entry ? Command(entry) : new ToolStripSeparator());
         items.Add(effects);
 

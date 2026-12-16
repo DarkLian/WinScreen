@@ -66,6 +66,9 @@ internal static class AppRoles
     internal static string SoundJournalFile(AppRole role) =>
         role == AppRole.Helper ? "muted-programs-administrator.json" : "muted-programs.json";
 
+    internal static string EffectsFile(AppRole role) =>
+        role == AppRole.Helper ? "effects-at-exit-administrator.json" : "effects-at-exit.json";
+
     internal static string LogFile(AppRole role) =>
         role == AppRole.Helper ? Diagnostics.DiagnosticLog.HelperFileName : Diagnostics.DiagnosticLog.FileName;
 

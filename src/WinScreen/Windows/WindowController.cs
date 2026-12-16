@@ -934,6 +934,11 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         get { lock (_gate) return _changed.Values.Count(state => state.ClickThrough && state.Identity.Matches()); }
     }
 
+    public nint[] GlassWindows
+    {
+        get { lock (_gate) return [.. _changed.Where(pair => pair.Value.GlassColor is not null && pair.Value.Identity.Matches()).Select(pair => pair.Key)]; }
+    }
+
     // A window already on top by itself isn't counted.
     public int PinnedCount
     {

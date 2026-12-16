@@ -68,6 +68,9 @@ public enum AppCommand
     ViewCover,
     ViewRecord,
     ViewSaveReplay,
+    NextBackground,
+    PauseBackgrounds,
+    EffectsOffEverywhere,
 }
 
 public enum ModifierKey { Alt, Win }
@@ -82,8 +85,8 @@ public sealed class ScreenSpot
     public int Y { get; set; }
 }
 
-// Click-through and Glass are left out on purpose: a window that opens unreachable, or with its colours removed, is
-// never what someone wants.
+// Click-through is left out on purpose: a window that opens unreachable is never what someone wants. Glass is kept only
+// when the window had it as the setup was remembered, or the person ticked it.
 public sealed class ProgramSetup
 {
     public string Program { get; set; } = "";
@@ -109,8 +112,9 @@ public sealed class ProgramSetup
     public bool ToolbarByPosition { get; set; }
     public bool EveryTime { get; set; }
     public bool Off { get; set; }
+    public bool Glass { get; set; }
 
-    public bool ChangesAnything => Pinned || Alpha < 255 || Dark || View is not null || Place is not null ||
+    public bool ChangesAnything => Pinned || Alpha < 255 || Dark || Glass || View is not null || Place is not null ||
                                    !string.IsNullOrEmpty(Display) || Borderless || Anchor || NoToolbar || ToolbarByPosition;
 
     internal bool Narrowed => !string.IsNullOrEmpty(TitleContains) || !string.IsNullOrEmpty(WindowClass);
@@ -154,6 +158,8 @@ public sealed class ProgramSetup
             parts.Add(string.Format(T("window.opacity.percent"), Windows.WindowOpacity.PercentOf(Alpha)));
         if (Dark)
             parts.Add(T("setups.dark"));
+        if (Glass)
+            parts.Add(T("setups.glass"));
         if (View is not null)
             parts.Add(T("setups.view"));
         if (Place is not null || !string.IsNullOrEmpty(Display))
@@ -257,12 +263,13 @@ public static class CommandCatalog
         AppCommand.AlignBottom, AppCommand.AlignBottomRight, AppCommand.MoveToNextDisplay, AppCommand.PlaceExactly,
         AppCommand.RestorePlacement, AppCommand.SendToBottom, AppCommand.ShowWindowInfo, AppCommand.ToggleRollUp,
         AppCommand.ShowWindowMenu, AppCommand.ToggleBorderless, AppCommand.ToggleBorderlessFill, AppCommand.ToggleDarkTitleBar,
-        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, .. View,
+        AppCommand.MinimizeToAnchor, AppCommand.KeepAreas, AppCommand.GlassLevels, AppCommand.NextBackground, .. View,
     ];
 
     public static readonly AppCommand[] Everywhere =
     [
-        AppCommand.ClickThroughOffEverywhere, AppCommand.UnpinEverywhere, AppCommand.HideAnchors, AppCommand.HideToolbar,
+        AppCommand.ClickThroughOffEverywhere, AppCommand.UnpinEverywhere, AppCommand.EffectsOffEverywhere, AppCommand.HideAnchors,
+        AppCommand.HideToolbar, AppCommand.PauseBackgrounds,
     ];
 
     public static bool ForAllWindows(AppCommand command) =>
@@ -289,7 +296,7 @@ public static class CommandCatalog
         _ when ForView(command) => ActionGroup.Views,
         AppCommand.RestoreAll => ActionGroup.Everywhere,
         _ when Everywhere.Contains(command) => ActionGroup.Everywhere,
-        AppCommand.ToggleDark or AppCommand.ToggleGlass or AppCommand.GlassLevels or AppCommand.KeepAreas or
+        AppCommand.ToggleDark or AppCommand.ToggleGlass or AppCommand.GlassLevels or AppCommand.NextBackground or AppCommand.KeepAreas or
             AppCommand.ToggleShrink or AppCommand.ToggleCrop or AppCommand.ToggleDarkTitleBar or
             AppCommand.ToggleBorderless or AppCommand.ToggleBorderlessFill => ActionGroup.Effects,
         AppCommand.Arrange or AppCommand.MoveToNextDisplay or AppCommand.PlaceExactly or AppCommand.RestorePlacement or
@@ -363,6 +370,9 @@ public static class CommandCatalog
         AppCommand.MinimizeToAnchor => T("anchor.minimize"),
         AppCommand.KeepAreas => T("window.keepAreas"),
         AppCommand.GlassLevels => T("window.glassLevels"),
+        AppCommand.NextBackground => T("window.nextBackground"),
+        AppCommand.PauseBackgrounds => T("everywhere.pauseBackgrounds"),
+        AppCommand.EffectsOffEverywhere => T("everywhere.effectsOff"),
         AppCommand.ViewKeepHidden => T("view.command.keepHidden"),
         AppCommand.ViewInteractive => T("view.command.interactive"),
         AppCommand.ViewUseOriginal => T("view.command.useOriginal"),
@@ -622,6 +632,10 @@ public sealed class AppSettings
     public bool HideCaptureBorder { get; set; } = true;
     public bool DetectAlreadyDark { get; set; } = true;
     public bool StopEffectsWithoutClicks { get; set; }
+    // After an exit or an update, the windows that had Dark or Glass get it back, with their own levels and background.
+    public bool BringBackEffects { get; set; } = true;
+    // Dark mode goes while Windows is light and comes back when it turns dark; saved setups turn it on only while dark.
+    public bool DarkFollowsWindows { get; set; }
     public PinBorderPreferences PinBorder { get; set; } = new();
     public PipViewPreferences PipViews { get; set; } = new();
     public PipHoverPreferences PipHover { get; set; } = new();
