@@ -1672,6 +1672,9 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
         User32.SetWindowPos(target.Handle, 0, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
         Rectangle bounds = Desktop.BoundsOf(target.Handle);
         int middle = bounds.Top + bounds.Height / 2, bandLeft = bounds.Left + bounds.Width / 3 - 20;
+        // The band is found on screen: the last test's picture can still be showing there for a moment.
+        Assert.True(Desktop.WaitFor(() => Desktop.ColorOnScreen(new Rectangle(bounds.Left + bounds.Width / 2, middle, 1, 1)).R < 60 &&
+            Desktop.ColorOnScreen(new Rectangle(bounds.Left + 20, middle, 1, 1)).R > 200), "The test window didn't show.");
         while (bandLeft < bounds.Left + bounds.Width / 3 + 20 && Desktop.ColorOnScreen(new Rectangle(bandLeft, middle, 1, 1)).R > 128) bandLeft++;
         float scale = User32.GetDpiForWindow(target.Handle) / 96f;
         Rectangle near = new(bandLeft - (int)Math.Ceiling(2 * scale), middle - 5, Math.Max(1, (int)scale), 10);
