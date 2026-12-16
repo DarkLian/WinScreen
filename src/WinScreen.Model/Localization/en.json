@@ -341,6 +341,7 @@
   "pip.look.brightness": "Brightness",
   "pip.look.contrast": "Contrast",
   "pip.look.dark": "Dark",
+  "pip.look.glass": "Glass",
   "pip.look.reset": "Original colors",
   "pip.minimize": "Minimize view",
   "pip.minimizedOriginals.taskbar": "Keep minimized original windows on the taskbar and in Alt+Tab",

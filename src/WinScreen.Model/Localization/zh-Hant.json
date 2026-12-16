@@ -341,6 +341,7 @@
   "pip.look.brightness": "亮度",
   "pip.look.contrast": "對比",
   "pip.look.dark": "深色",
+  "pip.look.glass": "玻璃",
   "pip.look.reset": "原始色彩",
   "pip.minimize": "最小化子母畫面",
   "pip.minimizedOriginals.taskbar": "將最小化的原視窗保留在工作列和 Alt+Tab 中",

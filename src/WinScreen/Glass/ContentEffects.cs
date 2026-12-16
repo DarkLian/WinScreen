@@ -31,6 +31,28 @@ internal sealed class ContentEffects : IDisposable
     private readonly Dictionary<nint, Own> _own = [];
 
     private Own OwnOf(nint window) => _own.TryGetValue(window, out Own? own) ? own : _own[window] = new Own();
+
+    // One of WinScreen's own windows (a view): it hides itself under its overlay, and its app's levels and background
+    // are the app it shows.
+    internal sealed record OwnWindow(string Program, Action<bool> Conceal);
+
+    private Func<nint, OwnWindow?> _ownWindow = _ => null;
+
+    internal void UseOwnWindows(Func<nint, OwnWindow?> find) => _ownWindow = find;
+
+    private void Conceal(nint window, ContentOverlay overlay)
+    {
+        if (_ownWindow(window) is { } own) own.Conceal(true);
+        else windows.HideOwned(window, overlay, solid: true);
+    }
+
+    private bool IsConcealed(nint window, ContentOverlay overlay) => _ownWindow(window) is not null || windows.IsConcealedBy(window, overlay);
+
+    private void Reveal(nint window, ContentOverlay overlay)
+    {
+        if (_ownWindow(window) is { } own) own.Conceal(false);
+        else windows.ShowOwned(window, overlay);
+    }
     private Func<string, BackdropSet?> _backgroundOf = _ => null;
     private Func<string, IReadOnlyList<Settings.KeptArea>> _keptOf = _ => [];
     private readonly HashSet<string> _reported = new(StringComparer.OrdinalIgnoreCase);
@@ -234,19 +256,20 @@ internal sealed class ContentEffects : IDisposable
         }
 
         OwnOf(window).Plain = plain && look == ContentLook.Glass;
+        if (_ownWindow(window) is { } ownWindow) OwnOf(window).Program = ownWindow.Program;
         var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window));
         try
         {
             byte opacity = windows.OpacityOf(window);
-            windows.HideOwned(window, overlay, solid: true);
+            Conceal(window, overlay);
             overlay.Start();
             overlay.SetOpacity(opacity);
         }
         catch
         {
-            if (windows.IsConcealedBy(window, overlay))
+            if (IsConcealed(window, overlay))
             {
-                try { windows.ShowOwned(window, overlay); }
+                try { Reveal(window, overlay); }
                 catch (WindowOperationException)
                 {
                     _overlays[window] = overlay;
@@ -294,8 +317,8 @@ internal sealed class ContentEffects : IDisposable
         try
         {
             // Not a window that closed or whose handle now belongs to another: there is nothing of it to show.
-            if (Native.User32.IsWindow(window) && windows.IsConcealedBy(window, overlay))
-                windows.ShowOwned(window, overlay);
+            if (Native.User32.IsWindow(window) && IsConcealed(window, overlay))
+                Reveal(window, overlay);
         }
         catch (WindowOperationException failure)
         {

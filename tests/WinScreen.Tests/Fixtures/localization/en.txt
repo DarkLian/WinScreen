@@ -343,6 +343,7 @@ pip.look F332AF7922570B78
 pip.look.brightness EC811D30A89CE96D
 pip.look.contrast 08795BA031BCD121
 pip.look.dark 60ACC53F13A5D1BF
+pip.look.glass 82C268188CD66576
 pip.look.reset 6AAA0D0B610F1890
 pip.minimize 8D074C6B563CF245
 pip.minimizedOriginals.taskbar EE02C7068EEAE069

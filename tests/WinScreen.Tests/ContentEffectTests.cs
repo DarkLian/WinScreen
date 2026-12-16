@@ -1518,6 +1518,48 @@ public sealed class ContentEffectTests(Xunit.Abstractions.ITestOutputHelper outp
         finally { Directory.Delete(folder, true); }
     }
 
+    // EFF-C2: Glass on a view: the view's white page lets the window behind it show through.
+    [GraphicsCardFact]
+    public void Glass_on_a_view_lets_the_window_behind_show_through()
+    {
+        Color green = Color.FromArgb(0x20, 0xB0, 0x40);
+        using var behind = new TargetProcess(new Rectangle(820, 140, 720, 520), "20B040");
+        using var source = new TargetProcess(Spot, "FFFFFF");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+            using var view = new Pip.PipWindow(source.Handle, windows);
+            effects.UseOwnWindows(window => window == view.Handle ? new ContentEffects.OwnWindow(view.Program, view.ConcealForGlass) : null);
+            view.ShowOnTop();
+            view.Bounds = new Rectangle(940, 240, 420, 300);
+            Color Now() => Middle(Desktop.BoundsOf(view.Handle));
+            try
+            {
+                Pump(() => Desktop.IsNear(Now(), Color.White, 24), 5000);
+                Assert.True(Desktop.IsNear(Now(), Color.White, 24), $"{Now()} before Glass");
+                Assert.True(effects.Toggle(view.Handle, ContentLook.Glass));
+                Assert.True(view.UnderGlass);
+                Pump(() => Desktop.IsNear(Now(), green, 20), 6000);
+                Assert.True(Desktop.IsNear(Now(), green, 20), $"{Now()} with Glass on the view");
+                view.Bounds = new Rectangle(900, 200, 460, 340);
+                Pump(() => false, 800);
+                Assert.True(Desktop.IsNear(Now(), green, 20), $"{Now()} once the view moved");
+                Assert.False(effects.Toggle(view.Handle, ContentLook.Glass));
+                Assert.False(view.UnderGlass);
+                Pump(() => Desktop.IsNear(Now(), Color.White, 24), 5000);
+                Assert.True(Desktop.IsNear(Now(), Color.White, 24), $"{Now()} with Glass off again");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                view.Close();
+                windows.RestoreAll();
+            }
+        });
+    }
+
     // EFF-C1: another app's window plays live behind Glass, and keeps playing once a view parks it out of sight.
     [GraphicsCardFact]
     public void Another_window_shows_live_behind_glass_even_once_parked()

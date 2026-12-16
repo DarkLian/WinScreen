@@ -158,6 +158,8 @@ public sealed partial class TrayApplication : ApplicationContext
         _windows.ConcealmentChanged += _recoveryWatcher.Follow;
         _effectsFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, AppRoles.EffectsFile(_role));
         _content = new Glass.ContentEffects(_windows);
+        _content.UseOwnWindows(window => _viewsInOrder.FirstOrDefault(view => view.IsHandleCreated && view.Handle == window) is { } view
+            ? new Glass.ContentEffects.OwnWindow(view.Program, view.ConcealForGlass) : null);
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
         _borders.OverlayOf = window => _content.OverlayOf(window) is var overlay and not 0 ? overlay : _dark.OverlayOf(window);
@@ -1630,6 +1632,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (_settings.BringBackEffects)
             foreach (nint window in _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows).Distinct())
             {
+                if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view.
                 Glass.EffectLook look = _looks.LookOf(window);
                 if (look == Glass.EffectLook.None) continue;
                 try
@@ -2450,7 +2453,12 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.Pictures = Pictures;
         pip.UseDarkLevels(DarkLevelsFor);
         _viewsInOrder.Add(pip);
-        pip.FormClosed += (_, _) => _viewsInOrder.Remove(pip);
+        pip.FormClosed += (_, _) =>
+        {
+            if (pip.IsHandleCreated) _content.TurnOff(pip.Handle);
+            _viewsInOrder.Remove(pip);
+        };
+        pip.GlassAsked += ToggleViewGlass;
         pip.Problem += text => Alert(T("errors.operation.title"), text);
         pip.ShowInfo = ShowInfo;
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);
@@ -2483,6 +2491,16 @@ public sealed partial class TrayApplication : ApplicationContext
             pip.SetAutoMove(true);
         if (_settings.PipMiddleClickScroll)
             pip.SetMiddleClickScroll(true);
+    }
+
+    // EFF-C2: a view's Picture -> Glass, with the levels and background of the app it shows.
+    private void ToggleViewGlass(PipWindow view)
+    {
+        try
+        {
+            if (view.UnderGlass || view.CanHaveGlass) _content.Toggle(view.Handle, Glass.ContentLook.Glass);
+        }
+        catch (Exception failure) when (IsExpected(failure)) { Alert(T("errors.operation.title"), failure.Message); }
     }
 
     private void ChangePresets(Action<List<PipPreset>> change)

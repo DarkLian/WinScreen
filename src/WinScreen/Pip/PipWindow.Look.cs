@@ -63,6 +63,10 @@ public sealed partial class PipWindow
             Change(_look with { Dark = !_look.Dark });
             ((ToolStripMenuItem)sender!).Checked = _look.Dark;
         }) { Checked = _look.Dark });
+        var glass = new ToolStripMenuItem(T("pip.look.glass"), MenuParts.Icon(ColorIcons.Glass), (_, _) => GlassAsked?.Invoke(this))
+        {
+            Checked = _underGlass, Enabled = _underGlass || CanHaveGlass,
+        };
         plain.Click += (_, _) =>
         {
             Change(default);
@@ -71,6 +75,6 @@ public sealed partial class PipWindow
         };
         // Only a captured picture can be drawn in other colors; one already changed can still go back.
         brightness.Enabled = contrast.Enabled = dark.Enabled = CanTurn;
-        _lookItem.DropDownItems.AddRange([dark, brightness, contrast, new ToolStripSeparator(), plain]);
+        _lookItem.DropDownItems.AddRange([dark, glass, brightness, contrast, new ToolStripSeparator(), plain]);
     }
 }

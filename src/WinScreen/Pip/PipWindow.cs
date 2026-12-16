@@ -253,6 +253,9 @@ public sealed partial class PipWindow : Form
 
     internal long SuspendedAt => _suspendedAt;
     internal nint SourceWindow => _source;
+
+    // The shown window's app, by name without ".exe"; empty for a display or region.
+    internal string Program => _program;
     internal bool SourceIsWindow => _origin.IsWindow;
     internal bool CanRetryCapture => _suspended || _thumbnail?.CanRetry == true;
     internal string InputDescription => _overrides.ClickThrough ? T("pip.state.clickThrough") :
@@ -502,11 +505,11 @@ public sealed partial class PipWindow : Form
         const long both = User32.WS_EX_LAYERED | User32.WS_EX_TRANSPARENT;
         long style = User32.GetWindowLongPtr(Handle, User32.GWL_EXSTYLE);
         bool passes = _overrides.ClickThrough || _passToShell;
-        long wanted = passes ? style | both : style & ~both;
+        long wanted = passes ? style | both : _underGlass ? (style | User32.WS_EX_LAYERED) & ~User32.WS_EX_TRANSPARENT : style & ~both;
         if (wanted != style)
             User32.SetWindowLongPtr(Handle, User32.GWL_EXSTYLE, (nint)wanted);
-        if (passes)
-            User32.SetLayeredWindowAttributes(Handle, 0, _overrides.ClickThrough ? _preferences.Alpha : (byte)255, User32.LWA_ALPHA);
+        if (passes || _underGlass)
+            User32.SetLayeredWindowAttributes(Handle, 0, GlassAlpha(_overrides.ClickThrough ? _preferences.Alpha : (byte)255), User32.LWA_ALPHA);
     }
 
     private void ResizeTo(int longSide)
@@ -693,6 +696,7 @@ public sealed partial class PipWindow : Form
         foreach (Form part in OwnedForms)
             if (part.IsHandleCreated) User32.SetWindowDisplayAffinity(part.Handle, affinity);
         _outOfCapture = wanted;
+        if (wanted && _underGlass) GlassAsked?.Invoke(this); // Capture would show it black.
         return true;
     }
 
@@ -1633,7 +1637,28 @@ public sealed partial class PipWindow : Form
 
         const long both = User32.WS_EX_LAYERED | User32.WS_EX_TRANSPARENT;
         User32.SetWindowLongPtr(Handle, User32.GWL_EXSTYLE, (nint)(User32.GetWindowLongPtr(Handle, User32.GWL_EXSTYLE) | both));
-        User32.SetLayeredWindowAttributes(Handle, 0, _preferences.Alpha, User32.LWA_ALPHA);
+        User32.SetLayeredWindowAttributes(Handle, 0, GlassAlpha(_preferences.Alpha), User32.LWA_ALPHA);
+    }
+
+    // Under Glass the view is drawn again by its overlay and stays at 1 of 255 itself, so it still takes presses.
+    private bool _underGlass;
+
+    private byte GlassAlpha(byte alpha) => _underGlass ? (byte)1 : alpha;
+
+    internal bool UnderGlass => _underGlass;
+
+    // Asked for from the view's menu; WinScreen turns Glass on or off and calls ConcealForGlass.
+    internal event Action<PipWindow>? GlassAsked;
+
+    // A window view that screen capture can see: Glass draws what capture shows.
+    internal bool CanHaveGlass => _origin.IsWindow && !OutOfScreenCapture;
+
+    internal void ConcealForGlass(bool on)
+    {
+        if (_underGlass == on) return;
+        _underGlass = on;
+        ApplyClickThrough();
+        Diagnostics.Log.Event("view.glass", ("on", on));
     }
 
     private void BeginSelection(IPipRenderBackend view)
