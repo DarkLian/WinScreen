@@ -175,7 +175,7 @@ neuer) und Windows 11. Details zu anderen Systemen und den Grenzen einzelner Fun
 
 Zusätzliche Komponenten oder Administratorrechte sind nicht nötig. WinScreen läuft unauffällig im Infobereich der Taskleiste.
 
-Da der Installer derzeit nicht signiert ist, meldet Windows SmartScreen möglicherweise eine unbekannte App. Klicke auf
+Da der Installer nicht signiert ist, meldet Windows SmartScreen möglicherweise eine unbekannte App. Klicke auf
 **Weitere Informationen** und anschließend auf **Trotzdem ausführen**. Deinstallieren lässt sich das Programm jederzeit
 unter **Einstellungen → Apps → Installierte Apps**.
 
@@ -281,18 +281,9 @@ der fertige Installer in `dist\local`.
 Wie jede Funktion mit verschiedenen Fenstertypen umgeht und an welcher Stelle im Code das entschieden wird, steht in der
 [Funktionskompatibilität](../FEATURE_COMPATIBILITY.md) (auf Englisch).
 
-## Richtlinie zur Code-Signierung
+## Datenschutz
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen hat sich um eine kostenlose Signierung beworben, die Freigabe steht aber noch aus: Die SignPath Foundation
-erwartet zunächst eine größere Nutzerbasis. Bis dahin bleiben Releases unsigniert. Nach der Zulassung werden der
-Installer und WinScreens eigene Programmdateien über GitHub Actions direkt aus diesem Repository gebaut und erst nach
-manueller Freigabe in SignPath signiert.
-
-- **Committer und Prüfer:** [DarkLian](https://github.com/DarkLian) schreibt und prüft den Code von WinScreen mit Unterstützung von KI-Agenten. Beiträge von außen werden vor dem Merge von DarkLian geprüft. Niemand sonst hat Schreibzugriff oder darf Releases veröffentlichen.
-- **Freigebende:** [DarkLian](https://github.com/DarkLian) gibt jede Signaturanfrage und jedes Release manuell frei.
-- **Datenschutz:** WinScreen überträgt keinerlei Daten über dich oder deinen PC. Eine Verbindung ins Netz entsteht nur, wenn du Update-Hinweise oder automatische Updates aktivierst bzw. **Check for updates** wählst – dabei wird lediglich GitHub nach der neuesten Version gefragt ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Gibst du beim Glaseffekt einen Weblink für ein Bild oder Video an, wird die Datei direkt von dieser Adresse abgerufen, sodass der Server eine ganz normale Browser-ähnliche Anfrage sieht. Ein kurzes lokales Fehlerprotokoll bleibt stets auf deinem Rechner, es sei denn, du verschickst es selbst.
+WinScreen überträgt keinerlei Daten über dich oder deinen PC. Eine Verbindung ins Netz entsteht nur, wenn du Update-Hinweise oder automatische Updates aktivierst bzw. **Check for updates** wählst – dabei wird lediglich GitHub nach der neuesten Version gefragt ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Gibst du beim Glaseffekt einen Weblink für ein Bild oder Video an, wird die Datei direkt von dieser Adresse abgerufen, sodass der Server eine ganz normale Browser-ähnliche Anfrage sieht. Ein kurzes lokales Fehlerprotokoll bleibt stets auf deinem Rechner, es sei denn, du verschickst es selbst.
 
 ## Lizenz
 

@@ -173,7 +173,7 @@ Consulta [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés) para o
 
 No hace falta instalar nada adicional ni contar con permisos de administrador. WinScreen se ejecuta de forma discreta en la bandeja del sistema.
 
-Como el instalador aún no está firmado digitalmente, Windows SmartScreen podría mostrar una advertencia. Haz clic en
+Como el instalador no está firmado digitalmente, Windows SmartScreen podría mostrar una advertencia. Haz clic en
 **Más información** y luego en **Ejecutar de todas formas**. Para desinstalarlo, abre
 **Configuración → Aplicaciones → Aplicaciones instaladas** en Windows.
 
@@ -280,18 +280,9 @@ mediante `WINSCREEN_ZIG`, si también quieres compilar el módulo opcional Enhan
 Para ver cómo se comporta cada función con cada tipo de ventana y en qué parte del código se decide, consulta
 [Compatibilidad de funciones](../FEATURE_COMPATIBILITY.md) (en inglés).
 
-## Política de firma de código
+## Privacidad
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen ha solicitado la firma gratuita de código, aunque todavía está pendiente de aprobación: SignPath Foundation
-exige que el proyecto cuente antes con una base de usuarios más amplia. Hasta entonces, las versiones se publican sin
-firmar. Una vez aprobado, el instalador y los binarios propios de WinScreen se compilarán desde este repositorio con
-GitHub Actions y solo se firmarán tras aprobar manualmente la solicitud en SignPath.
-
-- **Autores y revisores:** [DarkLian](https://github.com/DarkLian) escribe y revisa el código de WinScreen con ayuda de agentes de IA. Las aportaciones de terceros son revisadas por DarkLian antes de fusionarse. Nadie más tiene permisos para modificar el código ni publicar versiones.
-- **Aprobadores:** [DarkLian](https://github.com/DarkLian) aprueba manualmente cada solicitud de firma y cada lanzamiento.
-- **Privacidad:** WinScreen no envía ningún dato sobre ti ni sobre tu equipo a ningún sitio. Solo se conecta a internet cuando activas los avisos o instalaciones automáticas de actualizaciones, o al pulsar **Check for updates**, y únicamente consulta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si usas una URL web como fondo para Cristal, el archivo se descarga directamente desde esa dirección, por lo que el servidor recibe una petición normal como la de un navegador. También guarda un breve registro local para ayudar a resolver problemas que nunca sale de tu PC salvo que tú lo envíes.
+WinScreen no envía ningún dato sobre ti ni sobre tu equipo a ningún sitio. Solo se conecta a internet cuando activas los avisos o instalaciones automáticas de actualizaciones, o al pulsar **Check for updates**, y únicamente consulta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si usas una URL web como fondo para Cristal, el archivo se descarga directamente desde esa dirección, por lo que el servidor recibe una petición normal como la de un navegador. También guarda un breve registro local para ayudar a resolver problemas que nunca sale de tu PC salvo que tú lo envíes.
 
 ## Licencia
 

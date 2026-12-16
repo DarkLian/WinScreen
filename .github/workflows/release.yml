@@ -7,9 +7,7 @@ name: Release
 #   v1.2.3        a stable release. Needs the release gate's lines in the tag message (tools/Confirm-Release.ps1)
 #                 and the update signing key.
 #   v1.2.3-beta   a prerelease (also -alpha, -rc, with an optional .N). Installed copies never update to it.
-# Code signing goes through SignPath when the SIGNPATH_API_TOKEN secret and the SIGNPATH_ORGANIZATION_ID variable are
-# set (the artifact configurations are in .signpath). Each signed release waits for two approvals in SignPath: the
-# program files first, then the installer. Without SignPath the installer is published unsigned.
+# The installer and program files are not code-signed.
 on:
   push:
     tags:
@@ -24,10 +22,6 @@ jobs:
     environment: release
     permissions:
       contents: write
-      actions: read
-    env:
-      # Secrets can't be read in a step condition, so whether code signing is set up is worked out here.
-      SIGNED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -79,104 +73,15 @@ jobs:
           gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "WinScreen-$before-full.nupkg" --dir 'previous'
           if ($LASTEXITCODE -ne 0) { Write-Output "::warning::No full package in $tag to make a delta from."; exit 0 }
           "package=previous/WinScreen-$before-full.nupkg" >> $env:GITHUB_OUTPUT
-      - name: Build and package (unsigned)
-        if: env.SIGNED != 'true'
+      - name: Build and package
         shell: pwsh
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           PREVIOUS_PACKAGE: ${{ steps.previous.outputs.package }}
         run: |
-          Write-Output '::warning::Code signing is not set up, so the installer is unsigned.'
           $delta = if ($env:PREVIOUS_PACKAGE) { @{ PreviousPackage = $env:PREVIOUS_PACKAGE } } else { @{} }
           ./build.ps1 -CI -Release -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
           if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
-
-      # Signed: build, sign WinScreen's own files, pack them, then sign the installer.
-      - name: Build the program
-        if: env.SIGNED == 'true'
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          ./build.ps1 -CI -Release -Stage Publish -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY
-          if ($LASTEXITCODE -ne 0) { throw 'The x64 build failed.' }
-          $folder = New-Item -ItemType Directory -Force 'signing/program/x64'
-          Copy-Item 'dist/win-x64/WinScreen.exe', 'dist/win-x64/WinScreen.dll', 'dist/win-x64/WinScreen.Model.dll', 'dist/win-x64/WinScreen.Hover.dll' $folder
-          $settings = New-Item -ItemType Directory -Force 'signing/program/x64/Settings'
-          Copy-Item 'dist/win-x64/Settings/WinScreen.Settings.exe', 'dist/win-x64/Settings/WinScreen.Settings.dll', 'dist/win-x64/Settings/WinScreen.Model.dll' $settings
-      - name: Upload the program for signing
-        id: program-upload
-        if: env.SIGNED == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: program-unsigned
-          path: signing/program
-          if-no-files-found: error
-      - name: Sign the program
-        if: env.SIGNED == 'true'
-        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'WinScreen' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          artifact-configuration-slug: program
-          github-artifact-id: ${{ steps.program-upload.outputs.artifact-id }}
-          parameters: |
-            version: "${{ steps.tag.outputs.version }}"
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: signing/program-signed
-      - name: Pack the signed program
-        if: env.SIGNED == 'true'
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-          PREVIOUS_PACKAGE: ${{ steps.previous.outputs.package }}
-        run: |
-          Copy-Item 'signing/program-signed/x64/WinScreen.exe', 'signing/program-signed/x64/WinScreen.dll', 'signing/program-signed/x64/WinScreen.Model.dll', 'signing/program-signed/x64/WinScreen.Hover.dll' 'dist/win-x64' -Force
-          Copy-Item 'signing/program-signed/x64/Settings/WinScreen.Settings.exe', 'signing/program-signed/x64/Settings/WinScreen.Settings.dll', 'signing/program-signed/x64/Settings/WinScreen.Model.dll' 'dist/win-x64/Settings' -Force
-          $delta = if ($env:PREVIOUS_PACKAGE) { @{ PreviousPackage = $env:PREVIOUS_PACKAGE } } else { @{} }
-          ./build.ps1 -CI -Release -Stage Pack -Version $env:VERSION -UpdateRepository $env:GITHUB_REPOSITORY @delta
-          if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
-          $folder = New-Item -ItemType Directory -Force 'signing/installers'
-          Copy-Item 'dist/release/WinScreen-win-Setup.exe' $folder
-      - name: Upload the installer for signing
-        id: installer-upload
-        if: env.SIGNED == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: installers-unsigned
-          path: signing/installers
-          if-no-files-found: error
-      - name: Sign the installer
-        if: env.SIGNED == 'true'
-        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'WinScreen' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          artifact-configuration-slug: installers
-          github-artifact-id: ${{ steps.installer-upload.outputs.artifact-id }}
-          parameters: |
-            version: "${{ steps.tag.outputs.version }}"
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: signing/installers-signed
-      - name: Check every signature
-        if: env.SIGNED == 'true'
-        shell: pwsh
-        env:
-          EXPECTED_THUMBPRINT: ${{ vars.WINSCREEN_PUBLISHER_THUMBPRINT }}
-        run: |
-          Copy-Item 'signing/installers-signed/WinScreen-win-Setup.exe' 'dist/release' -Force
-          $files = @('dist/release/WinScreen-win-Setup.exe') +
-            (Get-ChildItem dist/win-x64, dist/win-x64/Settings -Filter 'WinScreen.*' -File | Where-Object Extension -in '.exe', '.dll').FullName
-          foreach ($file in $files) {
-            $signature = Get-AuthenticodeSignature $file
-            if ($signature.Status -ne 'Valid') { throw "Not properly signed: $file ($($signature.Status))" }
-            if ($env:EXPECTED_THUMBPRINT -and $signature.SignerCertificate.Thumbprint -ne $env:EXPECTED_THUMBPRINT) { throw "Signed by an unexpected certificate: $file" }
-            Write-Output "Signed: $file ($($signature.SignerCertificate.Subject))"
-          }
       - name: Sign update feed
         shell: pwsh
         env:
@@ -197,7 +102,7 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          # Signed under Velopack's names, which code signing expects; published with the version and release type.
+          # Built under Velopack's names; published with the version and release type.
           Rename-Item 'dist/release/WinScreen-win-Setup.exe' "WinScreen-$env:VERSION-release-x64-Setup.exe"
           Rename-Item 'dist/release/WinScreen-win-Portable.zip' "WinScreen-$env:VERSION-release-x64-Portable.zip"
       - name: Make the draft release
@@ -210,9 +115,7 @@ jobs:
         run: |
           $notes = @()
           if ($env:PRERELEASE -eq 'true') { $notes += 'This is a beta. Things may still change, and installed copies won''t update to betas automatically.' }
-          if ($env:SIGNED -ne 'true') { $notes += 'The installer isn''t code-signed yet, so Windows may say it doesn''t recognize it. Choose **More info**, then **Run anyway**.' }
-          else { $notes += 'Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).' }
-          $notes += "[Code signing policy](https://github.com/$env:GITHUB_REPOSITORY#code-signing-policy)"
+          $notes += 'The installer isn''t code-signed, so Windows may say it doesn''t recognize it. Choose **More info**, then **Run anyway**.'
           $notes += "**Which file?** ``WinScreen-$env:VERSION-release-x64-Setup.exe``, for Windows 10 and 11 on 64-bit Intel or AMD PCs (x64). There is no ARM version of this release."
           # What's new: the body of an annotated tag's message, after its title line, goes first.
           $ref = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$env:GITHUB_REF_NAME" | ConvertFrom-Json

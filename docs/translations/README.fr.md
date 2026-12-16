@@ -175,7 +175,7 @@ configurations et les limites de chaque fonction.
 
 Aucune dépendance supplémentaire ni droits d'administrateur ne sont requis. WinScreen tourne discrètement dans la zone de notification.
 
-Le programme d'installation n'étant pas encore signé, Windows SmartScreen peut afficher un avertissement. Cliquez sur
+Le programme d'installation n'étant pas signé, Windows SmartScreen peut afficher un avertissement. Cliquez sur
 **Informations complémentaires**, puis sur **Exécuter quand même**. Pour le désinstaller, rendez-vous dans les paramètres
 de Windows : **Paramètres → Applications → Applications installées**.
 
@@ -283,18 +283,9 @@ Il vous faut le SDK .NET 10 indiqué dans `global.json` (ainsi que les outils de
 Le comportement détaillé de chaque fonction selon le type de fenêtre — ainsi que l'emplacement correspondant dans le code —
 est documenté dans [Compatibilité des fonctions](../FEATURE_COMPATIBILITY.md) (en anglais).
 
-## Politique de signature du code
+## Confidentialité
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen a déposé une demande de signature gratuite, actuellement en attente de validation : SignPath Foundation demande
-que le projet rassemble d'abord davantage d'utilisateurs. D'ici là, les versions publiées ne sont pas signées. Une fois
-la demande acceptée, l'installeur et les exécutables propres à WinScreen seront compilés depuis ce dépôt via GitHub
-Actions et signés uniquement après validation manuelle dans SignPath.
-
-- **Développeurs et relecteurs :** [DarkLian](https://github.com/DarkLian) écrit et relit le code de WinScreen avec l'aide d'agents d'IA. Toute contribution externe est relue par DarkLian avant fusion. Personne d'autre ne dispose d'un accès en écriture ou de droits de publication.
-- **Approbateurs :** [DarkLian](https://github.com/DarkLian) approuve manuellement chaque demande de signature et chaque version.
-- **Confidentialité :** WinScreen ne transmet aucune information vous concernant ou concernant votre PC. Il ne se connecte à Internet que lorsque vous activez les notifications/mises à jour automatiques ou cliquez sur **Check for updates**, uniquement pour interroger GitHub sur la dernière version disponible ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si vous fournissez un lien web comme arrière-plan pour l'effet verre, le fichier est téléchargé directement depuis cette adresse, le site voyant une requête identique à celle d'un navigateur. Un court journal de diagnostic est conservé localement pour faciliter le dépannage et ne quitte jamais votre ordinateur sauf si vous l'envoyez vous-même.
+WinScreen ne transmet aucune information vous concernant ou concernant votre PC. Il ne se connecte à Internet que lorsque vous activez les notifications/mises à jour automatiques ou cliquez sur **Check for updates**, uniquement pour interroger GitHub sur la dernière version disponible ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si vous fournissez un lien web comme arrière-plan pour l'effet verre, le fichier est téléchargé directement depuis cette adresse, le site voyant une requête identique à celle d'un navigateur. Un court journal de diagnostic est conservé localement pour faciliter le dépannage et ne quitte jamais votre ordinateur sauf si vous l'envoyez vous-même.
 
 ## Licence
 

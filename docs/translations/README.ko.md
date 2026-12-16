@@ -170,7 +170,7 @@ Firefox, Electron 앱, 파일 탐색기에서 가장 잘 동작하며, 그 밖�
 
 별도 런타임이나 관리자 권한 없이 바로 실행되며, 시스템 트레이에서 조용히 동작합니다.
 
-설치 파일에 아직 코드 서명이 되어 있지 않아 Windows SmartScreen 경고가 뜰 수 있습니다. **추가 정보**를 누른 뒤 **실행**을
+설치 파일에 코드 서명이 되어 있지 않아 Windows SmartScreen 경고가 뜰 수 있습니다. **추가 정보**를 누른 뒤 **실행**을
 선택하세요. 제거는 Windows의 **설정 → 앱 → 설치된 앱**에서 할 수 있습니다.
 
 [Scoop](https://scoop.sh) 사용자라면 아래 두 줄로 포터블 버전을 설치하고 업데이트까지 간편하게 관리할 수 있습니다.
@@ -269,17 +269,9 @@ WinScreen이 작업에 도움이 되었다면 [Ko-fi에서 후원](https://ko-fi
 각 기능이 창 유형별로 어떻게 동작하는지와 코드 내 판단 위치는 [기능 호환성 문서](../FEATURE_COMPATIBILITY.md)(영어)에
 정리되어 있습니다.
 
-## 코드 서명 정책
+## 개인 정보 보호
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-WinScreen은 무료 코드 서명을 신청했지만 아직 승인 대기 중입니다. SignPath Foundation에서 먼저 더 많은 사용자를 확보하기를
-요구하기 때문입니다. 승인 전까지 릴리스 파일은 서명되지 않습니다. 승인된 이후에는 설치 파일과 WinScreen 자체 바이너리가 이
-저장소의 GitHub Actions를 통해 빌드되며, SignPath에서 수동 승인을 거친 뒤에만 서명됩니다.
-
-- **커미터 및 리뷰어:** [DarkLian](https://github.com/DarkLian)이 AI 에이전트의 도움을 받아 WinScreen 코드를 작성하고 리뷰합니다. 외부 기여도 병합 전 DarkLian이 직접 검토하며, 그 외 누구도 코드를 수정하거나 릴리스를 게시할 수 없습니다.
-- **승인자:** 모든 서명 요청과 릴리스는 [DarkLian](https://github.com/DarkLian)이 직접 승인합니다.
-- **개인 정보 보호:** WinScreen은 사용자나 PC에 관한 어떤 정보도 외부로 보내지 않습니다. 업데이트 알림/자동 설치를 켜거나 **Check for updates**를 눌렀을 때만 인터넷에 연결해 GitHub에서 최신 버전 정보만 조회합니다([GitHub 개인정보처리방침](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). 유리 효과 배경으로 웹 링크를 지정하면 해당 주소에서 직접 파일을 받아오므로, 대상 서버에는 일반 브라우저 요청과 동일하게 표시됩니다. 문제 해결용 짧은 로그는 로컬 PC에만 저장되며, 직접 전송하지 않는 한 외부로 유출되지 않습니다.
+WinScreen은 사용자나 PC에 관한 어떤 정보도 외부로 보내지 않습니다. 업데이트 알림/자동 설치를 켜거나 **Check for updates**를 눌렀을 때만 인터넷에 연결해 GitHub에서 최신 버전 정보만 조회합니다([GitHub 개인정보처리방침](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). 유리 효과 배경으로 웹 링크를 지정하면 해당 주소에서 직접 파일을 받아오므로, 대상 서버에는 일반 브라우저 요청과 동일하게 표시됩니다. 문제 해결용 짧은 로그는 로컬 PC에만 저장되며, 직접 전송하지 않는 한 외부로 유출되지 않습니다.
 
 ## 라이선스
 

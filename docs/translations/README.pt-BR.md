@@ -172,7 +172,7 @@ instalador. Funciona em PCs 64 bits Intel ou AMD (x64) com Windows 10 (versão 2
 
 Não precisa instalar mais nada nem ter privilégios de administrador. O WinScreen roda discretamente na bandeja do sistema.
 
-Como o instalador ainda não é assinado digitalmente, o Windows SmartScreen pode exibir um aviso. Clique em **Mais
+Como o instalador não é assinado digitalmente, o Windows SmartScreen pode exibir um aviso. Clique em **Mais
 informações** e depois em **Executar assim mesmo**. Para desinstalar, acesse **Configurações → Aplicativos →
 Aplicativos instalados** no Windows.
 
@@ -278,18 +278,9 @@ via `WINSCREEN_ZIG`, se quiser compilar também o módulo opcional do Enhanced h
 Para ver como cada recurso se comporta em cada tipo de janela e onde isso é decidido no código, consulte
 [Compatibilidade dos recursos](../FEATURE_COMPATIBILITY.md) (em inglês).
 
-## Política de assinatura de código
+## Privacidade
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-O WinScreen já solicitou a assinatura gratuita de código, mas a aprovação ainda está pendente: a SignPath Foundation
-exige uma base maior de usuários antes de liberar o certificado. Até lá, as versões seguem sem assinatura. Assim que for
-aprovado, o instalador e os binários próprios do WinScreen serão compilados deste repositório via GitHub Actions e
-assinados apenas após aprovação manual no SignPath.
-
-- **Autores e revisores:** [DarkLian](https://github.com/DarkLian) escreve e revisa o código do WinScreen com ajuda de agentes de IA. Contribuições externas passam pela revisão de DarkLian antes do merge. Ninguém mais tem permissão para alterar o código ou publicar versões.
-- **Aprovadores:** [DarkLian](https://github.com/DarkLian) aprova manualmente cada pedido de assinatura e cada lançamento.
-- **Privacidade:** o WinScreen não envia nenhuma informação sobre você ou seu PC para lugar nenhum. Ele só acessa a internet se você ativar avisos/atualizações automáticas ou clicar em **Check for updates**, consultando apenas o GitHub para checar a versão mais recente ([declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Se você colocar uma URL da web como fundo do Vidro, a mídia é baixada diretamente desse endereço, então o site vê uma requisição normal como a de um navegador. Um log curto de diagnóstico fica salvo localmente para ajudar a investigar problemas e nunca sai do seu PC, a menos que você mesmo o envie.
+O WinScreen não envia nenhuma informação sobre você ou seu PC para lugar nenhum. Ele só acessa a internet se você ativar avisos/atualizações automáticas ou clicar em **Check for updates**, consultando apenas o GitHub para checar a versão mais recente ([declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Se você colocar uma URL da web como fundo do Vidro, a mídia é baixada diretamente desse endereço, então o site vê uma requisição normal como a de um navegador. Um log curto de diagnóstico fica salvo localmente para ajudar a investigar problemas e nunca sai do seu PC, a menos que você mesmo o envie.
 
 ## Licença
 
