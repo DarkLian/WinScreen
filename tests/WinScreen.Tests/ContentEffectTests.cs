@@ -27,6 +27,18 @@ public sealed class KeptAreaTests
 {
     private static readonly Size Window = new(1000, 700);
 
+    // A cropped window: the page is judged from the tiles wholly inside the part kept; a part narrower than a tile from
+    // those it touches.
+    [Fact]
+    public void The_page_of_a_cropped_window_is_judged_from_the_tiles_of_its_part()
+    {
+        Assert.Equal((0, 0, 60, 40), EffectPasses.UsedTiles(null, 60, 40));
+        Assert.Equal((2, 1, 13, 10), EffectPasses.UsedTiles(new Rectangle(20, 16, 200, 150), 60, 40));
+        Assert.Equal((1, 1, 2, 2), EffectPasses.UsedTiles(new Rectangle(20, 20, 8, 8), 60, 40));
+        Assert.Equal((0, 0, 1, 2), EffectPasses.UsedTiles(new Rectangle(-8, -8, 30, 40), 60, 40));
+        Assert.Equal((0, 0, 60, 40), EffectPasses.UsedTiles(new Rectangle(2000, 0, 100, 100), 60, 40));
+    }
+
     [Fact]
     public void An_area_marked_comes_back_where_it_was()
     {

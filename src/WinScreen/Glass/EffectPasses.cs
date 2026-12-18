@@ -6,7 +6,9 @@ using Vortice.DXGI;
 namespace WinScreen.Glass;
 
 // What one frame is drawn with. Kept areas are in the window's pixels, already clipped to it.
-internal readonly record struct EffectFrame(ContentLook Look, ContentLevels Levels, bool LeaveAlreadyDark, IReadOnlyList<Rectangle> Kept, float Scale);
+// Used: the part of the picture the window shows, when it is cropped; what was cut away captures black.
+internal readonly record struct EffectFrame(ContentLook Look, ContentLevels Levels, bool LeaveAlreadyDark, IReadOnlyList<Rectangle> Kept, float Scale,
+    Rectangle? Used = null);
 
 // The compute passes Dark and Glass draw with, on a device the caller owns and uses from one thread.
 internal sealed unsafe class EffectPasses : IDisposable
@@ -35,7 +37,7 @@ internal sealed unsafe class EffectPasses : IDisposable
         _backdrop = device.CreateComputeShader(BackdropCode.Value);
         _options = device.CreateBuffer(new BufferDescription((uint)sizeof(Options), BindFlags.ConstantBuffer, ResourceUsage.Default));
         _place = device.CreateBuffer(new BufferDescription((uint)sizeof(Place), BindFlags.ConstantBuffer, ResourceUsage.Default));
-        _grid = device.CreateBuffer(new BufferDescription(16, BindFlags.ConstantBuffer, ResourceUsage.Default));
+        _grid = device.CreateBuffer(new BufferDescription((uint)sizeof(Grid), BindFlags.ConstantBuffer, ResourceUsage.Default));
         // A count and a first tile for each of the 32768 colour keys.
         _counts = device.CreateBuffer(new BufferDescription(2 * 32768 * 4, BindFlags.UnorderedAccess, ResourceUsage.Default,
             CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4));
@@ -90,6 +92,23 @@ internal sealed unsafe class EffectPasses : IDisposable
 
     private static (int Columns, int Rows) Tiles(Size size) => (Math.Max(1, size.Width / Tile), Math.Max(1, size.Height / Tile));
 
+    // The tiles wholly inside the part used, which the page is judged from; a part narrower than a tile counts the tiles it
+    // touches. End exclusive.
+    internal static (int Left, int Top, int Right, int Bottom) UsedTiles(Rectangle? used, int columns, int rows)
+    {
+        if (used is not { } part || part.Width <= 0 || part.Height <= 0) return (0, 0, columns, rows);
+        (int left, int right) = Span(part.Left, part.Right, columns);
+        (int top, int bottom) = Span(part.Top, part.Bottom, rows);
+        return right > left && bottom > top ? (left, top, right, bottom) : (0, 0, columns, rows);
+
+        static (int Start, int End) Span(int from, int to, int count)
+        {
+            int start = Math.Clamp((Math.Max(0, from) + Tile - 1) / Tile, 0, count), end = Math.Clamp(Math.Max(0, to) / Tile, 0, count);
+            if (end > start) return (start, end);
+            return (Math.Clamp(Math.Max(0, from) / Tile, 0, count), Math.Clamp((Math.Max(0, to) + Tile - 1) / Tile, 0, count));
+        }
+    }
+
     public void ResetPage()
     {
         var none = default(PageState);
@@ -105,7 +124,8 @@ internal sealed unsafe class EffectPasses : IDisposable
         _context.Dispatch((uint)(Size.Width / Tile), (uint)(Size.Height / Tile), 1);
         _context.CSSetUnorderedAccessView(0, null);
 
-        var grid = new Grid { Columns = (uint)columns, Rows = (uint)rows };
+        (int left, int top, int right, int bottom) = UsedTiles(frame.Used, columns, rows);
+        var grid = new Grid { Columns = (uint)columns, Rows = (uint)rows, Left = (uint)left, Top = (uint)top, Right = (uint)right, Bottom = (uint)bottom };
         _context.UpdateSubresource(in grid, _grid);
         _context.CSSetShader(_page);
         _context.CSSetConstantBuffer(0, _grid);
@@ -245,7 +265,7 @@ internal sealed unsafe class EffectPasses : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct Grid
     {
-        public uint Columns, Rows, Unused, Unused2;
+        public uint Columns, Rows, Unused, Unused2, Left, Top, Right, Bottom;
     }
 
     [StructLayout(LayoutKind.Sequential)]

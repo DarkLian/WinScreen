@@ -86,12 +86,13 @@ internal static class ContentShaders
         """;
 
     // The page: the most common tile colour (by 15-bit key; a tie goes to the first tile in reading order), kept until
-    // another has more than a third more tiles, averaged over its tiles that aren't busy. One group.
+    // another has more than a third more tiles, averaged over its tiles that aren't busy. Only the tiles of the part the
+    // window shows count. One group.
     public const string Page = State + """
         Texture2D<float4> tiles : register(t0);
         RWStructuredBuffer<uint> counts : register(u0);
         RWStructuredBuffer<PageState> state : register(u1);
-        cbuffer Grid : register(b0) { uint4 grid; };
+        cbuffer Grid : register(b0) { uint4 grid; uint4 part; };
         groupshared uint bestCount[1024];
         groupshared uint bestFirst[1024];
         groupshared uint bestKey[1024];
@@ -99,12 +100,14 @@ internal static class ContentShaders
         groupshared uint chosen;
         uint KeyOf(float3 c) { uint3 q = (uint3)(saturate(c) * 31); return q.r << 10 | q.g << 5 | q.b; }
         float4 TileAt(uint i) { return tiles.Load(int3(i % grid.x, i / grid.x, 0)); }
+        bool Used(uint i) { uint x = i % grid.x, y = i / grid.x; return x >= part.x && x < part.z && y >= part.y && y < part.w; }
         [numthreads(1024,1,1)]
         void Page(uint t : SV_GroupIndex) {
             uint n = grid.x * grid.y;
             [loop] for (uint i = t; i < 32768; i += 1024) { counts[i] = 0; counts[32768 + i] = 0xffffffff; }
             AllMemoryBarrierWithGroupSync();
             [loop] for (uint j = t; j < n; j += 1024) {
+                if (!Used(j)) continue;
                 uint k = KeyOf(TileAt(j).rgb);
                 InterlockedAdd(counts[k], 1);
                 InterlockedMin(counts[32768 + k], j);
@@ -131,7 +134,7 @@ internal static class ContentShaders
             float4 own = 0;
             [loop] for (uint m = t; m < n; m += 1024) {
                 float4 c = TileAt(m);
-                if (c.a < 1.5 && KeyOf(c.rgb) == chosen) own += float4(c.rgb, 1);
+                if (c.a < 1.5 && Used(m) && KeyOf(c.rgb) == chosen) own += float4(c.rgb, 1);
             }
             total[t] = own;
             GroupMemoryBarrierWithGroupSync();

@@ -1518,7 +1518,7 @@ public sealed partial class TrayApplication : ApplicationContext
             _windows.RemoveCrop(window);
             return;
         }
-        if (_windows.IsHidden(window) || _windows.IsPeeking(window))
+        if (_windows.IsHidden(window) && !_windows.IsDrawnByEffect(window) || _windows.IsPeeking(window))
             throw new WindowOperationException(T("errors.window.showFirst"));
         // A part is chosen over the window as it is on screen, which a minimized window isn't, so it comes back first.
         if (User32.IsIconic(window))

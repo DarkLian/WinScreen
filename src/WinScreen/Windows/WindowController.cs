@@ -327,8 +327,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             ChangedWindow state = Track(window);
             if (state.PlacementBeforeBorderless is not null)
                 throw new WindowOperationException(T("errors.borderless.disableFirst"));
-            // A hidden window is parked out of sight, so a part chosen on screen would be a part of something else.
-            if (state.Hidden || state.PlacementBeforePeek is not null)
+            // A hidden window is parked out of sight, so a part chosen on screen would be a part of something else. One an
+            // effect draws is where it shows, and the effect keeps to the part.
+            if (state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null)
                 throw new WindowOperationException(T("errors.window.showFirst"));
             if (!state.Cropped && WindowInfo.ShapeOf(window) is { } own && !WholeShape(window, own))
                 throw new WindowOperationException(
@@ -518,7 +519,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
                 return false;
             }
 
-            if (state.Hidden || state.PlacementBeforePeek is not null || state.Cropped || state.PlacementBeforeBorderless is not null)
+            if (state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null || state.Cropped || state.PlacementBeforeBorderless is not null)
                 throw new WindowOperationException(T("errors.window.showNormally"));
             if ((User32.GetWindowLongPtr(window, User32.GWL_STYLE) & User32.WS_CAPTION) != User32.WS_CAPTION)
                 throw new WindowOperationException(

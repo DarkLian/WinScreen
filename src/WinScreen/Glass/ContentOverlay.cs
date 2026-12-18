@@ -73,6 +73,7 @@ internal sealed unsafe class ContentOverlay : Form
     private readonly List<(int Drawing, Action Then)> _afterDrawn = [];
     private System.Windows.Forms.Timer? _afterDrawnLate;
     private volatile bool _leaveAlreadyDark;
+    private Rectangle? _shape;
     private volatile BackdropSet? _backdrop;
     private volatile BackdropPlayer? _player;
     private int _jump = BackdropPlayer.NoJump;
@@ -321,6 +322,7 @@ internal sealed unsafe class ContentOverlay : Form
         Bounds = frame;
         _ = Handle;
         User32.SetLayeredWindowAttributes(Handle, 0, 255, User32.LWA_ALPHA);
+        FollowShape(); // Before anything is drawn: outside a crop the capture is black.
         try
         {
             CreateDevice(frame.Size);
@@ -430,6 +432,7 @@ internal sealed unsafe class ContentOverlay : Form
 
         if (WindowInfo.TryGetFrameBounds(_source, out Rectangle frame, out _) && frame.Location != Location)
             Location = frame.Location;
+        FollowShape();
         if (!Visible)
             Show();
         bool topmost = IsTopmost(_source);
@@ -657,6 +660,28 @@ internal sealed unsafe class ContentOverlay : Form
 
     private static nint Slot(nint com, int index) => (*(nint**)com)[index];
 
+    // The window's own shape, its crop, in the picture's pixels, which start at the frame rather than the window rectangle.
+    private Rectangle? ShapeInFrame()
+    {
+        if (WindowInfo.ShapeOf(_source) is not { } shape || !WindowInfo.TryGetFrameBounds(_source, out Rectangle frame, out Rectangle whole))
+            return null;
+        shape.Offset(whole.Left - frame.Left, whole.Top - frame.Top);
+        return shape;
+    }
+
+    // A cropped window shows only its part, so the overlay does too. Windows says nothing when a shape changes: the
+    // drawing thread looks at each frame and asks for this.
+    private void FollowShape()
+    {
+        if (IsDisposed) return;
+        Rectangle? shape = ShapeInFrame();
+        if (shape == _shape) return;
+        _shape = shape;
+        Region? previous = Region;
+        Region = shape is { } part ? new Region(part) : null;
+        previous?.Dispose();
+    }
+
     private void Render()
     {
         var size = Size.Empty;
@@ -668,6 +693,7 @@ internal sealed unsafe class ContentOverlay : Form
             () => SystemInformation.VirtualScreen.Size);
         bool drawn = false;
         int gapFor = 0;
+        Rectangle? used = ShapeInFrame();
         try
         {
             while (true)
@@ -703,6 +729,13 @@ internal sealed unsafe class ContentOverlay : Form
                 {
                     next?.Dispose();
                     next = newer;
+                }
+
+                if (next is not null && ShapeInFrame() is var shape && shape != used)
+                {
+                    used = shape;
+                    _passes?.ResetPage();
+                    Post(FollowShape);
                 }
 
                 if (next is not null)
@@ -742,7 +775,7 @@ internal sealed unsafe class ContentOverlay : Form
                                 }
                                 _context!.CopySubresourceRegion(cache, 0, 0, 0, 0, texture, 0, new Vortice.Mathematics.Box(0, 0, 0, width, height, 1));
                             }
-                            Process(size, cacheView!);
+                            Process(size, cacheView!, used);
                             Frames++;
                             drawn = true;
                             redraw = true;
@@ -752,7 +785,7 @@ internal sealed unsafe class ContentOverlay : Form
 
                 if (changed && drawn)
                 {
-                    Process(size, cacheView!);
+                    Process(size, cacheView!, used);
                     redraw = true;
                 }
 
@@ -887,7 +920,7 @@ internal sealed unsafe class ContentOverlay : Form
         return MathF.Max(0, MathF.Log2(MathF.Max(backdrop.Size.Width / place.Width, backdrop.Size.Height / place.Height)));
     }
 
-    private void Process(Size size, ID3D11ShaderResourceView cacheView)
+    private void Process(Size size, ID3D11ShaderResourceView cacheView, Rectangle? used)
     {
         if (_look == ContentLook.None) return;
         Settings.KeptArea[] kept = _kept;
@@ -898,7 +931,7 @@ internal sealed unsafe class ContentOverlay : Form
             Rectangle place = kept[i].In(size, scale);
             if (!place.IsEmpty) areas.Add(place);
         }
-        _passes!.Process(cacheView, new EffectFrame(_look, Effective(), _leaveAlreadyDark, areas, scale));
+        _passes!.Process(cacheView, new EffectFrame(_look, Effective(), _leaveAlreadyDark, areas, scale, used));
     }
 
     // The window's levels, or the ones of the picture or video showing when it has its own.
