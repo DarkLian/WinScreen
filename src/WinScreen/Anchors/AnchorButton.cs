@@ -22,7 +22,6 @@ internal sealed class AnchorButton : Form
     private Pip.PipHoverPreview? _preview;
     private long _hoverSince;
     private int _size;
-    private string? _title;
     private Point _pressedAt;
     private bool _pressed;
     private bool _dragged;
@@ -83,8 +82,6 @@ internal sealed class AnchorButton : Form
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal int PreviewDelay { get; set; }
 
-    internal string? Title => _title;
-
     internal bool Previewing => _preview is not null;
 
     public nint Target => _target;
@@ -99,27 +96,20 @@ internal sealed class AnchorButton : Form
         if (Text != text) Text = text;
     }
 
-    internal void Apply(int size, double opacity, AnchorLook look, bool marksView, bool excludeFromCapture, string? title = null)
+    internal void Apply(int size, double opacity, AnchorLook look, bool marksView, bool excludeFromCapture)
     {
         bool plain = look == AnchorLook.NoBackground, light = look == AnchorLook.Light;
         if (plain != _plain) ChangeKind(plain);
         FollowTitle();
-        int width = title is null ? size : size * 3;
-        if (ClientSize.Width != width || ClientSize.Height != size || _size != size)
+        if (ClientSize.Width != size || ClientSize.Height != size || _size != size)
         {
             Rectangle area = Screen.FromRectangle(Bounds).WorkingArea;
             bool keepRight = Left + Width / 2 > area.Left + area.Width / 2;
             int right = Right;
             _size = size;
-            ClientSize = new Size(width, size);
+            ClientSize = new Size(size, size);
             if (keepRight) Left = right - Width;
             _iconBounds = IconBounds(size);
-            Invalidate();
-        }
-
-        if (_title != title)
-        {
-            _title = title;
             Invalidate();
         }
 
@@ -157,13 +147,6 @@ internal sealed class AnchorButton : Form
     {
         int inset = Math.Max(2, size / 6);
         return new Rectangle(inset, inset, size - 2 * inset, size - 2 * inset);
-    }
-
-    // Both ways of drawing (painted, and No background's picture) share this.
-    private RectangleF WordsIn(Size client)
-    {
-        int left = _size - _iconBounds.Left / 2;
-        return new RectangleF(left, 2, client.Width - left - _iconBounds.Left, client.Height - 4);
     }
 
     private Point[] NotchIn(Size client, int edge)
@@ -223,7 +206,7 @@ internal sealed class AnchorButton : Form
     {
         if (!_plain || !IsHandleCreated || IsDisposed) return;
         Size size = ClientSize;
-        string drawn = $"{size}|{_iconBounds}|{_title}|{_marksView}|{_plainOpacity:F3}";
+        string drawn = $"{size}|{_iconBounds}|{_marksView}|{_plainOpacity:F3}";
         if (drawn == _drawnPlain || size.Width <= 0 || size.Height <= 0) return;
         using var picture = new Bitmap(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(picture))
@@ -232,18 +215,9 @@ internal sealed class AnchorButton : Form
             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using (Bitmap icon = (_icon ?? SystemIcons.Application).ToBitmap()) g.DrawImage(icon, _iconBounds);
-            using var outline = new Pen(Color.FromArgb(200, 0, 0, 0), Math.Max(2f, _size / 16f)) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
-            if (_title is not null)
-            {
-                RectangleF words = WordsIn(size);
-                using var path = new System.Drawing.Drawing2D.GraphicsPath();
-                using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
-                path.AddString(_title, Tray.MenuStyle.Font.FontFamily, (int)FontStyle.Regular, Math.Max(7f, _size / 4.4f), words, format);
-                g.DrawPath(outline, path);
-                g.FillPath(Brushes.White, path);
-            }
             if (_marksView)
             {
+                using var outline = new Pen(Color.FromArgb(200, 0, 0, 0), Math.Max(2f, _size / 16f)) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round };
                 Point[] corner = NotchIn(size, 1);
                 g.DrawPolygon(outline, corner);
                 g.FillPolygon(Brushes.White, corner);
@@ -267,14 +241,6 @@ internal sealed class AnchorButton : Form
         base.OnPaint(e);
         if (_plain) return;
         e.Graphics.DrawIcon(_icon ?? SystemIcons.Application, _iconBounds);
-        if (_title is not null)
-        {
-            Rectangle words = Rectangle.Truncate(WordsIn(ClientSize));
-            using var font = new Font(Tray.MenuStyle.Font.FontFamily, Math.Max(7f, _size / 4.4f), GraphicsUnit.Pixel);
-            TextRenderer.DrawText(e.Graphics, _title, font, words, BackColor.GetBrightness() > 0.5 ? Color.Black : Color.White,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis |
-                TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-        }
         if (_marksView)
         {
             using var brush = new SolidBrush(BackColor.GetBrightness() > 0.5 ? Color.Black : Color.White);

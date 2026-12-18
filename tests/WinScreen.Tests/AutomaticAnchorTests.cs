@@ -477,9 +477,9 @@ public sealed class AutomaticAnchorTests
         finally { targets.ForEach(target => target.Dispose()); }
     }
 
-    /// <summary>Anchors that grow a title (two windows of one program) move apart rather than lie over each other.</summary>
+    /// <summary>Anchors of one program stay square and apart, the first in the column nearest the side.</summary>
     [Fact]
-    public void Anchors_that_grow_a_title_stay_apart()
+    public void Anchors_of_one_program_stay_square_and_apart()
     {
         var targets = new List<TargetProcess>();
         try
@@ -490,7 +490,7 @@ public sealed class AutomaticAnchorTests
                 using var anchors = new AnchorSet();
                 anchors.Configure(new AnchorPreferences { Size = 72, Style = AnchorLook.Dark });
                 foreach (TargetProcess target in targets) anchors.Toggle(target.Handle);
-                Assert.All(anchors.Buttons, button => Assert.NotNull(button.Title));
+                Assert.All(anchors.Buttons, button => Assert.Equal(button.Width, button.Height));
                 AssertApart(anchors);
                 Rectangle area = Screen.FromHandle(targets[0].Handle).WorkingArea;
                 Assert.Contains(anchors.Buttons, button => button.Right == area.Right - Dpi.Scale(16, Dpi.Of(button.Handle)));

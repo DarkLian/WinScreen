@@ -119,7 +119,7 @@ An Anchor is a compact floating button tied to a window. Press **Ctrl+Alt+A** to
 - **Middle-click** closes the window.
 - **Drag a file over an Anchor** to bring its window to the front so you can drop the file inside. If the window has a view, the view comes forward instead.
 - **Drag an Anchor** to put it somewhere else. It comes back to that spot if it goes and returns.
-- **Hover** over an Anchor for a live preview of the window. Anchors belonging to the same app display their window titles.
+- **Hover** over an Anchor for a live preview of the window. It also tells apart two Anchors of the same app.
 
 Choosing **Minimize to an Anchor** in the window menu creates an Anchor and minimizes the window in one step.
 

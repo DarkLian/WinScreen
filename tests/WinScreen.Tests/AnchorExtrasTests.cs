@@ -7,18 +7,9 @@ using Xunit;
 
 namespace WinScreen.Tests;
 
-/// <summary>How an Anchor's title is shortened: the icon already names the program.</summary>
-public sealed class AnchorTitleTests
+/// <summary>What Anchors start out with.</summary>
+public sealed class AnchorDefaultsTests
 {
-    [Theory]
-    [InlineData("Inbox - Mail - Google Chrome", "chrome", "Google Chrome", "Inbox - Mail")]
-    [InlineData("Pull requests - Microsoft​ Edge", "msedge", "Microsoft Edge", "Pull requests")]
-    [InlineData("notes.txt - Notepad", "notepad", "Notepad", "notes.txt")]
-    [InlineData("Report - Draft", "WINWORD", "Microsoft Word", "Report - Draft")]
-    [InlineData("Discord", "Discord", "Discord", "Discord")]
-    public void The_program_name_at_the_end_is_dropped(string title, string program, string description, string expected) =>
-        Assert.Equal(expected, AnchorTitles.Short(title, program, description));
-
     [Fact]
     public void Previews_are_on_and_taskbar_buttons_stay_by_default()
     {
@@ -154,9 +145,10 @@ public sealed class AnchorExtrasTests
         });
     }
 
-    /// <summary>Two Anchors with the same icon each show their window's title; an Anchor alone shows its icon only.</summary>
+    /// <summary>Two Anchors of one app stay icons, as square as one alone: the hover preview tells them apart, and a
+    /// screen reader still hears each window's title.</summary>
     [Fact]
-    public void Lookalike_Anchors_show_their_titles()
+    public void Lookalike_Anchors_stay_square()
     {
         WindowMenuBuilderTests.OnUiThread(() =>
         {
@@ -167,18 +159,13 @@ public sealed class AnchorExtrasTests
             using var anchors = new AnchorSet();
             anchors.Toggle(first.Handle);
             AnchorButton alone = Assert.Single(Buttons(anchors));
-            Assert.Null(alone.Title);
             int square = alone.Width;
 
             anchors.Toggle(second.Handle);
             AnchorButton[] both = Buttons(anchors);
-            Assert.Equal(["Budget - Sheet", "Holiday plan"], both.Select(button => button.Title).Order());
-            Assert.All(both, button => Assert.True(button.Width > square * 2));
-            Assert.All(both, button => Assert.Equal(square, button.Height));
-
-            anchors.Toggle(second.Handle);
-            Assert.Null(Assert.Single(Buttons(anchors)).Title);
-            Assert.Equal(square, alone.Width);
+            Assert.All(both, button => Assert.Equal(new Size(square, square), button.Size));
+            Assert.Contains(both, button => button.Text.EndsWith("Budget - Sheet", StringComparison.Ordinal));
+            Assert.Contains(both, button => button.Text.EndsWith("Holiday plan", StringComparison.Ordinal));
         });
     }
 

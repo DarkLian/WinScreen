@@ -275,7 +275,7 @@ internal sealed class AnchorSet : IDisposable
     private IEnumerable<Rectangle> Elsewhere() => _host.Elsewhere?.Invoke() ?? [];
 
     // Anchors the person added, put somewhere or that moved off content stay put unless one now overlaps another (it
-    // grew a title, say). Automatic ones fill the free spots in the column, most recent first, closing any gap.
+    // grew, say). Automatic ones fill the free spots in the column, most recent first, closing any gap.
     private void Arrange()
     {
         if (_disposed) return;
@@ -322,26 +322,6 @@ internal sealed class AnchorSet : IDisposable
         }
     }
 
-    private string? TitleOf(AnchorButton anchor)
-    {
-        if (anchor.Program is not { } program || !_entries.Values.Any(other => !ReferenceEquals(other.Button, anchor) &&
-                !other.Button.IsDisposed && string.Equals(other.Button.Program, program, StringComparison.OrdinalIgnoreCase)))
-            return null;
-        string title = Windows.WindowInfo.Title(anchor.Target).Trim();
-        return title.Length == 0 ? null : AnchorTitles.Short(title, Path.GetFileNameWithoutExtension(program), Describe(program));
-    }
-
-    private readonly Dictionary<string, string> _descriptions = new(StringComparer.OrdinalIgnoreCase);
-
-    private string Describe(string program)
-    {
-        if (_descriptions.TryGetValue(program, out string? known)) return known;
-        string name = "";
-        try { name = System.Diagnostics.FileVersionInfo.GetVersionInfo(program).FileDescription ?? ""; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Diagnostics.Log.Swallowed(e); }
-        return _descriptions[program] = name;
-    }
-
     // Beside its window, it stays beside it as the window moves, until the person puts it somewhere.
     private void FollowTarget(Entry entry)
     {
@@ -364,7 +344,7 @@ internal sealed class AnchorSet : IDisposable
         // The anchor's own screen: it can be moved to another one than its window's.
         int full = Dpi.Scale(_preferences.Size, Dpi.Of(anchor.Handle));
         anchor.Apply((int)Math.Round(full * size), opacity, _preferences.Style,
-            _host.HasStandIn(anchor.Target), _preferences.AvoidContent, TitleOf(anchor));
+            _host.HasStandIn(anchor.Target), _preferences.AvoidContent);
     }
 
     // Anchors are left out of screen capture while this is on, so the check sees what's under them. One Windows keeps
@@ -416,31 +396,9 @@ internal sealed class AnchorSet : IDisposable
     }
 }
 
-internal static class AnchorTitles
-{
-    public static string Short(string title, params string[] program)
-    {
-        foreach (string separator in new[] { " - ", " \u2014 ", " \u2013 ", " | " })
-        {
-            int at = title.LastIndexOf(separator, StringComparison.Ordinal);
-            if (at > 0 && LooksLikeProgram(title[(at + separator.Length)..], program))
-                return title[..at].Trim();
-        }
-        return title;
-    }
-
-    private static bool LooksLikeProgram(string tail, string[] names)
-    {
-        static string Plain(string text) => new([.. text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
-        string a = Plain(tail);
-        return a.Length > 0 && names.Select(Plain).Any(b => b.Length > 0 && (a.Contains(b) || b.Contains(a)));
-    }
-}
-
 internal static class AnchorGeometry
 {
-    // Column by column from the side, the first spot where an Anchor of this size keeps a gap to every one taken. A
-    // wide one (with its title) reaches over the next columns, so their spots in its row are taken too.
+    // Column by column from the side, the first spot where an Anchor of this size keeps a gap to every one taken.
     public static Point FreeSpot(Rectangle area, bool leftSide, Size size, int square, int margin, int firstTop, int gap,
         IReadOnlyCollection<Rectangle> taken)
     {
