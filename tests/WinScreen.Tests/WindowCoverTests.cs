@@ -427,7 +427,8 @@ public sealed class WindowCoverTests
             Desktop.GainForegroundRights();
             Desktop.Activate(target.Handle);
             Pump(() => false, 300);
-            using var screen = new ScreenCovers();
+            // The still picture, as where Windows doesn't blur behind windows; Windows' blur in ScreenCoverTests.
+            using var screen = new ScreenCovers { WindowsBlurs = () => false };
             Color Middle() => Desktop.ColorOnScreen(StripeAt(target.Handle, 210, 150));
             Assert.True(Plain(Middle()));
             // Windows makes a window always on top only for the program in front, as WinScreen is after the tray menu,

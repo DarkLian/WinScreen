@@ -7,18 +7,28 @@ using static WinScreen.Localization.UiText;
 
 namespace WinScreen.Glass;
 
-// Covers on the screen itself, and the privacy screen over every display. Each is a blur of the screen as it was when it
-// was made: a live one would have to leave itself out of screen capture, and then screen sharing would show what it
-// hides. They are ordinary windows, so sharing and recording show the blur.
+// Covers on the screen itself, and the privacy screen over every display. Where Windows blurs behind windows, a cover is
+// that blur of whatever is under it, as it changes; elsewhere, and for the privacy screen, a blur of the screen as it was
+// when it was made. Reading the screen under itself, a cover would have to leave itself out of screen capture, and then
+// screen sharing would show what it hides. They are ordinary windows, so sharing and recording show the blur.
 internal sealed class ScreenCovers : IDisposable
 {
     internal const int MostPerDisplay = 8;
 
     private readonly List<CoverWindow> _covers = [];
     private readonly List<PrivacyWindow> _privacy = [];
+    private readonly System.Windows.Forms.Timer _check = new() { Interval = 2000 };
     private KeptAreaOverlay? _editing;
 
-    public ScreenCovers() => SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+    public ScreenCovers()
+    {
+        SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+        SystemEvents.UserPreferenceChanged += PreferenceChanged;
+        _check.Tick += (_, _) => FollowWindowsBlur();
+    }
+
+    // Whether Windows blurs behind windows now, so covers can be its blur; asked again every 2 s while there are covers.
+    internal Func<bool> WindowsBlurs { get; init; } = Translucency.BlursBehind;
 
     public event Action<string>? Notice;
 
@@ -26,6 +36,8 @@ internal sealed class ScreenCovers : IDisposable
     public event Action<nint>? Created;
 
     public int Count => _covers.Count;
+
+    internal int LiveCount => _covers.Count(cover => cover.Live);
 
     public bool PrivacyOn => _privacy.Count > 0;
 
@@ -41,7 +53,7 @@ internal sealed class ScreenCovers : IDisposable
         if (Editing) return;
         Screen screen = Screen.FromPoint(Cursor.Position);
         Rectangle display = screen.Bounds;
-        Bitmap snapshot = Snapshot(display);
+        Bitmap? snapshot = WindowsBlurs() ? null : Snapshot(display);
         List<CoverWindow> here = _covers.Where(cover => display.Contains(cover.Bounds)).ToList();
         var shown = here.ToDictionary(cover => cover.Bounds with { X = cover.Bounds.X - display.X, Y = cover.Bounds.Y - display.Y });
         var editor = new KeptAreaOverlay(display, shown.Keys, MostPerDisplay, T("pip.covers.title"), T("covers.screen.instructions"), Color.Black);
@@ -52,7 +64,7 @@ internal sealed class ScreenCovers : IDisposable
         editor.FormClosed += (_, _) =>
         {
             if (_editing == editor) _editing = null;
-            if (!editor.Finishing) snapshot.Dispose();
+            if (!editor.Finishing) snapshot?.Dispose();
         };
         editor.Done += areas =>
         {
@@ -72,21 +84,46 @@ internal sealed class ScreenCovers : IDisposable
                     cover.Dispose();
                 }
             foreach (Rectangle area in areas.Where(area => !shown.ContainsKey(area)))
-                Add(area with { X = area.X + display.X, Y = area.Y + display.Y }, snapshot.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppRgb), scale);
+                Add(area with { X = area.X + display.X, Y = area.Y + display.Y }, snapshot?.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppRgb), scale);
             Diagnostics.Log.Event("covers.screen", ("count", _covers.Count));
         }
     }
 
-    // A cover of this part of the screen as it is now, in screen pixels.
+    // A cover of this part of the screen, in screen pixels.
     internal void Add(Rectangle bounds) =>
-        Add(bounds, Snapshot(bounds), Dpi.ScaleOf(MonitorOf(bounds)) / 100f);
+        Add(bounds, WindowsBlurs() ? null : Snapshot(bounds), Dpi.ScaleOf(MonitorOf(bounds)) / 100f);
 
-    private void Add(Rectangle bounds, Bitmap picture, float scale)
+    // Without a picture, Windows' blur.
+    private void Add(Rectangle bounds, Bitmap? picture, float scale)
     {
         var cover = new CoverWindow(bounds, picture, scale, CoverLook);
         cover.Show();
         _covers.Add(cover);
         Created?.Invoke(cover.Handle);
+        _check.Enabled = true;
+    }
+
+    private void PreferenceChanged(object? sender, UserPreferenceChangedEventArgs e) => FollowWindowsBlur();
+
+    // Windows stopped blurring (Transparency effects, energy saver, high contrast) or started again: each cover changes
+    // to the other kind in place, its picture taken of it as it is on screen. A new window in its place would leave
+    // Windows' blur showing the old one until what is under it changes.
+    private void FollowWindowsBlur()
+    {
+        if (_covers.Count == 0)
+        {
+            _check.Enabled = false;
+            return;
+        }
+        bool live = WindowsBlurs();
+        bool changed = false;
+        foreach (CoverWindow cover in _covers.Where(cover => cover.Live != live))
+        {
+            changed = true;
+            if (live) cover.UseWindowsBlur();
+            else cover.UsePicture(Snapshot(cover.Bounds), Dpi.ScaleOf(MonitorOf(cover.Bounds)) / 100f);
+        }
+        if (changed) Diagnostics.Log.Event("covers.screen.windowsBlur", ("on", live), ("count", _covers.Count));
     }
 
     // How covers blur, as Settings sets it: each cover and privacy screen blurs its picture again.
@@ -107,6 +144,7 @@ internal sealed class ScreenCovers : IDisposable
         _editing?.Close();
         foreach (CoverWindow cover in _covers) cover.Dispose();
         _covers.Clear();
+        _check.Enabled = false;
     }
 
     public bool TogglePrivacy()
@@ -173,8 +211,10 @@ internal sealed class ScreenCovers : IDisposable
     public void Dispose()
     {
         SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
+        SystemEvents.UserPreferenceChanged -= PreferenceChanged;
         RemoveAll();
         PrivacyOff();
+        _check.Dispose();
     }
 
     // A picture of the screen and its blur. The picture is kept, in memory only, so the blur can be made again when its
@@ -204,20 +244,24 @@ internal sealed class ScreenCovers : IDisposable
         }
     }
 
-    // Click-through and never active: the screen under it stays usable.
+    // Click-through and never active: the screen under it stays usable. Without a picture, Windows blurs what is under
+    // it and the cover's colour is drawn over that.
     private sealed class CoverWindow : Form
     {
-        private readonly Blurred _picture;
+        private Blurred? _picture;
+        private CoverLook _look;
 
-        internal CoverWindow(Rectangle bounds, Bitmap picture, float scale, CoverLook look)
+        internal CoverWindow(Rectangle bounds, Bitmap? picture, float scale, CoverLook look)
         {
-            _picture = new Blurred(picture, scale, look);
+            _picture = picture is null ? null : new Blurred(picture, scale, look);
+            _look = look;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None;
             TopMost = true;
-            DoubleBuffered = true;
+            // Drawn straight to the window, so the colour's see-through level reaches Windows.
+            DoubleBuffered = picture is not null;
             Text = T("pip.covers.title");
             Bounds = bounds;
         }
@@ -234,26 +278,57 @@ internal sealed class ScreenCovers : IDisposable
             }
         }
 
+        internal bool Live => _picture is null;
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             User32.SetLayeredWindowAttributes(Handle, 0, 255, User32.LWA_ALPHA);
+            if (Live) Translucency.BlurBehind(Handle);
+        }
+
+        // Drawn black first, then blurred: never a frame of the picture over Windows' blur, which shows as white.
+        internal void UseWindowsBlur()
+        {
+            Blurred? old = _picture;
+            _picture = null;
+            DoubleBuffered = false;
+            Refresh();
+            Translucency.BlurBehind(Handle);
+            old?.Dispose();
+        }
+
+        // Black until the picture is drawn: Windows no longer blurs, so the see-through colour would show black anyway.
+        internal void UsePicture(Bitmap picture, float scale)
+        {
+            Translucency.NoBlur(Handle);
+            _picture = new Blurred(picture, scale, _look);
+            DoubleBuffered = true;
+            Refresh();
         }
 
         internal void Blur(CoverLook look)
         {
-            _picture.Again(look);
+            _look = look;
+            _picture?.Again(look);
             Invalidate();
         }
 
         // The window was put where its picture came from; a scale change may resize it, the picture stays at its pixels.
-        protected override void OnPaint(PaintEventArgs e) => e.Graphics.DrawImageUnscaled(_picture.Shown, 0, 0);
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (_picture is not null) e.Graphics.DrawImageUnscaled(_picture.Shown, 0, 0);
+        }
 
-        protected override void OnPaintBackground(PaintEventArgs e) { }
+        // Over Windows' blur, never quite solid: Windows shows a solid colour there as see-through, or as white.
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (Live) e.Graphics.Clear(_look.TintAmount > 0 ? Color.FromArgb((int)MathF.Round(_look.TintAmount * 254), _look.Tint) : Color.Transparent);
+        }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) _picture.Dispose();
+            if (disposing) _picture?.Dispose();
             base.Dispose(disposing);
         }
     }

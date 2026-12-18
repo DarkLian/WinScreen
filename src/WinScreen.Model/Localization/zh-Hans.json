@@ -568,7 +568,7 @@
   "settings.backgrounds.windowName": "{0} 窗口",
   "settings.backgrounds.windowPreview": "实时显示 {0} 窗口",
   "settings.backgrounds.withSound": "{0}，声音 {1}%",
-  "settings.coverBlur.help": "设置遮盖的模糊效果，适用于视图、窗口、屏幕遮盖和隐私屏幕。模糊较轻时，大号文字可能仍能看清。",
+  "settings.coverBlur.help": "设置遮盖的模糊效果，适用于视图、窗口、屏幕遮盖和隐私屏幕。模糊较轻时，大号文字可能仍能看清。在 Windows 中开启“透明效果”时，屏幕遮盖改用 Windows 自带的模糊，不受强度影响。",
   "settings.coverBlur.preview": "模糊效果预览",
   "settings.coverBlur.sample": "周五 12:30 和小林一起吃午饭",
   "settings.coverBlur.strength": "强度 (%)",

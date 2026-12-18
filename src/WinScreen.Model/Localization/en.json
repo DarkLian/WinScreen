@@ -568,7 +568,7 @@
   "settings.backgrounds.windowName": "{0} window",
   "settings.backgrounds.windowPreview": "Live from the {0} window",
   "settings.backgrounds.withSound": "{0}, sound {1}%",
-  "settings.coverBlur.help": "How covers blur, in views, windows, screen covers and the privacy screen. A light blur can leave large text readable.",
+  "settings.coverBlur.help": "How covers blur, in views, windows, screen covers and the privacy screen. A light blur can leave large text readable. With Transparency effects on in Windows, screen covers use Windows' own blur instead, which Strength doesn't change.",
   "settings.coverBlur.preview": "Preview of the blur",
   "settings.coverBlur.sample": "Lunch with Sam on Friday at 12:30",
   "settings.coverBlur.strength": "Strength (%)",

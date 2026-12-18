@@ -570,7 +570,7 @@ settings.backgrounds.window.title B6F3CC4471855905
 settings.backgrounds.windowName F7219CCDC55CA8EE
 settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE
-settings.coverBlur.help 281F3898520EE6A8
+settings.coverBlur.help 7FED7EEC10B65689
 settings.coverBlur.preview CBEAAC5CC14C2374
 settings.coverBlur.sample 5C10867FD56DF0D0
 settings.coverBlur.strength 10071FC0FF7B2EE9

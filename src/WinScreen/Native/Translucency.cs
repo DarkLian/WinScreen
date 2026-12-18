@@ -28,6 +28,23 @@ internal static class Translucency
 
     internal static bool On => Allowed && WindowsOn;
 
+    // Whether Windows blurs behind a window now: Windows 11 with Transparency effects on, and neither high contrast nor
+    // energy saver, which turn it off.
+    internal static bool BlursBehind() => WindowsOn && !SystemInformation.HighContrast && !EnergySaverOn;
+
+    private static bool EnergySaverOn
+    {
+        get
+        {
+            try { return global::Windows.System.Power.PowerManager.EnergySaverStatus == global::Windows.System.Power.EnergySaverStatus.On; }
+            catch (Exception e) when (e is COMException or TypeLoadException or UnauthorizedAccessException)
+            {
+                Diagnostics.Log.Swallowed(e);
+                return true;
+            }
+        }
+    }
+
     private static bool WindowsOn
     {
         get
@@ -55,6 +72,17 @@ internal static class Translucency
         int all = tint is null ? 0 : -1;
         try { DwmExtendFrameIntoClientArea(window, new Margins { Left = all, Right = all, Top = all, Bottom = all }); }
         catch (DllNotFoundException caught) { Diagnostics.Log.Swallowed(caught); }
+        Accent(window, accent);
+    }
+
+    // Windows' own blur of what is behind the window, with no colour of its own, where the window's pixels are
+    // see-through. The frame isn't extended: should Windows stop blurring, those pixels are black, not see-through.
+    internal static void BlurBehind(nint window) => Accent(window, new AccentPolicy { State = ACCENT_ENABLE_ACRYLICBLURBEHIND });
+
+    internal static void NoBlur(nint window) => Accent(window, new AccentPolicy { State = ACCENT_DISABLED });
+
+    private static void Accent(nint window, AccentPolicy accent)
+    {
         int size = Marshal.SizeOf<AccentPolicy>();
         nint data = Marshal.AllocHGlobal(size);
         try
@@ -63,7 +91,7 @@ internal static class Translucency
             var attribute = new CompositionData { Attribute = WCA_ACCENT_POLICY, Data = data, Size = size };
             SetWindowCompositionAttribute(window, ref attribute);
         }
-        catch (EntryPointNotFoundException caught) { Diagnostics.Log.Swallowed(caught); } // Not in this Windows: the menu stays solid.
+        catch (EntryPointNotFoundException caught) { Diagnostics.Log.Swallowed(caught); } // Not in this Windows: the window stays solid.
         finally { Marshal.FreeHGlobal(data); }
     }
 }
