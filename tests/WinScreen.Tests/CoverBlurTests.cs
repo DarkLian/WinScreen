@@ -44,6 +44,10 @@ public sealed class CoverBlurTests
     [InlineData(14, 1f)]
     [InlineData(24, 1f)]
     [InlineData(48, 1f)]
+    [InlineData(24, 1.5f)]
+    [InlineData(48, 1.5f)]
+    [InlineData(96, 1.5f)]
+    [InlineData(48, 1.75f)]
     [InlineData(48, 2f)]
     [InlineData(96, 2f)]
     public async Task Text_under_a_cover_blurred_on_the_processor_cannot_be_read(int size, float scale)
