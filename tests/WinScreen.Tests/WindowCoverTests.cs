@@ -190,6 +190,117 @@ public sealed class WindowCoverTests
         });
     }
 
+    // 18 Dec 2026, owner: a covered maximized Chrome, restored with its title bar button, went to the right edge of the
+    // screen, where a view keeps its original. Restored, it goes where it was before it was maximized, after a view had
+    // it too.
+    [GraphicsCardTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_covered_maximized_window_restored_goes_back_where_it_was(bool viewedFirst)
+    {
+        using var target = new TargetProcess(Spot, Stripes);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            Rectangle home = Desktop.BoundsOf(target.Handle);
+            User32.ShowWindow(target.Handle, 3); // SW_MAXIMIZE
+            Pump(() => User32.IsZoomed(target.Handle), 2000);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            try
+            {
+                if (viewedFirst)
+                {
+                    var view = new object();
+                    windows.HideOwned(target.Handle, view);
+                    windows.Park(target.Handle);
+                    windows.Repark(target.Handle);
+                    windows.ShowOwned(target.Handle, view);
+                    Assert.True(User32.IsZoomed(target.Handle), "Not maximized again after the view.");
+                }
+                covers.TurnOn(target.Handle);
+                Pump(() => windows.IsDrawnByEffect(target.Handle));
+                Assert.True(windows.IsDrawnByEffect(target.Handle), "The window isn't hidden under its cover.");
+                User32.PostMessage(target.Handle, 0x0112 /* WM_SYSCOMMAND */, 0xF120 /* SC_RESTORE */, 0);
+                Pump(() => !User32.IsZoomed(target.Handle), 2000);
+                Pump(() => false, 500);
+                Assert.False(User32.IsZoomed(target.Handle));
+                Assert.Equal(home, Desktop.BoundsOf(target.Handle));
+            }
+            finally
+            {
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // The same with Chrome, restored with its own title bar button.
+    [GraphicsCardTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_covered_maximized_browser_restored_with_its_button_goes_back_where_it_was(bool viewedFirst)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "chrome-win64", "chrome.exe");
+        if (!File.Exists(path)) { Skipped.Because("Chrome for Testing isn't in the test output."); return; }
+        var (browser, window, root) = BrowserInputTests.Open("<!doctype html><title>Covered</title><body style='background:#ddd'>", "Covered", app: false, path);
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                Desktop.GainForegroundRights();
+                Desktop.Activate(window);
+                if (User32.IsZoomed(window)) User32.ShowWindow(window, User32.SW_RESTORE); // Chrome can open maximized.
+                Pump(() => !User32.IsZoomed(window), 2000);
+                Pump(() => false, 500);
+                Rectangle home = Desktop.BoundsOf(window);
+                User32.ShowWindow(window, 3); // SW_MAXIMIZE
+                Pump(() => User32.IsZoomed(window), 2000);
+                Pump(() => false, 800);
+                var windows = new WindowController([]);
+                using var effects = new ContentEffects(windows);
+                using var covers = new WindowCovers(effects);
+                try
+                {
+                    if (viewedFirst)
+                    {
+                        var view = new object();
+                        windows.HideOwned(window, view);
+                        windows.Park(window);
+                        windows.Repark(window);
+                        Pump(() => false, 500);
+                        windows.ShowOwned(window, view);
+                        Pump(() => false, 800);
+                        Assert.True(User32.IsZoomed(window), "Not maximized again after the view.");
+                    }
+                    covers.TurnOn(window);
+                    Pump(() => windows.IsDrawnByEffect(window));
+                    Assert.True(windows.IsDrawnByEffect(window), "The window isn't hidden under its cover.");
+                    Pump(() => false, 500);
+                    BrowserAccessibility.Control restore = BrowserAccessibility.Read(window)
+                        .First(c => c.Type == 50000 && c.Name.Contains("Restore", StringComparison.OrdinalIgnoreCase));
+                    Desktop.ClickOn(new Point(restore.Bounds.Left + restore.Bounds.Width / 2, restore.Bounds.Top + restore.Bounds.Height / 2), window);
+                    Pump(() => !User32.IsZoomed(window), 3000);
+                    Pump(() => false, 800);
+                    Assert.False(User32.IsZoomed(window), "Still maximized after its Restore button.");
+                    Rectangle now = Desktop.BoundsOf(window);
+                    Assert.True(Math.Abs(now.X - home.X) <= 8 && Math.Abs(now.Y - home.Y) <= 8 && Math.Abs(now.Width - home.Width) <= 16,
+                        $"Restored to {now}, was {home} before it was maximized.");
+                }
+                finally
+                {
+                    covers.TurnAllOff();
+                    effects.TurnAllOff();
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally { BrowserInputTests.Close(browser, root); }
+    }
+
     // A view taking a covered window that can't hide it its way (one filling the display) leaves it shown: the cover takes
     // it back. Shown for the click watch (it stopped taking clicks while hidden), it stays shown, blurred over.
     [GraphicsCardFact]
