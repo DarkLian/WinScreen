@@ -175,7 +175,7 @@ Videos play with sound; turn **Sound** down to mute one. Only the window you int
 Because Glass fades colors close to the page background, dark scenes on a dark page—or bright skies on a light page—can turn slightly translucent too. Two settings help prevent that:
 
 - **Fade range** (under Glass in **Settings → Effects**): lowering this restricts transparency strictly to colors very close to the page background, keeping photos and videos solid and text edges crisper (50 is the standard balance; raising it toward 100 fades progressively more colors).
-- **Select areas to keep** (under **Effects** in a window's menu): drag over a video or photo—or click a highlighted element—to exclude it from both Glass and Dark mode. Click a marked region to remove it, then press **Enter** or right-click to save (**Esc** cancels). Each app supports up to eight kept regions, which apply across all of its windows and scale automatically when resized; regions attached to a video or web control also scroll with the page and follow it across navigation. You can review or clear an app's kept regions at the bottom of **Settings → Effects**. Plain Glass supports kept regions too on PCs with a GPU.
+- **Select areas to keep** (under **Effects** in a window's menu): drag over a video or photo to exclude it from both Glass and Dark mode. Click a marked region to remove it, then press **Enter** or right-click to save (**Esc** cancels). Each app supports up to eight kept regions, which apply across all of its windows and scale automatically when resized. They stay in place on the window, so they don't move when a page scrolls. You can review or clear an app's kept regions at the bottom of **Settings → Effects**. Plain Glass supports kept regions too on PCs with a GPU.
 
 ### Text over a busy background
 
@@ -198,12 +198,12 @@ To experiment live on a single window, open its menu and choose **Effects → Ef
 Covers blur private things—a chat, an inbox, an account number—so nobody nearby can read them. What is blurred stays blurred in screenshots, screen sharing, and recordings.
 
 - **Cover window** (in a window's menu or on the toolbar): blurs the whole window, which stays fully usable underneath.
-- **Cover parts** (under **Effects** in a window's menu): drag over each part to blur, or click a highlighted element so the cover follows it. Cover window and Cover parts replace each other: the one you choose last is used. Parts are saved for all windows of that app; review or clear them under **Areas to cover** in **Settings → Effects**.
+- **Cover parts** (under **Effects** in a window's menu): drag over each part to blur. Cover window and Cover parts replace each other: the one you choose last is used, and turning Cover window off goes back to the parts. Parts are saved for all windows of that app; review or clear them under **Areas to cover** in **Settings → Effects**.
 - **Cover part of the screen** (tray menu): drag over parts of the screen to blur them. These covers stay where you put them and show the screen as it was when you made them; clicks go through them. They go away if your displays change.
 - **Privacy screen** (tray menu, or a shortcut you choose): blurs every display at once. Press **Esc**, or the shortcut again, to show your screen.
 - **Remove all covers** (tray menu) takes every cover away, including those in views.
 
-Covers work together with Dark mode and Glass: turning those on or off keeps the covers. Covered windows are still covered after WinScreen restarts or updates. Window covers need a graphics card.
+Covers work together with Dark mode and Glass: turning those on or off keeps the covers. To make the blur stronger or lighter, or give it a tint, use **Cover blur** in **Settings → Effects**; a preview shows the result as you change it. A light blur can leave large text readable. Covered windows are still covered after WinScreen restarts or updates. Window covers need a graphics card.
 
 When an app shares or records just one window (rather than your whole screen), it sends that window as it is, and Alt+Tab and taskbar thumbnails show it too. To keep it blurred there, share a view of the window with **Keep hidden** on: a view blurs its window's covers too.
 
