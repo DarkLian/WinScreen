@@ -1,6 +1,7 @@
 using Vortice.Direct3D11;
 using Windows.Graphics.Capture;
 using Windows.Graphics.DirectX;
+using WinScreen.Native;
 using WinScreen.Pip;
 using WinScreen.Windows;
 
@@ -8,14 +9,17 @@ namespace WinScreen.Glass;
 
 // Another app's window, live behind Glass: the window the person chose (BackgroundWindows keeps it out of sight,
 // parked, where it still draws), or once that is gone the app's largest window on screen, captured on the effect's own
-// device at the window's own pace. Looked for again every two seconds while there is none, and once the one shown is
-// minimized, hidden or moved to another desktop; until another is found the last frame stays.
+// device at the window's own pace. The app's largest window is looked for again every two seconds while there is none,
+// and once the one shown is minimized, hidden or moved to another desktop; until another is found the last frame stays.
 internal sealed class WindowBackdrop(string file, nint own) : Backdrop
 {
     private readonly string _program = BackdropText.WindowProgram(file);
 
-    private const int LookAgainMilliseconds = 2000, CheckMilliseconds = 500;
+    private const int LookAgainMilliseconds = 2000, CheckMilliseconds = 500, ChosenLookMilliseconds = 100;
     private nint _window;
+    // The window chosen, while it is there: looked for often (one window, cheap), and its capture kept while it is
+    // minimized. Restored out of sight, its frames came seconds later after a new capture; now at once.
+    private bool _chosenThere, _capturingChosen;
     private int _gapFor;
     private long _lookedAt = long.MinValue / 2, _checkedAt = long.MinValue / 2;
     private bool _paused;
@@ -29,7 +33,9 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
 
     public override bool AsksEachRefresh => !_paused && _window != 0;
 
-    public override int Wait => _window == 0 ? LookAgainMilliseconds : Timeout.Infinite;
+    private int LookEvery => _chosenThere ? ChosenLookMilliseconds : LookAgainMilliseconds;
+
+    public override int Wait => _window == 0 ? LookEvery : Timeout.Infinite;
 
     public override void Pause(bool paused) => _paused = paused;
 
@@ -38,17 +44,19 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
         if (_window != 0 && Environment.TickCount64 - _checkedAt >= CheckMilliseconds)
         {
             _checkedAt = Environment.TickCount64;
-            if (!WindowStack.Shown(_window)) StopCapture();
+            if (_capturingChosen ? BackgroundWindows.Chosen(file) != _window : !WindowStack.Shown(_window)) StopCapture();
         }
         if (_window == 0)
         {
-            if (Environment.TickCount64 - _lookedAt < LookAgainMilliseconds) return false;
+            if (Environment.TickCount64 - _lookedAt < LookEvery) return false;
             _lookedAt = Environment.TickCount64;
             // The chosen window, waited for while it is minimized (it is restored as it is hidden), never swapped for another.
             nint? chosen = BackgroundWindows.Chosen(file);
             if (chosen == own) chosen = null;
+            _chosenThere = chosen is not null;
             if ((chosen is { } window ? WindowStack.Shown(window) ? window : null : Find(_program, own)) is not { } found) return false;
             StartCapture(device, found);
+            _capturingChosen = _chosenThere;
         }
         if (Hz != _gapFor) SetCaptureGap();
         Direct3D11CaptureFrame? next = null;
@@ -57,7 +65,7 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
             next?.Dispose();
             next = newer;
         }
-        if (next is null || _paused)
+        if (next is null || _paused || User32.IsIconic(_window))
         {
             next?.Dispose();
             // Shown smaller now than when its last frame came (a still window sends no more): its smaller copies are made late.
@@ -133,7 +141,7 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
     {
         try { _session?.Dispose(); } catch (System.Runtime.InteropServices.COMException caught) { Diagnostics.Log.Swallowed(caught); }
         try { _pool?.Dispose(); } catch (System.Runtime.InteropServices.COMException caught) { Diagnostics.Log.Swallowed(caught); }
-        (_session, _pool, _window) = (null, null, 0);
+        (_session, _pool, _window, _capturingChosen) = (null, null, 0, false);
     }
 
     public override void Dispose()

@@ -60,6 +60,13 @@ public sealed class BackgroundWindowTests(Xunit.Abstractions.ITestOutputHelper o
         }
     }
 
+    private static bool Above(nint upper, nint lower)
+    {
+        for (nint next = User32.GetWindow(upper, 2 /* GW_HWNDNEXT */); next != 0; next = User32.GetWindow(next, 2))
+            if (next == lower) return true;
+        return false;
+    }
+
     private static Color Middle(Rectangle bounds) =>
         Desktop.ColorOnScreen(new Rectangle(bounds.Left + bounds.Width / 2 - 5, bounds.Top + bounds.Height / 2 - 5, 10, 10));
 
@@ -156,6 +163,106 @@ public sealed class BackgroundWindowTests(Xunit.Abstractions.ITestOutputHelper o
             });
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    // Owner, 18 Dec 2026: Ctrl+Alt+G turning Glass off brought the background's window to the front. Put back maximized,
+    // Windows activated it; the window in use keeps the focus now, with Glass turned off and with Restore all.
+    [GraphicsCardTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_maximized_chosen_window_put_back_leaves_the_focus_where_it_was(bool restoreAll)
+    {
+        using var chosen = new TargetProcess(new Rectangle(760, 300, 480, 320), "1E64C8");
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        string folder = Directory.CreateTempSubdirectory("winscreen-backgroundwindow-").FullName;
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                Desktop.GainForegroundRights();
+                User32.ShowWindow(chosen.Handle, 3); // SW_MAXIMIZE
+                Pump(() => User32.IsZoomed(chosen.Handle), 2000);
+                Desktop.Activate(target.Handle);
+                Pump(() => User32.GetForegroundWindow() == target.Handle, 2000);
+                var windows = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
+                using var effects = new ContentEffects(windows);
+                using var kept = new BackgroundWindows(windows, () => Wanted(effects), _ => true);
+                effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+                effects.SetBackgrounds(_ => new BackdropSet([new(BackgroundWindows.ItemFor(chosen.Handle), BackdropFit.Fill)]));
+                try
+                {
+                    Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                    kept.Check();
+                    Assert.True(windows.IsParked(chosen.Handle), "The chosen window wasn't put out of sight.");
+                    Pump(() => false, 500);
+                    Assert.Equal(target.Handle, User32.GetForegroundWindow());
+                    Desktop.GainForegroundRights(); // As a shortcut gives WinScreen.
+                    if (restoreAll)
+                    {
+                        kept.LetGoAll(); // As Restore all does first, then the rest.
+                        effects.TurnAllOff();
+                    }
+                    else
+                    {
+                        effects.TurnOff(target.Handle);
+                        kept.Check();
+                    }
+                    Pump(() => !windows.IsParked(chosen.Handle), 2000);
+                    Assert.False(windows.IsParked(chosen.Handle), "The chosen window wasn't put back.");
+                    Assert.True(User32.IsZoomed(chosen.Handle), "Not maximized again.");
+                    Pump(() => false, 300);
+                    Assert.True(User32.GetForegroundWindow() == target.Handle,
+                        $"In front: {WindowInfo.ProgramOf(User32.GetForegroundWindow())} 0x{User32.GetForegroundWindow():X}, the chosen window is 0x{chosen.Handle:X}.");
+                    Assert.True(Above(target.Handle, chosen.Handle), "The chosen window came back above the window in use.");
+                    Color shown = Middle(Desktop.BoundsOf(target.Handle));
+                    Assert.True(Desktop.IsNear(shown, Color.White, 16), $"{shown} where the window in use is (the chosen one is blue)");
+                }
+                finally
+                {
+                    effects.TurnAllOff();
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    // Owner, 18 Dec 2026: a background's window minimized took 3 to 4 seconds to show again behind Glass once restored
+    // out of sight: its capture was stopped and looked for again every 2 seconds. A chosen window keeps its capture.
+    [GraphicsCardFact]
+    public void A_chosen_window_shows_again_at_once_after_it_was_minimized()
+    {
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        using var chosen = new TargetProcess(new Rectangle(760, 300, 480, 320), "1E64C8");
+        chosen.Animate(60);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+            effects.SetBackgrounds(_ => new BackdropSet([new(BackgroundWindows.ItemFor(chosen.Handle), BackdropFit.Fill)]));
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                long Presents() => effects.PresentsOf(target.Handle);
+                long start = Presents();
+                Pump(() => Presents() > start + 10, 5000);
+                Assert.True(Presents() > start + 10, "The chosen window didn't show behind Glass.");
+                User32.ShowWindow(chosen.Handle, 7); // SW_SHOWMINNOACTIVE
+                Pump(() => false, 1200);
+                User32.ShowWindow(chosen.Handle, User32.SW_SHOWNOACTIVATE);
+                long restored = Presents();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Pump(() => Presents() > restored + 5, 5000);
+                output.WriteLine($"Frames again {clock.ElapsedMilliseconds} ms after it was restored.");
+                Assert.True(clock.ElapsedMilliseconds < 700, $"Frames again {clock.ElapsedMilliseconds} ms after it was restored.");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
     }
 
     [GraphicsCardFact]

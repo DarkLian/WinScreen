@@ -88,7 +88,7 @@ internal sealed class BackgroundWindows : IDisposable
     {
         if (forGood) _letGo.Add(window);
         if (!_kept.Remove(window)) return;
-        Show(window);
+        ShowBehindFront(window);
         Diagnostics.Log.Event("background.windowLetGo", ("program", Diagnostics.LogValue.ProgramOf(window)), ("forGood", forGood));
     }
 
@@ -156,10 +156,21 @@ internal sealed class BackgroundWindows : IDisposable
         }
     }
 
-    private void Show(nint window)
+    private void Show(nint window, nint behind = 0)
     {
-        try { if (_windows.IsConcealedBy(window, this)) _windows.ShowOwned(window, this); }
+        try { if (_windows.IsConcealedBy(window, this)) _windows.ShowOwned(window, this, behind); }
         catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+    }
+
+    // Kept on top while out of sight (a covered browser stops drawing), it came back above everything as that was taken
+    // off: turning Glass off on the window in use brought its background's window to the front. It goes just behind the
+    // window in front now, which keeps the focus.
+    private void ShowBehindFront(nint window)
+    {
+        nint front = User32.GetForegroundWindow();
+        if (front == window) front = 0;
+        Show(window, front);
+        if (front != 0 && User32.GetForegroundWindow() == window && User32.IsWindow(front)) User32.SetForegroundWindow(front);
     }
 
     private void PassFocusOn(nint window)
@@ -192,7 +203,8 @@ internal sealed class BackgroundWindows : IDisposable
             }
             if (!kept.TookFocus || foreground == 0) return;
             if (kept.LeftAt == 0) kept.LeftAt = now;
-            if (now - kept.LeftAt < UseGrace) return;
+            // Minimized, it is plainly left: no wait for a menu or dialog of its own to take the focus.
+            if (now - kept.LeftAt < UseGrace && !User32.IsIconic(window)) return;
             kept.InUse = false;
             kept.TookFocus = false;
             // Minimized while in use, it is restored as it is hidden.
@@ -224,7 +236,7 @@ internal sealed class BackgroundWindows : IDisposable
         if (_disposed) return;
         _disposed = true;
         _timer.Dispose();
-        foreach (nint window in _kept.Keys.ToArray()) Show(window);
+        foreach (nint window in _kept.Keys.ToArray()) ShowBehindFront(window);
         _kept.Clear();
     }
 }

@@ -216,14 +216,14 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
     // After an owner showed its window again, so one that gave way can take it back.
     internal event Action<nint>? ConcealmentEnded;
 
-    internal void ShowOwned(nint window, object owner)
+    internal void ShowOwned(nint window, object owner, nint behind = 0)
     {
         lock (_gate)
         {
             _changed.TryGetValue(window, out var state);
             if (state is { Hidden: true } && !ReferenceEquals(state.ConcealmentOwner, owner))
                 throw new WindowOperationException(T("errors.window.showFirst"));
-            Show(window);
+            Show(window, behind);
             if (state is not null)
             {
                 state.ConcealmentOwner = null;
@@ -1141,7 +1141,8 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         }
     }
 
-    public void Show(nint window)
+    // behind: a window it goes just behind, before it fades in (kept on top while hidden, it would come back above all).
+    public void Show(nint window, nint behind = 0)
     {
         lock (_gate)
         {
@@ -1150,6 +1151,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
 
             bool parked = state.Parked;
             if (parked) Unpark(window);
+            bool placed = behind != 0 && behind != window && !state.Pinned && User32.IsWindow(behind) &&
+                (ReadExStyle(behind) & User32.WS_EX_TOPMOST) == 0 &&
+                User32.SetWindowPos(window, behind, 0, 0, 0, 0, User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE);
             RestoreSwitcher(window, state);
             RestoreTaskbarButton(window, state);
             if (parked)
@@ -1165,7 +1169,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
                     Thread.Sleep(10);
                 }
             }
-            Reveal(window, state);
+            Reveal(window, state, keepPlace: placed);
             state.Hidden = false;
             state.HiddenButUsable = false;
             SaveJournal();
@@ -1517,7 +1521,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         state.DisabledWhileHidden = false;
     }
 
-    private void Reveal(nint window, ChangedWindow state)
+    // keepPlace: already put where it goes in the order. Taking "on top" off raises a window to the top of the others,
+    // even one that isn't on top.
+    private void Reveal(nint window, ChangedWindow state, bool keepPlace = false)
     {
         state.SolidWhileHovered = false;
         RestoreBorder(window, state);
@@ -1525,8 +1531,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             ApplyAlpha(window, state, state.AlphaBeforeHiding);
         if (!state.ClickThrough)
             WriteExStyle(window, ReadExStyle(window) & ~User32.WS_EX_TRANSPARENT);
-        if (!state.Pinned)
-            TrySetTopmost(window, false, state.Identity);
+        if (state.Pinned) return;
+        if (keepPlace && !IsTopmost(window)) TopLayer.PinChanged(window, false);
+        else TrySetTopmost(window, false, state.Identity);
     }
 
     // Chromium and Electron apps stop drawing once covered, which would freeze their view. A hidden window can't be
