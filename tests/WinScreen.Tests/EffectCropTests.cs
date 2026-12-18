@@ -78,6 +78,9 @@ public sealed class EffectCropTests
                     TurnOn(effect, target.Handle, effects, covers);
                     Assert.True(Pump(() => Drawn(effect, Desktop.ColorOnScreen(inside))), $"{Desktop.ColorOnScreen(inside)} before the crop");
                     windows.Crop(target.Handle, part);
+                    // As after the crop picker: the UI thread is still busy when the next frame comes.
+                    for (long until = Environment.TickCount64 + 300; Environment.TickCount64 < until;)
+                        if (Desktop.ColorOnScreen(right) is var c && Math.Max(c.R, Math.Max(c.G, c.B)) < 10) black++;
                 }
                 else
                 {
@@ -100,6 +103,39 @@ public sealed class EffectCropTests
                 effects.TurnAllOff();
                 windows.RestoreAll();
             }
+        });
+    }
+
+    // Restore window with both on: the effect goes, then the crop, and the whole window is back as it was.
+    [GraphicsCardFact]
+    public void A_cropped_window_under_Dark_is_put_back_whole()
+    {
+        using var behind = new TargetProcess(Rectangle.Inflate(Spot, 80, 80), "C86432");
+        using var target = new TargetProcess(Spot, "E8E8E8");
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            try
+            {
+                Assert.True(effects.Toggle(target.Handle, ContentLook.Dark));
+                windows.Crop(target.Handle, new Rectangle(20, 20, 200, 150));
+                Rectangle whole = Desktop.BoundsOf(target.Handle);
+                var right = new Rectangle(whole.Left + 330, whole.Top + 95, 3, 3);
+                Assert.True(Pump(() => Desktop.IsNear(Desktop.ColorOnScreen(right), Orange)), $"{Desktop.ColorOnScreen(right)} outside the part");
+            }
+            finally
+            {
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+            Assert.Null(WindowInfo.ShapeOf(target.Handle));
+            Assert.Equal((byte)255, Desktop.Alpha(target.Handle) ?? 255);
+            Rectangle back = Desktop.BoundsOf(target.Handle);
+            var corner = new Rectangle(back.Left + 330, back.Top + 95, 3, 3);
+            Assert.True(Pump(() => Desktop.IsNear(Desktop.ColorOnScreen(corner), Page, 12)), $"{Desktop.ColorOnScreen(corner)} once put back");
         });
     }
 

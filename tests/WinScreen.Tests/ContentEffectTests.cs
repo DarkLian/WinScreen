@@ -40,6 +40,18 @@ public sealed class KeptAreaTests
     }
 
     [Fact]
+    public void What_a_crop_cut_away_is_cleared_and_an_uncropped_window_clears_nothing()
+    {
+        var size = new Size(400, 300);
+        Assert.Empty(ContentOverlay.OutsideOf(new Rectangle(0, 0, 400, 300), size));
+        Assert.Empty(ContentOverlay.OutsideOf(new Rectangle(-8, -8, 416, 316), size));
+        Rectangle[] bands = ContentOverlay.OutsideOf(new Rectangle(20, 20, 200, 150), size);
+        Assert.Equal(400 * 300 - 200 * 150, bands.Sum(band => band.Width * band.Height));
+        Assert.All(bands, band => Assert.False(band.IntersectsWith(new Rectangle(20, 20, 200, 150))));
+        Assert.Equal([new Rectangle(0, 0, 400, 300)], ContentOverlay.OutsideOf(new Rectangle(500, 0, 10, 10), size));
+    }
+
+    [Fact]
     public void An_area_marked_comes_back_where_it_was()
     {
         foreach (Rectangle part in new[] { new Rectangle(0, 40, 1000, 600), new Rectangle(620, 500, 300, 150), new Rectangle(30, 20, 200, 100) })

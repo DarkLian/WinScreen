@@ -803,7 +803,7 @@ internal sealed unsafe class ContentOverlay : Form
                     finalView = _device.CreateUnorderedAccessView(final);
                 }
                 if (drawn && redraw)
-                    Present(size, cache!, cacheView!, final, finalView, player.Drawn, player.DrawnItem);
+                    Present(size, cache!, cacheView!, final, finalView, player.Drawn, player.DrawnItem, used);
             }
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
@@ -873,7 +873,7 @@ internal sealed unsafe class ContentOverlay : Form
     }
 
     private void Present(Size size, ID3D11Texture2D cache, ID3D11ShaderResourceView cacheView, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView,
-        Backdrop? backdrop, BackdropChoice? item)
+        Backdrop? backdrop, BackdropChoice? item, Rectangle? used)
     {
         var context = _context!;
         int drawing = Volatile.Read(ref _drawing);
@@ -904,12 +904,34 @@ internal sealed unsafe class ContentOverlay : Form
                 _blur.Draw(context, _look == ContentLook.None ? cache : back, size, target!, size, covers, Point.Empty, scale,
                     solid: _look == ContentLook.None, _coverLook.Value);
             }
+            // What was cut away captures black. Cleared here too, as the region set for a new crop comes a moment later,
+            // once the UI thread is free: until then the black showed over what is behind.
+            if (used is { } part && OutsideOf(part, size) is { Length: > 0 } cut)
+            {
+                using ID3D11RenderTargetView clear = _device!.CreateRenderTargetView(back);
+                using var clearing = context.QueryInterface<ID3D11DeviceContext1>();
+                clearing.ClearView(clear, new Vortice.Mathematics.Color4(0, 0, 0, 0), [.. cut.Select(r => new Vortice.RawRect(r.Left, r.Top, r.Right, r.Bottom))]);
+            }
         }
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
         Presents++;
         bool waiting;
         lock (_afterDrawn) waiting = _afterDrawn.Count > 0;
         if (waiting) Post(() => RunAfterDrawn(drawing));
+    }
+
+    // The bands of the picture outside part: above, below and to either side.
+    internal static Rectangle[] OutsideOf(Rectangle part, Size size)
+    {
+        var whole = new Rectangle(Point.Empty, size);
+        Rectangle kept = Rectangle.Intersect(part, whole);
+        if (kept.IsEmpty) return [whole];
+        Rectangle[] bands =
+        [
+            Rectangle.FromLTRB(0, 0, size.Width, kept.Top), Rectangle.FromLTRB(0, kept.Bottom, size.Width, size.Height),
+            Rectangle.FromLTRB(0, kept.Top, kept.Left, kept.Bottom), Rectangle.FromLTRB(kept.Right, kept.Top, size.Width, kept.Bottom),
+        ];
+        return [.. bands.Where(band => band.Width > 0 && band.Height > 0)];
     }
 
     // How much smaller the picture shows than it is kept, as a mip level; a tiled one shows its own pixels.
