@@ -627,7 +627,7 @@ public sealed partial class PipWindow : Form
             _covers = covers.Select(cover => cover.Within(whole)).Take(ViewCovers.Most).ToList();
         }
         SetTurn(preset.Turn);
-        SetLook(preset.Look);
+        SetLook(LookFrom(preset.Look));
         if (preset.LongSide > 0)
             _longSide = preset.LongSide;
         Attempt(() => FitToSource());
@@ -828,6 +828,7 @@ public sealed partial class PipWindow : Form
         if (!_origin.IsWindow)
             return false;
         if (!hidden) EndLive(VisitEnd.OriginalShown);
+        bool wasHidden = _windows.IsConcealedBy(_source, this);
         try
         {
             _origin.Require();
@@ -837,7 +838,11 @@ public sealed partial class PipWindow : Form
             if (hidden)
             {
                 // Remembered before hiding: a hidden original shows on every desktop and has none of its own.
-                if (!_windows.IsConcealedBy(_source, this)) _ownDesktop = VirtualDesktops.DesktopOf(_source);
+                if (!wasHidden)
+                {
+                    _ownDesktop = VirtualDesktops.DesktopOf(_source);
+                    OriginalHiding?.Invoke(this);
+                }
                 _windows.HideOwned(_source, this);
                 _dialogsWhenHidden ??= [.. (_popups ??= CreateSourcePopups()).OpenDialogs()];
                 // Minimized by the person, it stays on the taskbar and in Alt+Tab, where they look for it.
@@ -867,6 +872,7 @@ public sealed partial class PipWindow : Form
                 _parkedCaptureFallback = false;
                 _thumbnail?.Configure(BackendPreferences());
                 _popups?.ShowAll();
+                if (wasHidden) OriginalShown?.Invoke(this);
             }
             return true;
         }
@@ -877,6 +883,7 @@ public sealed partial class PipWindow : Form
                 try
                 {
                     _windows.ShowOwned(_source, this);
+                    if (!wasHidden) OriginalShown?.Invoke(this);
                 }
                 catch (WindowOperationException caught)
                 {

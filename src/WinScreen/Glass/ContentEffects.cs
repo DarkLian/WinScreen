@@ -244,7 +244,7 @@ internal sealed class ContentEffects : IDisposable
     private string ProgramOf(nint window)
     {
         Own own = OwnOf(window);
-        return own.Program ??= WindowInfo.ProgramOf(window);
+        return own.Program ??= _ownWindow(window)?.Program ?? WindowInfo.ProgramOf(window);
     }
 
     private BackdropSet? BackgroundOf(nint window) => _own.GetValueOrDefault(window)?.Background is { } own ? own.Items.Count > 0 ? own : null :

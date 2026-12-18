@@ -1,10 +1,12 @@
 using static WinScreen.Localization.UiText;
+using WinScreen.Settings;
 using WinScreen.Tray;
 
 namespace WinScreen.Pip;
 
 // Brightness, contrast and Dark for the picture: drawn by capture, so the compositor's thumbnail shows the window's own
-// colours meanwhile. Copies and recordings have them too.
+// colours meanwhile. Copies and recordings have them too. A window view's Dark and Glass are its window's: the menu asks
+// for them on the window (SourceCommand), and WinScreen keeps the two the same (TrayApplication.ViewLooks).
 public sealed partial class PipWindow
 {
     private ViewLook _look;
@@ -35,6 +37,20 @@ public sealed partial class PipWindow
     // Dark mode's levels changed in Settings.
     internal void FollowDarkLevels() => SetLook(_look);
 
+    internal void SetDark(bool on) => SetLook(_look with { Dark = on });
+
+    // The original is about to go out of sight, and has just come back: a window hidden this way can't have a look of
+    // its own (both mark it by its alpha), so the view holds it meanwhile.
+    internal event Action<PipWindow>? OriginalHiding;
+
+    internal event Action<PipWindow>? OriginalShown;
+
+    // Its Dark and Glass are the window's.
+    internal bool SharesWindowLook => _origin.IsWindow && SourceCommand is not null;
+
+    // A preset's Dark belongs to the window it was saved with, not to the window this view shows.
+    private ViewLook LookFrom(ViewLook preset) => SharesWindowLook ? preset with { Dark = _look.Dark } : preset;
+
     private ToolStripMenuItem BuildLookItem()
     {
         _lookItem = new ToolStripMenuItem(T("pip.look")).WithIcon(MenuParts.Palette);
@@ -48,11 +64,14 @@ public sealed partial class PipWindow
         // Clear doesn't dispose; the rows are made again each time, so the old ones go.
         foreach (ToolStripItem old in _lookItem.DropDownItems.Cast<ToolStripItem>().ToArray()) old.Dispose();
         _lookItem.DropDownItems.Clear();
-        var plain = StayingOpen.Keep(new ToolStripMenuItem(T("pip.look.reset")) { Enabled = !_look.IsPlain });
+        bool shared = SharesWindowLook;
+        // Dark is the window's: Original colors only takes brightness and contrast back.
+        bool Plain() => shared ? _look.Brightness == 0 && _look.Contrast == 0 : _look.IsPlain;
+        var plain = StayingOpen.Keep(new ToolStripMenuItem(T("pip.look.reset")) { Enabled = !Plain() });
         void Change(ViewLook look)
         {
             SetLook(look);
-            plain.Enabled = !_look.IsPlain;
+            plain.Enabled = !Plain();
         }
         var brightness = new OpacityRow(T("pip.look.brightness"), value => Change(_look with { Brightness = value }),
             -ViewLook.Most, ViewLook.Most) { Value = _look.Brightness };
@@ -60,18 +79,24 @@ public sealed partial class PipWindow
             -ViewLook.Most, ViewLook.Most) { Value = _look.Contrast };
         var dark = StayingOpen.Keep(new ToolStripMenuItem(T("pip.look.dark"), MenuParts.Icon(ColorIcons.DarkMode), (sender, _) =>
         {
-            Change(_look with { Dark = !_look.Dark });
+            if (shared) SourceCommand!(AppCommand.ToggleDark);
+            else Change(_look with { Dark = !_look.Dark });
             ((ToolStripMenuItem)sender!).Checked = _look.Dark;
+            plain.Enabled = !Plain();
         }) { Checked = _look.Dark });
-        var glass = new ToolStripMenuItem(T("pip.look.glass"), MenuParts.Icon(ColorIcons.Glass), (_, _) => GlassAsked?.Invoke(this))
+        var glass = new ToolStripMenuItem(T("pip.look.glass"), MenuParts.Icon(ColorIcons.Glass), (_, _) =>
+        {
+            if (shared) SourceCommand!(AppCommand.ToggleGlass);
+            else GlassAsked?.Invoke(this);
+        })
         {
             Checked = _underGlass, Enabled = _underGlass || CanHaveGlass,
         };
         plain.Click += (_, _) =>
         {
-            Change(default);
+            Change(shared ? _look with { Brightness = 0, Contrast = 0 } : default);
             brightness.Value = contrast.Value = 0;
-            dark.Checked = false;
+            dark.Checked = _look.Dark;
         };
         // Only a captured picture can be drawn in other colors; one already changed can still go back.
         brightness.Enabled = contrast.Enabled = dark.Enabled = CanTurn;

@@ -21,13 +21,27 @@ internal sealed class EffectLooks(WindowController windows, DarkMode dark, Conte
         content.Has(window, ContentLook.Glass) ? content.IsPlain(window) ? EffectLook.PlainGlass : EffectLook.LayeredGlass : EffectLook.None;
 
     // Glass goes first: the two can't share a window.
-    public void ToggleDark(nint window) => Switch(window, DarkLook(window), GlassLook(window),
-        ContentOverlay.GraphicsCardPresent ? EffectLook.ContentDark : EffectLook.FilterDark);
+    public void ToggleDark(nint window) => Switch(window, DarkLook(window), GlassLook(window), DarkKind);
+
+    public void ToggleGlass(nint window) => Switch(window, GlassLook(window), DarkLook(window), GlassKind(window));
+
+    // The kind turning Dark or Glass on gives this window.
+    public static EffectLook DarkKind => ContentOverlay.GraphicsCardPresent ? EffectLook.ContentDark : EffectLook.FilterDark;
 
     // Plain Glass is the colour-key kind's look, drawn by the effect when the app has areas kept as they are.
-    public void ToggleGlass(nint window) => Switch(window, GlassLook(window), DarkLook(window),
-        !ContentOverlay.GraphicsCardPresent ? EffectLook.ColorGlass : layeredGlass() ? EffectLook.LayeredGlass :
-        hasKeptAreas(window) ? EffectLook.PlainGlass : EffectLook.ColorGlass);
+    public EffectLook GlassKind(nint window) => !ContentOverlay.GraphicsCardPresent ? EffectLook.ColorGlass : layeredGlass() ? EffectLook.LayeredGlass :
+        hasKeptAreas(window) ? EffectLook.PlainGlass : EffectLook.ColorGlass;
+
+    // Every look off, Dark's and Glass's, or an error when one stays.
+    public void TurnOff(nint window)
+    {
+        EffectLook look;
+        while ((look = LookOf(window)) != EffectLook.None)
+        {
+            Set(window, look, false);
+            if (LookOf(window) == look) throw new WindowOperationException(Localization.UiText.T("errors.effects.otherStayed"));
+        }
+    }
 
     // When the new look fails or is refused the old one is put back, so a window never ends up with both, and never
     // loses one for nothing.

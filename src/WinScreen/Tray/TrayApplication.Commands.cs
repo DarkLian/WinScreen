@@ -96,16 +96,28 @@ public sealed partial class TrayApplication
 
     private IEnumerable<CommandDefinition> EffectCommands() =>
     [
-        Define(AppCommand.ToggleDark, window => _looks.ToggleDark(window))
-            with { IsOn = window => _dark.IsDark(window) || _content.Has(window, Glass.ContentLook.Dark), Undoes = [WindowPart.FilterDark, WindowPart.ContentEffect] },
-        Define(AppCommand.ToggleGlass, window => _looks.ToggleGlass(window))
-            with { IsOn = window => _windows.IsGlass(window) || _content.Has(window, Glass.ContentLook.Glass), Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect] },
+        Define(AppCommand.ToggleDark, window => ToggleDarkOf(window))
+            with
+            {
+                IsOn = window => _dark.IsDark(window) || _content.Has(window, Glass.ContentLook.Dark) || LookHolderOf(window)?.Look.Dark == true,
+                Undoes = [WindowPart.FilterDark, WindowPart.ContentEffect],
+            },
+        Define(AppCommand.ToggleGlass, window => ToggleGlassOf(window))
+            with
+            {
+                IsOn = window => _windows.IsGlass(window) || _content.Has(EffectTarget(window), Glass.ContentLook.Glass),
+                Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect],
+            },
         Define(AppCommand.KeepAreas, window => KeepAreas(window))
             with { IsOn = window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
-        Define(AppCommand.PauseBackground, window => PauseBackground(window))
-            with { IsOn = window => _content.IsPaused(window), Undoes = [WindowPart.ContentEffect] },
+        Define(AppCommand.PauseBackground, window => PauseBackground(EffectTarget(window)))
+            with { IsOn = window => _content.IsPaused(EffectTarget(window)), Undoes = [WindowPart.ContentEffect] },
         Define(AppCommand.GlassLevels, window => OpenGlassLevels(window))
-            with { IsOn = window => _content.HasOwnLevels(window) || _content.HasOwnBackground(window), Undoes = [WindowPart.ContentEffect], Opens = Always },
+            with
+            {
+                IsOn = window => _content.HasOwnLevels(EffectTarget(window)) || _content.HasOwnBackground(EffectTarget(window)),
+                Undoes = [WindowPart.ContentEffect], Opens = Always,
+            },
     ];
 
     private IEnumerable<CommandDefinition> CoverCommands() =>
@@ -294,8 +306,13 @@ public sealed partial class TrayApplication
         }
 
         bool restored = true;
-        foreach (WindowPart part in PutBackOrder.PutBack)
-            restored &= TakeAway(part, window);
+        _puttingBack++;
+        try
+        {
+            foreach (WindowPart part in PutBackOrder.PutBack)
+                restored &= TakeAway(part, window);
+        }
+        finally { _puttingBack--; }
         if (restored)
             Confirm(T("window.restore"), T("recovery.restored"));
         else
@@ -314,8 +331,13 @@ public sealed partial class TrayApplication
         else _helper?.Send(new HelperLink.Message(HelperLink.Run, (int)AppCommand.RestoreAll));
 
         int failed = 0;
-        foreach (WindowPart part in PutBackOrder.PutBack)
-            failed += TakeAwayEverywhere(part);
+        _puttingBack++;
+        try
+        {
+            foreach (WindowPart part in PutBackOrder.PutBack)
+                failed += TakeAwayEverywhere(part);
+        }
+        finally { _puttingBack--; }
         if (failed > 0)
             Alert(T("errors.recovery.someFailed"),
                 string.Format(T("errors.window.changeRefusedCount"), failed) + Environment.NewLine +
@@ -331,13 +353,18 @@ public sealed partial class TrayApplication
     private bool TakeEverythingAwayForExit()
     {
         SaveEffects();
-        foreach (WindowPart part in PutBackOrder.Exit)
-            if (TakeAwayEverywhere(part) != 0)
-            {
-                if (_effectsSaved) Glass.EffectSession.Save(_effectsFile, []); // Still running: a crash later must bring nothing back.
-                _effectsSaved = false;
-                return false;
-            }
+        _puttingBack++;
+        try
+        {
+            foreach (WindowPart part in PutBackOrder.Exit)
+                if (TakeAwayEverywhere(part) != 0)
+                {
+                    if (_effectsSaved) Glass.EffectSession.Save(_effectsFile, []); // Still running: a crash later must bring nothing back.
+                    _effectsSaved = false;
+                    return false;
+                }
+        }
+        finally { _puttingBack--; }
         return true;
     }
 }

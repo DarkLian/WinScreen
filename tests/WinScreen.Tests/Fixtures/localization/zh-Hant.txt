@@ -174,6 +174,7 @@ errors.pip.autoMoveUnsupported 3A54A2D0D2548609
 errors.pip.clickUnverified FA99557BA34EC61E
 errors.pip.copyFailed 257EAEA18C2B282C
 errors.pip.displayUnavailable BD4A977B69F781B0
+errors.pip.glassNeedsCapture 2416518DC855BA86
 errors.pip.noPicture D8883A539C4790CF
 errors.pip.noSurface 4CA3040028BA8EAD
 errors.pip.noTextReader 039AC5F693ED5203
@@ -353,7 +354,7 @@ pip.interactive 5E00A76DAA0BAE44
 pip.keepAspectRatio 03154AC921B0D42F
 pip.keepHidden.default D8953B7BF8879F92
 pip.lockPosition 1ACEEDC11117BC53
-pip.look D2371322084A459A
+pip.look EA8D951934A9FC8C
 pip.look.brightness 8E2F643AD160A9F5
 pip.look.contrast 9832806E6152166E
 pip.look.dark A6B75D0680322A61

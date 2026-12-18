@@ -1748,16 +1748,21 @@ public sealed partial class TrayApplication : ApplicationContext
         var saved = new List<Glass.SavedEffect>();
         // Covers always come back: a restart for a language or administrator mustn't show what they hid.
         IEnumerable<nint> looks = _settings.BringBackEffects ? _content.Sources.Concat(_dark.Targets).Concat(_windows.GlassWindows) : [];
-        foreach (nint window in looks.Concat(_covers.Windows).Distinct())
+        // A window hidden behind its view has its look on the view; it comes back on the window.
+        var held = _settings.BringBackEffects ? HeldLooks().ToDictionary(entry => entry.Window) : [];
+        foreach (nint window in looks.Concat(held.Keys).Concat(_covers.Windows).Distinct())
         {
-            if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view.
+            if (OwnProcess.Owns(window)) continue; // A view's Glass goes with the view, or with its window as held.
             Glass.EffectLook look = _settings.BringBackEffects ? _looks.LookOf(window) : Glass.EffectLook.None;
+            Glass.ContentLevels? levels = _content.OwnLevelsOf(window);
+            BackgroundChoice? background = OwnBackgroundOf(window);
+            if (look == Glass.EffectLook.None && held.TryGetValue(window, out var holding))
+                (look, levels, background) = (holding.Look, holding.Levels, holding.Background);
             bool covered = _covers.Has(window, Glass.CoverMode.Whole), inParts = _covers.Has(window, Glass.CoverMode.Parts);
             if (look == Glass.EffectLook.None && !covered && !inParts) continue;
             try
             {
-                saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, _content.OwnLevelsOf(window),
-                    _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window) : null, _content.ShowingAt(window), covered, inParts));
+                saved.Add(Glass.SavedEffect.Of(WindowIdentity.Capture(window), look, levels, background, _content.ShowingAt(window), covered, inParts));
             }
             catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
         }
@@ -1821,12 +1826,16 @@ public sealed partial class TrayApplication : ApplicationContext
         _content.SetWindowBackground(window, own is null ? null : own.Backdrop ?? new Glass.BackdropSet([]));
     }
 
-    private void OpenGlassLevels(nint window)
+    // For a window its view keeps hidden, its look is the view's: the panel changes the view, and the window gets the
+    // same when it is shown again.
+    private void OpenGlassLevels(nint source)
     {
-        bool dark = _looks.DarkLook(window) != Glass.EffectLook.None;
-        if (!dark && _looks.GlassLook(window) != Glass.EffectLook.LayeredGlass)
+        PipWindow? holder = LookHolderOf(source);
+        nint window = holder?.Handle ?? source;
+        bool dark = holder?.Look.Dark ?? _looks.DarkLook(window) != Glass.EffectLook.None;
+        if (!dark && !(holder?.UnderGlass ?? _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass))
             throw new WindowOperationException(T("errors.effects.glassFirst"));
-        string program = WindowInfo.ProgramOf(window);
+        string program = WindowInfo.ProgramOf(source);
         if (program.Length == 0) return;
         if (_glassLevels is { IsDisposed: false } open) open.Close();
         Glass.ContentLevels now = _content.LevelsOf(window);
@@ -1838,20 +1847,29 @@ public sealed partial class TrayApplication : ApplicationContext
             DarkPagePercent = (int)Math.Round(now.DarkPage * 100), DarkTextPercent = (int)Math.Round(now.DarkText * 100),
             DarkColorsPercent = (int)Math.Round(now.DarkColors * 100),
         };
-        var identity = WindowIdentity.Capture(window);
+        var identity = WindowIdentity.Capture(source);
+        // The view's Dark is drawn by the view itself, from these levels; the window's view shows what the window has.
+        void Follow()
+        {
+            holder?.FollowDarkLevels();
+            FollowWindowLook(source);
+        }
         BackgroundChoice saved = _settings.Backgrounds.OwnOf(program) ?? _settings.Backgrounds.Everywhere;
         var panel = new Settings.GlassLevelsWindow(program, levels, _content.HasOwnBackground(window) ? _ownBackgrounds.GetValueOrDefault(window, saved) : saved, new GlassPanelActions(
-            changed => { if (identity.Matches()) _content.SetWindowLevels(window, changed.Levels); },
-            changed => { if (identity.Matches()) SetWindowBackground(window, changed); })
+            changed => { if (identity.Matches()) { _content.SetWindowLevels(window, changed.Levels); Follow(); } },
+            changed => { if (identity.Matches()) { SetWindowBackground(window, changed); Follow(); } })
         {
-            Save = (glass, background) => SaveAppGlass(window, program, glass, background, dark),
+            Save = (glass, background) => { SaveAppGlass(window, program, glass, background, dark); Follow(); },
             Reset = () =>
             {
                 _content.SetWindowLevels(window, null);
                 SetWindowBackground(window, null);
+                Follow();
                 return (_settings.Effects.LevelsOf(program), _settings.Backgrounds.OwnOf(program) ?? _settings.Backgrounds.Everywhere);
             },
-            StillOn = () => identity.Matches() && (dark ? _looks.DarkLook(window) != Glass.EffectLook.None : _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass),
+            StillOn = () => identity.Matches() && (holder is not null
+                ? !holder.IsDisposed && (dark ? holder.Look.Dark : holder.UnderGlass)
+                : dark ? _looks.DarkLook(window) != Glass.EffectLook.None : _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass),
             Showing = () => _content.ShowingAt(window),
             Show = index => _content.ShowBackground(window, index),
         }, _content.HasOwnLevels(window), _content.HasOwnBackground(window), dark);
@@ -2468,7 +2486,7 @@ public sealed partial class TrayApplication : ApplicationContext
         everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
     }
 
-    private bool AnyLooks => _content.Count > 0 || _dark.Targets.Any() || _windows.GlassWindows.Any();
+    private bool AnyLooks => _content.Count > 0 || _dark.Targets.Any() || _windows.GlassWindows.Any() || AnyViewDark;
 
     private bool AnyBackgrounds => _content.Sources.Any(source => _content.BackdropOf(source) is { Items.Count: > 0 });
 
@@ -2510,6 +2528,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 failed++;
             }
         }
+        ViewsDarkOff();
         return failed;
     }
 
@@ -2582,9 +2601,20 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         WindowIdentity identity = WindowIdentity.Capture(window);
         identity.Require();
+        // Off while the view starts, then on again where it shows: in the view, and on the window if that stays in sight.
+        SharedLook carried = LookOfWindow(window) is { } now && _content.Has(window) ? now : new SharedLook(false, false, null, null);
         _content.TurnOff(window);
         if (_content.Has(window)) throw new WindowOperationException(T("errors.window.showFirst"));
-        var pip = new PipWindow(window, _windows) { HiddenFromTheStart = hideOriginal && _settings.PipViews.KeepHiddenOnNewViews };
+        PipWindow pip;
+        try
+        {
+            pip = new PipWindow(window, _windows) { HiddenFromTheStart = hideOriginal && _settings.PipViews.KeepHiddenOnNewViews };
+        }
+        catch
+        {
+            GiveToWindow(window, carried);
+            throw;
+        }
         _pips[window] = pip;
         pip.FormClosed += (_, _) => { _pips.Remove(window); _sound.Unmute(window); };
         pip.SoundState = () => _sound.State(window);
@@ -2593,6 +2623,13 @@ public sealed partial class TrayApplication : ApplicationContext
         if (hideOriginal && _settings.PipViews.KeepHiddenOnNewViews && !pip.IsDisposed) pip.HideOriginalByDefault();
         // After Keep hidden, so turning Interactive off later goes back to the default for new views.
         if (hideOriginal && _settings.PipViews.InteractiveOnNewViews && !pip.IsDisposed) pip.InteractiveByDefault();
+        if (pip.IsDisposed) GiveToWindow(window, carried);
+        else if (LookHolderOf(window) == pip) ShowOnView(pip, carried, exactly: false);
+        else
+        {
+            GiveToWindow(window, carried);
+            FollowWindowLook(window);
+        }
         return pip;
     }
 
@@ -2618,7 +2655,10 @@ public sealed partial class TrayApplication : ApplicationContext
     private void OpenView(PipWindow pip)
     {
         pip.Pictures = Pictures;
-        pip.UseDarkLevels(DarkLevelsFor);
+        // A window's own Dark levels, which its view holds while the window is hidden, before its app's.
+        pip.UseDarkLevels(program => pip.IsHandleCreated && _content.OwnLevelsOf(pip.Handle) is { } own
+            ? (own.DarkPage, own.DarkText, own.DarkColors) : DarkLevelsFor(program));
+        FollowWindowLooks(pip);
         _viewsInOrder.Add(pip);
         pip.FormClosed += (_, _) =>
         {
