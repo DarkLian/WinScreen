@@ -16,6 +16,7 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
 
     private const int LookAgainMilliseconds = 2000, CheckMilliseconds = 500;
     private nint _window;
+    private int _gapFor;
     private long _lookedAt = long.MinValue / 2, _checkedAt = long.MinValue / 2;
     private bool _paused;
     private bool _mipsStale;
@@ -49,6 +50,7 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
             if ((chosen is { } window ? WindowStack.Shown(window) ? window : null : Find(_program, own)) is not { } found) return false;
             StartCapture(device, found);
         }
+        if (Hz != _gapFor) SetCaptureGap();
         Direct3D11CaptureFrame? next = null;
         while (_pool!.TryGetNextFrame() is { } newer)
         {
@@ -112,8 +114,19 @@ internal sealed class WindowBackdrop(string file, nint own) : Backdrop
         if (global::Windows.Foundation.Metadata.ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "IsCursorCaptureEnabled"))
             _session.IsCursorCaptureEnabled = false;
         CaptureBorder.TryHide(_session, wait: 0);
+        _gapFor = 0;
+        SetCaptureGap();
         _session.StartCapture();
         _window = window;
+    }
+
+    // Without it Windows sends about 60 frames a second, whatever the display's rate.
+    private void SetCaptureGap()
+    {
+        _gapFor = Hz;
+        if (Hz <= 0 || !WgcInterop.CaptureGapSupported || _session is not { } session) return;
+        try { session.MinUpdateInterval = WgcInterop.CaptureGap(Hz); }
+        catch (System.Runtime.InteropServices.COMException failure) { Diagnostics.Log.Swallowed(failure); }
     }
 
     private void StopCapture()

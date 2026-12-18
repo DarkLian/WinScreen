@@ -114,6 +114,50 @@ public sealed class BackgroundWindowTests(Xunit.Abstractions.ITestOutputHelper o
         finally { Directory.Delete(folder, true); }
     }
 
+    // A window behind Glass came at about 60 frames a second on a 144 Hz display (owner, 18 Dec 2026): its capture
+    // wasn't asked for more, as Dark and Glass's own wasn't before 13 Dec.
+    [GraphicsCardFact]
+    public void A_chosen_window_shows_behind_glass_at_its_display_s_rate()
+    {
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        using var chosen = new TargetProcess(new Rectangle(760, 300, 480, 320), "1E64C8");
+        int hz = PipDisplay.RefreshKnown(target.Handle).Result;
+        if (hz < 100) { Skipped.Because($"The display refreshes {hz} times a second."); return; }
+        if (!WgcInterop.CaptureGapSupported) { Skipped.Because("Capture can't be asked for more frames on this Windows."); return; }
+        chosen.Animate(hz);
+        string folder = Directory.CreateTempSubdirectory("winscreen-backgroundwindow-").FullName;
+        try
+        {
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                var windows = new WindowController([], new ChangeJournal(Path.Combine(folder, "journal.json")));
+                using var effects = new ContentEffects(windows);
+                using var kept = new BackgroundWindows(windows, () => Wanted(effects), _ => true);
+                effects.SetLevels(new ContentLevels(0, 1, Shadow: 0));
+                effects.SetBackgrounds(_ => new BackdropSet([new(BackgroundWindows.ItemFor(chosen.Handle), BackdropFit.Fill)]));
+                try
+                {
+                    Assert.True(effects.Toggle(target.Handle, ContentLook.Glass));
+                    kept.Check();
+                    Assert.True(windows.IsParked(chosen.Handle), "The chosen window wasn't put out of sight.");
+                    Pump(() => false, 1500);
+                    long before = effects.PresentsOf(target.Handle);
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    Pump(() => false, 2000);
+                    double rate = (effects.PresentsOf(target.Handle) - before) / clock.Elapsed.TotalSeconds;
+                    output.WriteLine($"{rate:0} frames a second from a window changing {hz} times a second.");
+                    Assert.True(rate > hz * 0.75, $"{rate:0} frames a second from a window changing {hz} times a second.");
+                }
+                finally
+                {
+                    effects.TurnAllOff();
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     [GraphicsCardFact]
     public void A_minimized_chosen_window_is_restored_out_of_sight_and_a_crash_brings_it_back()
     {

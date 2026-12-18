@@ -119,6 +119,9 @@ internal abstract class Backdrop : IDisposable
     // The mip level it shows at, set before each Update: at 0 a video needs no smaller copies of its frame.
     public float Detail { get; set; }
 
+    // The display's refresh rate, set before each Update.
+    public int Hz { get; set; }
+
     public virtual bool HasPicture => View is not null;
 
     // Stopped for good (a video Windows can't play): the next of a set shows instead.

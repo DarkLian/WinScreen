@@ -26,6 +26,7 @@ internal sealed class BackdropPlayer(bool sequences, Func<BackdropChoice, bool, 
     private long _retryAt = long.MaxValue;
     private long _changeAt = long.MaxValue;
     private int _failed;
+    private int _hz;
     private volatile BackdropChoice? _showing;
     private volatile int _showingAt = -1;
 
@@ -50,6 +51,7 @@ internal sealed class BackdropPlayer(bool sequences, Func<BackdropChoice, bool, 
     // How long the drawing thread may wait before this needs a turn.
     public TimeSpan Wait(int hz, bool hidden, bool held)
     {
+        _hz = hz;
         TimeSpan wait = Milliseconds(_backdrop?.Wait ?? Timeout.Infinite);
         if (_backdrop is { AsksEachRefresh: true }) wait = Sooner(wait, TimeSpan.FromSeconds(1.0 / Math.Max(1, hz)));
         // Nothing could be opened: a drive or the internet may come back, so it is tried again now and then.
@@ -155,6 +157,7 @@ internal sealed class BackdropPlayer(bool sequences, Func<BackdropChoice, bool, 
                 backdrop.Sound(audible && !hidden && !held ? _showing?.Volume ?? 0 : 0);
                 backdrop.Speed(_showing?.Speed ?? 100);
                 if (_showing is { } item) backdrop.Detail = detail(item, backdrop);
+                backdrop.Hz = _hz;
                 if (backdrop.Update(device, context))
                 {
                     redraw = true;
