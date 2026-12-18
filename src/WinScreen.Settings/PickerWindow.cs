@@ -35,7 +35,7 @@ internal sealed class PickerWindow
         _content = content;
         // Chosen for a background: windows only, and the choice adds rather than opens.
         _windowsOnly = content.Title is not null;
-        _openText = _windowsOnly ? UiText.T("common.add") : UiText.T("common.open");
+        _openText = _windowsOnly ? Pages.PageParts.ButtonText(UiText.T("common.add")) : UiText.T("common.open");
         Window = new SmallWindow(session, content.Title ?? UiText.T("pip.chooseSource"), (480, 460), (380, 320), resizable: true, maximizable: false);
         Window.SetHeading(null);
 
