@@ -30,8 +30,8 @@ Paths are relative to `src/WinScreen/` unless they start with `tests/`.
   one window, Alt+Tab and taskbar thumbnails show that window as it is: share a view of it, with Keep hidden, instead.
   Window covers need a graphics card. Screen covers are Windows' own blur of what is under them on Windows 11 with
   Transparency effects on; otherwise they, and the privacy screen, show the screen as it was when they were made.
-- **Dark, Glass and Crop** depend on how each app draws itself. Crop and Roll up can't be turned
-  on while Dark or Glass is on (see "Under Dark or Glass").
+- **Dark, Glass and Crop** depend on how each app draws itself. Since 19 Dec 2026 Crop and Roll up work on a window
+  under Dark, Glass or a window cover, in either order (see "Under Dark or Glass").
 - **Saved setups** remember Glass since 16 Dec 2026 (its kind as chosen then; not its own levels or background).
 - **Menu transparency** needs Windows 11, follows Windows' Transparency effects setting, and turns off in high-contrast
   themes.
@@ -192,7 +192,7 @@ the window's pace, about 60 a second. A pinned window's border moves with the wi
 | Pin on top | ✅ With its colored border, Pause pinning while maximized, and the pin put back when another program takes it (since 1.5.0, `ContentEffectTests.A_pinned_window_under_an_effect_keeps_its_border_and_its_pin`). |
 | Make see-through windows solid while the mouse is over them | ❌ Waits until the effect is off. |
 | Borderless, Fill display | ✅ Since 1.5.0. |
-| Crop, Roll up | ❌ Turn the effect off first. A window that is already cropped or rolled up can get Dark or Glass. |
+| Crop, Roll up | ✅ Since 19 Dec 2026, in either order; window covers too. The effect shows only the part kept, and Dark and Glass judge the page from that part alone (what was cut away captures black). Uncropped, the whole window comes back under the effect (`ContentOverlay.FollowShape`, `EffectPasses.UsedTiles`, `EffectCropTests`). Before, the effect had to be off first. |
 | Shrink | ✅ The effect is off while it's a tile and comes back with the window. |
 | Picture-in-Picture | ⚠️ The effect is turned off first. |
 | WinScreen restarting or updating | ✅ Since 16 Dec 2026, with **Bring back Glass and Dark mode when WinScreen starts again** on (the default): the same windows get their look, own levels, own background and the item showing back about 1.5 s after start. Not after a crash or a sign-out, and not for windows that closed meanwhile (`Glass/EffectSession.cs`, `EffectCommandTests`). |
