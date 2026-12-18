@@ -199,11 +199,11 @@ Covers blur private things—a chat, an inbox, an account number—so nobody nea
 
 - **Cover window** (in a window's menu or on the toolbar): blurs the whole window, which stays fully usable underneath.
 - **Cover parts** (under **Effects** in a window's menu): drag over each part to blur. Cover window and Cover parts replace each other: the one you choose last is used, and turning Cover window off goes back to the parts. Parts are saved for all windows of that app; review or clear them under **Areas to cover** in **Settings → Effects**.
-- **Cover part of the screen** (tray menu): drag over parts of the screen to blur them. These covers stay where you put them and show the screen as it was when you made them; clicks go through them. They go away if your displays change.
+- **Cover part of the screen** (tray menu): drag over parts of the screen to blur them. These covers stay where you put them and blur whatever is under them as it changes; clicks go through them. With Transparency effects off in Windows, or on Windows 10, they show the screen as it was when you made them instead. They go away if your displays change.
 - **Privacy screen** (tray menu, or a shortcut you choose): blurs every display at once. Press **Esc**, or the shortcut again, to show your screen.
 - **Remove all covers** (tray menu) takes every cover away, including those in views.
 
-Covers work together with Dark mode and Glass: turning those on or off keeps the covers. To make the blur stronger or lighter, or give it a tint, use **Cover blur** in **Settings → Effects**; a preview shows the result as you change it. A light blur can leave large text readable. Covered windows are still covered after WinScreen restarts or updates. Window covers need a graphics card.
+Covers work together with Dark mode and Glass: turning those on or off keeps the covers. To make the blur stronger or lighter, or give it a tint, use **Cover blur** in **Settings → Effects**; a preview shows the result as you change it. A light blur can leave large text readable. Screen covers that use Windows' own blur keep its strength; the tint still applies. Covered windows are still covered after WinScreen restarts or updates. Window covers need a graphics card.
 
 When an app shares or records just one window (rather than your whole screen), it sends that window as it is, and Alt+Tab and taskbar thumbnails show it too. To keep it blurred there, share a view of the window with **Keep hidden** on: a view blurs its window's covers too.
 
