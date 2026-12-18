@@ -7,6 +7,8 @@ internal sealed class ContentEffects : IDisposable
     private readonly WindowController windows;
     private readonly Dictionary<nint, ContentOverlay> _overlays = [];
 
+    internal WindowController Windows => windows;
+
     public ContentEffects(WindowController windows)
     {
         this.windows = windows;
@@ -118,8 +120,23 @@ internal sealed class ContentEffects : IDisposable
 
     // Covers live on the window's overlay while it has a look (WindowCovers): handed over as the look starts and ends.
     private Func<nint, WindowCover?> _coverOf = _ => null;
+    private Func<nint, ContentOverlay, bool> _coversTakeOver = (_, _) => false;
 
-    internal void UseCovers(Func<nint, WindowCover?> coverOf) => _coverOf = coverOf;
+    // takeOver: the covers' own overlay takes a covered window, still hidden, from a look's overlay that is ending, and
+    // closes that overlay once it has drawn.
+    internal void UseCovers(Func<nint, WindowCover?> coverOf, Func<nint, ContentOverlay, bool>? takeOver = null)
+    {
+        _coverOf = coverOf;
+        if (takeOver is not null) _coversTakeOver = takeOver;
+    }
+
+    // False when the window has no look.
+    internal bool AfterDrawn(nint window, Action then)
+    {
+        if (!_overlays.TryGetValue(window, out ContentOverlay? overlay)) return false;
+        overlay.AfterDrawn(then);
+        return true;
+    }
 
     // The window's look started: its overlay has the covers now.
     public event Action<nint>? LookStarted;
@@ -322,6 +339,7 @@ internal sealed class ContentEffects : IDisposable
         _overlays[window] = overlay;
         overlay.Failed += message =>
         {
+            if (!_overlays.TryGetValue(window, out ContentOverlay? now) || now != overlay) return;
             TurnOff(window);
             Problem?.Invoke(message);
         };
@@ -354,6 +372,12 @@ internal sealed class ContentEffects : IDisposable
     {
         if (!_overlays.TryGetValue(window, out ContentOverlay? overlay))
             return;
+        if (overlay.Cover is not null && _ownWindow(window) is null && Native.User32.IsWindow(window) && windows.IsConcealedBy(window, overlay) &&
+            _coversTakeOver(window, overlay))
+        {
+            Forget(window);
+            return;
+        }
         try
         {
             // Not a window that closed or whose handle now belongs to another: there is nothing of it to show.

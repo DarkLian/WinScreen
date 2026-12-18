@@ -22,6 +22,8 @@ internal sealed class KeptAreaFollower : IDisposable
     private KeptArea[] _areas = [];
     private long _asked, _answered;
     private volatile Placed _placed = new([], []);
+    private volatile Placed? _before;
+    private bool _stillTold = true;
     private volatile bool _holding;
     private long _movedAt = long.MinValue / 2;
     private string? _title;
@@ -84,6 +86,9 @@ internal sealed class KeptAreaFollower : IDisposable
     // In the window's frame; Empty for a control out of sight or not there, null for an area drawn where it was marked.
     public Rectangle?[]? PlacesFor(KeptArea[] kept) => _placed is var placed && ReferenceEquals(placed.For, kept) ? placed.Places : null;
 
+    // Where each was before its last move, for the same areas; null when that isn't known.
+    public Rectangle?[]? MovedFrom(KeptArea[] kept) => _before is { } before && ReferenceEquals(before.For, kept) ? before.Places : null;
+
     public void Dispose()
     {
         lock (_gate)
@@ -138,6 +143,9 @@ internal sealed class KeptAreaFollower : IDisposable
             while (true)
             {
                 int wait = tracked.Any(t => t.Element != 0) ? Check : tracked.Any(t => t.Area.Follows) ? LookAgain : Timeout.Infinite;
+                // Once a control stops, the overlay is told, so a part drawn wider while it moved goes back to its size.
+                long sinceMove = Environment.TickCount64 - Interlocked.Read(ref _movedAt);
+                if (!_stillTold && wait != Timeout.Infinite) wait = (int)Math.Clamp(StillAfter - sinceMove + 1, 1, wait);
                 _poke.WaitOne(wait);
                 long asked;
                 KeptArea[] areas;
@@ -168,8 +176,16 @@ internal sealed class KeptAreaFollower : IDisposable
                 _placed = new Placed(areas, places);
                 if (!ReferenceEquals(before.For, areas) || !before.Places.SequenceEqual(places))
                 {
+                    _before = ReferenceEquals(before.For, areas) ? before : null;
+                    _stillTold = false;
                     Interlocked.Exchange(ref _movedAt, Environment.TickCount64);
                     // The overlay can be closing: its wait handle may be gone.
+                    try { _moved(); }
+                    catch (ObjectDisposedException closed) { Diagnostics.Log.Swallowed(closed); }
+                }
+                else if (!_stillTold && !Moving)
+                {
+                    _stillTold = true;
                     try { _moved(); }
                     catch (ObjectDisposedException closed) { Diagnostics.Log.Swallowed(closed); }
                 }

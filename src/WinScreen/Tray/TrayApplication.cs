@@ -2874,12 +2874,22 @@ public sealed partial class TrayApplication : ApplicationContext
             _pressWatch.Clear();
             return;
         }
-        if (_content.Count == 0 && !_dark.Targets.Any()) return;
+        var covered = _covers.Hiding.ToList();
+        if (_content.Count == 0 && !_dark.Targets.Any() && covered.Count == 0) return;
         var answers = _content.Sources.Select(window => (window, PressWatch.TakesPresses(window, _content.OverlayOf(window), _windows)))
             .Concat(_dark.Targets.Select(window => (window, PressWatch.TakesPresses(window, _dark.OverlayOf(window), _windows))))
+            .Concat(covered.Select(item => (item.Window, PressWatch.TakesPresses(item.Window, item.Overlay, _windows))))
             .ToList();
         foreach (nint window in _pressWatch.Check(answers, Environment.TickCount64))
         {
+            // A covered window stays covered: only shown again, with the blur over it.
+            if (covered.Any(item => item.Window == window))
+            {
+                try { _covers.ShowForPresses(window); }
+                catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+                Diagnostics.Log.Event("cover.watchdog", ("program", Diagnostics.LogValue.ProgramOf(window)));
+                continue;
+            }
             Glass.EffectLook look = _looks.LookOf(window);
             if (look is Glass.EffectLook.None or Glass.EffectLook.ColorGlass) continue;
             try { _looks.Set(window, look, false); }

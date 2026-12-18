@@ -60,6 +60,8 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         public bool Hidden { get; set; }
         [NotJournalled("An object in this process, gone after a crash; Hidden is journalled as Concealed.")]
         public object? ConcealmentOwner { get; set; }
+        [NotJournalled("An object in this process, gone after a crash.")]
+        public Action<bool>? ConcealmentYield { get; set; }
         [NotJournalled("Lasts only while the pointer is over the window; recovery puts back OriginalAlpha.")]
         public bool SolidWhileHovered { get; set; }
         [NotJournalled("How a hidden window is hidden, gone with it: recovery puts back OriginalAlpha.")]
@@ -152,18 +154,67 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         get { lock (_gate) return _changed.Values.Any(state => state.Hidden || state.LiftedWhileCovered || state.PlacementBeforePeek is not null); }
     }
 
-    internal void HideOwned(nint window, object owner, bool solid = false)
+    // An owner that gives way (a window cover) is told when another owner takes the window from it, and whether the
+    // window stays drawn over (solid). Taken for the same kind of hiding, it passes over without being shown in between.
+    internal void HideOwned(nint window, object owner, bool solid = false, Action<bool>? givesWay = null)
     {
+        Action<bool>? yielded = null;
+        bool failed = false;
         lock (_gate)
         {
             ChangedWindow state = Track(window);
             if (state.Hidden && !ReferenceEquals(state.ConcealmentOwner, owner))
-                throw new WindowOperationException(T("errors.window.showFirst"));
+            {
+                if (state.ConcealmentYield is null || !state.Identity.Matches())
+                    throw new WindowOperationException(T("errors.window.showFirst"));
+                yielded = state.ConcealmentYield;
+                if (!(solid && state.HiddenButUsable)) Show(window);
+            }
+            object? before = state.ConcealmentOwner;
+            Action<bool>? beforeYield = state.ConcealmentYield;
             state.ConcealmentOwner = owner;
-            if (solid) ConcealSolid(window);
-            else Hide(window);
+            state.ConcealmentYield = givesWay;
+            try
+            {
+                if (solid) ConcealSolid(window);
+                else Hide(window);
+            }
+            catch (WindowOperationException) when (yielded is not null)
+            {
+                // Shown for the taker, which couldn't hide it: the one that gave way is told, and takes it back.
+                state.ConcealmentOwner = state.Hidden ? before : null;
+                state.ConcealmentYield = state.Hidden ? beforeYield : null;
+                failed = true;
+                throw;
+            }
+            finally
+            {
+                if (failed && !state.Hidden)
+                {
+                    yielded!.Invoke(false);
+                    ConcealmentEnded?.Invoke(window);
+                }
+            }
+        }
+        yielded?.Invoke(solid);
+    }
+
+    // From one owner to another with the window kept hidden all along, as a look's overlay leaves it to the covers'.
+    internal bool HandOver(nint window, object from, object to, Action<bool>? givesWay = null)
+    {
+        lock (_gate)
+        {
+            if (!_changed.TryGetValue(window, out var state) || !state.Hidden || !state.Identity.Matches() ||
+                !ReferenceEquals(state.ConcealmentOwner, from))
+                return false;
+            state.ConcealmentOwner = to;
+            state.ConcealmentYield = givesWay;
+            return true;
         }
     }
+
+    // After an owner showed its window again, so one that gave way can take it back.
+    internal event Action<nint>? ConcealmentEnded;
 
     internal void ShowOwned(nint window, object owner)
     {
@@ -173,8 +224,13 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             if (state is { Hidden: true } && !ReferenceEquals(state.ConcealmentOwner, owner))
                 throw new WindowOperationException(T("errors.window.showFirst"));
             Show(window);
-            if (state is not null) state.ConcealmentOwner = null;
+            if (state is not null)
+            {
+                state.ConcealmentOwner = null;
+                state.ConcealmentYield = null;
+            }
         }
+        ConcealmentEnded?.Invoke(window);
     }
 
     internal bool IsConcealedBy(nint window, object owner)
@@ -1610,6 +1666,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         state.HiddenButUsable = false;
         state.LiftedWhileCovered = false;
         state.ConcealmentOwner = null;
+        state.ConcealmentYield = null;
 
         void Attempt(string step, Action action)
         {

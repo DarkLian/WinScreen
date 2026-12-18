@@ -57,6 +57,8 @@ internal sealed unsafe class ContentOverlay : Form
     private const uint NextBelow = 2; // GW_HWNDNEXT
     private const uint PreviousAbove = 3; // GW_HWNDPREV
     private const int RetryMilliseconds = 500, LongestRetryMilliseconds = 5000;
+    private const int KeptAskEvery = 100, CoverWait = 30;
+    private const float MovingMargin = 8;
     private volatile bool _stopping;
     private long _retryAfter;
     private int _retryWait = RetryMilliseconds;
@@ -68,6 +70,12 @@ internal sealed unsafe class ContentOverlay : Form
     private volatile WindowCover? _cover;
     private volatile KeptAreaFollower? _coverFollower;
     private CoverBlur? _blur;
+    private volatile bool _drawsWindow;
+    private volatile bool _retired;
+    private int _drawing;
+    private readonly List<(int Drawing, Action Then)> _afterDrawn = [];
+    private System.Windows.Forms.Timer? _afterDrawnLate;
+    private long _keptAskedAt;
     private volatile bool _leaveAlreadyDark;
     private volatile BackdropSet? _backdrop;
     private volatile BackdropPlayer? _player;
@@ -227,10 +235,69 @@ internal sealed unsafe class ContentOverlay : Form
         Wake();
     }
 
-    // Covers alone stay solid: the window under them isn't hidden, and would show through.
+    // Covers alone stay solid unless they draw the window: the window under them isn't hidden, and would show through.
     public void SetOpacity(byte alpha)
     {
-        if (IsHandleCreated && _look != ContentLook.None) User32.SetLayeredWindowAttributes(Handle, 0, alpha, User32.LWA_ALPHA);
+        if (IsHandleCreated && (_look != ContentLook.None || _drawsWindow)) User32.SetLayeredWindowAttributes(Handle, 0, alpha, User32.LWA_ALPHA);
+    }
+
+    internal bool DrawsWindow => _drawsWindow;
+
+    // Covers alone: the window drawn whole from its capture, so it can be hidden under it and never show before the
+    // covers catch up. At the window's opacity while drawn, solid otherwise.
+    internal void DrawWindow(bool draws, byte opacity = 255)
+    {
+        if (_look != ContentLook.None) return;
+        _drawsWindow = draws;
+        Interlocked.Increment(ref _drawing);
+        if (IsHandleCreated) User32.SetLayeredWindowAttributes(Handle, 0, draws ? opacity : (byte)255, User32.LWA_ALPHA);
+        _changed = true;
+        Wake();
+    }
+
+    // On this thread: then runs here once a frame drawn as things are now is on the screen, or after half a second
+    // without one (a minimized window draws none), or when the overlay closes.
+    internal void AfterDrawn(Action then)
+    {
+        if (_stopping || IsDisposed)
+        {
+            then();
+            return;
+        }
+        lock (_afterDrawn) _afterDrawn.Add((Volatile.Read(ref _drawing), then));
+        _changed = true;
+        Wake();
+        if (_afterDrawnLate is null)
+        {
+            _afterDrawnLate = new System.Windows.Forms.Timer { Interval = 500 };
+            _afterDrawnLate.Tick += (_, _) => RunAfterDrawn(int.MaxValue);
+        }
+        _afterDrawnLate.Stop();
+        _afterDrawnLate.Start();
+    }
+
+    private void RunAfterDrawn(int drawn)
+    {
+        List<Action> due;
+        lock (_afterDrawn)
+        {
+            due = [.. _afterDrawn.Where(item => item.Drawing <= drawn).Select(item => item.Then)];
+            _afterDrawn.RemoveAll(item => item.Drawing <= drawn);
+            if (_afterDrawn.Count == 0) _afterDrawnLate?.Stop();
+        }
+        foreach (Action then in due) then();
+    }
+
+    // Left on the screen as it is a moment longer, while another overlay takes the window over: it no longer follows
+    // the window, so the two don't fight over the place just above it.
+    internal void Retire()
+    {
+        _retired = true;
+        foreach (nint hook in _hooks)
+            if (hook != 0)
+                User32.UnhookWinEvent(hook);
+        _hooks.Clear();
+        _retry?.Stop();
     }
 
     public WindowCover? Cover => _cover;
@@ -320,15 +387,37 @@ internal sealed unsafe class ContentOverlay : Form
             area = Rectangle.Intersect(area, whole);
             return area.Width > 0 && area.Height > 0 ? [area] : [whole];
         }
-        Rectangle?[]? places = _coverFollower?.PlacesFor(cover.Parts);
+        KeptAreaFollower? follower = _coverFollower;
+        Rectangle?[]? places = follower?.PlacesFor(cover.Parts);
+        Rectangle?[]? before = follower is { Moving: true } ? follower.MovedFrom(cover.Parts) : null;
         float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
+        int margin = (int)MathF.Ceiling(MovingMargin * scale);
         var result = new List<Rectangle>(cover.Parts.Length);
         for (int i = 0; i < cover.Parts.Length; i++)
         {
-            Rectangle place = places?[i] is { } now ? Rectangle.Intersect(now, whole) : cover.Parts[i].In(size, scale);
+            Rectangle place = places?[i] is { } now
+                ? Rectangle.Intersect(before is null ? now : Widened(now, before[i], margin), whole)
+                : cover.Parts[i].In(size, scale);
             if (!place.IsEmpty) result.Add(place);
         }
         return [.. result];
+    }
+
+    // A followed part while its control moves: where it was, where the app says it is, as far again beyond, and a
+    // margin, so a frame that the app's answer is a little ahead of or behind still has it covered.
+    internal static Rectangle Widened(Rectangle now, Rectangle? before, int margin)
+    {
+        Rectangle wide;
+        if (before is not { IsEmpty: false } was) wide = now;
+        else if (now.IsEmpty) wide = was;
+        else
+        {
+            var ahead = new Rectangle(2 * now.X - was.X, 2 * now.Y - was.Y, now.Width, now.Height);
+            wide = Rectangle.Union(Rectangle.Union(was, now), ahead);
+        }
+        if (wide.IsEmpty) return wide;
+        wide.Inflate(margin, margin);
+        return wide;
     }
 
     // On this thread only, as Start and Stop are.
@@ -375,7 +464,7 @@ internal sealed unsafe class ContentOverlay : Form
 
     private void Follow()
     {
-        if (_stopping || IsDisposed)
+        if (_stopping || _retired || IsDisposed)
             return;
         // On another virtual desktop the window is still visible to Windows, only cloaked. The overlay, a tool window, shows
         // on every desktop, so it goes too, or the window's last picture stayed on the desktop in front.
@@ -669,10 +758,27 @@ internal sealed unsafe class ContentOverlay : Form
                     using (next)
                     {
                         // A scrolled page's frame comes before the app says where its controls went: waiting a little
-                        // for that keeps a followed video from lagging a frame behind while the page moves.
-                        if (_follower is { Holding: true, Moving: true } follower)
+                        // for that keeps a followed video from lagging a frame behind while the page moves. A still page
+                        // is asked now and then, so the first frames of a scroll aren't left to the follower's own round.
+                        if (_follower is { Holding: true } follower)
                         {
-                            follower.WaitFor(follower.Ask(), 10);
+                            long now = Environment.TickCount64;
+                            if (follower.Moving)
+                            {
+                                follower.WaitFor(follower.Ask(), 10);
+                                _keptAskedAt = now;
+                                _changed = false;
+                            }
+                            else if (now - _keptAskedAt >= KeptAskEvery)
+                            {
+                                follower.Ask();
+                                _keptAskedAt = now;
+                            }
+                        }
+                        // A cover is placed for every frame before it shows: privacy before smoothness.
+                        if (_coverFollower is { Holding: true } coverFollower)
+                        {
+                            coverFollower.WaitFor(coverFollower.Ask(), CoverWait);
                             _changed = false;
                         }
                         var content = new Size(next.ContentSize.Width, next.ContentSize.Height);
@@ -737,7 +843,7 @@ internal sealed unsafe class ContentOverlay : Form
                     finalView = _device.CreateUnorderedAccessView(final);
                 }
                 if (drawn && redraw)
-                    Present(size, cache!, final, finalView, player.Drawn, player.DrawnItem);
+                    Present(size, cache!, cacheView!, final, finalView, player.Drawn, player.DrawnItem);
             }
         }
         catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or COMException or ObjectDisposedException or InvalidOperationException)
@@ -806,15 +912,20 @@ internal sealed unsafe class ContentOverlay : Form
         catch (InvalidOperationException closed) { Diagnostics.Log.Swallowed(closed); }
     }
 
-    private void Present(Size size, ID3D11Texture2D cache, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView, Backdrop? backdrop, BackdropChoice? item)
+    private void Present(Size size, ID3D11Texture2D cache, ID3D11ShaderResourceView cacheView, ID3D11Texture2D? final, ID3D11UnorderedAccessView? finalView,
+        Backdrop? backdrop, BackdropChoice? item)
     {
         var context = _context!;
+        int drawing = Volatile.Read(ref _drawing);
         using (var back = _chain!.GetBuffer<ID3D11Texture2D>(0))
         {
             Rectangle[] covers = CoverPlaces(size);
             using ID3D11RenderTargetView? target = covers.Length > 0 || _look == ContentLook.None ? _device!.CreateRenderTargetView(back) : null;
             if (_look == ContentLook.None)
+            {
                 context.ClearRenderTargetView(target!, new Vortice.Mathematics.Color4(0, 0, 0, 0));
+                if (_drawsWindow) (_blur ??= new CoverBlur(_device!)).Copy(context, cacheView, size, target!, size);
+            }
             else if (backdrop?.View is { } picture && item is { } choice && (_drawsIntoChain || finalView is not null))
             {
                 RectangleF place = BackdropChoice.Place(choice.Fit, backdrop.Size, size);
@@ -836,6 +947,9 @@ internal sealed unsafe class ContentOverlay : Form
         }
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
         Presents++;
+        bool waiting;
+        lock (_afterDrawn) waiting = _afterDrawn.Count > 0;
+        if (waiting) Post(() => RunAfterDrawn(drawing));
     }
 
     // How much smaller the picture shows than it is kept, as a mip level; a tiled one shows its own pixels.
@@ -882,6 +996,8 @@ internal sealed unsafe class ContentOverlay : Form
             return;
         _stopping = true;
         _retry?.Dispose();
+        _afterDrawnLate?.Dispose();
+        RunAfterDrawn(int.MaxValue);
         foreach (nint hook in _hooks)
             if (hook != 0)
                 User32.UnhookWinEvent(hook);

@@ -97,7 +97,7 @@ internal sealed class EffectLooks(WindowController windows, DarkMode dark, Conte
     }
 
     // Hidden behind a view or tile: both looks work from what is on screen, where it isn't.
-    public bool RefusesAsHidden(nint window) => windows.IsHidden(window) && !content.Has(window);
+    public bool RefusesAsHidden(nint window) => windows.IsHidden(window) && !content.Has(window) && !windows.IsDrawnByEffect(window);
 
     public void Set(nint window, EffectLook look, bool on)
     {

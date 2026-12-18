@@ -23,7 +23,8 @@ internal sealed class CoverBlur : IDisposable
         Texture2D<float4> coverSource : register(t0);
         SamplerState coverSampler : register(s0);
         // from.xy: the source's point at the target's (0,0); from.zw: the source's size. level.x: the mip level a step
-        // reads; level.y: 1 makes the result solid (a captured window), 0 keeps the source's alpha (a drawn effect).
+        // reads; level.y: 1 makes the result solid (a captured window), 0 keeps the source's alpha (a drawn effect);
+        // level.z: 1 copies the source unblurred and solid, as the looks draw a window.
         cbuffer CoverGeometry : register(b0) { float4 coverFrom; float4 coverLevel; };
         float4 CoverVS(uint id : SV_VertexID) : SV_Position {
             float2 p = float2((id << 1) & 2, id & 2);
@@ -31,6 +32,7 @@ internal sealed class CoverBlur : IDisposable
         }
         float4 CoverPS(float4 position : SV_Position) : SV_Target {
             float2 uv = (position.xy + coverFrom.xy) / coverFrom.zw;
+            if (coverLevel.z == 1) return float4(coverSource.SampleLevel(coverSampler, uv, 0).rgb, 1);
             float level = coverLevel.x;
             float2 step = exp2(level) / coverFrom.zw;
             float4 sum = 0;
@@ -127,6 +129,20 @@ internal sealed class CoverBlur : IDisposable
             From = new(from.X, from.Y, size.Width, size.Height),
             Level = new(level, solid ? 1 : 0, 0, 0),
         };
+        Run(context, geometry, _levelsView!, target, targetSize, inside);
+    }
+
+    // The source as it is, over the whole target, for a window drawn again by its cover's overlay.
+    internal void Copy(ID3D11DeviceContext context, ID3D11ShaderResourceView source, Size size, ID3D11RenderTargetView target, Size targetSize)
+    {
+        if (size.Width <= 0 || size.Height <= 0) return;
+        var geometry = new Geometry { From = new(0, 0, size.Width, size.Height), Level = new(0, 0, 1, 0) };
+        Run(context, geometry, source, target, targetSize, [new RawRect(0, 0, targetSize.Width, targetSize.Height)]);
+    }
+
+    private void Run(ID3D11DeviceContext context, Geometry geometry, ID3D11ShaderResourceView source, ID3D11RenderTargetView target, Size targetSize,
+        List<RawRect> inside)
+    {
         context.UpdateSubresource(in geometry, _constants);
         context.OMSetRenderTargets(target);
         context.RSSetViewport(new Viewport(0, 0, targetSize.Width, targetSize.Height));
@@ -135,7 +151,7 @@ internal sealed class CoverBlur : IDisposable
         context.VSSetShader(_vertex);
         context.PSSetShader(_pixel);
         context.PSSetConstantBuffer(0, _constants);
-        context.PSSetShaderResource(0, _levelsView!);
+        context.PSSetShaderResource(0, source);
         context.PSSetSampler(0, _sampler);
         foreach (RawRect part in inside)
         {

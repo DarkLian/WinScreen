@@ -191,11 +191,19 @@ internal static class Program
                             // video on a web page.
                             var page = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White, Name = "page" };
                             page.Controls.Add(new Panel { Bounds = new Rectangle(0, 1600, 10, 10), BackColor = Color.White });
-                            page.Controls.Add(new Panel
+                            // "stripes": black and white, 10 pixels each, so a blur shows grey where it covers them.
+                            bool stripes = parts.Length > 1 && parts[1] == "stripes";
+                            var picture = new Panel
                             {
                                 Name = "picture", Bounds = new Rectangle(40, 60, 200, 120),
-                                BackColor = ColorTranslator.FromHtml("#" + (parts.Length > 1 ? parts[1] : "E8453C")),
-                            });
+                                BackColor = stripes ? Color.White : ColorTranslator.FromHtml("#" + (parts.Length > 1 ? parts[1] : "E8453C")),
+                            };
+                            if (stripes)
+                                picture.Paint += (_, e) =>
+                                {
+                                    for (int x = 0; x < picture.Width; x += 20) e.Graphics.FillRectangle(Brushes.Black, x, 0, 10, picture.Height);
+                                };
+                            page.Controls.Add(picture);
                             window.Controls.Add(page);
                             Console.WriteLine("scroller");
                             Console.Out.Flush();

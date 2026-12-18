@@ -117,9 +117,178 @@ public sealed class WindowCoverTests
                 Assert.True(Grey(Middle()), $"{Middle()} under the cover with {look}");
                 effects.TurnOff(target.Handle);
                 Assert.NotEqual(0, covers.OverlayOf(target.Handle));
+                Assert.True(windows.IsDrawnByEffect(target.Handle), "The window was shown again as the look went.");
                 Pump(() => { if (Plain(Middle())) open++; return false; }, 1500);
                 Assert.True(Grey(Middle()), $"{Middle()} under the cover after {look} went");
                 Assert.True(open == 0, $"The window showed unblurred {open} times");
+            }
+            finally
+            {
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // 18 Dec 2026, owner: Cover window showed the window for a moment. The cover now draws the window and hides it
+    // underneath, as Dark and Glass do. Each step runs without letting the cover's overlay follow (no messages are
+    // handled on this thread), as on a busy PC: what shows there is what's behind the window, never the window itself.
+    [GraphicsCardFact]
+    public void A_covered_window_never_shows_when_it_is_raised_moved_or_restored()
+    {
+        using var behind = new TargetProcess(new Rectangle(Spot.X - 60, Spot.Y - 60, 1160, 440), "C86432");
+        using var target = new TargetProcess(Spot, Stripes);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            try
+            {
+                covers.TurnOn(target.Handle);
+                Color Middle() => Desktop.ColorOnScreen(StripeAt(target.Handle, 210, 150));
+                Pump(() => Grey(Middle()) && windows.IsDrawnByEffect(target.Handle));
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover");
+                Assert.True(windows.IsDrawnByEffect(target.Handle), "The window isn't hidden under its cover.");
+
+                Desktop.Activate(behind.Handle);
+                Pump(() => !Grey(Middle()), 1000);
+                Desktop.Activate(target.Handle);
+                Thread.Sleep(100);
+                Assert.False(Plain(Middle()), $"{Middle()}: the window showed as it came in front");
+                Pump(() => Grey(Middle()));
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover in front");
+
+                User32.SetWindowPos(target.Handle, 0, Spot.X + 520, Spot.Y, 0, 0, User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+                Thread.Sleep(100);
+                Assert.False(Plain(Middle()), $"{Middle()}: the window showed where it moved");
+                Pump(() => Grey(Middle()));
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover after the move");
+
+                User32.ShowWindow(target.Handle, User32.SW_MINIMIZE);
+                Pump(() => User32.IsIconic(target.Handle) && covers.OverlayOf(target.Handle) is var overlay && !User32.IsWindowVisible(overlay), 2000);
+                User32.ShowWindow(target.Handle, User32.SW_RESTORE);
+                Thread.Sleep(500);
+                Assert.False(Plain(Middle()), $"{Middle()}: the window showed as it was restored");
+                Pump(() => Grey(Middle()));
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover after the restore");
+
+                covers.TurnOff(target.Handle);
+                Assert.False(windows.IsHidden(target.Handle));
+                Pump(() => Plain(Middle()));
+                Assert.True(Plain(Middle()), $"{Middle()} after the cover went");
+            }
+            finally
+            {
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // A view taking a covered window that can't hide it its way (one filling the display) leaves it shown: the cover takes
+    // it back. Shown for the click watch (it stopped taking clicks while hidden), it stays shown, blurred over.
+    [GraphicsCardFact]
+    public void A_cover_takes_its_window_back_from_one_that_couldn_t_hide_it_and_leaves_it_shown_for_clicks()
+    {
+        using var target = new TargetProcess(Spot, Stripes);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            try
+            {
+                covers.TurnOn(target.Handle);
+                Color Middle() => Desktop.ColorOnScreen(StripeAt(target.Handle, 210, 150));
+                Pump(() => Grey(Middle()) && windows.IsDrawnByEffect(target.Handle));
+                Assert.True(windows.IsDrawnByEffect(target.Handle), "The window isn't hidden under its cover.");
+                Assert.True(windows.ToggleBorderless(target.Handle, fill: true));
+                Pump(() => Grey(Middle()));
+
+                Assert.Throws<WindowOperationException>(() => windows.HideOwned(target.Handle, new object()));
+                Pump(() => windows.IsDrawnByEffect(target.Handle) && Grey(Middle()));
+                Assert.True(windows.IsDrawnByEffect(target.Handle), "The cover didn't take its window back.");
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover taken back");
+
+                Assert.Contains(covers.Hiding, item => item.Window == target.Handle);
+                covers.ShowForPresses(target.Handle);
+                Assert.False(windows.IsHidden(target.Handle));
+                Pump(() => windows.IsHidden(target.Handle), 600);
+                Assert.False(windows.IsHidden(target.Handle), "Hidden again after it was shown for clicks.");
+                Assert.True(Grey(Middle()), $"{Middle()} under the cover over the shown window");
+            }
+            finally
+            {
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // 18 Dec 2026, owner: a covered part lagged behind a scrolling page and showed what it covered. A part marked on a
+    // control is placed for each frame before it shows, and drawn wider while the control moves. The control is black
+    // and white stripes 10 pixels wide; unblurred, the middle of a black stripe is black.
+    [GraphicsCardFact]
+    public void A_part_covering_a_control_stays_on_it_as_the_page_scrolls()
+    {
+        using var target = new TargetProcess(Spot, "FFFFFF");
+        target.AddScrollingPage("stripes");
+        Rectangle bounds = Desktop.BoundsOf(target.Handle);
+        Rectangle? found = null;
+        Assert.True(Desktop.WaitFor(() =>
+            (found = ElementFinder.Find(target.Handle, new Point(bounds.Left + 140, bounds.Top + 120)))?.Size == new Size(200, 120), 3000),
+            $"The picture control wasn't found: {found?.ToString() ?? "no answer"}.");
+        Rectangle picture = found!.Value;
+        Assert.True(WindowInfo.TryGetFrameBounds(target.Handle, out Rectangle frame, out _));
+        float scale = User32.GetDpiForWindow(target.Handle) / 96f;
+        var part = new Rectangle(picture.Location - (Size)frame.Location, picture.Size);
+        KeptArea area = KeptAreaFollower.Described(KeptArea.Of(part, frame.Size, scale), target.Handle, picture);
+        Assert.True(area.Follows, "The picture wasn't found as a control.");
+        // The middle of the fifth black stripe, fromTop pixels down the picture as it was at first.
+        Rectangle Black(int fromTop) => new(picture.Left + 4 * 20 + 4, picture.Top + fromTop - 1, 3, 3);
+        static bool Open(Color color) => color.R < 25 && color.G < 25;
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            try
+            {
+                covers.SetParts(_ => [area]);
+                covers.TurnOn(target.Handle, CoverMode.Parts);
+                Pump(() => Grey(Desktop.ColorOnScreen(Black(60))) && windows.IsDrawnByEffect(target.Handle));
+                Assert.True(Grey(Desktop.ColorOnScreen(Black(60))), $"{Desktop.ColorOnScreen(Black(60))} on the covered picture");
+
+                // Each scroll brings part of the picture where the page was: watched there for a while.
+                int open = 0;
+                void Watch(Rectangle spot)
+                {
+                    DateTime end = DateTime.UtcNow.AddMilliseconds(800);
+                    while (DateTime.UtcNow < end)
+                    {
+                        if (Open(Desktop.ColorOnScreen(spot))) open++;
+                        Application.DoEvents();
+                        Thread.Sleep(4);
+                    }
+                    Assert.True(Grey(Desktop.ColorOnScreen(spot)), $"{Desktop.ColorOnScreen(spot)} on the picture after it scrolled");
+                }
+                target.ScrollPageTo(50);
+                Watch(Black(-20)); // The picture's top, 50 pixels up: page before.
+                target.ScrollPageTo(0);
+                Watch(Black(100)); // Its bottom, back where it was: page while scrolled.
+                target.ScrollPageTo(40);
+                Watch(Black(-10));
+                Assert.True(open == 0, $"The picture showed unblurred {open} times as the page scrolled");
             }
             finally
             {

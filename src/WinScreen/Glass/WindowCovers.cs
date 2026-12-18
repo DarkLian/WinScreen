@@ -3,27 +3,35 @@ using WinScreen.Windows;
 namespace WinScreen.Glass;
 
 // Covered windows. A cover is drawn by the window's overlay: its Dark or Glass one while it has a look (ContentEffects),
-// else one of its own with no look, which hides nothing of the window but the covered parts. A window is covered whole
-// (Cover window) or in its app's covered parts (Cover parts), never both: the one asked for last replaces the other.
+// else one of its own with no look. That one draws the window whole from its capture and hides the window under it, as
+// looks do, so moving, raising or restoring the window, or a page scrolling under a part, never shows it before the
+// covers catch up. Where the window can't be hidden (a view hides it), it covers the parts over the window itself. A
+// window is covered whole (Cover window) or in its app's covered parts (Cover parts), never both: the one asked for last
+// replaces the other.
 internal enum CoverMode { Whole, Parts }
 
 internal sealed class WindowCovers : IDisposable
 {
     private readonly ContentEffects _content;
+    private WindowController Controller => _content.Windows;
     private readonly Dictionary<nint, CoverMode> _covered = [];
     private readonly Dictionary<nint, ContentOverlay> _alone = [];
     private readonly Dictionary<nint, string> _programs = [];
     private readonly Dictionary<nint, System.Windows.Forms.Timer> _restarting = [];
+    private readonly HashSet<nint> _shownForPresses = [];
     private Func<string, IReadOnlyList<Settings.KeptArea>> _partsOf = _ => [];
     private const int LossWait = 1500;
 
     public WindowCovers(ContentEffects content)
     {
         _content = content;
-        content.UseCovers(window => _covered.ContainsKey(window) ? CoverOf(window) : null);
+        content.UseCovers(window => _covered.ContainsKey(window) ? CoverOf(window) : null, TakeOver);
+        // The look's overlay took the hidden window from this one, which stays on the screen until the look has drawn.
         content.LookStarted += window =>
         {
-            if (_alone.Remove(window, out ContentOverlay? alone)) alone.Dispose();
+            if (!_alone.Remove(window, out ContentOverlay? alone)) return;
+            alone.Retire();
+            if (!_content.AfterDrawn(window, () => Close(window, alone))) Close(window, alone);
         };
         // Refused now (as in the middle of a graphics card reset), the covers are tried again a little later, still
         // counted as on, so a look coming back takes them.
@@ -36,6 +44,18 @@ internal sealed class WindowCovers : IDisposable
                 Diagnostics.Log.Swallowed(failure);
                 StartAgainLater(window, tries: 2);
             }
+        };
+        // A view that hid the window let it go: the cover draws it again.
+        Controller.ConcealmentEnded += window =>
+        {
+            if (!_alone.TryGetValue(window, out ContentOverlay? overlay) || Controller.IsConcealedBy(window, overlay) || !overlay.IsHandleCreated) return;
+            try { overlay.BeginInvoke(() => DrawAndHide(window, overlay)); }
+            catch (InvalidOperationException closed) { Diagnostics.Log.Swallowed(closed); }
+        };
+        Controller.OpacityChanged += (window, alpha) =>
+        {
+            if (_alone.TryGetValue(window, out ContentOverlay? overlay) && overlay.DrawsWindow && Controller.IsConcealedBy(window, overlay))
+                overlay.SetOpacity(alpha);
         };
     }
 
@@ -147,20 +167,112 @@ internal sealed class WindowCovers : IDisposable
     private WindowCover CoverOf(nint window) =>
         new(_covered.GetValueOrDefault(window) == CoverMode.Parts ? [.. PartsOf(window)] : []);
 
-    private void StartAlone(nint window)
+    // from: an overlay that has the window hidden now (a look's, or this class's own that failed); the new one takes it
+    // over without showing it, and closes it once it has drawn. False when from didn't have it: it's the caller's.
+    private bool StartAlone(nint window, ContentOverlay? from = null)
     {
         var overlay = new ContentOverlay(window, ContentLook.None, new ContentLevels(0, 0), cover: CoverOf(window));
+        bool handed = from is not null && Controller.HandOver(window, from, overlay, solid => GaveWay(overlay, solid));
         try { overlay.Start(); }
         catch
         {
+            if (handed) Controller.HandOver(window, overlay, from!);
             overlay.Dispose();
             throw;
         }
         _alone[window] = overlay;
+        if (handed)
+        {
+            overlay.DrawWindow(true, Controller.OpacityOf(window));
+            from!.Retire();
+            overlay.AfterDrawn(from.Dispose);
+        }
+        else DrawAndHide(window, overlay);
         // A reset graphics card or a stopped drawing thread: started again a little later, the old overlay kept until then.
         overlay.Failed += _ => StartAgainLater(window, tries: 1, lost: overlay);
         overlay.DeviceLost += () => StartAgainLater(window, tries: 1, lost: overlay);
         Created?.Invoke(overlay.Handle);
+        return handed;
+    }
+
+    // The look's overlay ending on a covered window: this class's takes the hidden window over.
+    private bool TakeOver(nint window, ContentOverlay look)
+    {
+        if (!_covered.ContainsKey(window) || _alone.ContainsKey(window)) return false;
+        CancelRestart(window);
+        try { return StartAlone(window, look); }
+        catch (WindowOperationException failure)
+        {
+            Diagnostics.Log.Swallowed(failure);
+            return false;
+        }
+    }
+
+    // Drawn whole first, then the window hidden under it once that drawing is on the screen, so it never blinks.
+    private void DrawAndHide(nint window, ContentOverlay overlay)
+    {
+        // Hidden by a view: drawn here, it would show what the view keeps out of sight.
+        if (!Showing(window, overlay) || _shownForPresses.Contains(window) || Controller.IsHidden(window) && !Controller.IsConcealedBy(window, overlay)) return;
+        overlay.DrawWindow(true, Controller.OpacityOf(window));
+        overlay.AfterDrawn(Hide);
+
+        void Hide()
+        {
+            if (!Showing(window, overlay) || Controller.IsConcealedBy(window, overlay)) return;
+            // Nothing of the window drawn yet (a slow first frame): hidden now, the place would be empty until it comes.
+            if (overlay.Frames == 0 && !Native.User32.IsIconic(window))
+            {
+                overlay.AfterDrawn(Hide);
+                return;
+            }
+            try { Controller.HideOwned(window, overlay, solid: true, givesWay: solid => GaveWay(overlay, solid)); }
+            catch (WindowOperationException failure)
+            {
+                // Hidden by something else, or an app that won't be made see-through: covered over the window itself.
+                Diagnostics.Log.Swallowed(failure);
+                overlay.DrawWindow(false);
+                return;
+            }
+            overlay.SetOpacity(Controller.OpacityOf(window));
+        }
+    }
+
+    // Windows hidden under their own cover's overlay, with it, for the click watch.
+    internal IEnumerable<(nint Window, nint Overlay)> Hiding =>
+        _alone.Where(pair => pair.Value.IsHandleCreated && Controller.IsConcealedBy(pair.Key, pair.Value)).Select(pair => (pair.Key, pair.Value.Handle)).ToArray();
+
+    // The window stopped taking clicks while hidden (INV-18): shown again, with the covers drawn over it, until they go.
+    internal void ShowForPresses(nint window)
+    {
+        if (!_alone.TryGetValue(window, out ContentOverlay? overlay)) return;
+        _shownForPresses.Add(window);
+        if (Controller.IsConcealedBy(window, overlay)) Controller.ShowOwned(window, overlay);
+        overlay.DrawWindow(false);
+    }
+
+    private bool Showing(nint window, ContentOverlay overlay) =>
+        _alone.TryGetValue(window, out ContentOverlay? now) && now == overlay && !overlay.IsDisposed && _covered.ContainsKey(window) &&
+        !_content.Has(window) && Native.User32.IsWindow(window);
+
+    // Another took the window: a look's overlay draws it (solid), so this one stays as it is until it closes; a view
+    // hid it, so this one stops drawing it and covers the parts over it.
+    private static void GaveWay(ContentOverlay overlay, bool solid)
+    {
+        if (!solid && !overlay.IsDisposed) overlay.DrawWindow(false);
+    }
+
+    private void Close(nint window, ContentOverlay overlay)
+    {
+        if (Native.User32.IsWindow(window) && Controller.IsConcealedBy(window, overlay))
+        {
+            try { Controller.ShowOwned(window, overlay); }
+            catch (WindowOperationException failure)
+            {
+                Diagnostics.Log.Swallowed(failure);
+                Problem?.Invoke(failure.Message);
+            }
+        }
+        overlay.Dispose();
     }
 
     // Each try waits a little; when none is left the covers go and say so.
@@ -173,11 +285,19 @@ internal sealed class WindowCovers : IDisposable
         timer.Tick += (_, _) =>
         {
             CancelRestart(window);
-            if (_alone.Remove(window, out ContentOverlay? old)) old.Dispose();
-            if (!_covered.ContainsKey(window) || _content.Has(window)) return;
-            try { StartAlone(window); }
+            _alone.Remove(window, out ContentOverlay? old);
+            if (!_covered.ContainsKey(window) || _content.Has(window))
+            {
+                if (old is not null) Close(window, old);
+                return;
+            }
+            try
+            {
+                if (!StartAlone(window, old) && old is not null) Close(window, old);
+            }
             catch (WindowOperationException failure)
             {
+                if (old is not null) Close(window, old);
                 if (tries > 1) { StartAgainLater(window, tries - 1); return; }
                 Forget(window);
                 Problem?.Invoke(failure.Message);
@@ -197,8 +317,9 @@ internal sealed class WindowCovers : IDisposable
     {
         _covered.Remove(window);
         _programs.Remove(window);
+        _shownForPresses.Remove(window);
         CancelRestart(window);
-        if (_alone.Remove(window, out ContentOverlay? overlay)) overlay.Dispose();
+        if (_alone.Remove(window, out ContentOverlay? overlay)) Close(window, overlay);
     }
 
     public void Dispose() => TurnAllOff();
