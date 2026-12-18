@@ -522,7 +522,7 @@
   "settings.backgrounds.drop": "选择图片或视频，或将文件拖到这里",
   "settings.backgrounds.everyApp": "所有应用",
   "settings.backgrounds.fadeOff": "要显示背景，需要开启“适用于所有应用”中的“平滑淡化页面”，或为此应用标记要保留的区域。",
-  "settings.backgrounds.file": "图片或视频",
+  "settings.backgrounds.file": "图片、视频和窗口",
   "settings.backgrounds.files": "图片和视频",
   "settings.backgrounds.fill": "填充",
   "settings.backgrounds.fit": "显示方式",

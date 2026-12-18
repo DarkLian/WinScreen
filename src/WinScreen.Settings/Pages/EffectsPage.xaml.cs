@@ -367,14 +367,15 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         bool video = chosen && BackdropText.IsVideoText(item!.File);
         ChooseFile.IsEnabled = AddLink.IsEnabled = AddWindow.IsEnabled = own;
         RemoveItem.IsEnabled = own && chosen;
-        ItemUp.Visibility = ItemDown.Visibility = Shown(several);
+        // The list shows from the first item on, so one picture, video or window reads the same as several.
+        ItemUp.Visibility = ItemDown.Visibility = Shown(items.Count > 0);
         ItemUp.IsEnabled = own && _editor.ItemAt > 0;
         ItemDown.IsEnabled = own && _editor.ItemAt < items.Count - 1;
         FileDetail.Text = _editor.DetailOf(_editor.App);
         string[] texts = [.. items.Select(_editor.ItemText)];
         if (ItemList.ItemsSource is not string[] listed || !listed.SequenceEqual(texts)) ItemList.ItemsSource = texts;
         if (items.Count > 0 && ItemList.SelectedIndex != _editor.ItemAt) ItemList.SelectedIndex = _editor.ItemAt;
-        ItemFrame.Visibility = Shown(several);
+        ItemFrame.Visibility = Shown(items.Count > 0);
         ItemList.IsEnabled = own;
         foreach (SettingsCard card in new[] { OrderCard, SwitchCard, MinutesCard, ApplyAllCard })
         {

@@ -524,7 +524,7 @@ settings.backgrounds.clear 6135D4159E892541
 settings.backgrounds.drop 6FD63B0B1D5C5745
 settings.backgrounds.everyApp 7A10E85EE8CE28FC
 settings.backgrounds.fadeOff 0C39F45FE5D1E559
-settings.backgrounds.file CC43E3C8AA1F51C3
+settings.backgrounds.file 65B6DF0BE9A5F7FA
 settings.backgrounds.files 1A3617EDF78A2CC9
 settings.backgrounds.fill 05FB7CBA476BD2E9
 settings.backgrounds.fit 8D3D73A18AFFDA8E

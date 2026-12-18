@@ -271,7 +271,8 @@ internal sealed class GlassLevelsWindow : ThemedDialog
             _minutes.SelectedIndex = Array.IndexOf(BackgroundChoice.MinuteChoices,
                 BackgroundChoice.MinuteChoices.MinBy(minutes => Math.Abs(minutes - _choice.PictureMinutes)));
             bool chosen = items.Count > 0, video = chosen && BackdropChoice.IsVideoText(item.File);
-            _items.Enabled = _order.Enabled = _switch.Enabled = _minutes.Enabled = _applyAll.Enabled = items.Count > 1;
+            _items.Enabled = chosen;
+            _order.Enabled = _switch.Enabled = _minutes.Enabled = _applyAll.Enabled = items.Count > 1;
             _remove.Enabled = _fit.Enabled = _brightness.Enabled = chosen;
             _volume.Enabled = video;
             _speed.Enabled = video || chosen && BackdropChoice.Kind(item.File) == ".gif";
