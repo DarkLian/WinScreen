@@ -65,6 +65,18 @@ public sealed partial class PipWindow
         _thumbnail?.SetAreas(SurfaceAreas());
     }
 
+    // How covers blur, as Settings sets it; a new look draws them again.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Settings.CoverLook CoverLook
+    {
+        get;
+        set
+        {
+            field = value;
+            _thumbnail?.SetCoverLook(value);
+        }
+    } = Settings.CoverLook.Default;
+
     internal void SetCovers(IEnumerable<Rectangle> covers)
     {
         bool had = HasCovers;
@@ -98,8 +110,9 @@ public sealed partial class PipWindow
             ViewTurn turn = _appliedTurn;
             ViewLook look = _look;
             Rectangle[] areas = SurfaceAreas();
+            Settings.CoverLook coverLook = CoverLook;
             Bitmap? Compose(Bitmap whole, Point at) =>
-                areas.Length > 1 ? ComposeAreas(whole, at, areas, covers) : ViewPicture.Compose(whole, at, shown, covers, turn);
+                areas.Length > 1 ? ComposeAreas(whole, at, areas, covers, coverLook) : ViewPicture.Compose(whole, at, shown, covers, turn, coverLook);
             if (view.TakePicture() is { } capture)
             {
                 using Bitmap? whole = await Within(capture.Picture, TimeSpan.FromSeconds(3));

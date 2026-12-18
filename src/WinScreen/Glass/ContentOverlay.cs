@@ -57,8 +57,6 @@ internal sealed unsafe class ContentOverlay : Form
     private const uint NextBelow = 2; // GW_HWNDNEXT
     private const uint PreviousAbove = 3; // GW_HWNDPREV
     private const int RetryMilliseconds = 500, LongestRetryMilliseconds = 5000;
-    private const int KeptAskEvery = 100, CoverWait = 30;
-    private const float MovingMargin = 8;
     private volatile bool _stopping;
     private long _retryAfter;
     private int _retryWait = RetryMilliseconds;
@@ -66,16 +64,14 @@ internal sealed unsafe class ContentOverlay : Form
     private volatile StrongBox<ContentLevels> _levels;
     private volatile bool _changed;
     private volatile Settings.KeptArea[] _kept;
-    private volatile KeptAreaFollower? _follower;
     private volatile WindowCover? _cover;
-    private volatile KeptAreaFollower? _coverFollower;
+    private volatile StrongBox<Settings.CoverLook> _coverLook = new(Settings.CoverLook.Default);
     private CoverBlur? _blur;
     private volatile bool _drawsWindow;
     private volatile bool _retired;
     private int _drawing;
     private readonly List<(int Drawing, Action Then)> _afterDrawn = [];
     private System.Windows.Forms.Timer? _afterDrawnLate;
-    private long _keptAskedAt;
     private volatile bool _leaveAlreadyDark;
     private volatile BackdropSet? _backdrop;
     private volatile BackdropPlayer? _player;
@@ -201,7 +197,6 @@ internal sealed unsafe class ContentOverlay : Form
     public void SetKept(Settings.KeptArea[] kept)
     {
         _kept = kept;
-        if (_renderer is not null) FollowControls(kept);
         _changed = true;
         Wake();
     }
@@ -302,10 +297,19 @@ internal sealed unsafe class ContentOverlay : Form
 
     public WindowCover? Cover => _cover;
 
+    // How covers blur, as Settings sets it.
+    public void SetCoverLook(Settings.CoverLook look)
+    {
+        if (look == _coverLook.Value) return;
+        _coverLook = new(look);
+        if (_cover is null) return;
+        _changed = true;
+        Wake();
+    }
+
     public void SetCover(WindowCover? cover)
     {
         _cover = cover;
-        if (_renderer is not null) FollowCoverControls(cover);
         _changed = true;
         Wake();
     }
@@ -340,8 +344,6 @@ internal sealed unsafe class ContentOverlay : Form
         _hooks.Add(User32.SetWinEventHook(Reorder, Reorder, 0, callback, 0, 0, OutOfContext));
         _renderer = new Thread(Render) { IsBackground = true, Name = "WinScreen effect" };
         _renderer.Start();
-        FollowControls(_kept);
-        FollowCoverControls(_cover);
     }
 
     // Until the first frame there is nothing to blur: the covered parts are solid grey, so the window never shows there.
@@ -360,18 +362,6 @@ internal sealed unsafe class ContentOverlay : Form
         _chain.Present(0, PresentFlags.None).CheckError();
     }
 
-    private void FollowCoverControls(WindowCover? cover)
-    {
-        if (_stopping) return;
-        Settings.KeptArea[] parts = cover?.Parts ?? [];
-        if (_coverFollower is null && parts.Any(area => area.Follows))
-            _coverFollower = new KeptAreaFollower(_source, () =>
-            {
-                _changed = true;
-                Wake();
-            });
-        _coverFollower?.SetAreas(parts);
-    }
 
     // Where the covers are now, in the window's frame (the captured picture's pixels).
     internal Rectangle[] CoverPlaces(Size size)
@@ -387,54 +377,15 @@ internal sealed unsafe class ContentOverlay : Form
             area = Rectangle.Intersect(area, whole);
             return area.Width > 0 && area.Height > 0 ? [area] : [whole];
         }
-        KeptAreaFollower? follower = _coverFollower;
-        Rectangle?[]? places = follower?.PlacesFor(cover.Parts);
-        Rectangle?[]? before = follower is { Moving: true } ? follower.MovedFrom(cover.Parts) : null;
         float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
-        int margin = (int)MathF.Ceiling(MovingMargin * scale);
         var result = new List<Rectangle>(cover.Parts.Length);
-        for (int i = 0; i < cover.Parts.Length; i++)
+        foreach (Settings.KeptArea part in cover.Parts)
         {
-            Rectangle place = places?[i] is { } now
-                ? Rectangle.Intersect(before is null ? now : Widened(now, before[i], margin), whole)
-                : cover.Parts[i].In(size, scale);
+            Rectangle place = Rectangle.Intersect(part.In(size, scale), whole);
             if (!place.IsEmpty) result.Add(place);
         }
         return [.. result];
     }
-
-    // A followed part while its control moves: where it was, where the app says it is, as far again beyond, and a
-    // margin, so a frame that the app's answer is a little ahead of or behind still has it covered.
-    internal static Rectangle Widened(Rectangle now, Rectangle? before, int margin)
-    {
-        Rectangle wide;
-        if (before is not { IsEmpty: false } was) wide = now;
-        else if (now.IsEmpty) wide = was;
-        else
-        {
-            var ahead = new Rectangle(2 * now.X - was.X, 2 * now.Y - was.Y, now.Width, now.Height);
-            wide = Rectangle.Union(Rectangle.Union(was, now), ahead);
-        }
-        if (wide.IsEmpty) return wide;
-        wide.Inflate(margin, margin);
-        return wide;
-    }
-
-    // On this thread only, as Start and Stop are.
-    private void FollowControls(Settings.KeptArea[] kept)
-    {
-        if (_stopping) return;
-        if (_follower is null && kept.Any(area => area.Follows))
-            _follower = new KeptAreaFollower(_source, () =>
-            {
-                _changed = true;
-                Wake();
-            });
-        _follower?.SetAreas(kept);
-    }
-
-    // Where each kept area is now, in the window's frame, for a test or a window's menu; null when none follows a control.
-    internal Rectangle?[]? KeptPlaces => _follower?.PlacesFor(_kept);
 
     private void OnWindowEvent(nint hook, uint kind, nint window, int item, int child, uint thread, uint time)
     {
@@ -757,30 +708,6 @@ internal sealed unsafe class ContentOverlay : Form
                 if (next is not null)
                     using (next)
                     {
-                        // A scrolled page's frame comes before the app says where its controls went: waiting a little
-                        // for that keeps a followed video from lagging a frame behind while the page moves. A still page
-                        // is asked now and then, so the first frames of a scroll aren't left to the follower's own round.
-                        if (_follower is { Holding: true } follower)
-                        {
-                            long now = Environment.TickCount64;
-                            if (follower.Moving)
-                            {
-                                follower.WaitFor(follower.Ask(), 10);
-                                _keptAskedAt = now;
-                                _changed = false;
-                            }
-                            else if (now - _keptAskedAt >= KeptAskEvery)
-                            {
-                                follower.Ask();
-                                _keptAskedAt = now;
-                            }
-                        }
-                        // A cover is placed for every frame before it shows: privacy before smoothness.
-                        if (_coverFollower is { Holding: true } coverFollower)
-                        {
-                            coverFollower.WaitFor(coverFollower.Ask(), CoverWait);
-                            _changed = false;
-                        }
                         var content = new Size(next.ContentSize.Width, next.ContentSize.Height);
                         if (content.Width >= 16 && content.Height >= 16)
                         {
@@ -942,7 +869,7 @@ internal sealed unsafe class ContentOverlay : Form
                 float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
                 _blur ??= new CoverBlur(_device!);
                 _blur.Draw(context, _look == ContentLook.None ? cache : back, size, target!, size, covers, Point.Empty, scale,
-                    solid: _look == ContentLook.None);
+                    solid: _look == ContentLook.None, _coverLook.Value);
             }
         }
         _chain.Present(0, PresentFlags.None).CheckError(); // Covered (occluded) is a success code and passes.
@@ -964,12 +891,11 @@ internal sealed unsafe class ContentOverlay : Form
     {
         if (_look == ContentLook.None) return;
         Settings.KeptArea[] kept = _kept;
-        Rectangle?[]? places = _follower?.PlacesFor(kept);
         float scale = User32.GetDpiForWindow(_source) is var dpi and > 0 ? dpi / 96f : 1;
         var areas = new List<Rectangle>(kept.Length);
         for (int i = 0; i < kept.Length && areas.Count < EffectPasses.MostAreas; i++)
         {
-            Rectangle place = places?[i] is { } now ? Rectangle.Intersect(now, new Rectangle(Point.Empty, size)) : kept[i].In(size, scale);
+            Rectangle place = kept[i].In(size, scale);
             if (!place.IsEmpty) areas.Add(place);
         }
         _passes!.Process(cacheView, new EffectFrame(_look, Effective(), _leaveAlreadyDark, areas, scale));
@@ -1002,8 +928,6 @@ internal sealed unsafe class ContentOverlay : Form
             if (hook != 0)
                 User32.UnhookWinEvent(hook);
         _hooks.Clear();
-        _follower?.Dispose();
-        _coverFollower?.Dispose();
         _stop.Set();
         if (_renderer is null || _renderer.Join(2000))
             Release();

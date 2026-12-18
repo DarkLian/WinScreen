@@ -31,6 +31,7 @@ internal sealed class D3D11Renderer : IDisposable
     private ID3D11RenderTargetView? _cacheTarget;
     private CoverBlur? _blur;
     private Rectangle[] _covers = [];
+    private Settings.CoverLook _coveredWith = Settings.CoverLook.Default;
     private ID3D11ShaderResourceView? _sourceView, _scaledView;
     private ID3D11UnorderedAccessView? _scaledOutput;
     private ID3D11VertexShader? _vertex;
@@ -254,11 +255,13 @@ internal sealed class D3D11Renderer : IDisposable
         _diagnostics.Source = content;
     }
 
-    // In the cache's pixels. True when it queued work on the graphics card.
-    internal bool SetCovers(Rectangle[] covers)
+    // In the cache's pixels. True when it queued work on the graphics card. The same covers are drawn again when the
+    // blur's look changed.
+    internal bool SetCovers(Rectangle[] covers, Settings.CoverLook look)
     {
-        if (covers.AsSpan().SequenceEqual(_covers)) return false;
+        if (covers.AsSpan().SequenceEqual(_covers) && (covers.Length == 0 || _coveredWith == look)) return false;
         _covers = covers;
+        _coveredWith = look;
         if (_cache is null) return false;
         if (covers.Length > 0 && _whole is null)
         {
@@ -283,7 +286,7 @@ internal sealed class D3D11Renderer : IDisposable
         _context.CopyResource(_cache!, _whole!);
         _cacheTarget ??= Device.CreateRenderTargetView(_cache);
         _blur ??= new CoverBlur(Device);
-        _blur.Draw(_context, _whole!, SourceSize, _cacheTarget, SourceSize, _covers, Point.Empty, 1, solid: true);
+        _blur.Draw(_context, _whole!, SourceSize, _cacheTarget, SourceSize, _covers, Point.Empty, 1, solid: true, _coveredWith);
     }
 
     // The picture as the view has it, covers included, read once the graphics card has copied it: the worker asks

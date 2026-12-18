@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using WinScreen.Native;
 using WinScreen.Pip;
+using WinScreen.Settings;
 using WinScreen.Windows;
 using static WinScreen.Localization.UiText;
 
@@ -82,12 +83,24 @@ internal sealed class ScreenCovers : IDisposable
 
     private void Add(Rectangle bounds, Bitmap picture, float scale)
     {
-        CoverBlur.Blur(picture, [new Rectangle(Point.Empty, bounds.Size)], scale);
-        var cover = new CoverWindow(bounds, picture);
+        var cover = new CoverWindow(bounds, picture, scale, CoverLook);
         cover.Show();
         _covers.Add(cover);
         Created?.Invoke(cover.Handle);
     }
+
+    // How covers blur, as Settings sets it: each cover and privacy screen blurs its picture again.
+    public CoverLook CoverLook
+    {
+        get;
+        set
+        {
+            if (value == field) return;
+            field = value;
+            foreach (CoverWindow cover in _covers) cover.Blur(value);
+            foreach (PrivacyWindow screen in _privacy) screen.Blur(value);
+        }
+    } = CoverLook.Default;
 
     public void RemoveAll()
     {
@@ -113,10 +126,10 @@ internal sealed class ScreenCovers : IDisposable
     private void PrivacyOnEveryDisplay()
     {
         // Each display's picture is taken before any privacy window shows, so none blurs another.
-        var made = Screen.AllScreens.Select(screen => (screen.Bounds, Picture: Blurred(screen.Bounds))).ToList();
+        var made = Screen.AllScreens.Select(screen => (screen.Bounds, Picture: Snapshot(screen.Bounds))).ToList();
         foreach ((Rectangle bounds, Bitmap picture) in made)
         {
-            var screen = new PrivacyWindow(bounds, picture, PrivacyOff);
+            var screen = new PrivacyWindow(bounds, picture, Dpi.ScaleOf(MonitorOf(bounds)) / 100f, CoverLook, PrivacyOff);
             // Closed some other way (Alt+F4): the whole privacy screen goes, as with Esc.
             screen.FormClosed += (_, _) => { if (_privacy.Remove(screen)) PrivacyOff(); };
             screen.Show();
@@ -127,12 +140,6 @@ internal sealed class ScreenCovers : IDisposable
         Diagnostics.Log.Event("covers.privacy", ("displays", _privacy.Count));
     }
 
-    private static Bitmap Blurred(Rectangle display)
-    {
-        Bitmap picture = Snapshot(display);
-        CoverBlur.Blur(picture, [new Rectangle(Point.Empty, display.Size)], Dpi.ScaleOf(MonitorOf(display)) / 100f);
-        return picture;
-    }
 
     private static nint MonitorOf(Rectangle display) =>
         User32.MonitorFromPoint(new NativePoint { X = display.X + display.Width / 2, Y = display.Y + display.Height / 2 }, 2);
@@ -170,14 +177,41 @@ internal sealed class ScreenCovers : IDisposable
         PrivacyOff();
     }
 
+    // A picture of the screen and its blur. The picture is kept, in memory only, so the blur can be made again when its
+    // look changes.
+    private sealed class Blurred(Bitmap picture, float scale, CoverLook look) : IDisposable
+    {
+        internal Bitmap Shown { get; private set; } = Of(picture, scale, look);
+
+        internal void Again(CoverLook look)
+        {
+            Bitmap old = Shown;
+            Shown = Of(picture, scale, look);
+            old.Dispose();
+        }
+
+        private static Bitmap Of(Bitmap picture, float scale, CoverLook look)
+        {
+            var blurred = (Bitmap)picture.Clone();
+            CoverBlur.Blur(blurred, [new Rectangle(Point.Empty, picture.Size)], scale, look);
+            return blurred;
+        }
+
+        public void Dispose()
+        {
+            Shown.Dispose();
+            picture.Dispose();
+        }
+    }
+
     // Click-through and never active: the screen under it stays usable.
     private sealed class CoverWindow : Form
     {
-        private readonly Bitmap _picture;
+        private readonly Blurred _picture;
 
-        internal CoverWindow(Rectangle bounds, Bitmap picture)
+        internal CoverWindow(Rectangle bounds, Bitmap picture, float scale, CoverLook look)
         {
-            _picture = picture;
+            _picture = new Blurred(picture, scale, look);
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -206,8 +240,14 @@ internal sealed class ScreenCovers : IDisposable
             User32.SetLayeredWindowAttributes(Handle, 0, 255, User32.LWA_ALPHA);
         }
 
+        internal void Blur(CoverLook look)
+        {
+            _picture.Again(look);
+            Invalidate();
+        }
+
         // The window was put where its picture came from; a scale change may resize it, the picture stays at its pixels.
-        protected override void OnPaint(PaintEventArgs e) => e.Graphics.DrawImageUnscaled(_picture, 0, 0);
+        protected override void OnPaint(PaintEventArgs e) => e.Graphics.DrawImageUnscaled(_picture.Shown, 0, 0);
 
         protected override void OnPaintBackground(PaintEventArgs e) { }
 
@@ -221,12 +261,12 @@ internal sealed class ScreenCovers : IDisposable
     // Takes the keyboard, so nothing typed goes to the hidden windows; Esc or the shortcut takes it away.
     private sealed class PrivacyWindow : Form
     {
-        private readonly Bitmap _picture;
+        private readonly Blurred _picture;
         private readonly Action _off;
 
-        internal PrivacyWindow(Rectangle bounds, Bitmap picture, Action off)
+        internal PrivacyWindow(Rectangle bounds, Bitmap picture, float scale, CoverLook look, Action off)
         {
-            _picture = picture;
+            _picture = new Blurred(picture, scale, look);
             _off = off;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -257,9 +297,15 @@ internal sealed class ScreenCovers : IDisposable
             BeginInvoke(_off);
         }
 
+        internal void Blur(CoverLook look)
+        {
+            _picture.Again(look);
+            Invalidate();
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.DrawImageUnscaled(_picture, 0, 0);
+            e.Graphics.DrawImageUnscaled(_picture.Shown, 0, 0);
             string hint = T("covers.privacy.hint");
             using var font = new Font(SystemFonts.MessageBoxFont?.FontFamily ?? FontFamily.GenericSansSerif, 14f * DeviceDpi / 96f, GraphicsUnit.Pixel);
             Size size = TextRenderer.MeasureText(e.Graphics, hint, font);

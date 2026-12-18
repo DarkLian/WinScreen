@@ -262,6 +262,62 @@
             </StackPanel>
         </Border>
 
+        <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.coverBlur.title}" />
+        <Border Style="{StaticResource PlainCard}">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource CardNote}" Text="{local:T Key=settings.coverBlur.help}" />
+                <!-- A sample page, its right part covered as the settings below blur it. -->
+                <Grid
+                    Width="360"
+                    Height="120"
+                    HorizontalAlignment="Left"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                    <Grid x:Name="BlurSample" Background="White" Padding="16,12,16,12">
+                        <StackPanel Spacing="6">
+                            <TextBlock FontSize="20" FontWeight="SemiBold" Foreground="Black" Text="Account 4417 2290" />
+                            <TextBlock FontSize="14" Foreground="#FF333333" Text="{local:T Key=settings.coverBlur.sample}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Rectangle Width="56" Height="20" Fill="#FF2E7DFF" RadiusX="3" RadiusY="3" />
+                                <Rectangle Width="56" Height="20" Fill="#FFE8443A" RadiusX="3" RadiusY="3" />
+                                <Rectangle Width="56" Height="20" Fill="#FF2DB36F" RadiusX="3" RadiusY="3" />
+                                <Rectangle Width="56" Height="20" Fill="#FFF2B233" RadiusX="3" RadiusY="3" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <Image
+                        x:Name="BlurShown"
+                        Width="200"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="{local:T Key=settings.coverBlur.preview}"
+                        Stretch="Fill" />
+                </Grid>
+            </StackPanel>
+        </Border>
+        <tk:SettingsCard Header="{local:T Key=settings.coverBlur.strength, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7B3;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="BlurStrength" Maximum="100" />
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.coverBlur.tint, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border
+                    x:Name="TintSwatch"
+                    Width="24"
+                    Height="24"
+                    VerticalAlignment="Center"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4" />
+                <TextBox x:Name="TintBox" Width="120" MaxLength="7" />
+                <Button x:Name="TintColors" Content="{local:T Key=settings.pin.colors.view}" />
+            </StackPanel>
+        </tk:SettingsCard>
+        <tk:SettingsCard Header="{local:T Key=settings.coverBlur.tintAmount, Label=True}">
+            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
+            <pages:Level x:Name="TintAmount" Maximum="100" />
+        </tk:SettingsCard>
+
         <TextBlock Style="{StaticResource SectionHeading}" Text="{local:T Key=settings.coveredAreas.title}" />
         <Border Style="{StaticResource PlainCard}">
             <StackPanel Spacing="8">

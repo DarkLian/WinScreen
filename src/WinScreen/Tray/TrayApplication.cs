@@ -919,6 +919,14 @@ public sealed partial class TrayApplication : ApplicationContext
                 _content.SetLevels(_settings.Effects.LevelsFor);
                 foreach (PipWindow view in _viewsInOrder) view.FollowDarkLevels();
             });
+        if (Changed(settings => new { settings.Effects.CoverStrengthPercent, settings.Effects.CoverTintHex, settings.Effects.CoverTintPercent }))
+            Part(() =>
+            {
+                Settings.CoverLook look = _settings.Effects.Cover;
+                _covers.SetCoverLook(look);
+                _screenCovers.CoverLook = look;
+                foreach (PipWindow view in _viewsInOrder) view.CoverLook = look;
+            });
         if (Changed(settings => settings.Backgrounds))
         {
             Settings.BackgroundPreferences backgrounds = _settings.Backgrounds;
@@ -1552,63 +1560,6 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    // Off this thread, as an app can be slow to answer: each area marked over a control is saved as following it. covered:
-    // the app's covered parts, else its kept areas.
-    private void DescribeKeptAreas(nint window, string program, Rectangle frame, List<(KeptArea Area, Rectangle Part)> fresh, bool covered = false)
-    {
-        if (fresh.Count == 0) return;
-        Task.Run(() =>
-        {
-            KeptArea Describe((KeptArea Area, Rectangle Part) pair) =>
-                Glass.KeptAreaFollower.Described(pair.Area, window, new Rectangle(pair.Part.Location + (Size)frame.Location, pair.Part.Size));
-            var described = fresh.Select(pair => (pair.Area, Now: Describe(pair))).ToList();
-            // A browser builds its accessibility tree once first asked, and can answer with only part of it.
-            if (described.Any(pair => pair.Now == pair.Area))
-            {
-                Thread.Sleep(500);
-                described = [.. described.Zip(fresh, (was, pair) => was.Now != was.Area ? was : (was.Area, Describe(pair)))];
-            }
-            described = [.. described.Where(pair => pair.Now != pair.Area)];
-            if (described.Count == 0 || !_toolbar.IsHandleCreated) return;
-            _toolbar.BeginInvoke(() =>
-            {
-                List<KeptArea> now = [.. (covered ? _settings.CoveredAreas : _settings.KeptAreas).For(program)];
-                bool changed = false;
-                foreach ((KeptArea was, KeptArea follows) in described)
-                {
-                    int at = now.IndexOf(was);
-                    if (at < 0 || now.Contains(follows)) continue;
-                    now[at] = follows;
-                    changed = true;
-                }
-                Diagnostics.Log.Event("keptAreas.follow", ("controls", described.Count), ("saved", changed), ("covered", covered));
-                if (!changed) return;
-                KeptAreaPreferences before = covered ? _settings.CoveredAreas : _settings.KeptAreas;
-                try
-                {
-                    if (covered)
-                    {
-                        _settings.CoveredAreas = before.With(program, now);
-                        SaveSettings(_settings);
-                        _covers.SetParts(_settings.CoveredAreas.For);
-                    }
-                    else
-                    {
-                        _settings.KeptAreas = before.With(program, now);
-                        SaveSettings(_settings);
-                        _content.SetKeptAreas(_settings.KeptAreas.For);
-                    }
-                }
-                catch (Exception failure) when (IsExpected(failure))
-                {
-                    if (covered) _settings.CoveredAreas = before;
-                    else _settings.KeptAreas = before;
-                    Diagnostics.Log.Swallowed(failure);
-                }
-            });
-        });
-    }
-
     private bool AnyCovers => _covers.Count > 0 || _screenCovers.Count > 0 || _screenCovers.PrivacyOn || _viewsInOrder.Any(view => view.Covers.Count > 0);
 
     private void ToggleCover(nint window)
@@ -1643,7 +1594,7 @@ public sealed partial class TrayApplication : ApplicationContext
         List<(KeptArea Area, Rectangle Shown)> marked = _settings.CoveredAreas.For(program)
             .Select(area => (area, Rectangle.Intersect(area.In(frame.Size, scale), whole))).ToList();
         var overlay = new KeptAreaOverlay(frame, marked.Select(area => area.Shown), KeptAreaPreferences.MostPerApp,
-            T("pip.covers.title"), T("covers.parts.instructions"), Color.Black, hints: true);
+            T("pip.covers.title"), T("covers.parts.instructions"), Color.Black);
         var identity = WindowIdentity.Capture(window);
         overlay.Done += areas =>
         {
@@ -1660,7 +1611,6 @@ public sealed partial class TrayApplication : ApplicationContext
                 _covers.SetParts(_settings.CoveredAreas.For);
                 if (chosen.Count > 0) _covers.TurnOn(window, Glass.CoverMode.Parts);
                 User32.SetForegroundWindow(window);
-                DescribeKeptAreas(window, program, frame, chosen.Zip(areas).Where(pair => !pair.First.Follows).ToList(), covered: true);
             }
             catch (Exception failure) when (IsExpected(failure))
             {
@@ -1703,7 +1653,6 @@ public sealed partial class TrayApplication : ApplicationContext
             _cropping = null;
             _croppingWindow = 0;
             KeptAreaPreferences before = _settings.KeptAreas;
-            // An area left as it was keeps the control it follows.
             List<KeptArea> chosen = areas.Select(area => marked.FirstOrDefault(old => old.Shown == area).Area ?? KeptArea.Of(area, frame.Size, scale)).ToList();
             try
             {
@@ -1712,8 +1661,6 @@ public sealed partial class TrayApplication : ApplicationContext
                 SaveSettings(_settings);
                 _content.SetKeptAreas(_settings.KeptAreas.For);
                 User32.SetForegroundWindow(window);
-                // Areas marked before areas could follow a control are asked about too: saving again upgrades them.
-                DescribeKeptAreas(window, program, frame, chosen.Zip(areas).Where(pair => !pair.First.Follows).ToList());
             }
             catch (Exception failure) when (IsExpected(failure))
             {
@@ -2677,6 +2624,7 @@ public sealed partial class TrayApplication : ApplicationContext
             if (pip.IsHandleCreated) _content.TurnOff(pip.Handle);
         };
         pip.GlassAsked += ToggleViewGlass;
+        pip.CoverLook = _settings.Effects.Cover;
         pip.WindowCoversOf = _covers.PlacesOf;
         pip.WindowCovered = _covers.Has;
         pip.Problem += text => Alert(T("errors.operation.title"), text);

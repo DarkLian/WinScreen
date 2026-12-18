@@ -44,6 +44,9 @@ internal interface IPipCaptureBackend : IPipRenderBackend
     // In the capture's pixels: blacked out of everything drawn or copied.
     void SetCovers(Rectangle[] covers) { }
 
+    // How covers blur, as Settings sets it.
+    void SetCoverLook(Settings.CoverLook look) { }
+
     Task<Bitmap?> TakePicture() => Task.FromResult<Bitmap?>(null);
 
     void SetWatch(ChangeAlert? alert) { }

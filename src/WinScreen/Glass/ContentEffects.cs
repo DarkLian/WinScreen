@@ -144,6 +144,17 @@ internal sealed class ContentEffects : IDisposable
     // The window's look is about to end, its overlay still up: whoever keeps its covers takes them over now.
     public event Action<nint>? LookEnding;
 
+    // How covers blur, as Settings sets it: every overlay draws its covers so, new ones too.
+    internal Settings.CoverLook CoverLook
+    {
+        get;
+        set
+        {
+            field = value;
+            foreach (ContentOverlay overlay in _overlays.Values) overlay.SetCoverLook(value);
+        }
+    } = Settings.CoverLook.Default;
+
     internal Rectangle[] CoverPlacesOf(nint window, Size frame) =>
         _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.CoverPlaces(frame) : [];
 
@@ -245,8 +256,6 @@ internal sealed class ContentEffects : IDisposable
             overlay.SetKept(KeptOf(window));
     }
 
-    internal Rectangle?[]? KeptPlacesOf(nint window) => _overlays.TryGetValue(window, out ContentOverlay? overlay) ? overlay.KeptPlaces : null;
-
     // A view's areas would be placed by the window's edges, not where the view shows them: none there.
     private Settings.KeptArea[] KeptOf(nint window) =>
         _ownWindow(window) is null && ProgramOf(window) is { Length: > 0 } program ? [.. _keptOf(program)] : [];
@@ -314,6 +323,7 @@ internal sealed class ContentEffects : IDisposable
         if (_ownWindow(window) is { } ownWindow) OwnOf(window).Program = ownWindow.Program;
         var overlay = new ContentOverlay(window, look, LevelsOf(window), LeaveAlreadyDark, look == ContentLook.Glass ? BackgroundOf(window) : null, KeptOf(window),
             _ownWindow(window) is null ? _coverOf(window) : null);
+        overlay.SetCoverLook(CoverLook);
         try
         {
             byte opacity = _ownWindow(window)?.Opacity ?? windows.OpacityOf(window);

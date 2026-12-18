@@ -1,4 +1,5 @@
 using WinScreen.Pip;
+using WinScreen.Settings;
 using WinScreen.Tests.Support;
 using Xunit;
 
@@ -9,6 +10,8 @@ namespace WinScreen.Tests;
 [Trait("Category", "RealWindows")]
 public sealed class ViewCoverRenderingTests
 {
+    private static readonly CoverLook Look = CoverLook.Default;
+
     [WgcFact]
     public void Covered_pixels_are_blurred_in_the_drawing_and_the_copy_and_come_back_when_uncovered()
     {
@@ -26,21 +29,25 @@ public sealed class ViewCoverRenderingTests
                 var cover = new Rectangle(20, 30, 17, 11);
                 var crop = new Rectangle(0, 0, 120, 90);
                 // Covers set before the first frame apply to it.
-                Assert.False(renderer.SetCovers([cover]));
+                Assert.False(renderer.SetCovers([cover], Look));
                 PipTurnRenderingTests.Load(renderer, 120, 90);
                 Check(PipTurnRenderingTests.Draw(renderer, destination, ViewTurn.Upright, crop, crop.Size), [cover]);
                 using (Bitmap copy = ReadBack(renderer)) CheckCopy(copy, [cover]);
 
                 // Taken away and changed with no new frame: the part as the frame had it comes back.
                 var other = new Rectangle(70, 10, 9, 40);
-                Assert.True(renderer.SetCovers([other]));
+                Assert.True(renderer.SetCovers([other], Look));
                 Check(PipTurnRenderingTests.Draw(renderer, destination, ViewTurn.Upright, crop, crop.Size), [other]);
-                Assert.True(renderer.SetCovers([]));
+                // The same covers in a new look (Settings' Cover blur) are drawn again.
+                Assert.False(renderer.SetCovers([other], Look));
+                Assert.True(renderer.SetCovers([other], Look with { TintPercent = 50 }));
+                Assert.False(renderer.SetCovers([other], Look with { TintPercent = 50 }));
+                Assert.True(renderer.SetCovers([], Look));
                 Check(PipTurnRenderingTests.Draw(renderer, destination, ViewTurn.Upright, crop, crop.Size), []);
                 using (Bitmap copy = ReadBack(renderer)) CheckCopy(copy, []);
 
                 // Covered from the first frame on; a new frame is covered as it arrives.
-                renderer.SetCovers([cover, other]);
+                renderer.SetCovers([cover, other], Look);
                 PipTurnRenderingTests.Load(renderer, 120, 90);
                 Check(PipTurnRenderingTests.Draw(renderer, destination, ViewTurn.Upright, crop, crop.Size), [cover, other]);
                 // Turned, the blur is turned with the picture.
@@ -119,7 +126,7 @@ public sealed class ViewCoverRenderingTests
                 Application.DoEvents();
                 using var renderer = new D3D11Renderer(destination.Handle, WinScreen.Native.User32.MonitorFromWindow(destination.Handle),
                     new(), new PipDiagnostics(), false);
-                renderer.SetCovers([new Rectangle(Point.Empty, text.Size)]);
+                renderer.SetCovers([new Rectangle(Point.Empty, text.Size)], Look);
                 PipTurnRenderingTests.Load(renderer, text.Width, text.Height, (x, y) => text.GetPixel(x, y).ToArgb());
                 renderer.BeginReadBack();
                 renderer.EndWork();

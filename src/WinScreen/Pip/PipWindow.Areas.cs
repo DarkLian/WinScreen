@@ -110,13 +110,13 @@ public sealed partial class PipWindow
     }
 
     // A picture of each part, side by side as the view shows them.
-    private static Bitmap? ComposeAreas(Bitmap whole, Point origin, Rectangle[] areas, Rectangle[] covers)
+    private static Bitmap? ComposeAreas(Bitmap whole, Point origin, Rectangle[] areas, Rectangle[] covers, Settings.CoverLook coverLook)
     {
         var parts = new List<Bitmap>();
         try
         {
             foreach (Rectangle area in areas)
-                if (ViewPicture.Compose(whole, origin, area, covers, ViewTurn.Upright) is { } part) parts.Add(part);
+                if (ViewPicture.Compose(whole, origin, area, covers, ViewTurn.Upright, coverLook) is { } part) parts.Add(part);
             return parts.Count == 0 ? null : ViewAreas.Compose(parts);
         }
         finally

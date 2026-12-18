@@ -157,6 +157,15 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         return _captureCovers;
     }
 
+    internal void SetCoverLook(Settings.CoverLook look)
+    {
+        if (look == _coverLook) return;
+        _coverLook = look;
+        UpdateAdvanced();
+    }
+
+    private Settings.CoverLook _coverLook = Settings.CoverLook.Default;
+
     internal void SetCovers(Rectangle[] covers)
     {
         if (covers.AsSpan().SequenceEqual(_covers)) return;
@@ -359,6 +368,7 @@ internal sealed class PipBackendSelector : IPipRenderBackend
         if (_visibleSource.IsEmpty || !_source.IsMinimized)
             _visibleSource = _source.Whole(SourceSize);
         Point origin = _source.CaptureOrigin(_visibleSource);
+        advanced.SetCoverLook(_coverLook);
         advanced.SetCovers(CaptureCovers());
         Rectangle captureCrop = _crop;
         captureCrop.Offset(-origin.X, -origin.Y);

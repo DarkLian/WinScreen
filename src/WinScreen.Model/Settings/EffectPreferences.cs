@@ -19,6 +19,12 @@ public sealed record EffectPreferences
     public int DarkPagePercent { get; init; } = 10;
     public int DarkTextPercent { get; init; } = 100;
     public int DarkColorsPercent { get; init; }
+    public int CoverStrengthPercent { get; init; } = CoverLook.DefaultStrength;
+    public string CoverTintHex { get; init; } = "#000000";
+    public int CoverTintPercent { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public CoverLook Cover => new(CoverStrengthPercent, ColorText.Parse(CoverTintHex ?? "") ?? Color.FromArgb(0, 0, 0), CoverTintPercent);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public GlassLevels Glass
@@ -57,7 +63,12 @@ public sealed record EffectPreferences
         foreach (AppGlassLevels? app in Apps ?? [])
             if (app is { OwnGlass: true } or { OwnDark: true } && BackgroundPreferences.ProgramKey(app.Program) is { Length: > 0 } program && seen.Add(program))
                 apps.Add(app.Validated() with { Program = program });
-        return this with { Glass = Glass.Validated(), Dark = Dark.Validated(), Apps = apps };
+        return this with
+        {
+            Glass = Glass.Validated(), Dark = Dark.Validated(), Apps = apps,
+            CoverStrengthPercent = Math.Clamp(CoverStrengthPercent, 0, 100), CoverTintHex = ColorText.Hex(Cover.Tint),
+            CoverTintPercent = Math.Clamp(CoverTintPercent, 0, 100),
+        };
     }
 
     internal AppGlassLevels? OwnOf(string program)

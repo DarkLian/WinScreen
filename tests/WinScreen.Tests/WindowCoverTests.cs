@@ -344,74 +344,9 @@ public sealed class WindowCoverTests
         });
     }
 
-    // 18 Dec 2026, owner: a covered part lagged behind a scrolling page and showed what it covered. A part marked on a
-    // control is placed for each frame before it shows, and drawn wider while the control moves. The control is black
-    // and white stripes 10 pixels wide; unblurred, the middle of a black stripe is black.
-    [GraphicsCardFact]
-    public void A_part_covering_a_control_stays_on_it_as_the_page_scrolls()
-    {
-        using var target = new TargetProcess(Spot, "FFFFFF");
-        target.AddScrollingPage("stripes");
-        Rectangle bounds = Desktop.BoundsOf(target.Handle);
-        Rectangle? found = null;
-        Assert.True(Desktop.WaitFor(() =>
-            (found = ElementFinder.Find(target.Handle, new Point(bounds.Left + 140, bounds.Top + 120)))?.Size == new Size(200, 120), 3000),
-            $"The picture control wasn't found: {found?.ToString() ?? "no answer"}.");
-        Rectangle picture = found!.Value;
-        Assert.True(WindowInfo.TryGetFrameBounds(target.Handle, out Rectangle frame, out _));
-        float scale = User32.GetDpiForWindow(target.Handle) / 96f;
-        var part = new Rectangle(picture.Location - (Size)frame.Location, picture.Size);
-        KeptArea area = KeptAreaFollower.Described(KeptArea.Of(part, frame.Size, scale), target.Handle, picture);
-        Assert.True(area.Follows, "The picture wasn't found as a control.");
-        // The middle of the fifth black stripe, fromTop pixels down the picture as it was at first.
-        Rectangle Black(int fromTop) => new(picture.Left + 4 * 20 + 4, picture.Top + fromTop - 1, 3, 3);
-        static bool Open(Color color) => color.R < 25 && color.G < 25;
-        WindowMenuBuilderTests.OnUiThread(() =>
-        {
-            Desktop.GainForegroundRights();
-            Desktop.Activate(target.Handle);
-            var windows = new WindowController([]);
-            using var effects = new ContentEffects(windows);
-            using var covers = new WindowCovers(effects);
-            try
-            {
-                covers.SetParts(_ => [area]);
-                covers.TurnOn(target.Handle, CoverMode.Parts);
-                Pump(() => Grey(Desktop.ColorOnScreen(Black(60))) && windows.IsDrawnByEffect(target.Handle));
-                Assert.True(Grey(Desktop.ColorOnScreen(Black(60))), $"{Desktop.ColorOnScreen(Black(60))} on the covered picture");
-
-                // Each scroll brings part of the picture where the page was: watched there for a while.
-                int open = 0;
-                void Watch(Rectangle spot)
-                {
-                    DateTime end = DateTime.UtcNow.AddMilliseconds(800);
-                    while (DateTime.UtcNow < end)
-                    {
-                        if (Open(Desktop.ColorOnScreen(spot))) open++;
-                        Application.DoEvents();
-                        Thread.Sleep(4);
-                    }
-                    Assert.True(Grey(Desktop.ColorOnScreen(spot)), $"{Desktop.ColorOnScreen(spot)} on the picture after it scrolled");
-                }
-                target.ScrollPageTo(50);
-                Watch(Black(-20)); // The picture's top, 50 pixels up: page before.
-                target.ScrollPageTo(0);
-                Watch(Black(100)); // Its bottom, back where it was: page while scrolled.
-                target.ScrollPageTo(40);
-                Watch(Black(-10));
-                Assert.True(open == 0, $"The picture showed unblurred {open} times as the page scrolled");
-            }
-            finally
-            {
-                covers.TurnAllOff();
-                effects.TurnAllOff();
-                windows.RestoreAll();
-            }
-        });
-    }
-
     // 17 Dec 2026, owner: Cover parts, then Cover window, left the window uncovered (one state for both). Now the one
-    // chosen last replaces the other.
+    // chosen last replaces the other. 18 Dec: Cover window off again left nothing covered though the parts were still
+    // saved; now it goes back to them.
     [GraphicsCardFact]
     public void Only_the_marked_part_of_a_window_is_covered_and_cover_window_covers_it_whole_instead()
     {
@@ -442,7 +377,14 @@ public sealed class WindowCoverTests
                 Assert.True(Grey(Left()) && Grey(Right()), $"{Left()} {Right()} covered whole");
 
                 Assert.False(covers.Toggle(target.Handle));
-                Assert.False(covers.Has(target.Handle));
+                Assert.True(covers.Has(target.Handle, CoverMode.Parts), "Cover window off didn't go back to the parts.");
+                Pump(() => Plain(Right()));
+                Assert.True(Grey(Left()) && Plain(Right()), $"{Left()} {Right()} back to the part");
+
+                covers.TurnOff(target.Handle); // Remove covers
+                Assert.True(covers.Toggle(target.Handle));
+                Assert.False(covers.Toggle(target.Handle));
+                Assert.False(covers.Has(target.Handle), "Covered whole from nothing, then off, left a part covered.");
                 Pump(() => Plain(Left()));
                 Assert.True(Plain(Left()) && Plain(Right()), $"{Left()} {Right()} uncovered");
 

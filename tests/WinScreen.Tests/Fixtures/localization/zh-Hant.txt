@@ -113,7 +113,7 @@ common.yes B5141D3D19E9A048
 covers.covered DFB95068E7630CCA
 covers.off B747BBA12096226C
 covers.on 64093FBE8379B7CC
-covers.parts.instructions E064ABC0C6F0C92B
+covers.parts.instructions 2FE2EF32A58CAC28
 covers.privacy A4CC6B6B5B4BC4B1
 covers.privacy.hint 57752EBBAA0CB1DA
 covers.remove A3C8A001DC957433
@@ -267,7 +267,7 @@ glassLevels.title 161C1BF9D4163ED0
 hotkeys.conflict 311F9E20464E06CC
 hotkeys.modifierRequired 2FBCFBE92D0FC5AF
 hotkeys.someUnavailable 0FA7F717D2B4CC07
-keptAreas.instructions E88C13988D2C9006
+keptAreas.instructions 3DE6574EB0BDBC4C
 keptAreas.title E4C0A08BBBEA879F
 menu.effects 86A00CF74253C265
 menu.group.picture B90F189884391D16
@@ -570,6 +570,13 @@ settings.backgrounds.window.title AE5D4668F61B7F19
 settings.backgrounds.windowName 61C5B57D09FCB145
 settings.backgrounds.windowPreview 17CF01DE9932BAE6
 settings.backgrounds.withSound 239CF820AAEF7DF7
+settings.coverBlur.help AEB2B0CF3A350608
+settings.coverBlur.preview 8554930F569E2699
+settings.coverBlur.sample 38373E0411009AED
+settings.coverBlur.strength BA7949347CA7BD47
+settings.coverBlur.tint 61480AA7FCBBCF7B
+settings.coverBlur.tintAmount AC1963A0F149021C
+settings.coverBlur.title 062192BECB64EBCD
 settings.coveredAreas.help B454115FE922EF92
 settings.coveredAreas.list D829284A6D17F23F
 settings.coveredAreas.title C7165A811F714B5B
@@ -620,7 +627,7 @@ settings.help 6D3C9336BF4CA6EF
 settings.help.about FC45147B93BB19A8
 settings.hotkeys.captureHelp D91DD91C455200B8
 settings.keptAreas.empty ABB8BDE25543E3E3
-settings.keptAreas.help 292812E0EB384F03
+settings.keptAreas.help 66BC5A4B98DAFA09
 settings.keptAreas.list 6A7EA9BCADEC95D4
 settings.keptAreas.title D0E13EFC149AFFC9
 settings.language DF028FD6BD35363E

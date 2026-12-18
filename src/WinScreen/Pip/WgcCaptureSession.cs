@@ -28,6 +28,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
         public Rectangle[] Covers { get; init; } = [];
         // In the capture's pixels too: several parts side by side, or none.
         public Rectangle[] Areas { get; init; } = [];
+        public Settings.CoverLook CoverLook { get; init; } = Settings.CoverLook.Default;
     }
     private readonly object _captureGate = new(), _viewGate = new();
     private readonly LatestFrame<Frame> _frames = new();
@@ -99,6 +100,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
     public void SetTurn(ViewTurn turn) => Change(v => v with { Turn = turn });
     public void SetLook(ViewLook look) => Change(v => v with { Look = look });
     public void SetCovers(Rectangle[] covers) => Change(v => v with { Covers = covers });
+    public void SetCoverLook(Settings.CoverLook look) => Change(v => v with { CoverLook = look });
     public void SetAreas(Rectangle[] areas) => Change(v => v with { Areas = areas });
 
     // The frame the view shows (frozen or not), covers included; null once the capture has ended.
@@ -268,7 +270,7 @@ internal sealed class WgcCaptureSession : IPipCaptureBackend
                 bool sourcePaused = _source.IsMinimized;
                 if (sourcePaused) waitingSince = Stopwatch.GetTimestamp();
                 bool ready = renderer.ReadyForWork(), submitted = false;
-                if (renderer.SetCovers(view.Covers)) { submitted = true; needsPresent = true; recordPending = true; }
+                if (renderer.SetCovers(view.Covers, view.CoverLook)) { submitted = true; needsPresent = true; recordPending = true; }
                 // Retain the capture buffer until EndWork has flushed its copy commands.
                 Frame? taken = ready ? _frames.Take() : null;
                 // A session started while frozen still takes its first frame, so there is a picture to keep.

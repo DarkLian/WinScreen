@@ -12,7 +12,6 @@ public sealed class KeptAreaOverlay : Form
     private static readonly Color Blue = Color.FromArgb(79, 140, 255);
     private readonly Color Accent = Blue;
     private readonly string _instructions = T("keptAreas.instructions");
-    private readonly bool _hints = true;
 
     private readonly Rectangle _covers;
     private readonly List<Rectangle> _areas;
@@ -21,8 +20,6 @@ public sealed class KeptAreaOverlay : Form
     private bool _pressed;
     private bool _finished;
     private Rectangle _selection;
-    private Rectangle _hint;
-    private ElementFinder? _finder;
     private CropOverlay.Instructions? _words;
 
     public KeptAreaOverlay(Rectangle frame, IEnumerable<Rectangle> areas, int most)
@@ -43,16 +40,13 @@ public sealed class KeptAreaOverlay : Form
         Bounds = frame;
     }
 
-    // Marking something else the same way, such as a view's covers: its own words and fill. Highlighted parts only over
-    // a window itself (a window's covers); over a view or the screen they would be the parts of whatever is under it.
-    internal KeptAreaOverlay(Rectangle frame, IEnumerable<Rectangle> areas, int most, string title, string instructions, Color fill,
-        bool hints = false)
+    // Marking something else the same way, such as a view's covers: its own words and fill.
+    internal KeptAreaOverlay(Rectangle frame, IEnumerable<Rectangle> areas, int most, string title, string instructions, Color fill)
         : this(frame, areas, most)
     {
         Text = title;
         _instructions = instructions;
         Accent = fill;
-        _hints = hints;
     }
 
     // The areas when the person is done; never raised for Esc.
@@ -68,26 +62,6 @@ public sealed class KeptAreaOverlay : Form
         catch (WindowOperationException) { TopMost = true; }
         _words = new CropOverlay.Instructions(this, _instructions);
         _words.ShowOver(_covers);
-        if (!_hints) return;
-        _finder = new ElementFinder(Handle);
-        _finder.Found += ShowHint;
-    }
-
-    private void ShowHint(FoundElement? found)
-    {
-        if (IsDisposed || !IsHandleCreated)
-            return;
-        BeginInvoke(() =>
-        {
-            if (IsDisposed) return;
-            Rectangle hint = found?.Bounds is { } rectangle
-                ? Rectangle.Intersect(new Rectangle(rectangle.Location - (Size)_covers.Location, rectangle.Size), ClientRectangle)
-                : Rectangle.Empty;
-            if (_pressed || hint == _hint)
-                return;
-            _hint = hint;
-            Invalidate();
-        });
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -113,12 +87,6 @@ public sealed class KeptAreaOverlay : Form
             // The border too: a cover's fill is as black as the overlay, so it alone shows nothing.
             e.Graphics.FillRectangle(brush, _selection);
             if (_selection.Width > 0 && _selection.Height > 0) e.Graphics.DrawRectangle(pen, _selection);
-            return;
-        }
-        if (_hint.Width > 0 && _hint.Height > 0 && !_areas.Any(area => area.Contains(_hint)))
-        {
-            using var outline = new Pen(Accent, 2) { Alignment = System.Drawing.Drawing2D.PenAlignment.Inset };
-            e.Graphics.DrawRectangle(outline, _hint);
         }
     }
 
@@ -142,11 +110,7 @@ public sealed class KeptAreaOverlay : Form
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (!_pressed)
-        {
-            _finder?.Ask(PointToScreen(e.Location));
-            return;
-        }
+        if (!_pressed) return;
         _selection = Rectangle.Intersect(PipGeometry.Between(_dragStart, e.Location), ClientRectangle);
         Invalidate();
     }
@@ -168,12 +132,10 @@ public sealed class KeptAreaOverlay : Form
             Add(dragged);
             return;
         }
-        // A click on a marked area takes it away; elsewhere it takes the highlighted part.
+        // A click on a marked area takes it away.
         int marked = _areas.FindLastIndex(area => area.Contains(at));
         if (marked >= 0)
             _areas.RemoveAt(marked);
-        else if (_hint.Width >= SmallestSide && _hint.Height >= SmallestSide)
-            Add(_hint);
     }
 
     private void Add(Rectangle area)
@@ -211,8 +173,6 @@ public sealed class KeptAreaOverlay : Form
             return;
         _finished = true;
         Finishing = keep;
-        _finder?.Dispose();
-        _finder = null;
         _words?.Close();
         Close();
         if (keep)

@@ -18,7 +18,8 @@ namespace WinScreen.Pip;
 internal static class ViewPicture
 {
     // whole's top-left pixel is at origin in the source's pixels; shown and covers are in those pixels too.
-    internal static Bitmap? Compose(Bitmap whole, Point origin, Rectangle shown, IReadOnlyList<Rectangle> covers, ViewTurn turn)
+    internal static Bitmap? Compose(Bitmap whole, Point origin, Rectangle shown, IReadOnlyList<Rectangle> covers, ViewTurn turn,
+        Settings.CoverLook coverLook)
     {
         Rectangle part = Rectangle.Intersect(shown with { X = shown.X - origin.X, Y = shown.Y - origin.Y },
             new Rectangle(Point.Empty, whole.Size));
@@ -27,7 +28,7 @@ internal static class ViewPicture
         try
         {
             // Blurred again even when the capture's frame has them: covers changed just before it was read are in too.
-            CoverBlur.Blur(picture, covers.Select(cover => cover with { X = cover.X - origin.X - part.X, Y = cover.Y - origin.Y - part.Y }));
+            CoverBlur.Blur(picture, covers.Select(cover => cover with { X = cover.X - origin.X - part.X, Y = cover.Y - origin.Y - part.Y }), 1, coverLook);
             Turn(picture, turn);
             return picture;
         }

@@ -15,8 +15,8 @@ using WinScreen.Settings;
 
 namespace WinScreen.SettingsApp.Pages;
 
-// Apps, then the Background, Glass and Dark mode of the one chosen in their list, what is the same for every app, and
-// Areas to keep. The editing itself is EffectsEditor's.
+// Apps, then the Background, Glass and Dark mode of the one chosen in their list, what is the same for every app,
+// Areas to keep, Cover blur and Areas to cover. The editing itself is EffectsEditor's.
 public sealed partial class EffectsPage : UserControl, ISettingsPage
 {
     // The window the preview stands for, for fits that keep a picture's own size: 1280 wide, as the old window's.
@@ -87,6 +87,8 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         (UiText.T("settings.backgrounds.soundInFront"), SoundInFront),
         (UiText.T("settings.backgrounds.pauseFullScreen"), PauseFullScreen), (UiText.T("settings.backgrounds.pauseSaver"), PauseSaver),
         (UiText.T("settings.keptAreas.title"), KeptList),
+        (UiText.T("settings.coverBlur.strength").TrimEnd(':', '：'), BlurStrength), (UiText.T("settings.coverBlur.tint").TrimEnd(':', '：'), TintBox),
+        (UiText.T("settings.coverBlur.tintAmount").TrimEnd(':', '：'), TintAmount),
         (UiText.T("settings.coveredAreas.title"), CoveredList),
     ];
 
@@ -213,6 +215,17 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         SoundInFront.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { SoundOnlyInFront = SoundInFront.IsOn });
         PauseFullScreen.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { PauseInFullScreen = PauseFullScreen.IsOn });
         PauseSaver.Toggled += (_, _) => Change(settings => settings.Backgrounds = settings.Backgrounds with { PauseOnBatterySaver = PauseSaver.IsOn });
+        BlurStrength.Changed += value => ChangeBlur(effects => effects with { CoverStrengthPercent = value });
+        TintAmount.Changed += value => ChangeBlur(effects => effects with { CoverTintPercent = value });
+        TintBox.TextChanged += (_, _) =>
+        {
+            if (!_loading && ColorText.Parse(TintBox.Text) is { } color) ChangeBlur(effects => effects with { CoverTintHex = ColorText.Hex(color) });
+        };
+        TintColors.Click += async (_, _) =>
+        {
+            if (await Dialogs.PickColor(this, ColorText.Parse(TintBox.Text) ?? System.Drawing.Color.Black) is { } picked) TintBox.Text = ColorText.Hex(picked);
+        };
+        BlurSample.SizeChanged += (_, _) => ShowBlur();
 
         KeptList.SelectionChanged += (_, _) => RemoveKept.IsEnabled = KeptList.SelectedIndex >= 0;
         KeptList.KeyDown += (_, args) =>
@@ -527,6 +540,60 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         SoundInFront.IsOn = settings.Backgrounds.SoundOnlyInFront;
         PauseFullScreen.IsOn = settings.Backgrounds.PauseInFullScreen;
         PauseSaver.IsOn = settings.Backgrounds.PauseOnBatterySaver;
+        CoverLook look = settings.Effects.Cover;
+        BlurStrength.Value = look.StrengthPercent;
+        TintAmount.Value = look.TintPercent;
+        if (ColorText.Parse(TintBox.Text) != look.Tint) TintBox.Text = ColorText.Hex(look.Tint);
+        ShowBlur();
+    }
+
+    // Only the swatch and the preview: a slider being dragged is never set from here.
+    private void ChangeBlur(Func<EffectPreferences, EffectPreferences> change)
+    {
+        if (_loading) return;
+        Change(settings => settings.Effects = change(settings.Effects));
+        ShowBlur();
+    }
+
+    private int _blurShown;
+
+    // The sample's right part blurred on the processor as covers blur at this display's scaling: the same steps as the
+    // graphics card's blur, so close to what covers show.
+    private async void ShowBlur()
+    {
+        int asked = ++_blurShown;
+        CoverLook look = _session.Draft.Current.Effects.Cover;
+        TintSwatch.Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, look.Tint.R, look.Tint.G, look.Tint.B));
+        if (BlurSample.XamlRoot is not { } root || BlurSample.ActualWidth < 1) return;
+        try
+        {
+            var render = new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
+            await render.RenderAsync(BlurSample);
+            if (asked != _blurShown) return;
+            byte[] bytes = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.ToArray(await render.GetPixelsAsync());
+            if (asked != _blurShown) return;
+            int width = render.PixelWidth, height = render.PixelHeight;
+            if (width < 2 || height < 2 || bytes.Length < width * height * 4) return;
+            int[] pixels = new int[width * height];
+            Buffer.BlockCopy(bytes, 0, pixels, 0, pixels.Length * 4);
+            int left = (int)Math.Round(width * (1 - BlurShown.Width / BlurSample.ActualWidth));
+            var part = new System.Drawing.Rectangle(left, 0, width - left, height);
+            CoverPixels.Blur(pixels, width, height, width, part, (float)root.RasterizationScale, look);
+            var shown = new Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap(part.Width, part.Height);
+            using (Stream into = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsStream(shown.PixelBuffer))
+                for (int y = 0; y < part.Height; y++)
+                {
+                    byte[] row = new byte[part.Width * 4];
+                    Buffer.BlockCopy(pixels, (y * width + left) * 4, row, 0, row.Length);
+                    into.Write(row);
+                }
+            shown.Invalidate();
+            BlurShown.Source = shown;
+        }
+        catch (Exception failure) when (failure is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            Diagnostics.Log.Swallowed(failure);
+        }
     }
 
     private void ShowCovered()

@@ -33,7 +33,7 @@ public sealed class ViewPictureTests
         var origin = new Point(100, 50);
         var shown = new Rectangle(105, 53, 23, 17);
         var cover = new Rectangle(110, 60, 6, 5);
-        using Bitmap picture = ViewPicture.Compose(whole, origin, shown, [cover, new Rectangle(0, 0, 5, 5)], turn)!;
+        using Bitmap picture = ViewPicture.Compose(whole, origin, shown, [cover, new Rectangle(0, 0, 5, 5)], turn, CoverLook.Default)!;
         Assert.Equal(turn.Oriented(shown.Size), picture.Size);
         int kept = 0, coveredPixels = 0;
         for (int y = 0; y < shown.Height; y++)
@@ -56,9 +56,9 @@ public sealed class ViewPictureTests
     public void A_part_beyond_the_frame_is_cut_to_it_and_none_at_all_gives_no_picture()
     {
         using Bitmap whole = Patterned(20, 10);
-        using Bitmap? cut = ViewPicture.Compose(whole, Point.Empty, new Rectangle(15, 5, 20, 20), [], ViewTurn.Upright);
+        using Bitmap? cut = ViewPicture.Compose(whole, Point.Empty, new Rectangle(15, 5, 20, 20), [], ViewTurn.Upright, CoverLook.Default);
         Assert.Equal(new Size(5, 5), cut!.Size);
-        Assert.Null(ViewPicture.Compose(whole, Point.Empty, new Rectangle(30, 30, 5, 5), [], ViewTurn.Upright));
+        Assert.Null(ViewPicture.Compose(whole, Point.Empty, new Rectangle(30, 30, 5, 5), [], ViewTurn.Upright, CoverLook.Default));
     }
 
     [Fact]

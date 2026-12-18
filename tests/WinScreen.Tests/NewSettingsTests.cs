@@ -1100,6 +1100,41 @@ public sealed class NewSettingsTests : IDisposable
         Found(window, English("settings.keptAreas.empty"));
     }
 
+    // 18 Dec 2026, owner: blur settings with a live preview. A full red tint shows in the preview's covered part, and
+    // the strength slider moved with the keyboard is saved.
+    [Fact]
+    public void The_cover_blur_preview_shows_its_tint_and_the_strength_is_saved()
+    {
+        var settings = new AppSettings();
+        settings.Effects = settings.Effects with { CoverTintHex = "#FF0000", CoverTintPercent = 100 };
+        if (!Started(settings)) return;
+        (_, nint window) = OpenSettings();
+        Desktop.GainForegroundRights();
+        Desktop.Activate(window);
+        Click(window, Control(window, English("settings.backgrounds")));
+        Rectangle strength = Shown(window, English("settings.coverBlur.strength")).Bounds;
+        Rectangle preview = Found(window, English("settings.coverBlur.preview")).Bounds;
+        Color Covered() => Desktop.ColorOnScreen(new Rectangle(preview.X + preview.Width / 2, preview.Y + preview.Height / 2, 1, 1));
+        Assert.True(Desktop.WaitFor(() => Covered() is { R: > 230, G: < 25, B: < 25 }, 3000), $"{Covered()} in the preview's covered part");
+        SaveLook(window, "new-settings-cover-blur-tinted");
+        Rectangle amount = Shown(window, English("settings.coverBlur.tintAmount")).Bounds;
+        Click(window, amount);
+        Thread.Sleep(300); // The slider takes the keyboard a moment after the click.
+        Desktop.Press(Keys.Home);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Effects.CoverTintPercent == 0, 3000), $"The tint amount wasn't saved: {AppSettings.Load(SettingsFile).Effects.CoverTintPercent}, slider at {amount}.");
+        // Untinted, the blur of a white page with dark text is light grey, never the red.
+        preview = Found(window, English("settings.coverBlur.preview")).Bounds;
+        Assert.True(Desktop.WaitFor(() => Covered() is { R: > 150, G: > 150, B: > 150 }, 3000), $"{Covered()} in the preview untinted");
+        SaveLook(window, "new-settings-cover-blur");
+        strength = Shown(window, English("settings.coverBlur.strength")).Bounds;
+        Click(window, strength);
+        Thread.Sleep(300); // The slider takes the keyboard a moment after the click.
+        Desktop.Press(Keys.Home);
+        Assert.True(Desktop.WaitFor(() => AppSettings.Load(SettingsFile).Effects.CoverStrengthPercent == 0, 3000), "The strength wasn't saved.");
+        Thread.Sleep(500);
+        SaveLook(window, "new-settings-cover-blur-light");
+    }
+
     private static Point PageMiddle(nint window)
     {
         Assert.True(User32.GetWindowRect(window, out Rect frame));

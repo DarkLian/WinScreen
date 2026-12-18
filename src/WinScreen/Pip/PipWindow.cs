@@ -229,6 +229,7 @@ public sealed partial class PipWindow : Form
             if (!FollowScreenCapture()) Problem?.Invoke(T("errors.pip.screenUnsupported"));
             _thumbnail.Problem += text => Problem?.Invoke(text);
             _thumbnail.SetLook(_look);
+            _thumbnail.SetCoverLook(CoverLook);
             _thumbnail.Watch(_changeAlert);
             OpenInFreeSpot(_thumbnail);
             ApplyClickThrough();
@@ -439,6 +440,7 @@ public sealed partial class PipWindow : Form
             _thumbnail = new PipBackendSelector(_origin, Handle, BackendPreferences());
             _thumbnail.Problem += text => Problem?.Invoke(text);
             _thumbnail.SetLook(_look);
+            _thumbnail.SetCoverLook(CoverLook);
             _thumbnail.Watch(_changeAlert);
             // A new capture starts on Windows' thumbnail, which shows upright; the turn comes back once capture draws.
             if (!_appliedTurn.IsUpright)

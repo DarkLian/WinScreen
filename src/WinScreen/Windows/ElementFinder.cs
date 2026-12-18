@@ -14,8 +14,8 @@ internal sealed unsafe class ElementFinder : IDisposable
     private const uint InProcessServer = 1;
 
     // Places in the COM tables of IUIAutomation, IUIAutomationTreeWalker and IUIAutomationElement.
-    private const int CompareElements = 3, ElementFromHandle = 6, ControlViewWalker = 14, FirstChild = 4, NextSibling = 6, ControlType = 21,
-        AutomationId = 29, ClassName = 30, BoundingRectangle = 43;
+    private const int ElementFromHandle = 6, ControlViewWalker = 14, FirstChild = 4, NextSibling = 6, ControlType = 21,
+        BoundingRectangle = 43;
 
     private readonly nint _overlay;
     private readonly AutoResetEvent _asked = new(false);
@@ -116,37 +116,6 @@ internal sealed unsafe class ElementFinder : IDisposable
         });
     }
 
-    // Elements from the window's own down to the deepest one at the point, outermost first, for a caller that keeps
-    // some: it releases each. Null when the app didn't answer.
-    internal static List<nint>? ChainAt(nint automation, nint walker, nint window, Point point)
-    {
-        nint element = 0;
-        if (((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)Slot(automation, ElementFromHandle))(automation, window, &element) != 0 ||
-            element == 0)
-            return null;
-        return [element, .. DeepestAt(walker, element, point).Select(step => step.Element)];
-    }
-
-    // The caller releases it.
-    internal static nint ControlWalkerOf(nint automation)
-    {
-        nint walker = 0;
-        return ((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(automation, ControlViewWalker))(automation, &walker) == 0 ? walker : 0;
-    }
-
-    internal static string ClassNameOf(nint element) => Words(element, ClassName);
-
-    internal static string AutomationIdOf(nint element) => Words(element, AutomationId);
-
-    private static string Words(nint element, int slot)
-    {
-        nint words = 0;
-        if (((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(element, slot))(element, &words) != 0 || words == 0)
-            return "";
-        try { return Marshal.PtrToStringBSTR(words); }
-        finally { Marshal.FreeBSTR(words); }
-    }
-
     // The step's held element is released here.
     private static T? Walk<T>(nint window, Func<nint, nint, (nint Held, T? Result)> step)
     {
@@ -176,7 +145,7 @@ internal sealed unsafe class ElementFinder : IDisposable
 
     // The newer object, as PipControlInput uses: only it takes timeouts, and a hung app must not hold the pointer's hint
     // for UI Automation's 20 seconds. The caller releases it.
-    internal static nint CreateAutomation()
+    private static nint CreateAutomation()
     {
         Guid wanted = new("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE"); // IUIAutomation
         Guid newer = new("E22AD333-B25F-460C-83D0-0581107395C9"), older = new("FF48DBA4-60EF-4201-AA87-54103EEF594E");
@@ -208,14 +177,7 @@ internal sealed unsafe class ElementFinder : IDisposable
         return child;
     }
 
-    internal static bool Same(nint automation, nint one, nint other)
-    {
-        int same;
-        return ((delegate* unmanaged[Stdcall]<nint, nint, nint, int*, int>)Slot(automation, CompareElements))(automation, one, other, &same) == 0 &&
-               same != 0;
-    }
-
-    internal static int ControlTypeOf(nint element)
+    private static int ControlTypeOf(nint element)
     {
         int type;
         return ((delegate* unmanaged[Stdcall]<nint, int*, int>)Slot(element, ControlType))(element, &type) == 0 ? type : 0;

@@ -7,7 +7,7 @@ namespace WinScreen.Glass;
 // looks do, so moving, raising or restoring the window, or a page scrolling under a part, never shows it before the
 // covers catch up. Where the window can't be hidden (a view hides it), it covers the parts over the window itself. A
 // window is covered whole (Cover window) or in its app's covered parts (Cover parts), never both: the one asked for last
-// replaces the other.
+// replaces the other, and Cover window off goes back to the parts it replaced.
 internal enum CoverMode { Whole, Parts }
 
 internal sealed class WindowCovers : IDisposable
@@ -15,6 +15,7 @@ internal sealed class WindowCovers : IDisposable
     private readonly ContentEffects _content;
     private WindowController Controller => _content.Windows;
     private readonly Dictionary<nint, CoverMode> _covered = [];
+    private readonly HashSet<nint> _partsUnderWhole = [];
     private readonly Dictionary<nint, ContentOverlay> _alone = [];
     private readonly Dictionary<nint, string> _programs = [];
     private readonly Dictionary<nint, System.Windows.Forms.Timer> _restarting = [];
@@ -84,15 +85,18 @@ internal sealed class WindowCovers : IDisposable
         return frame.IsEmpty ? [] : [new Rectangle(Point.Empty, frame)];
     }
 
-    // Cover window: covered in parts, it is covered whole instead.
+    // Cover window: covered in parts, it is covered whole instead, and back in parts when it is turned off.
     public bool Toggle(nint window)
     {
         if (Has(window, CoverMode.Whole))
         {
-            TurnOff(window);
+            if (_partsUnderWhole.Remove(window) && PartsOf(window).Count > 0) TurnOn(window, CoverMode.Parts);
+            else TurnOff(window);
             return false;
         }
+        bool inParts = Has(window, CoverMode.Parts);
         TurnOn(window, CoverMode.Whole);
+        if (inParts) _partsUnderWhole.Add(window);
         return true;
     }
 
@@ -104,6 +108,7 @@ internal sealed class WindowCovers : IDisposable
         {
             if (now == mode) return;
             _covered[window] = mode;
+            _partsUnderWhole.Remove(window);
             ShowCover(window);
             return;
         }
@@ -126,6 +131,13 @@ internal sealed class WindowCovers : IDisposable
         if (!_covered.ContainsKey(window)) return;
         Forget(window);
         _content.SetCover(window, null);
+    }
+
+    // How covers blur, as Settings sets it; looks' overlays have it from ContentEffects.
+    public void SetCoverLook(Settings.CoverLook look)
+    {
+        _content.CoverLook = look;
+        foreach (ContentOverlay overlay in _alone.Values) overlay.SetCoverLook(look);
     }
 
     public void TurnAllOff()
@@ -172,6 +184,7 @@ internal sealed class WindowCovers : IDisposable
     private bool StartAlone(nint window, ContentOverlay? from = null)
     {
         var overlay = new ContentOverlay(window, ContentLook.None, new ContentLevels(0, 0), cover: CoverOf(window));
+        overlay.SetCoverLook(_content.CoverLook);
         bool handed = from is not null && Controller.HandOver(window, from, overlay, solid => GaveWay(overlay, solid));
         try { overlay.Start(); }
         catch
@@ -316,6 +329,7 @@ internal sealed class WindowCovers : IDisposable
     private void Forget(nint window)
     {
         _covered.Remove(window);
+        _partsUnderWhole.Remove(window);
         _programs.Remove(window);
         _shownForPresses.Remove(window);
         CancelRestart(window);
