@@ -33,12 +33,16 @@ internal sealed class PickerWindow
     {
         _session = session;
         _content = content;
-        Window = new SmallWindow(session, UiText.T("pip.chooseSource"), (480, 460), (380, 320), resizable: true, maximizable: false);
+        // Chosen for a background: windows only, and the choice adds rather than opens.
+        _windowsOnly = content.Title is not null;
+        _openText = _windowsOnly ? UiText.T("common.add") : UiText.T("common.open");
+        Window = new SmallWindow(session, content.Title ?? UiText.T("pip.chooseSource"), (480, 460), (380, 320), resizable: true, maximizable: false);
         Window.SetHeading(null);
 
         foreach (string kind in new[] { UiText.T("pip.sources.window"), UiText.T("pip.sources.displays"), UiText.T("pip.sources.region"), UiText.T("pip.bookmarks.title") })
             _kind.Items.Add(kind);
         _kind.SelectedIndex = WindowKind;
+        if (_windowsOnly) _kind.Visibility = Visibility.Collapsed;
         AutomationProperties.SetName(_kind, UiText.T("pip.sources.kind"));
         _kind.SelectionChanged += (_, _) => { ShowActions(); Fill(); };
 
@@ -104,7 +108,7 @@ internal sealed class PickerWindow
         _preview = Window.AddButton(UiText.T("pip.sources.preview"));
         _preview.Click += (_, _) => Preview();
         Window.AddButton(UiText.T("common.cancel")).Click += (_, _) => Window.Close();
-        _open = Window.AddButton(UiText.T("common.open"), accent: true);
+        _open = Window.AddButton(_openText, accent: true);
         _open.Click += (_, _) => Choose();
 
         Window.Over.KeyDown += (_, args) =>
@@ -123,13 +127,16 @@ internal sealed class PickerWindow
         Fill();
     }
 
+    private readonly bool _windowsOnly;
+    private readonly string _openText;
+
     private bool ChoosingRegion => _kind.SelectedIndex == RegionKind;
 
     private PickerRow? SelectedRow => (_list.SelectedItem as ListViewItem)?.Tag as PickerRow;
 
     private void ShowActions()
     {
-        _open.Content = ChoosingRegion ? UiText.T("pip.sources.selectRegion") : UiText.T("common.open");
+        _open.Content = ChoosingRegion ? UiText.T("pip.sources.selectRegion") : _openText;
         _exact.Visibility = ChoosingRegion ? Visibility.Visible : Visibility.Collapsed;
         _preview.Visibility = ChoosingRegion ? Visibility.Collapsed : Visibility.Visible;
     }

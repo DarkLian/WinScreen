@@ -566,9 +566,7 @@ settings.backgrounds.switch.videoEnds 46FFF066C7444901
 settings.backgrounds.tile 6EA3C1948E8295CC
 settings.backgrounds.title 89DD748442C19485
 settings.backgrounds.videos C9A9639463C21952
-settings.backgrounds.window.help AF48AE4F5C9F50AC
-settings.backgrounds.window.label 0D04BFEB7D64B71C
-settings.backgrounds.window.title B7283E2A89B85B34
+settings.backgrounds.window.title B6F3CC4471855905
 settings.backgrounds.windowName F7219CCDC55CA8EE
 settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE

@@ -2168,55 +2168,15 @@ public sealed partial class PipWindow : Form
 
     private nint _foregroundBefore;
 
-    // A window off the taskbar is out of the switcher too, on Windows 10 and 11. Store apps keep the button Windows
-    // owns, so choosing it shows them.
-    private bool PickedFromTaskbarOrSwitcher(nint before)
-    {
-        // A quick Alt+Tab switches before the switcher shows, so it is never in front: Alt held a moment ago counts.
-        // Windows 10 hands the focus on through its staging window, which can take longer; without Alt it may be a
-        // desktop switch, which isn't a pick.
-        string beforeClass = before != 0 ? WindowInfo.ClassName(before) : "";
-        long sinceAlt = Environment.TickCount64 - Math.Max(_altSeenAt, AltKeyWatch.LastAltAt);
-        bool switcher = SwitcherClasses.Contains(beforeClass) || sinceAlt < AltSwitchGrace ||
-                        beforeClass == "ForegroundStaging" && sinceAlt < AltStagingGrace;
-        Point pointer = Cursor.Position;
-        nint under = User32.GetAncestor(User32.WindowFromPoint(new NativePoint { X = pointer.X, Y = pointer.Y }), User32.GA_ROOT);
-        bool taskbar = under != 0 && TaskbarClasses.Contains(WindowInfo.ClassName(under));
-        if (!switcher && !taskbar) return false;
-        return (User32.GetWindowLongPtr(_source, User32.GWL_EXSTYLE) & User32.WS_EX_TOOLWINDOW) == 0 && !_windows.IsOffTaskbar(_source);
-    }
+    private bool PickedFromTaskbarOrSwitcher(nint before) => OriginalPick.Picked(_source, before, _altSeenAt, _windows);
 
     private long _altSeenAt = long.MinValue / 2;
-    private const long AltSwitchGrace = 400, AltStagingGrace = 2000;
 
-    private static readonly HashSet<string> TaskbarClasses = new(StringComparer.Ordinal)
-        { "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "TaskListThumbnailWnd", "XamlExplorerHostIslandWindow" };
+    private static HashSet<string> TaskbarClasses => OriginalPick.TaskbarClasses;
 
-    private static readonly HashSet<string> SwitcherClasses = new(StringComparer.Ordinal)
-        { "MultitaskingViewFrame", "XamlExplorerHostIslandWindow", "TaskSwitcherWnd" };
+    private static HashSet<string> SwitcherClasses => OriginalPick.SwitcherClasses;
 
-    // The highest window that is shown, can be used and isn't hidden by WinScreen; 0 when none (the desktop takes it).
-    private nint NextWindowForFocus()
-    {
-        const uint GW_CHILD = 5, GW_HWNDNEXT = 2;
-        nint window = User32.GetWindow(User32.GetDesktopWindow(), GW_CHILD);
-        for (int seen = 0; window != 0 && seen < 4096; seen++, window = User32.GetWindow(window, GW_HWNDNEXT))
-        {
-            const long WS_DISABLED = 0x08000000;
-            if (window == _source || window == Handle || !User32.IsWindowVisible(window) || User32.IsIconic(window) ||
-                (User32.GetWindowLongPtr(window, User32.GWL_STYLE) & WS_DISABLED) != 0 ||
-                // Nearly invisible windows, such as a browser's own helpers, never take the focus: given it, Edge put
-                // itself back at its parked place on leaving full screen. A window Glass or Dark draws again does.
-                (_windows.IsHidden(window) || WindowInfo.IsConcealed(window)) && !_windows.IsDrawnByEffect(window))
-                continue;
-            long style = User32.GetWindowLongPtr(window, User32.GWL_EXSTYLE);
-            if ((style & (User32.WS_EX_NOACTIVATE | User32.WS_EX_TOOLWINDOW)) != 0) continue;
-            if (Dwmapi.DwmGetWindowAttribute(window, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) continue;
-            if (!User32.GetWindowRect(window, out Rect bounds) || bounds.Right - bounds.Left < 8 || bounds.Bottom - bounds.Top < 8) continue;
-            return window;
-        }
-        return 0;
-    }
+    private nint NextWindowForFocus() => OriginalPick.NextForFocus(_windows, _source, Handle);
 
     private Guid _awayFrom;
     private bool _minimizedOriginal;

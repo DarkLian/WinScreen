@@ -8,14 +8,31 @@ internal static class BackdropText
     internal static readonly string[] Animations = [".gif"];
     internal static readonly string[] Videos = [".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm"];
 
-    // Another app's window shown live behind Glass: "window:" and the app's name without ".exe".
+    // Another app's window shown live behind Glass: "window:" and the app's name without ".exe", then, for the window
+    // the person chose, "|" and what tells that window apart (WinScreen's, read only by WinScreen; a file name has no
+    // "|"). Once that window is gone, the app's largest window shows.
     internal const string WindowPrefix = "window:";
+
+    private const char WindowMark = '|';
 
     internal static bool IsWindowText(string? file) => file?.TrimStart().StartsWith(WindowPrefix, StringComparison.OrdinalIgnoreCase) == true;
 
-    internal static string WindowProgram(string file) => WithoutExe(file.Trim()[WindowPrefix.Length..]);
+    internal static string WindowProgram(string file)
+    {
+        string rest = file.Trim()[WindowPrefix.Length..];
+        int mark = rest.IndexOf(WindowMark);
+        return WithoutExe(mark < 0 ? rest : rest[..mark]);
+    }
 
-    internal static string WindowText(string program) => WindowPrefix + WithoutExe(program);
+    // What tells the chosen window apart, or null for the app's largest window.
+    internal static string? WindowMarkOf(string file)
+    {
+        int mark = file.IndexOf(WindowMark);
+        return mark < 0 || mark == file.Length - 1 ? null : file[(mark + 1)..].Trim();
+    }
+
+    internal static string WindowText(string program, string? mark = null) =>
+        WindowPrefix + WithoutExe(program) + (string.IsNullOrWhiteSpace(mark) ? "" : WindowMark + mark.Trim());
 
     private static string WithoutExe(string program)
     {

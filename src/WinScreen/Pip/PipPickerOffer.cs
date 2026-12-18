@@ -26,6 +26,9 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
     public required Action<PipSourceBookmark, bool> OpenBookmark { get; init; }
     public required Action<string> Forget { get; init; }
 
+    // Windows only, chosen for this rather than for a view.
+    public string? Title { get; init; }
+
     private bool Helped(PipChoice choice) => choice is { Window: not 0, Device: null } && throughHelper(choice.Window);
 
     // Numbers never come back: a choice from a list shown before this one names nothing.
@@ -42,6 +45,7 @@ internal sealed class PipPickerOffer(Func<nint, bool> allowed, Func<nint, bool> 
             return new PickerRow(row, shown.Name, shown.Detail, width, height);
         }
         PickerRow[] windows = [.. PipSourceList.Windows(allowed).Select(choice => Row(choice))];
+        if (Title is not null) return new PickerContent(windows, [], [], Title);
         PickerRow[] displays = [.. PipSourceList.Screens().Select(choice =>
         {
             Screen? screen = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName == choice.Device);

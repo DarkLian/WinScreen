@@ -45,6 +45,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private int _helperStarts;
     private readonly Glass.ContentEffects _content;
     private readonly Glass.WindowCovers _covers;
+    private readonly Glass.BackgroundWindows _backgroundWindows;
     private readonly Glass.ScreenCovers _screenCovers = new();
     private readonly Glass.EffectLooks _looks;
     private readonly PinBorders _borders = new();
@@ -165,6 +166,9 @@ public sealed partial class TrayApplication : ApplicationContext
         _looks = new Glass.EffectLooks(_windows, _dark, _content, () => _settings.Effects.LayeredGlass,
             window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0);
         _covers = new Glass.WindowCovers(_content);
+        _backgroundWindows = new Glass.BackgroundWindows(_windows, BackgroundWindowsWanted, MayKeepBehindGlass);
+        _backgroundWindows.Problem += text => Alert(T("errors.operation.title"), text);
+        _content.LookStarted += _ => _backgroundWindows.Check();
         _covers.Problem += text => Alert(T("errors.operation.title"), text);
         _covers.Created += handle => _dark.Ignore(handle);
         _screenCovers.Created += handle => _dark.Ignore(handle);
@@ -922,6 +926,7 @@ public sealed partial class TrayApplication : ApplicationContext
             {
                 _content.SoundOnlyInFront = backgrounds.SoundOnlyInFront;
                 _content.SetBackgrounds(backgrounds.For);
+                _backgroundWindows.Check();
             });
         }
         if (Changed(settings => settings.KeptAreas))
@@ -1471,6 +1476,7 @@ public sealed partial class TrayApplication : ApplicationContext
             preview.Close();
             if (!preview.IsDisposed) return;
         }
+        _backgroundWindows.LetGo(window, forGood: false); // The tile hides it now; once it's gone Glass's background hides it again.
         // The tile hides the window, which an effect can't share, so Dark or Glass is off while it's a tile and comes
         // back when the person brings the window back.
         Glass.ContentLook? look = _content.Has(window, Glass.ContentLook.Dark) ? Glass.ContentLook.Dark
@@ -1824,6 +1830,7 @@ public sealed partial class TrayApplication : ApplicationContext
         if (own is null) _ownBackgrounds.Remove(window);
         else _ownBackgrounds[window] = own;
         _content.SetWindowBackground(window, own is null ? null : own.Backdrop ?? new Glass.BackdropSet([]));
+        _backgroundWindows.Check();
     }
 
     // For a window its view keeps hidden, its look is the view's: the panel changes the view, and the window gets the
@@ -1872,6 +1879,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 : dark ? _looks.DarkLook(window) != Glass.EffectLook.None : _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass),
             Showing = () => _content.ShowingAt(window),
             Show = index => _content.ShowBackground(window, index),
+            PickWindow = add => PickBackgroundWindow(add),
         }, _content.HasOwnLevels(window), _content.HasOwnBackground(window), dark);
         panel.FormClosed += (_, _) => { if (_glassLevels == panel) _glassLevels = null; };
         _glassLevels = panel;
@@ -2008,6 +2016,7 @@ public sealed partial class TrayApplication : ApplicationContext
             case SettingsAction.SaveDiagnostics: SaveDiagnostics(); break;
             case SettingsAction.RestartAsAdministrator: RestartAsAdministrator(); break;
             case SettingsAction.OpenPictureFolder when argument is { Length: > 0 } folder: Pip.PictureShelf.OpenFolder(folder); break;
+            case SettingsAction.PickBackgroundWindow: PickBackgroundWindow(item => _settingsHost?.WindowPicked(item)); break;
         }
     }
 
@@ -2196,6 +2205,7 @@ public sealed partial class TrayApplication : ApplicationContext
         _borders.Dispose();
         _screenCovers.Dispose();
         _covers.Dispose();
+        _backgroundWindows.Dispose();
         _dark.Dispose();
         _automaticAnchors.Dispose();
         _recoveryWatcher.Dispose();
@@ -2601,6 +2611,7 @@ public sealed partial class TrayApplication : ApplicationContext
         }
         WindowIdentity identity = WindowIdentity.Capture(window);
         identity.Require();
+        _backgroundWindows.LetGo(window, forGood: false); // The view hides it now; once it closes Glass's background hides it again.
         // Off while the view starts, then on again where it shows: in the view, and on the window if that stays in sight.
         SharedLook carried = LookOfWindow(window) is { } now && _content.Has(window) ? now : new SharedLook(false, false, null, null);
         _content.TurnOff(window);

@@ -354,6 +354,9 @@ internal sealed class SettingsHost : IDisposable
 
     internal void ShowBackgroundOf(string program) => Deliver(new SettingsMessage(SettingsKind.ShowBackground, Text: program));
 
+    // The window chosen for Settings' Add a window, as a background's item.
+    internal void WindowPicked(string item) => Deliver(new SettingsMessage(SettingsKind.WindowPicked, Text: item));
+
     internal void UpdateState(bool ready) => Deliver(new SettingsMessage(SettingsKind.UpdateState, Text: ready ? "ready" : ""));
 
     // Facts in a window of the Settings program, started for it if it isn't running. pressed: the button's index.

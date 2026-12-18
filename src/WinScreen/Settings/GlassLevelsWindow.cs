@@ -13,6 +13,8 @@ internal sealed record GlassPanelActions(Action<AppGlassLevels> LevelsChanged, A
     // Which of the window's pictures and videos shows, or less than 0.
     public Func<int> Showing { get; init; } = () => -1;
     public Action<int> Show { get; init; } = _ => { };
+    // The view picker for a window to add; the item comes back to the callback.
+    public Action<Action<string>> PickWindow { get; init; } = _ => { };
 }
 
 // Changes show on the one window at once and last until it closes; Save keeps them for its app.
@@ -132,7 +134,7 @@ internal sealed class GlassLevelsWindow : ThemedDialog
         var addMenu = new ContextMenuStrip();
         addMenu.Items.Add(T("settings.backgrounds.files"), null, (_, _) => AddFiles());
         addMenu.Items.Add(T("settings.backgrounds.addLink"), null, (_, _) => { if (LinkDialog.Ask(this) is { } address) Add([address]); });
-        addMenu.Items.Add(T("settings.backgrounds.addWindow"), null, (_, _) => { if (WindowDialog.Ask(this) is { } program) Add([program]); });
+        addMenu.Items.Add(T("settings.backgrounds.addWindow"), null, (_, _) => _actions.PickWindow(item => { if (!IsDisposed) Add([item]); }));
         Tray.MenuRenderer.Apply(addMenu);
         Disposed += (_, _) => addMenu.Dispose();
         add.Click += (_, _) => addMenu.Show(add, new Point(0, add.Height));

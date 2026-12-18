@@ -117,6 +117,8 @@ internal static class SettingsKind
     public const string PickerSay = "picker.say";
     // The choice went ahead: the picker closes.
     public const string PickerClose = "picker.close";
+    // Text: a background item for the window chosen in the picker after SettingsAction.PickBackgroundWindow.
+    public const string WindowPicked = "window.picked";
     // Json: AppIcon list for part of an IconsWanted (Id), without the names it has no picture for; Flag: the last part.
     // An app not found gets a stand-in (AppIcon.StandIn), and may be asked for again later.
     public const string Icons = "icons";
@@ -142,8 +144,9 @@ internal sealed record AppIcon(string Name, string Png, bool StandIn = false)
 }
 
 // What "Choose what to show" offers. Row: WinScreen's own number for each; the picker sends back only that, so no
-// window handle from the link ever names what WinScreen opens.
-internal sealed record PickerContent(PickerRow[] Windows, PickerRow[] Displays, PickerRow[] Saved);
+// window handle from the link ever names what WinScreen opens. Title: windows only, chosen for something else than a
+// view (a background), under this title.
+internal sealed record PickerContent(PickerRow[] Windows, PickerRow[] Displays, PickerRow[] Saved, string? Title = null);
 
 // Width and Height: a display's size, for its exact area.
 internal sealed record PickerRow(int Row, string Name, string Detail, int Width = 0, int Height = 0);
@@ -180,4 +183,6 @@ internal static class SettingsAction
     public const string Import = "import";
     public const string Export = "export";
     public const string OpenPictureFolder = "openPictureFolder";
+    // The picker, windows only; the window chosen comes back as WindowPicked.
+    public const string PickBackgroundWindow = "pickBackgroundWindow";
 }

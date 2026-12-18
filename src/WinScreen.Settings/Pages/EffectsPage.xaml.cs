@@ -9,6 +9,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.System;
 using WinScreen.Glass;
+using WinScreen.Link;
 using WinScreen.Localization;
 using WinScreen.Settings;
 
@@ -147,10 +148,15 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         {
             if (await Dialogs.Link(this) is { } link) Edit(() => _editor.AddItem(link));
         };
-        AddWindow.Click += async (_, _) =>
+        // Chosen in WinScreen's picker, which knows the windows; the item comes back for the app shown now.
+        AddWindow.Click += (_, _) => _session.Send(new SettingsMessage(SettingsKind.Run, Text: SettingsAction.PickBackgroundWindow));
+        void Picked(SettingsMessage message)
         {
-            if (await Dialogs.Window(this) is { } window) Edit(() => _editor.AddItem(window));
-        };
+            if (message.Kind == SettingsKind.WindowPicked && message.Text is { } window && BackdropText.IsWindowText(window) && _backgroundOn)
+                Edit(() => _editor.AddItem(window));
+        }
+        Loaded += (_, _) => _session.Received += Picked;
+        Unloaded += (_, _) => _session.Received -= Picked;
         RemoveItem.Click += (_, _) => Edit(_editor.RemoveItem);
         ItemUp.Click += (_, _) => Edit(() => _editor.MoveItem(-1));
         ItemDown.Click += (_, _) => Edit(() => _editor.MoveItem(1));

@@ -306,6 +306,7 @@ public sealed partial class TrayApplication
         }
 
         bool restored = true;
+        _backgroundWindows.LetGo(window, forGood: true);
         _puttingBack++;
         try
         {
@@ -331,6 +332,7 @@ public sealed partial class TrayApplication
         else _helper?.Send(new HelperLink.Message(HelperLink.Run, (int)AppCommand.RestoreAll));
 
         int failed = 0;
+        _backgroundWindows.LetGoAll();
         _puttingBack++;
         try
         {
@@ -353,6 +355,7 @@ public sealed partial class TrayApplication
     private bool TakeEverythingAwayForExit()
     {
         SaveEffects();
+        _backgroundWindows.LetGoAll();
         _puttingBack++;
         try
         {

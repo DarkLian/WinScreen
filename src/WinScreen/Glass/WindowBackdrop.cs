@@ -6,12 +6,14 @@ using WinScreen.Windows;
 
 namespace WinScreen.Glass;
 
-// Another app's window, live behind Glass: its largest window on screen, captured on the effect's own device at the
-// window's own pace. A window a view keeps hidden still draws, so it can play behind Glass while out of sight. Looked
-// for again every two seconds while that app has no such window, and once the one shown is minimized, hidden or moved
-// to another desktop; until another is found the last frame stays.
-internal sealed class WindowBackdrop(string program, nint own) : Backdrop
+// Another app's window, live behind Glass: the window the person chose (BackgroundWindows keeps it out of sight,
+// parked, where it still draws), or once that is gone the app's largest window on screen, captured on the effect's own
+// device at the window's own pace. Looked for again every two seconds while there is none, and once the one shown is
+// minimized, hidden or moved to another desktop; until another is found the last frame stays.
+internal sealed class WindowBackdrop(string file, nint own) : Backdrop
 {
+    private readonly string _program = BackdropText.WindowProgram(file);
+
     private const int LookAgainMilliseconds = 2000, CheckMilliseconds = 500;
     private nint _window;
     private long _lookedAt = long.MinValue / 2, _checkedAt = long.MinValue / 2;
@@ -41,7 +43,10 @@ internal sealed class WindowBackdrop(string program, nint own) : Backdrop
         {
             if (Environment.TickCount64 - _lookedAt < LookAgainMilliseconds) return false;
             _lookedAt = Environment.TickCount64;
-            if (Find(program, own) is not { } found) return false;
+            // The chosen window, waited for while it is minimized (it is restored as it is hidden), never swapped for another.
+            nint? chosen = BackgroundWindows.Chosen(file);
+            if (chosen == own) chosen = null;
+            if ((chosen is { } window ? WindowStack.Shown(window) ? window : null : Find(_program, own)) is not { } found) return false;
             StartCapture(device, found);
         }
         Direct3D11CaptureFrame? next = null;

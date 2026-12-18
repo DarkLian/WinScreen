@@ -156,7 +156,7 @@ internal abstract class Backdrop : IDisposable
     // own: the window under Glass, never shown behind itself.
     public static Backdrop Open(BackdropChoice item, bool once = false, nint own = 0)
     {
-        if (BackdropText.IsWindowText(item.File)) return new WindowBackdrop(BackdropText.WindowProgram(item.File), own);
+        if (BackdropText.IsWindowText(item.File)) return new WindowBackdrop(item.File.Trim(), own);
         if (item.IsVideo) return new VideoBackdrop(item.File.Trim(), once, item.Speed);
         if (item.IsLink) return new LinkedPicture(item);
         return new OpeningPicture(item);
