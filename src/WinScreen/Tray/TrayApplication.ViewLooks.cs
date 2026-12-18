@@ -51,6 +51,9 @@ public sealed partial class TrayApplication
     {
         if (LookHolderOf(window) is { } view)
         {
+            // Without a graphics card Glass is the window's own colour key, which a view can't show: as before, the
+            // window is shown first.
+            if (!view.UnderGlass && !Glass.ContentOverlay.GraphicsCardPresent) throw new WindowOperationException(Localization.UiText.T("errors.window.showFirst"));
             if (!view.UnderGlass && !view.CanHaveGlass) throw new WindowOperationException(Localization.UiText.T("errors.pip.glassNeedsCapture"));
             if (!view.UnderGlass) view.SetDark(false);
             _content.Toggle(view.Handle, Glass.ContentLook.Glass);
@@ -72,9 +75,10 @@ public sealed partial class TrayApplication
     private void ShowOnView(PipWindow view, SharedLook look, bool exactly)
     {
         if (!look.Any && !exactly) return;
+        // First: turning Glass off forgets the view's own levels and background.
+        if (view.UnderGlass && !look.Glass) _content.TurnOff(view.Handle);
         _content.SetWindowLevels(view.Handle, look.Levels);
         SetWindowBackground(view.Handle, look.Background);
-        if (look.Dark && view.UnderGlass || !look.Glass && view.UnderGlass) _content.TurnOff(view.Handle);
         if (view.Look.Dark != look.Dark) view.SetDark(look.Dark);
         else view.FollowDarkLevels();
         try
@@ -105,7 +109,9 @@ public sealed partial class TrayApplication
         {
             nint window = view.SourceWindow;
             SharedLook look = LookOfWindow(window);
-            if (!look.Any) return;
+            // Glass without a graphics card (the window's colour key) stays on the window, as it did before views
+            // shared looks.
+            if (!look.Any || look.Glass && !Glass.ContentOverlay.GraphicsCardPresent) return;
             ShowOnView(view, look, exactly: false);
             try { _looks.TurnOff(window); }
             catch (Exception failure) when (IsExpected(failure)) { Diagnostics.Log.Swallowed(failure); }
@@ -115,8 +121,15 @@ public sealed partial class TrayApplication
         {
             if (_puttingBack > 0 || !view.IsHandleCreated) return;
             SharedLook look = LookOfView(view);
-            GiveToWindow(view.SourceWindow, look);
-            if (look.Any) Diagnostics.Log.Event("view.gaveLook", ("dark", look.Dark), ("glass", look.Glass));
+            if (!look.Any) return;
+            nint window = view.SourceWindow;
+            // Once the view's own step is over: it may be closing, and checks the window as it does.
+            _toolbar.BeginInvoke(() =>
+            {
+                if (_puttingBack > 0 || LookHolderOf(window) is not null) return;
+                GiveToWindow(window, look);
+                Diagnostics.Log.Event("view.gaveLook", ("dark", look.Dark), ("glass", look.Glass));
+            });
         };
     }
 

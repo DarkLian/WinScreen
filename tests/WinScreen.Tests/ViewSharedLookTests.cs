@@ -150,20 +150,31 @@ public sealed class ViewSharedLookTests(Xunit.Abstractions.ITestOutputHelper out
 
             PipWindow view = OpenView(app, window, pump);
             Assert.True(Desktop.WaitFor(() => view.UnderGlass, 3000, () => pump(20)), "The view didn't take its window's Glass.");
+            output.WriteLine($"view: {view.StateDescription}; levels {app.Content.OwnLevelsOf(view.Handle)}; window glass {app.Glassy(window)}");
             Assert.False(app.Glassy(window));
             Assert.Equal(own, app.Content.OwnLevelsOf(view.Handle));
 
-            // Dark asked for on the window replaces Glass in the view, as it would on the window.
-            app.Run(AppCommand.ToggleDark, window);
-            Assert.True(view.Look.Dark && !view.UnderGlass, $"dark {view.Look.Dark}, glass {view.UnderGlass}");
-            app.Run(AppCommand.ToggleGlass, window);
-            Assert.True(view.UnderGlass && !view.Look.Dark, $"dark {view.Look.Dark}, glass {view.UnderGlass}");
-
+            // Shown, hidden and shown again: the levels go with the look each way.
             view.SetOriginalHidden(false);
             pump(800);
             Assert.True(app.Glassy(window), "The window shown again didn't get its Glass back.");
             Assert.Equal(own, app.Content.OwnLevelsOf(window));
             Assert.True(view.UnderGlass);
+            view.SetOriginalHidden(true);
+            pump(800);
+            Assert.True(view.UnderGlass && !app.Glassy(window), view.StateDescription);
+            Assert.Equal(own, app.Content.OwnLevelsOf(view.Handle));
+            view.SetOriginalHidden(false);
+            pump(800);
+            Assert.True(app.Glassy(window));
+            Assert.Equal(own, app.Content.OwnLevelsOf(window));
+
+            // Dark asked for on the window replaces Glass in both, as it would on the window alone (which starts its
+            // levels afresh too).
+            app.Run(AppCommand.ToggleDark, window);
+            Assert.True(view.Look.Dark && !view.UnderGlass && app.Dark(window), $"dark {view.Look.Dark}, glass {view.UnderGlass}");
+            app.Run(AppCommand.ToggleGlass, window);
+            Assert.True(view.UnderGlass && !view.Look.Dark && app.Glassy(window), $"dark {view.Look.Dark}, glass {view.UnderGlass}");
 
             // Restore window takes everything away; nothing is handed back on the way.
             app.Run(AppCommand.RestoreWindow, window);
