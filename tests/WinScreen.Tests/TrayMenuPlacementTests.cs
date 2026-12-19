@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using WinScreen.Settings;
 using WinScreen.Tests.Support;
 using WinScreen.Tray;
@@ -12,14 +13,19 @@ namespace WinScreen.Tests;
 [Trait("Category", "RealWindows")]
 public sealed class TrayMenuPlacementTests
 {
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int x, int y, uint data, nint extra);
+    [DllImport("shell32.dll")] private static extern int Shell_NotifyIconGetRect(ref IconId id, out Native.Rect rect);
+    [StructLayout(LayoutKind.Sequential)] private struct IconId { public int Size; public nint Window; public uint Id; public Guid Item; }
+
     private static void Pump(int milliseconds)
     {
         long end = Environment.TickCount64 + milliseconds;
-        while (Environment.TickCount64 < end) { Application.DoEvents(); Thread.Sleep(10); }
+        while (Environment.TickCount64 < end) { Application.DoEvents(); Thread.Sleep(5); }
     }
 
-    [Fact]
-    public void The_tray_menu_opens_at_the_pointer_the_first_time_and_after()
+    // A last window in another process: filling the menu asks it for its icon, and while the menu waited for the answer
+    // Windows showed it, before it had its size.
+    private static void WithApp(Action<NotifyIcon, ContextMenuStrip> test)
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-traymenu-").FullName;
         using var target = new TargetProcess(new Rectangle(300, 220, 420, 300), "C86432");
@@ -34,34 +40,104 @@ public sealed class TrayMenuPlacementTests
                 try
                 {
                     var tray = (NotifyIcon)typeof(TrayApplication).GetField("_tray", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
-                    MethodInfo show = typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                    MethodInfo down = typeof(NotifyIcon).GetMethod("OnMouseDown", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                    ContextMenuStrip menu = tray.ContextMenuStrip!;
-                    Rectangle area = Screen.PrimaryScreen!.WorkingArea;
-                    var pointer = new Point(area.Right - 240, area.Bottom - 70);
                     Pump(1500);
-                    var seen = new List<string>();
-                    var placed = new List<bool>();
-                    for (int time = 1; time <= 3; time++)
-                    {
-                        Cursor.Position = pointer;
-                        Pump(100);
-                        // As Windows tells the icon: the button down, then up, which shows the menu.
-                        down.Invoke(tray, [new MouseEventArgs(MouseButtons.Right, 1, pointer.X, pointer.Y, 0)]);
-                        Size before = menu.Size;
-                        show.Invoke(tray, null);
-                        Pump(400);
-                        Rectangle shown = menu.Bounds;
-                        seen.Add($"open {time}: {shown} for the pointer at {pointer}, its size before {before}");
-                        menu.Close();
-                        Pump(300);
-                        placed.Add(Math.Abs(shown.Bottom - pointer.Y) <= 2 && Math.Abs(shown.Right - pointer.X) <= 2);
-                    }
-                    Assert.True(placed.All(at => at), string.Join("; ", seen));
+                    test(tray, tray.ContextMenuStrip!);
                 }
                 finally { app.ExitThread(); }
             });
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    private static bool AtPointer(Rectangle shown, Point pointer) =>
+        Math.Abs(shown.Bottom - pointer.Y) <= 2 && Math.Abs(shown.Right - pointer.X) <= 2;
+
+    [Fact]
+    public void The_tray_menu_opens_at_the_pointer_the_first_time_and_after()
+    {
+        WithApp((tray, menu) =>
+        {
+            MethodInfo show = typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Rectangle area = Screen.PrimaryScreen!.WorkingArea;
+            var pointer = new Point(area.Right - 240, area.Bottom - 70);
+            var seen = new List<string>();
+            var placed = new List<bool>();
+            for (int time = 1; time <= 3; time++)
+            {
+                Cursor.Position = pointer;
+                Pump(100);
+                Size before = menu.Size;
+                show.Invoke(tray, null); // As the icon does when the right button is let go.
+                Pump(400);
+                Rectangle shown = menu.Bounds;
+                seen.Add($"open {time}: {shown} for the pointer at {pointer}, its size before {before}");
+                menu.Close();
+                Pump(300);
+                placed.Add(AtPointer(shown, pointer));
+            }
+            Assert.True(placed.All(at => at), string.Join("; ", seen));
+        });
+    }
+
+    private static Rectangle? IconRect(NotifyIcon tray)
+    {
+        var window = (NativeWindow)typeof(NotifyIcon).GetField("_window", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!;
+        uint id = Convert.ToUInt32(typeof(NotifyIcon).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!);
+        var identifier = new IconId { Size = Marshal.SizeOf<IconId>(), Window = window.Handle, Id = id };
+        return Shell_NotifyIconGetRect(ref identifier, out Native.Rect r) == 0 ? Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom) : null;
+    }
+
+    private static Point Middle(Rectangle r) => new(r.Left + r.Width / 2, r.Top + r.Height / 2);
+
+    private static void LeftClick(Point at)
+    {
+        Cursor.Position = at;
+        Pump(300);
+        mouse_event(2, 0, 0, 0, 0); Pump(80); mouse_event(4, 0, 0, 0, 0);
+    }
+
+    /// <summary>
+    /// A real right-click on the icon, in the hidden icons if Windows put it there, as the owner opens the menu. The
+    /// one above, which calls the icon's own code, didn't find it: there the menu wasn't filled as the click came.
+    /// </summary>
+    [Fact]
+    public void A_right_click_on_the_icon_opens_the_menu_at_the_pointer_the_first_time_and_after()
+    {
+        WithApp((tray, menu) =>
+        {
+            var seen = new List<string>();
+            var placed = new List<bool>();
+            for (int time = 1; time <= 2; time++)
+            {
+                Rectangle icon = IconRect(tray) ?? throw new InvalidOperationException("Windows gave no place for the icon.");
+                // The button that shows the hidden icons stands in for one among them.
+                Rectangle shelf = icon;
+                bool hidden = icon.Top >= Screen.PrimaryScreen!.WorkingArea.Bottom && icon.Width < 36;
+                if (hidden)
+                {
+                    LeftClick(Middle(shelf));
+                    Pump(900);
+                    icon = IconRect(tray) ?? throw new InvalidOperationException("The icon wasn't among the hidden icons.");
+                }
+                Point pointer = Middle(icon);
+                Cursor.Position = pointer;
+                Pump(500);
+                mouse_event(8, 0, 0, 0, 0); Pump(80); mouse_event(16, 0, 0, 0, 0);
+                Assert.True(Desktop.WaitFor(() => menu.Visible, 2000, Application.DoEvents), $"Open {time}: no menu.");
+                Pump(500);
+                Rectangle shown = menu.Bounds;
+                seen.Add($"open {time}: {shown} for the pointer at {pointer}{(hidden ? " in the hidden icons" : "")}");
+                placed.Add(AtPointer(shown, pointer));
+                menu.Close();
+                Pump(300);
+                if (hidden && IconRect(tray) is { } still && still != shelf)
+                {
+                    LeftClick(Middle(shelf));
+                    Assert.True(Desktop.WaitFor(() => IconRect(tray) == shelf, 2000, Application.DoEvents), "The hidden icons stayed open.");
+                }
+                Pump(600);
+            }
+            Assert.True(placed.All(at => at), string.Join("; ", seen));
+        });
     }
 }

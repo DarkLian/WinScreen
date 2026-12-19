@@ -279,10 +279,6 @@ public sealed partial class TrayApplication : ApplicationContext
             if (e.Button == MouseButtons.Left)
                 OpenSettings();
         };
-        _tray.MouseDown += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Right && _tray.ContextMenuStrip?.Visible != true) _fillTrayMenu?.Invoke();
-        };
         _tray.Visible = _role != AppRole.Helper; // The helper speaks through the ordinary copy's icon.
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += FollowWindowsTheme;
         Microsoft.Win32.SystemEvents.SessionEnding += PutBackForSessionEnd;
@@ -356,6 +352,10 @@ public sealed partial class TrayApplication : ApplicationContext
     private ContextMenuStrip BuildMenu()
     {
         var menu = new ContextMenuStrip();
+        // Windows Forms places a tray menu by the size it had when last shown, before Opening fills it: the first one
+        // after a start stood 224 px above the pointer. Its corner stays at the pointer as it takes its size.
+        menu.Opening += (_, _) => MenuRenderer.HoldCorner(menu, Cursor.Position);
+        menu.Closed += (_, _) => MenuRenderer.HoldCorner(menu, null);
         var newView = new ToolStripMenuItem(T("menu.tray.newView"), MenuParts.Icon(MenuParts.NewWindow),
             (_, _) => Run(AppCommand.PickPipSource, 0));
         menu.Items.Add(newView);
@@ -399,15 +399,6 @@ public sealed partial class TrayApplication : ApplicationContext
             screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
         }
         StayingOpen.Follow(menu, Ticks);
-        // Windows places the menu by the size it has as the button is let go, before Opening: filled as the button
-        // goes down, it has its size. The first time it had a size it never shows with, and stood well above the
-        // pointer.
-        _fillTrayMenu = () =>
-        {
-            Fill();
-            MenuRenderer.Prepare(menu);
-            menu.Size = menu.GetPreferredSize(Size.Empty);
-        };
         menu.Opening += (_, _) => Fill();
         void Fill()
         {
@@ -440,8 +431,6 @@ public sealed partial class TrayApplication : ApplicationContext
         MenuRenderer.Apply(menu);
         return menu;
     }
-
-    private Action? _fillTrayMenu;
 
     private Bitmap? _targetIcon;
 

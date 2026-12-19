@@ -103,12 +103,24 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
         if (Styled.TryGetValue(menu, out _)) Prepare(menu);
     }
 
+    private static readonly ConditionalWeakTable<ToolStripDropDown, StrongBox<Point>> Corners = [];
+
+    // Where the menu's bottom-right corner stays as it moves or takes a new size, or null to let it go. Above and to
+    // the left of the point, turned at a display's edge as Windows Forms turns a tray menu.
+    internal static void HoldCorner(ToolStripDropDown menu, Point? corner)
+    {
+        Corners.Remove(menu);
+        if (corner is not { } at) return;
+        Corners.Add(menu, new StrongBox<Point>(at));
+        if (menu.IsHandleCreated) User32.SetWindowPos(menu.Handle, 0, 0, 0, 0, 0, 0x1 | 0x4 | 0x10); // NOSIZE, NOZORDER, NOACTIVATE
+    }
+
     // Windows leaves a few pixels between a submenu and its menu, and where a menu lay under that gap the pointer
     // crossing it chose that menu's row, closing the submenus. Moved before it shows, so nothing jumps.
     private sealed class SubmenuEdge : NativeWindow
     {
         private const int WM_WINDOWPOSCHANGING = 0x0046, WM_DPICHANGED = 0x02E0;
-        private const uint SWP_NOMOVE = 0x2;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2;
         private readonly ToolStripDropDown _menu;
 
         private SubmenuEdge(ToolStripDropDown menu) => _menu = menu;
@@ -132,10 +144,29 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0) Meet(m.LParam);
+            if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0)
+            {
+                Hold(m.LParam);
+                Meet(m.LParam);
+            }
             base.WndProc(ref m);
             // On a display at another scale Windows Forms has just rescaled the fonts: set them for this display again.
             if (m.Msg == WM_DPICHANGED) Prepare(_menu);
+        }
+
+        private void Hold(nint place)
+        {
+            if (!Corners.TryGetValue(_menu, out StrongBox<Point>? corner) || !User32.GetWindowRect(_menu.Handle, out Rect now)) return;
+            var position = System.Runtime.InteropServices.Marshal.PtrToStructure<WindowPos>(place);
+            bool keepsSize = (position.Flags & SWP_NOSIZE) != 0;
+            if (keepsSize && (position.Flags & SWP_NOMOVE) != 0) return;
+            int width = keepsSize ? now.Right - now.Left : position.Width, height = keepsSize ? now.Bottom - now.Top : position.Height;
+            Point at = corner.Value;
+            Rectangle display = Screen.FromPoint(at).Bounds;
+            position.X = at.X - width < display.Left ? at.X : at.X - width;
+            position.Y = at.Y - height < display.Top ? at.Y : at.Y - height;
+            position.Flags &= ~SWP_NOMOVE;
+            System.Runtime.InteropServices.Marshal.StructureToPtr(position, place, false);
         }
 
         private void Meet(nint place)
@@ -155,7 +186,7 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
 
     // Measured at 100% from Windows 11's own menus. With icons: 14 px words, rows 31 px apart, icon 14 px and words 40
     // px in. Without icons or ticks: 13 px words, rows 28 px apart, words and headings 18 px in.
-    internal static void Prepare(ToolStripDropDown menu)
+    private static void Prepare(ToolStripDropDown menu)
     {
         if (menu.BackColor != MenuStyle.Back) menu.BackColor = MenuStyle.Back;
         if (menu.ForeColor != MenuStyle.Text) menu.ForeColor = MenuStyle.Text;
