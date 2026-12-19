@@ -263,6 +263,8 @@ public sealed partial class PipWindow
         _pictureNote.Available = noCapture is not null;
         RefreshTurnItems();
         foreach ((AppCommand command, ToolStripMenuItem item) in _keyed) MenuParts.ShowKeys(item, Hotkey?.Invoke(command));
+        // Kept hidden, Go to it does what Use it, then hide again's key does: that key is shown.
+        if (_keptHidden) MenuParts.ShowKeys((ToolStripMenuItem)_goToItem, Hotkey?.Invoke(AppCommand.ViewUseOriginal));
     }
 
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];

@@ -219,7 +219,7 @@ internal static class AppProfileDocument
             string used = profile.ShowsOriginalOnClick || profile.NotAnApp ? "—" : "Yes";
             string hover = profile.ShowsOriginalOnClick ? "Not used: nothing is sent to it"
                 : profile.NeverHover ? "Never"
-                : profile.ChosenForMe ? "On" : "Off until turned on in a view's menu";
+                : profile.ChosenForMe ? "On" : "Off until turned on under Options in a view's menu";
             Verification[] all = [.. profile.VerifiedBy, .. profile.RecoveredBy];
             text.Append($"| {profile.Name} | {RecognisedBy(profile)} | {used} | {hover} | {(profile.ShowsOriginalOnClick ? "Always" : "—")} | " +
                 $"{Versions(all)} | {Tests(all)} |\n");
