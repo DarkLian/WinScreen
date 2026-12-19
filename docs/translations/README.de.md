@@ -89,7 +89,11 @@ Aktiviere für ein Fenster den Glaseffekt (**Strg+Alt+G**), und schon erscheinen
 direkt hinter dem Text. Unter **Settings → Effects** kannst du einen einheitlichen Hintergrund für alle Apps festlegen
 oder einzelnen Programmen ihren eigenen zuweisen. Videos laufen auf Wunsch mit Ton und pausieren automatisch, wenn das
 Fenster minimiert oder auf einem anderen virtuellen Desktop ist. Du kannst mehrere Hintergründe abwechseln lassen und
-Medien auch direkt per Weblink einbinden.
+Medien auch direkt per Weblink einbinden. Außerdem lässt sich das Fenster einer anderen App live hinter deinem Text anzeigen, etwa ein Video hinter deinen Notizen.
+
+## Unscharf machen, was andere nicht sehen sollen
+
+Mach ein ganzes Fenster oder nur Teile davon unscharf, verwische Bereiche des Bildschirms oder mit dem Sichtschutz alle Bildschirme auf einmal. Die Unschärfe bleibt auch in Screenshots, beim Bildschirmteilen und in Aufnahmen erhalten, und das Fenster darunter bleibt bedienbar.
 
 ## Funktionsübersicht
 
@@ -107,7 +111,7 @@ Medien auch direkt per Weblink einbinden.
 - Originalfenster versteckt halten, während sich die Live-Ansicht weiter aktualisiert
 - Ton des Originalfensters direkt aus der Ansicht stummschalten
 - Ansicht einfrieren, Bild oder Text kopieren, eingefrorene Kopie behalten, Clips aufnehmen oder sensible Bereiche verdecken
-- Helligkeit, Kontrast und Dunkelmodus individuell für eine Ansicht – ohne das Originalfenster zu verändern
+- Helligkeit und Kontrast für jede Ansicht; Dunkelmodus und Glaseffekt, in einer Ansicht eingeschaltet, gelten für ihr Fenster
 - Änderungsbenachrichtigungen, sobald sich der Inhalt einer Ansicht verändert oder stillsteht
 - Mehrere Ausschnitte eines Fensters nebeneinander in einer einzigen Ansicht kombinieren
 - Replay-Puffer: die letzten 30 Sekunden (bis zu 10 Minuten) im Speicher behalten und bei Bedarf sofort sichern
@@ -121,7 +125,7 @@ Medien auch direkt per Weblink einbinden.
 **Anker**
 - Schwebende Schaltflächen, die ein Fenster mit einem Klick zurückholen
 - Dateien direkt darauf ablegen oder Mauszeiger darüber halten für eine Live-Vorschau
-- Erscheinen und verschwinden automatisch, sobald Fenster verdeckt werden
+- Erscheinen und verschwinden automatisch, sobald Fenster verdeckt oder minimiert werden
 - Fenster direkt in seinen Anker minimieren
 - Verankerte Fenster aus der Taskleiste ausblenden oder alle Anker vorübergehend verstecken
 - Auf allen virtuellen Desktops sichtbar halten oder nur auf dem Desktop des jeweiligen Fensters
@@ -139,9 +143,11 @@ Medien auch direkt per Weblink einbinden.
 - Helle oder dunkle Schrift auf Glas, ergänzt durch einen weichen Schatten mit einstellbarer Stärke und Breite
 - Bestimmte Bereiche wie Videos von Glas und Dunkelmodus ausnehmen – sie wandern beim Scrollen automatisch mit
 - Fenster zuschneiden (oder auf ein Element klicken und den Zuschnitt beim Skalieren beibehalten) oder zu einer Live-Kachel verkleinern
+- Der Dunkelmodus kann dem hellen oder dunklen Modus von Windows folgen, und Fenster erhalten Dunkelmodus oder Glaseffekt nach einem Neustart von WinScreen zurück
 
 **Hintergründe**
 - Bilder, animierte GIFs oder Videos hinter dem Fenstertext dank Glaseffekt
+- Das Fenster einer anderen App live hinter dem Glaseffekt, das dabei außer Sicht bleibt
 - Ein globaler Hintergrund für alle Apps – oder pro App individuell angepasst bzw. deaktiviert
 - Automatischer Wechsel zwischen mehreren Bildern und Videos, jeweils mit eigener Skalierung, Lautstärke, Geschwindigkeit, Helligkeit und eigenen Glas-Einstellungen
 - Bilder und Videos direkt über Weblinks einbinden
@@ -150,9 +156,15 @@ Medien auch direkt per Weblink einbinden.
 - Eigene Lautstärke für den Videoton – spielt nur aus dem zuletzt genutzten Fenster, solange es im Vordergrund liegt
 - Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop sowie hinter Spielen/Vollbild-Apps – auf Wunsch auch im Windows-Stromsparmodus
 
+**Abdeckungen**
+- Ein ganzes Fenster oder markierte Teile unscharf machen, während es bedienbar bleibt
+- Teile des Bildschirms oder mit dem Sichtschutz alle Bildschirme auf einmal unscharf machen
+- Bleibt in Screenshots, beim Bildschirmteilen, in Aufnahmen und Ansichten unscharf; bei der Standardstärke liest auch die Texterkennung nichts
+- Einstellbare Stärke und Tönung der Unschärfe mit Live-Vorschau
+
 **Für den Alltag**
 - Symbolleiste auf Titelleisten, Fenstermenü per Strg+Rechtsklick und vollständiges Infobereich-Menü
-- Frei anpassbare Tastenkürzel und eine durchsuchbare Liste aller Befehle
+- Frei anpassbare Tastenkürzel und eine durchsuchbare Liste aller Befehle, dazu eine Übersicht der Tastenkürzel, solange du Strg+Alt gedrückt hältst
 - Kommandozeile (CLI) für Skripte und Automatisierung
 - Einstellungen und Menüs komplett per Tastatur bedienbar
 - Einstellungen im vertrauten Windows-11-Design, hell oder dunkel
@@ -177,7 +189,7 @@ Zusätzliche Komponenten oder Administratorrechte sind nicht nötig. WinScreen l
 
 Da der Installer nicht signiert ist, meldet Windows SmartScreen möglicherweise eine unbekannte App. Klicke auf
 **Weitere Informationen** und anschließend auf **Trotzdem ausführen**. Deinstallieren lässt sich das Programm jederzeit
-unter **Einstellungen → Apps → Installierte Apps**.
+unter **Einstellungen → Apps → Installierte Apps**. Beim Deinstallieren werden die von WinScreen geänderten Fenster wiederhergestellt, und du wirst gefragt, ob deine Einstellungen gelöscht werden sollen.
 
 Über [Scoop](https://scoop.sh) ist die portable Version in zwei Zeilen installiert (Updates übernimmt Scoop):
 

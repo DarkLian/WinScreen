@@ -88,7 +88,11 @@ los detalles en [Qué funciona dónde](../FEATURE_COMPATIBILITY.md) (en inglés)
 Activa el efecto Cristal en una ventana (**Ctrl+Alt+G**) para mostrar una imagen, un GIF animado o un vídeo detrás del
 texto. Desde **Settings → Effects** puedes definir un fondo global para todas las aplicaciones o asignar uno distinto a
 cada programa. Los vídeos pueden reproducir audio y se pausan automáticamente cuando su ventana está minimizada o en
-otro escritorio virtual. También puedes rotar varios fondos e incluso cargar medios directamente desde un enlace web.
+otro escritorio virtual. También puedes rotar varios fondos e incluso cargar medios directamente desde un enlace web. También puedes mostrar en directo la ventana de otra aplicación detrás de tu texto, como un vídeo detrás de tus notas.
+
+## Desenfoca lo que otros no deben ver
+
+Desenfoca una ventana entera o solo algunas partes, zonas de la pantalla o todas las pantallas a la vez con la pantalla de privacidad. El desenfoque se mantiene en capturas de pantalla, al compartir pantalla y en grabaciones, y la ventana de debajo sigue funcionando.
 
 ## Funcionalidades
 
@@ -106,7 +110,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Ventana original oculta mientras la vista en directo sigue actualizándose
 - Silenciado del audio de la aplicación original directamente desde la vista
 - Congelar imagen, copiar la captura o extraer texto, fijar una copia congelada, grabar vídeo o tapar zonas sensibles
-- Brillo, contraste y modo oscuro independientes por vista, sin alterar la ventana original
+- Brillo y contraste para cada vista; el modo oscuro y el efecto Cristal activados desde una vista se aplican a su ventana
 - Alertas de cambio: recibe un aviso cuando el contenido de una vista cambie o deje de actualizarse
 - Vista multizona: reúne varias partes de una ventana una al lado de otra en una sola vista
 - Búfer de repetición: conserva los últimos 30 segundos (hasta 10 minutos) y guarda el clip en cuanto pase algo importante
@@ -120,7 +124,7 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 **Anclas**
 - Botones flotantes que devuelven cualquier ventana al frente con un clic
 - Suelta archivos sobre ellas o pasa el cursor por encima para ver una vista previa en directo
-- Aparecen y desaparecen automáticamente a medida que las ventanas quedan tapadas
+- Aparecen y desaparecen automáticamente a medida que las ventanas quedan tapadas o se minimizan
 - Minimiza una ventana directamente a su ancla
 - Quita las ventanas ancladas de la barra de tareas u oculta todas las anclas temporalmente
 - Muéstralas en todos los escritorios virtuales o únicamente en el de su ventana
@@ -138,9 +142,11 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Texto claro u oscuro sobre Cristal, con sombra suave regulable en intensidad y grosor
 - Exclusión de zonas específicas (como vídeos) frente al modo oscuro y Cristal, siguiendo el contenido al desplazarte
 - Recorte de ventana (o clic sobre un elemento para mantener el recorte al redimensionar) o reducción a un mosaico en directo
+- El modo oscuro puede seguir el modo claro u oscuro de Windows, y las ventanas recuperan su modo oscuro o su efecto Cristal al reiniciar WinScreen
 
 **Fondos**
 - Imágenes, GIF animados o vídeos detrás del texto de la ventana mediante el efecto Cristal
+- Muestra en directo la ventana de otra aplicación detrás del efecto Cristal, oculta mientras se reproduce
 - Un fondo global para todas las aplicaciones, con opción de personalizarlo o desactivarlo en programas concretos
 - Rotación automática entre varias imágenes y vídeos, cada uno con su ajuste de escala, audio, velocidad, brillo y nivel de Cristal
 - Carga de imágenes y vídeos directamente desde enlaces web
@@ -149,9 +155,15 @@ otro escritorio virtual. También puedes rotar varios fondos e incluso cargar me
 - Volumen independiente para el audio del vídeo, reproduciéndose desde la última ventana usada mientras siga en primer plano
 - Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio o detrás de un juego o app a pantalla completa, y opcionalmente con el ahorro de batería de Windows activo
 
+**Cubiertas**
+- Desenfoca una ventana entera, o solo las partes que marques, sin dejar de usarla
+- Desenfoca zonas de la pantalla, o todas las pantallas a la vez con la pantalla de privacidad
+- El desenfoque se mantiene en capturas, al compartir pantalla, en grabaciones y en las vistas; con la intensidad predeterminada, el reconocimiento de texto no lee nada
+- Intensidad y tono del desenfoque ajustables, con vista previa en directo
+
 **Uso diario**
 - Barra de herramientas en las barras de título, menú de ventana con Ctrl+clic derecho y menú completo en la bandeja del sistema
-- Atajos personalizables y lista con buscador para todas las acciones
+- Atajos personalizables y lista con buscador para todas las acciones, además de una chuleta de atajos al mantener pulsado Ctrl+Alt
 - Interfaz de línea de comandos (CLI) para scripts y automatización
 - Configuración y menús manejables por completo solo con el teclado
 - Interfaz de configuración al estilo nativo de Windows 11, en tema claro u oscuro
@@ -175,7 +187,7 @@ No hace falta instalar nada adicional ni contar con permisos de administrador. W
 
 Como el instalador no está firmado digitalmente, Windows SmartScreen podría mostrar una advertencia. Haz clic en
 **Más información** y luego en **Ejecutar de todas formas**. Para desinstalarlo, abre
-**Configuración → Aplicaciones → Aplicaciones instaladas** en Windows.
+**Configuración → Aplicaciones → Aplicaciones instaladas** en Windows. Al desinstalarlo, se restauran las ventanas que WinScreen cambió y te pregunta si quieres borrar tu configuración.
 
 Si usas [Scoop](https://scoop.sh), puedes instalar la versión portable en dos líneas (y dejar que Scoop la mantenga actualizada):
 

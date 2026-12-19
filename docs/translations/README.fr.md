@@ -89,7 +89,11 @@ Activez l'effet verre sur une fenêtre (**Ctrl+Alt+G**) pour afficher une image,
 son texte. Dans **Settings → Effects**, choisissez un arrière-plan global pour toutes vos applications ou attribuez-en
 un sur mesure à chacune. Les vidéos peuvent jouer leur son et se mettent automatiquement en pause lorsque la fenêtre est
 réduite ou placée sur un autre bureau virtuel. Vous pouvez faire défiler plusieurs arrière-plans en alternance et même
-charger des médias depuis un lien web.
+charger des médias depuis un lien web. Vous pouvez aussi afficher en direct la fenêtre d'une autre application derrière votre texte, par exemple une vidéo derrière vos notes.
+
+## Flouter ce que les autres ne doivent pas voir
+
+Floutez une fenêtre entière ou seulement certaines parties, des zones de l'écran, ou tous les écrans d'un coup avec l'écran de confidentialité. Le flou reste visible dans les captures d'écran, le partage d'écran et les enregistrements, et la fenêtre en dessous reste utilisable.
 
 ## Fonctionnalités
 
@@ -107,7 +111,7 @@ charger des médias depuis un lien web.
 - Mise à jour continue de la vue même lorsque la fenêtre d'origine est masquée
 - Coupure du son de l'application source directement depuis la vue
 - Gel de l'image, copie de l'image ou extraction de texte, épinglage d'une capture figée, enregistrement vidéo et masquage de zones sensibles
-- Luminosité, contraste et mode sombre indépendants par vue, sans toucher à la fenêtre d'origine
+- Luminosité et contraste pour chaque vue ; le mode sombre et l'effet verre activés depuis une vue s'appliquent à sa fenêtre
 - Alertes de changement : soyez averti dès que le contenu d'une vue change ou se fige
 - Vue multi-zones : rassemblez plusieurs parties d'une fenêtre côte à côte dans une même vue
 - Tampon de rediffusion : conservez les 30 dernières secondes (jusqu'à 10 minutes) et enregistrez un extrait dès qu'un événement survient
@@ -121,7 +125,7 @@ charger des médias depuis un lien web.
 **Ancres**
 - Boutons flottants qui ramènent instantanément une fenêtre en un clic
 - Glisser-déposer de fichiers direct et aperçu en direct au survol
-- Apparition et disparition automatiques lorsque des fenêtres sont recouvertes
+- Apparition et disparition automatiques lorsque des fenêtres sont recouvertes ou réduites
 - Réduction directe d'une fenêtre vers son ancre
 - Masquage des fenêtres ancrées dans la barre des tâches, ou masquage temporaire de toutes les ancres
 - Affichage sur tous les bureaux virtuels ou uniquement sur celui de la fenêtre concernée
@@ -139,9 +143,11 @@ charger des médias depuis un lien web.
 - Texte clair ou foncé sur l'effet verre, accompagné d'une ombre douce réglable en intensité et en largeur
 - Exclusion de zones précises (comme les vidéos) du mode sombre et de l'effet verre, avec suivi automatique lors du défilement
 - Recadrage d'une fenêtre (ou clic sur un élément pour conserver ce recadrage au redimensionnement), ou réduction en vignette dynamique
+- Le mode sombre peut suivre le mode clair ou sombre de Windows, et les fenêtres retrouvent leur mode sombre ou leur effet verre après un redémarrage de WinScreen
 
 **Arrière-plans**
 - Affichage d'images, de GIF animés ou de vidéos derrière le texte des fenêtres grâce à l'effet verre
+- Affichage en direct de la fenêtre d'une autre application derrière l'effet verre, gardée hors de vue pendant la lecture
 - Arrière-plan global pour toutes les applications, personnalisable ou désactivable au cas par cas
 - Alternance automatique entre plusieurs images et vidéos, chacune avec son mode d'ajustement, son audio, sa vitesse, sa luminosité et ses niveaux d'effet verre
 - Chargement d'images et de vidéos depuis une URL web
@@ -150,9 +156,15 @@ charger des médias depuis un lien web.
 - Volume audio dédié pour la vidéo, lu depuis la dernière fenêtre utilisée tant qu'elle reste au premier plan
 - Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau ou derrière un jeu ou une app en plein écran, et en option lorsque l'économiseur de batterie Windows est actif
 
+**Masques**
+- Flouter une fenêtre entière, ou seulement les parties choisies, tout en continuant à l'utiliser
+- Flouter des zones de l'écran, ou tous les écrans d'un coup avec l'écran de confidentialité
+- Le flou reste dans les captures d'écran, le partage d'écran, les enregistrements et les vues ; à l'intensité par défaut, la reconnaissance de texte ne lit rien
+- Intensité et teinte du flou réglables, avec aperçu en direct
+
 **Au quotidien**
 - Barre d'outils dans la barre de titre, menu contextuel de fenêtre via Ctrl+clic droit et menu complet dans la zone de notification
-- Raccourcis clavier entièrement personnalisables et liste consultable avec recherche pour toutes les actions
+- Raccourcis clavier entièrement personnalisables et liste consultable avec recherche pour toutes les actions, ainsi qu'un aide-mémoire des raccourcis en maintenant Ctrl+Alt
 - Interface en ligne de commande (CLI) pour vos scripts et automatisations
 - Paramètres et menus entièrement pilotables au clavier
 - Interface des paramètres inspirée de Windows 11, en thème clair ou sombre
@@ -177,7 +189,7 @@ Aucune dépendance supplémentaire ni droits d'administrateur ne sont requis. Wi
 
 Le programme d'installation n'étant pas signé, Windows SmartScreen peut afficher un avertissement. Cliquez sur
 **Informations complémentaires**, puis sur **Exécuter quand même**. Pour le désinstaller, rendez-vous dans les paramètres
-de Windows : **Paramètres → Applications → Applications installées**.
+de Windows : **Paramètres → Applications → Applications installées**. La désinstallation remet en place les fenêtres modifiées par WinScreen et vous demande s'il faut supprimer vos paramètres.
 
 Si vous utilisez [Scoop](https://scoop.sh), la version portable s'installe en deux commandes (et Scoop gère les mises à jour) :
 

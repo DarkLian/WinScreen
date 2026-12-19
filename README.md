@@ -83,7 +83,13 @@ instead and automatically hide it again once you switch away. See [What works wh
 Turn on Glass for a window (**Ctrl+Alt+G**) to display an image, animated GIF, or video right behind its text. Head to
 **Settings → Effects** to pick a global background or assign a custom one per app. Videos can play with sound and
 automatically pause when their window is minimized or on another virtual desktop. You can cycle through multiple
-backgrounds and even load media directly from a web link.
+backgrounds, load media directly from a web link, or show another app's window live behind your text, such as a video
+behind your notes.
+
+## Blur what others shouldn't see
+
+Cover a whole window or just parts of it, blur parts of the screen, or blur every display at once with the privacy
+screen. Covers stay blurred in screenshots, screen sharing, and recordings, and the window underneath stays usable.
 
 ## Features
 
@@ -101,7 +107,7 @@ backgrounds and even load media directly from a web link.
 - Keep the source window hidden while the live view continues updating
 - Mute the source app directly from its view
 - Freeze a view, copy its image or extract text (OCR), pin a frozen copy, record video, or mask sensitive areas
-- Independent brightness, contrast, and Dark mode per view without altering the original window
+- Brightness and contrast for each view; Dark mode and Glass turned on from a view go to its window
 - Change alerts: get notified when a view's content updates or stops changing
 - Multi-region view: combine several parts of a window side by side in one view
 - Replay buffer: keep the last 30 seconds (up to 10 minutes) and save a clip whenever something happens
@@ -115,7 +121,7 @@ backgrounds and even load media directly from a web link.
 **Anchors**
 - Floating buttons that restore any window with one click
 - Drag files onto an Anchor, or hover for a live preview
-- Automatically appear and disappear as windows get covered
+- Automatically appear and disappear as windows get covered or minimized
 - Minimize a window straight into its Anchor
 - Hide anchored windows from the taskbar, or temporarily hide all Anchors at once
 - Pin Anchors across all virtual desktops or keep them on their window's desktop
@@ -133,9 +139,11 @@ backgrounds and even load media directly from a web link.
 - Light or dark text over Glass with a soft drop shadow (adjustable strength and spread)
 - Exclude specific regions (like embedded videos) from Glass and Dark mode—and track them as you scroll
 - Crop a window (or click an element to crop around it, preserving the crop on resize) or shrink it into a live tile
+- Dark mode can follow Windows' own light and dark mode, and windows get their Dark mode or Glass back after WinScreen restarts
 
 **Backgrounds**
 - Display images, animated GIFs, or videos behind window text through Glass
+- Show another app's window live behind Glass, kept out of sight while it plays
 - Set one global background for all apps, override per app, or disable for specific apps
 - Rotate through multiple images and videos, each with its own fit mode, audio, speed, brightness, and Glass settings
 - Load images and videos directly from web URLs
@@ -144,9 +152,15 @@ backgrounds and even load media directly from a web link.
 - Dedicated video audio volume, playing from the most recently active window while it's in focus
 - Smart auto-pause when the window is minimized, on another desktop, or behind a game or fullscreen app, and optionally while Windows Battery Saver is active
 
+**Covers**
+- Blur a whole window, or just the parts you mark, while it stays usable
+- Blur parts of the screen, or every display at once with the privacy screen
+- Covers stay blurred in screenshots, screen sharing, recordings, and views; at the default strength, text recognition can't read them
+- Adjustable blur strength and tint, with a live preview
+
 **Everyday use**
 - Title-bar toolbar, Ctrl+right-click window menu, and a complete system-tray menu
-- Customizable shortcuts and a searchable command palette for every action
+- Customizable shortcuts and a searchable list of every action, plus a shortcut sheet when you hold Ctrl+Alt
 - Command-line interface (CLI) for scripting and automation
 - Full keyboard navigation across settings and menus
 - Native Windows 11-style Settings UI in light or dark theme
@@ -169,7 +183,8 @@ WinScreen supports 64-bit Intel and AMD PCs (x64) running Windows 10 (version 20
 No extra runtimes or administrator privileges are required. WinScreen runs quietly in the system tray.
 
 Because the installer isn't code-signed, Windows SmartScreen may show a warning. Click **More info**, then
-**Run anyway**. To uninstall, open Windows **Settings → Apps → Installed apps**.
+**Run anyway**. To uninstall, open Windows **Settings → Apps → Installed apps**. Uninstalling puts back any windows
+WinScreen changed and asks whether to delete your settings.
 
 If you use [Scoop](https://scoop.sh), you can install the portable version in two commands (and let Scoop handle updates):
 

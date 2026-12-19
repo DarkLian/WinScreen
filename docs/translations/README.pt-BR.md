@@ -87,7 +87,11 @@ janela real para frente e escondê-la novamente assim que você mudar de janela.
 Ative o Vidro em uma janela (**Ctrl+Alt+G**) para exibir uma imagem, GIF animado ou vídeo logo atrás do texto. Em
 **Settings → Effects**, escolha um fundo padrão para todos os apps ou defina um exclusivo por aplicativo. Os vídeos
 podem tocar com som e pausam automaticamente quando a janela está minimizada ou em outra área de trabalho virtual. Você
-também pode alternar entre vários fundos e até carregar mídia diretamente de um link da web.
+também pode alternar entre vários fundos e até carregar mídia diretamente de um link da web. Também dá para mostrar ao vivo a janela de outro app atrás do texto, como um vídeo atrás das suas anotações.
+
+## Desfoque o que os outros não devem ver
+
+Desfoque uma janela inteira ou só algumas partes, áreas da tela ou todas as telas de uma vez com a tela de privacidade. O desfoque continua em capturas de tela, no compartilhamento de tela e em gravações, e a janela por baixo continua utilizável.
 
 ## Recursos
 
@@ -105,7 +109,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Janela original oculta enquanto a visualização continua atualizando ao vivo
 - Silenciar o áudio do app original direto pela visualização
 - Congelar imagem, copiar captura ou extrair texto, fixar uma cópia congelada, gravar vídeo ou ocultar informações sensíveis
-- Brilho, contraste e modo escuro independentes por visualização, sem mexer na janela original
+- Brilho e contraste para cada visualização; o modo escuro e o Vidro ativados em uma visualização valem para a janela dela
 - Alertas de alteração: receba um aviso quando a imagem de uma visualização mudar ou parar de mudar
 - Visualização multirregião: junte várias partes de uma janela lado a lado numa única visualização
 - Buffer de replay: guarde os últimos 30 segundos (até 10 minutos) e salve o clipe na hora que algo acontecer
@@ -119,7 +123,7 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 **Âncoras**
 - Botões flutuantes que trazem qualquer janela de volta com um clique
 - Solte arquivos direto sobre elas ou passe o mouse para uma prévia ao vivo
-- Aparecem e desaparecem automaticamente conforme as janelas ficam cobertas
+- Aparecem e desaparecem automaticamente conforme as janelas ficam cobertas ou são minimizadas
 - Minimize uma janela diretamente para sua âncora
 - Oculte janelas ancoradas da barra de tarefas ou esconda todas as âncoras temporariamente
 - Exiba em todas as áreas de trabalho virtuais ou apenas na área da própria janela
@@ -137,9 +141,11 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Texto claro ou escuro sobre o Vidro, com sombra suave ajustável em força e largura
 - Exclua áreas específicas (como vídeos) do modo escuro e do Vidro, acompanhando a página durante a rolagem
 - Recorte de janela (ou clique em um elemento para manter o recorte ao redimensionar) ou redução para um bloco ao vivo
+- O modo escuro pode seguir o modo claro ou escuro do Windows, e as janelas recuperam o modo escuro ou o Vidro quando o WinScreen reinicia
 
 **Fundos**
 - Imagens, GIFs animados ou vídeos atrás do texto da janela através do efeito Vidro
+- Mostre ao vivo a janela de outro app atrás do Vidro, mantida fora de vista enquanto toca
 - Fundo global para todos os apps, com opção de personalizar ou desativar por aplicativo
 - Rotação automática entre várias imagens e vídeos, cada um com modo de ajuste, áudio, velocidade, brilho e nível de Vidro próprios
 - Imagens e vídeos carregados direto de links da web
@@ -148,9 +154,15 @@ também pode alternar entre vários fundos e até carregar mídia diretamente de
 - Volume próprio para o áudio do vídeo, tocando da última janela usada enquanto ela estiver em foco
 - Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho ou atrás de um jogo ou app em tela cheia e, se você quiser, com a economia de bateria do Windows ligada
 
+**Coberturas**
+- Desfoque uma janela inteira, ou só as partes que marcar, e continue usando a janela
+- Desfoque áreas da tela, ou todas as telas de uma vez com a tela de privacidade
+- O desfoque continua em capturas de tela, no compartilhamento de tela, em gravações e nas visualizações; na intensidade padrão, o reconhecimento de texto não lê nada
+- Intensidade e tom do desfoque ajustáveis, com prévia ao vivo
+
 **No dia a dia**
 - Barra de ferramentas nas barras de título, menu da janela com Ctrl+clique direito e menu completo na bandeja do sistema
-- Atalhos personalizáveis e lista pesquisável com todas as ações
+- Atalhos personalizáveis e lista pesquisável com todas as ações, além de uma colinha de atalhos ao segurar Ctrl+Alt
 - Interface de linha de comando (CLI) para scripts e automações
 - Configurações e menus totalmente navegáveis só pelo teclado
 - Visual de configurações nativo do Windows 11, em tema claro ou escuro
@@ -174,7 +186,7 @@ Não precisa instalar mais nada nem ter privilégios de administrador. O WinScre
 
 Como o instalador não é assinado digitalmente, o Windows SmartScreen pode exibir um aviso. Clique em **Mais
 informações** e depois em **Executar assim mesmo**. Para desinstalar, acesse **Configurações → Aplicativos →
-Aplicativos instalados** no Windows.
+Aplicativos instalados** no Windows. Ao desinstalar, as janelas alteradas pelo WinScreen voltam ao normal e você escolhe se quer apagar suas configurações.
 
 Se você usa o [Scoop](https://scoop.sh), dá para instalar a versão portátil em duas linhas (e deixar o Scoop cuidar das atualizações):
 
