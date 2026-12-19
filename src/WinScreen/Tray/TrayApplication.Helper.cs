@@ -64,6 +64,10 @@ public sealed partial class TrayApplication
     private bool? HelperSaysOn(AppCommand command, nint window) =>
         window != 0 && _helperState is { On: { } on } state && (nint)state.Window == window ? on.Contains((int)command) : null;
 
+    // Off: what its menu would grey for the window the helper watches.
+    private bool? HelperSaysCanRun(AppCommand command, nint window) =>
+        window != 0 && _helperState is { On: not null } state && (nint)state.Window == window ? !(state.Off ?? []).Contains((int)command) : null;
+
     private int HelperCount(int index) => _helperState?.Counts is { } counts && counts.Length > index ? counts[index] : 0;
 
     private void SendState()
@@ -83,12 +87,14 @@ public sealed partial class TrayApplication
             nint watched = _watched != 0 && User32.IsWindow(_watched) ? _watched : 0;
             int[]? on = watched == 0 ? null : CommandCatalog.All.Where(command => !CommandCatalog.ForView(command) && _commands.IsOn(command, watched))
                 .Select(command => (int)command).ToArray();
+            int[]? off = watched == 0 ? null : CommandCatalog.All.Where(command => !CommandCatalog.ForView(command) && !_commands.CanRun(command, watched))
+                .Select(command => (int)command).ToArray();
             HelperLink.HelperItem[] tiles = _shrunk.Where(pair => !pair.Value.IsDisposed)
                 .Select(pair => new HelperLink.HelperItem(pair.Key, pair.Value.Text)).ToArray();
             HelperLink.HelperItem[] effects = _content.Sources.Select(source => new HelperLink.HelperItem(source, Windows.WindowInfo.Title(source))).ToArray();
             var state = new HelperLink.Message(HelperLink.State, Window: watched, Counts: [_windows.ClickThroughCount, _windows.PinnedCount,
                     AnyLooks ? 1 : 0, _anchors.Count, AnyBackgrounds ? 1 : 0],
-                Views: views, On: on, Tiles: tiles, Effects: effects);
+                Views: views, On: on, Tiles: tiles, Effects: effects, Off: off);
             string encoded = HelperLink.Encode(state);
             if (encoded != _stateSent && ordinary.Send(state)) _stateSent = encoded;
         }
@@ -104,7 +110,7 @@ public sealed partial class TrayApplication
         bool changed = _helperState is null || !(_helperState.Counts ?? []).SequenceEqual(counts) ||
                        HelperViews.Length != (state.Views?.Length ?? 0) || _helperState.Window != state.Window ||
                        (_helperState.Tiles?.Length ?? 0) != (state.Tiles?.Length ?? 0) || (_helperState.Effects?.Length ?? 0) != (state.Effects?.Length ?? 0) ||
-                       !(_helperState.On ?? []).SequenceEqual(state.On ?? []);
+                       !(_helperState.On ?? []).SequenceEqual(state.On ?? []) || !(_helperState.Off ?? []).SequenceEqual(state.Off ?? []);
         _helperState = state;
         if (changed)
             Diagnostics.Log.Event("helper.state", ("clickThrough", HelperCount(0)), ("pinned", HelperCount(1)), ("views", HelperViews.Length),

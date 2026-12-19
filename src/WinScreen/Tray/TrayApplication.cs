@@ -111,7 +111,7 @@ public sealed partial class TrayApplication : ApplicationContext
             if (_settings.Notifications == NotificationMode.All)
                 Balloon(T("updates.title"), message, ToolTipIcon.None);
         }, TellAboutVersion);
-        _toolbar = new WindowToolbar(CanUseToolbar, IsOn, Run) { OpenMenu = ShowToolbarMenu, ByPosition = ToolbarByPosition };
+        _toolbar = new WindowToolbar(CanUseToolbar, IsOn, Run) { OpenMenu = ShowToolbarMenu, ByPosition = ToolbarByPosition, CanRun = CanRun };
         _ = _toolbar.Handle;
         _updates.ReadyChanged += () =>
         {
@@ -456,7 +456,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private WindowMenuBuilder CreateWindowMenuBuilder(Func<WindowIdentity?> target) => new(target,
         Run, (window, bounds) => RunOnDisplay(AppCommand.ToggleBorderlessFill, window, bounds),
         (command, window) => command == AppCommand.RestoreWindow ||
-                             FullScreenDecision(command, window) == FullScreenAction.Run && _windows.CanControl(window),
+                             FullScreenDecision(command, window) == FullScreenAction.Run && _windows.CanControl(window) && CanRun(command, window),
         IsOn, () => Alert(T("errors.operation.title"),
             T("errors.window.targetUnavailable")))
         {
@@ -1081,6 +1081,10 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private bool IsOn(AppCommand command, nint window) => HelperSaysOn(command, window) ?? _commands.IsOn(command, window);
 
+    // The ordinary copy has none of an administrator app's state: its window is the helper's to say about, or offered.
+    private bool CanRun(AppCommand command, nint window) =>
+        HelperSaysCanRun(command, window) ?? (!CanReach(window) || _commands.CanRun(command, window));
+
     private nint TargetOf(nint foreground)
     {
         foreach ((nint source, PipWindow view) in _pips)
@@ -1425,7 +1429,14 @@ public sealed partial class TrayApplication : ApplicationContext
             _savedViews.ConcealOnLeaving(window, pip);
     }
 
-    private void SaveSetup(nint window)
+    // Nothing to remember and nothing to replace: Save setup would only say so.
+    private bool CanSaveSetup(nint window)
+    {
+        (ProgramSetup setup, Func<ProgramSetup, bool> replaced) = SetupOf(window);
+        return setup.ChangesAnything || _settings.SavedSetups.Any(replaced) || _settings.SetupForWindow(window) is not null;
+    }
+
+    private (ProgramSetup Setup, Func<ProgramSetup, bool> Replaced) SetupOf(nint window)
     {
         string program = WindowInfo.ProgramOf(window);
         var setup = new ProgramSetup
@@ -1442,22 +1453,28 @@ public sealed partial class TrayApplication : ApplicationContext
             setup.View = view.CurrentPreset(program).Validated();
             setup.ViewKeepsUpdating = view.KeepsUpdating;
         }
-
-        List<ProgramSetup> before = _settings.SavedSetups.ToList();
-        // The program-wide rule is replaced; rules for some of its windows (by title or class) are left alone, and
-        // what only a rule can say (place, display, Borderless, Anchor, toolbar, every time) carries over.
+        // The program-wide rule is replaced; rules for some of its windows (by title or class) are left alone.
         bool Replaced(ProgramSetup saved) => !saved.Narrowed &&
             ((!string.IsNullOrEmpty(setup.ExecutablePath) && string.Equals(saved.ExecutablePath, setup.ExecutablePath,
                  StringComparison.OrdinalIgnoreCase)) ||
              (string.IsNullOrEmpty(saved.ExecutablePath) && string.Equals(saved.Program, program, StringComparison.OrdinalIgnoreCase)));
-        if (_settings.SavedSetups.FirstOrDefault(Replaced) is { } old)
+        return (setup, Replaced);
+    }
+
+    private void SaveSetup(nint window)
+    {
+        (ProgramSetup setup, Func<ProgramSetup, bool> replaced) = SetupOf(window);
+        string program = setup.Program;
+        List<ProgramSetup> before = _settings.SavedSetups.ToList();
+        // What only a rule can say (place, display, Borderless, Anchor, toolbar, every time) carries over.
+        if (_settings.SavedSetups.FirstOrDefault(replaced) is { } old)
         {
             (setup.Place, setup.Display, setup.Borderless, setup.Anchor, setup.AnchorAt, setup.NoToolbar, setup.ToolbarByPosition, setup.EveryTime, setup.Off) =
                 (old.Place, old.Display, old.Borderless, old.Anchor, old.AnchorAt, old.NoToolbar, old.ToolbarByPosition, old.EveryTime, old.Off);
         }
         if (setup.Anchor && _anchors.ButtonOf(window) is { Placed: true } anchor)
             setup.AnchorAt = new ScreenSpot { X = anchor.Left, Y = anchor.Top };
-        bool hadSetup = _settings.SavedSetups.RemoveAll(Replaced) > 0;
+        bool hadSetup = _settings.SavedSetups.RemoveAll(saved => replaced(saved)) > 0;
         if (!setup.ChangesAnything && !hadSetup)
         {
             Alert(T("setups.nothingToRemember"), T("setups.changeWindowFirst"), ToolTipIcon.Info);
@@ -1531,8 +1548,8 @@ public sealed partial class TrayApplication : ApplicationContext
             _windows.RemoveCrop(window);
             return;
         }
-        if (_windows.IsHidden(window) && !_windows.IsDrawnByEffect(window) || _windows.IsPeeking(window))
-            throw new WindowOperationException(T("errors.window.showFirst"));
+        if (_windows.CropRefusal(window) is { } refused)
+            throw new WindowOperationException(refused);
         // A part is chosen over the window as it is on screen, which a minimized window isn't, so it comes back first.
         if (User32.IsIconic(window))
             User32.ShowWindow(window, User32.SW_RESTORE);
@@ -1589,14 +1606,21 @@ public sealed partial class TrayApplication : ApplicationContext
         foreach (PipWindow view in _viewsInOrder.Where(view => view.Covers.Count > 0).ToArray()) view.SetCovers([]);
     }
 
+    private string? CoverPartsRefusal(nint window) =>
+        OwnProcess.Owns(window) ? T("errors.covers.view")
+        : !Glass.ContentOverlay.GraphicsCardPresent ? T("errors.covers.noGraphicsCard")
+        : _windows.OutOfSight(window) ? T("errors.window.showFirst")
+        : null;
+
+    // Taken off always; put on as WindowCovers.TurnOn allows.
+    private bool CanCoverWindow(nint window) => _covers.Has(window) ||
+        !OwnProcess.Owns(window) && Glass.ContentOverlay.GraphicsCardPresent && User32.IsWindowVisible(window);
+
     // The app's covered parts, as kept areas are marked; done, the window is covered by them instead of whole. Done with
     // none, a window covered in parts is uncovered; one covered whole stays so.
     private void EditCoverParts(nint window)
     {
-        if (OwnProcess.Owns(window)) throw new WindowOperationException(T("errors.covers.view"));
-        if (!Glass.ContentOverlay.GraphicsCardPresent) throw new WindowOperationException(T("errors.covers.noGraphicsCard"));
-        if (_windows.IsHidden(window) && !_windows.IsDrawnByEffect(window) || _windows.IsPeeking(window))
-            throw new WindowOperationException(T("errors.window.showFirst"));
+        if (CoverPartsRefusal(window) is { } refused) throw new WindowOperationException(refused);
         if (User32.IsIconic(window))
             User32.ShowWindow(window, User32.SW_RESTORE);
         string program = WindowInfo.ProgramOf(window);
@@ -1646,7 +1670,7 @@ public sealed partial class TrayApplication : ApplicationContext
 
     private void KeepAreas(nint window)
     {
-        if (_windows.IsHidden(window) && !_windows.IsDrawnByEffect(window) || _windows.IsPeeking(window))
+        if (_windows.OutOfSight(window))
             throw new WindowOperationException(T("errors.window.showFirst"));
         if (User32.IsIconic(window))
             User32.ShowWindow(window, User32.SW_RESTORE);
@@ -1793,6 +1817,15 @@ public sealed partial class TrayApplication : ApplicationContext
         _backgroundWindows.Check();
     }
 
+    // Its levels are Dark mode's or smooth Glass's, so one of them has to be on.
+    private bool CanOpenGlassLevels(nint source)
+    {
+        PipWindow? holder = LookHolderOf(source);
+        nint window = holder?.Handle ?? source;
+        return (holder?.Look.Dark ?? _looks.DarkLook(window) != Glass.EffectLook.None) ||
+               (holder?.UnderGlass ?? _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass);
+    }
+
     // For a window its view keeps hidden, its look is the view's: the panel changes the view, and the window gets the
     // same when it is shown again.
     private void OpenGlassLevels(nint source)
@@ -1800,7 +1833,7 @@ public sealed partial class TrayApplication : ApplicationContext
         PipWindow? holder = LookHolderOf(source);
         nint window = holder?.Handle ?? source;
         bool dark = holder?.Look.Dark ?? _looks.DarkLook(window) != Glass.EffectLook.None;
-        if (!dark && !(holder?.UnderGlass ?? _looks.GlassLook(window) == Glass.EffectLook.LayeredGlass))
+        if (!CanOpenGlassLevels(source))
             throw new WindowOperationException(T("errors.effects.glassFirst"));
         string program = WindowInfo.ProgramOf(source);
         if (program.Length == 0) return;
@@ -2502,10 +2535,13 @@ public sealed partial class TrayApplication : ApplicationContext
         return failed;
     }
 
+    // Played again always; paused only where there is a picture or video behind Glass.
+    private bool CanPauseBackground(nint window) => _content.IsPaused(window) || _content.BackdropOf(window) is { Items.Count: > 0 };
+
     private void PauseBackground(nint window)
     {
         if (_content.IsPaused(window)) { _content.Pause(window, false); return; }
-        if (_content.BackdropOf(window) is not { Items.Count: > 0 })
+        if (!CanPauseBackground(window))
             throw new WindowOperationException(T("errors.effects.noBackgrounds"));
         _content.Pause(window, true);
     }

@@ -110,7 +110,7 @@ public sealed partial class PipWindow
         size.DropDownItems.Add(T("pip.size.small"), null, (_, _) => ResizeTo(Dpi.Scale(SmallLongSide, DeviceDpi)));
         size.DropDownItems.Add(T("pip.size.medium"), null, (_, _) => ResizeTo(Dpi.Scale(MediumLongSide, DeviceDpi)));
         size.DropDownItems.Add(T("pip.size.large"), null, (_, _) => ResizeTo(Dpi.Scale(LargeLongSide, DeviceDpi)));
-        size.DropDownItems.Add(T("pip.size.fitSource"), null, (_, _) => FitToSourceSize());
+        _fitItem = (ToolStripMenuItem)size.DropDownItems.Add(T("pip.size.fitSource"), null, (_, _) => FitToSourceSize());
         _menu.Items.Add(size);
         _menu.Items.Add(options);
         _menu.Items.Add(presets);
@@ -241,6 +241,10 @@ public sealed partial class PipWindow
         _uncoverItem.Available = _covers.Count > 0 || windowCovered && UncoverWindow is not null;
         _coverWindowItem.Available = _origin.IsWindow && CoverWindow is not null;
         _coverWindowItem.Checked = _origin.IsWindow && WindowCoveredWhole?.Invoke(_source) == true;
+        // Taken off always; put on only where the window menu's Blur window would.
+        _coverWindowItem.Enabled = windowCovered || _origin.IsAvailable && Glass.ContentOverlay.GraphicsCardPresent;
+        // A minimized view has no picture to measure.
+        _fitItem.Enabled = picture;
         // Greyed with the reason beneath it, never in a tooltip.
         string? refused = _recording is null && picture ? RecordingRefusedBecause() : null;
         _recordItem.Text = _recording is null ? T("pip.picture.record") : T("pip.picture.stopRecording");
@@ -269,7 +273,7 @@ public sealed partial class PipWindow
 
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
-        _recordItem = null!, _coverWindowItem = null!;
+        _recordItem = null!, _coverWindowItem = null!, _fitItem = null!;
 
     // The view's covers and its window's.
     internal void RemoveAllCovers()

@@ -67,7 +67,7 @@ public sealed class WindowToolbar : Form
         foreach (AppCommand command in CommandCatalog.ToolbarButtons)
         {
             string name = CommandCatalog.ButtonName(command);
-            var button = new Button
+            var button = new BarButton
             {
                 FlatStyle = FlatStyle.Flat,
                 ImageAlign = ContentAlignment.MiddleCenter,
@@ -111,6 +111,9 @@ public sealed class WindowToolbar : Form
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<nint, bool> ByPosition { get; init; } = _ => false;
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<AppCommand, nint, bool> CanRun { get; init; } = (_, _) => true;
 
     internal IReadOnlySet<AppCommand> ShownButtons =>
         _buttons.Keys.Where(_preferences.Buttons.Contains).ToHashSet();
@@ -215,6 +218,8 @@ public sealed class WindowToolbar : Form
         Point cursor = Cursor.Position;
         if (Visible)
         {
+            // A key or another menu can change the window meanwhile.
+            if (++_statesTick % StatesEvery == 0) ShowStates();
             StayOrHide(cursor);
             return;
         }
@@ -372,12 +377,38 @@ public sealed class WindowToolbar : Form
         User32.SendMessageTimeout(window, User32.WM_NCHITTEST, 0, (nint)((point.Y << 16) | (point.X & 0xFFFF)), AbortIfHung,
             CaptionCheckMilliseconds, out nint hit) != 0 ? hit : -1;
 
+    // Windows greys a picture to light grey, which looks no different on the dark bar: a greyed button is drawn faint.
+    private sealed class BarButton : Button
+    {
+        private const float FaintAlpha = 0.3f;
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled || Image is not { } image)
+            {
+                base.OnPaint(e);
+                return;
+            }
+            e.Graphics.Clear(BackColor);
+            using var faint = new System.Drawing.Imaging.ImageAttributes();
+            faint.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = FaintAlpha });
+            var at = new Rectangle((Width - image.Width) / 2, (Height - image.Height) / 2, image.Width, image.Height);
+            e.Graphics.DrawImage(image, at, 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, faint);
+        }
+    }
+
+    private int _statesTick;
+    private const int StatesEvery = 5;
+
     private void ShowStates()
     {
         foreach ((AppCommand command, Button button) in _buttons)
         {
+            if (!_preferences.Buttons.Contains(command)) continue;
             Color back = _isOn(command, _window) ? OnBack : Background;
             if (button.BackColor != back) button.BackColor = back;
+            bool enabled = CanRun(command, _window);
+            if (button.Enabled != enabled) button.Enabled = enabled;
         }
     }
 

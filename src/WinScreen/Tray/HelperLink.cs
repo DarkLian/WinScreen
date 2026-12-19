@@ -40,7 +40,7 @@ internal static class HelperLink
 
     internal sealed record Message(string Kind, int Command = 0, long Window = 0, int[]? Display = null, string? Title = null,
         string? Text = null, int Icon = 0, int[]? Counts = null, HelperView[]? Views = null, int[]? On = null, int Id = 0,
-        HelperItem[]? Tiles = null, HelperItem[]? Effects = null, int[]? Spots = null)
+        HelperItem[]? Tiles = null, HelperItem[]? Effects = null, int[]? Spots = null, int[]? Off = null)
     {
         internal Rectangle? DisplayBounds => Display is [var x, var y, var width, var height] ? new Rectangle(x, y, width, height) : null;
 

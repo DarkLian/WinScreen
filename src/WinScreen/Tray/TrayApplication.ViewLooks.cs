@@ -47,14 +47,21 @@ public sealed partial class TrayApplication
         FollowWindowLook(window);
     }
 
+    // Without a graphics card Glass is the window's own colour key, which a view can't show: as before, the window is
+    // shown first.
+    private static string? ViewGlassRefusal(PipWindow view) =>
+        view.UnderGlass ? null
+        : !Glass.ContentOverlay.GraphicsCardPresent ? Localization.UiText.T("errors.window.showFirst")
+        : !view.CanHaveGlass ? Localization.UiText.T("errors.pip.glassNeedsCapture")
+        : null;
+
+    private bool CanToggleGlass(nint window) => LookHolderOf(window) is not { } view || ViewGlassRefusal(view) is null;
+
     private void ToggleGlassOf(nint window)
     {
         if (LookHolderOf(window) is { } view)
         {
-            // Without a graphics card Glass is the window's own colour key, which a view can't show: as before, the
-            // window is shown first.
-            if (!view.UnderGlass && !Glass.ContentOverlay.GraphicsCardPresent) throw new WindowOperationException(Localization.UiText.T("errors.window.showFirst"));
-            if (!view.UnderGlass && !view.CanHaveGlass) throw new WindowOperationException(Localization.UiText.T("errors.pip.glassNeedsCapture"));
+            if (ViewGlassRefusal(view) is { } refused) throw new WindowOperationException(refused);
             if (!view.UnderGlass) view.SetDark(false);
             _content.Toggle(view.Handle, Glass.ContentLook.Glass);
             return;

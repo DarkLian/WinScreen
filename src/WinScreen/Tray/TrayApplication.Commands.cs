@@ -34,31 +34,37 @@ public sealed partial class TrayApplication
                 Confirm(T("status.clickThroughOff"), WindowInfo.Title(window));
         }) with { IsOn = window => _windows.IsClickThrough(window), Undoes = [WindowPart.WindowChanges] },
         new CommandDefinition(AppCommand.ToggleBorderless, (window, display) => _windows.ToggleBorderless(window, false, display))
-            { IsOn = window => _windows.IsBorderless(window) && !_windows.IsBorderlessFilled(window), Undoes = [WindowPart.WindowChanges] },
+            {
+                IsOn = window => _windows.IsBorderless(window) && !_windows.IsBorderlessFilled(window), Undoes = [WindowPart.WindowChanges],
+                CanRun = window => _windows.CanMakeBorderless(window, false),
+            },
         new CommandDefinition(AppCommand.ToggleBorderlessFill, (window, display) => _windows.ToggleBorderless(window, true, display))
-            { IsOn = window => _windows.IsBorderlessFilled(window), Undoes = [WindowPart.WindowChanges] },
+            { IsOn = window => _windows.IsBorderlessFilled(window), Undoes = [WindowPart.WindowChanges], CanRun = window => _windows.CanMakeBorderless(window, true) },
         Define(AppCommand.ToggleDarkTitleBar, window => _windows.ToggleDarkTitleBar(window))
-            with { IsOn = window => _windows.IsDarkTitleBar(window), Undoes = [WindowPart.WindowChanges] },
+            with { IsOn = window => _windows.IsDarkTitleBar(window), Undoes = [WindowPart.WindowChanges], CanRun = window => _windows.CanToggleDarkTitleBar(window) },
         Define(AppCommand.ToggleRollUp, window => _windows.ToggleRollUp(window))
-            with { IsOn = window => _windows.IsRolledUp(window), Undoes = [WindowPart.WindowChanges] },
-        Define(AppCommand.SendToBottom, window => _windows.SendToBottom(window)),
+            with { IsOn = window => _windows.IsRolledUp(window), Undoes = [WindowPart.WindowChanges], CanRun = window => _windows.CanRollUp(window) },
+        Define(AppCommand.SendToBottom, window => _windows.SendToBottom(window)) with { CanRun = InSight },
         Define(AppCommand.ShowWindowInfo, ShowWindowInfo) with { Opens = Always },
         Define(AppCommand.SaveWindowSetup, window => SaveSetup(window))
-            with { IsOn = window => _settings.SetupForWindow(window) is not null },
+            with { IsOn = window => _settings.SetupForWindow(window) is not null, CanRun = CanSaveSetup },
     ];
+
+    private bool InSight(nint window) => !_windows.OutOfSight(window);
 
     private IEnumerable<CommandDefinition> ArrangeCommands() =>
     [
         Define(AppCommand.Arrange, window => ShowArrangeMenu(window)) with { Opens = Always },
         .. Enum.GetValues<AppCommand>().Where(command => CommandCatalog.PlaceOf(command) is not null).Select(command =>
-            Define(command, window => _placer.Align(window, CommandCatalog.PlaceOf(command)!.Value))),
-        Define(AppCommand.MoveToNextDisplay, window => _placer.MoveToNextDisplay(window)),
-        Define(AppCommand.PlaceExactly, window => PlaceExactly(window)) with { Opens = Always },
+            Define(command, window => _placer.Align(window, CommandCatalog.PlaceOf(command)!.Value)) with { CanRun = InSight }),
+        Define(AppCommand.MoveToNextDisplay, window => _placer.MoveToNextDisplay(window))
+            with { CanRun = window => Screen.AllScreens.Length > 1 && InSight(window) },
+        Define(AppCommand.PlaceExactly, window => PlaceExactly(window)) with { Opens = Always, CanRun = InSight },
         Define(AppCommand.RestorePlacement, window =>
         {
             if (!_placer.RestorePrior(window))
                 Alert(CommandCatalog.Name(AppCommand.RestorePlacement), T("errors.placement.unchanged"), ToolTipIcon.Info);
-        }),
+        }) with { CanRun = window => _placer.HasPrior(window) && InSight(window) },
         Define(AppCommand.ShowWindowMenu, _ =>
         {
             Point point = Cursor.Position;
@@ -77,7 +83,12 @@ public sealed partial class TrayApplication
         }) with { IsOn = window => _pips.ContainsKey(window), Undoes = [WindowPart.View, WindowPart.Sound], Opens = window => !_pips.ContainsKey(window) && Native.User32.IsIconic(window) },
         Define(AppCommand.PickPipSource, _ => ShowPicker()) with { Target = CommandTarget.NoWindow, Opens = Always },
         Define(AppCommand.ToggleShrink, window => Shrink(window)) with { IsOn = window => _shrunk.ContainsKey(window), Undoes = [WindowPart.Tile] },
-        Define(AppCommand.ToggleCrop, window => ToggleCrop(window)) with { IsOn = window => _windows.IsCropped(window), Undoes = [WindowPart.CropChoice, WindowPart.WindowChanges] },
+        Define(AppCommand.ToggleCrop, window => ToggleCrop(window))
+            with
+            {
+                IsOn = window => _windows.IsCropped(window), Undoes = [WindowPart.CropChoice, WindowPart.WindowChanges],
+                CanRun = window => _windows.IsCropped(window) || _windows.CropRefusal(window) is null,
+            },
     ];
 
     // What the view's own menu does, from a key: the view decides, as its menu does, whether it can.
@@ -106,25 +117,38 @@ public sealed partial class TrayApplication
             with
             {
                 IsOn = window => _windows.IsGlass(window) || _content.Has(EffectTarget(window), Glass.ContentLook.Glass),
-                Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect],
+                Undoes = [WindowPart.WindowChanges, WindowPart.ContentEffect], CanRun = CanToggleGlass,
             },
         Define(AppCommand.KeepAreas, window => KeepAreas(window))
-            with { IsOn = window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always },
+            with
+            {
+                IsOn = window => _settings.KeptAreas.For(WindowInfo.ProgramOf(window)).Count > 0, Undoes = [WindowPart.CropChoice], Opens = Always,
+                CanRun = InSight,
+            },
         Define(AppCommand.PauseBackground, window => PauseBackground(EffectTarget(window)))
-            with { IsOn = window => _content.IsPaused(EffectTarget(window)), Undoes = [WindowPart.ContentEffect] },
+            with
+            {
+                IsOn = window => _content.IsPaused(EffectTarget(window)), Undoes = [WindowPart.ContentEffect],
+                CanRun = window => CanPauseBackground(EffectTarget(window)),
+            },
         Define(AppCommand.GlassLevels, window => OpenGlassLevels(window))
             with
             {
                 IsOn = window => _content.HasOwnLevels(EffectTarget(window)) || _content.HasOwnBackground(EffectTarget(window)),
-                Undoes = [WindowPart.ContentEffect], Opens = Always,
+                Undoes = [WindowPart.ContentEffect], Opens = Always, CanRun = CanOpenGlassLevels,
             },
     ];
 
     private IEnumerable<CommandDefinition> CoverCommands() =>
     [
-        Define(AppCommand.CoverWindow, window => ToggleCover(window)) with { IsOn = window => _covers.Has(window, Glass.CoverMode.Whole), Undoes = [WindowPart.Cover] },
+        Define(AppCommand.CoverWindow, window => ToggleCover(window))
+            with { IsOn = window => _covers.Has(window, Glass.CoverMode.Whole), Undoes = [WindowPart.Cover], CanRun = CanCoverWindow },
         Define(AppCommand.CoverParts, window => EditCoverParts(window))
-            with { IsOn = window => _covers.Has(window, Glass.CoverMode.Parts), Undoes = [WindowPart.CropChoice, WindowPart.Cover], Opens = Always },
+            with
+            {
+                IsOn = window => _covers.Has(window, Glass.CoverMode.Parts), Undoes = [WindowPart.CropChoice, WindowPart.Cover], Opens = Always,
+                CanRun = window => CoverPartsRefusal(window) is null,
+            },
         Define(AppCommand.CoverScreen, _ => _screenCovers.Edit()) with { Target = CommandTarget.NoWindow, Opens = Always },
         Define(AppCommand.PrivacyScreen, _ => _screenCovers.TogglePrivacy()) with { Target = CommandTarget.NoWindow, IsOn = _ => _screenCovers.PrivacyOn },
     ];

@@ -85,6 +85,12 @@ public sealed class WindowPlacer(WindowController windows)
         Place(window, PlacementGeometry.FrameOnDisplay(original, from.WorkingArea, current.WorkingArea, moved.Size), current);
     }
 
+    public bool HasPrior(nint window)
+    {
+        lock (_history)
+            return _history.TryGetValue(window, out var history) && history.Identity.IsSameWindow() && history.Earlier.Count > 0;
+    }
+
     public bool RestorePrior(nint window)
     {
         Check(window);
@@ -141,7 +147,7 @@ public sealed class WindowPlacer(WindowController windows)
         if (windows.Refusal(window) is { } refusal)
             throw new WindowOperationException(refusal);
         // A window under Dark mode or Glass is drawn again on top, by an overlay that follows it, so it can be placed.
-        if (windows.IsHidden(window) && !windows.IsDrawnByEffect(window) || windows.IsPeeking(window))
+        if (windows.OutOfSight(window))
             throw new WindowOperationException(T("errors.window.showFirst"));
     }
 

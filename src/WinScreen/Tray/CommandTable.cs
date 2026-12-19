@@ -63,6 +63,10 @@ internal sealed record CommandDefinition(AppCommand Command, Action<nint, Rectan
 
     public Func<nint, bool>? IsOn { get; init; }
 
+    // False where running it now would only be refused or do nothing: the menus and the toolbar grey it. Its key still
+    // runs it, and says why.
+    public Func<nint, bool>? CanRun { get; init; }
+
     // Run in full screen and on refused windows.
     public bool Recovers { get; init; }
 
@@ -92,4 +96,7 @@ internal sealed class CommandTable
 
     public bool IsOn(AppCommand command, nint window) =>
         _definitions.TryGetValue(command, out CommandDefinition? definition) && definition.IsOn?.Invoke(window) == true;
+
+    public bool CanRun(AppCommand command, nint window) =>
+        !_definitions.TryGetValue(command, out CommandDefinition? definition) || definition.CanRun?.Invoke(window) != false;
 }

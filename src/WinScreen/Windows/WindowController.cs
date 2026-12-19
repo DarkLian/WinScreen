@@ -357,18 +357,46 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             return _changed.TryGetValue(window, out ChangedWindow? state) && state.Identity.Matches() && state.Cropped;
     }
 
+    // Asked before a part is chosen, so nothing is chosen only to be refused.
+    public string? CropRefusal(nint window)
+    {
+        lock (_gate)
+            return _changed.TryGetValue(window, out ChangedWindow? state) && state.Identity.Matches() ? CropRefusal(state) : null;
+    }
+
+    // A hidden window is parked out of sight, so a part chosen on screen would be a part of something else. One an
+    // effect draws is where it shows, and the effect keeps to the part.
+    private static string? CropRefusal(ChangedWindow state) =>
+        state.PlacementBeforeBorderless is not null ? T("errors.borderless.disableFirst")
+        : state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null ? T("errors.window.showFirst")
+        : null;
+
+    // What the menus ask: true where the toggle would act, rolling down included.
+    public bool CanRollUp(nint window) => IsRolledUp(window) || !StateSays(window, RollUpBlocked) && HasCaption(window);
+
+    private static bool RollUpBlocked(ChangedWindow state) => state.Hidden && !state.HiddenButUsable ||
+        state.PlacementBeforePeek is not null || state.Cropped || state.PlacementBeforeBorderless is not null;
+
+    private static bool HasCaption(nint window) =>
+        (User32.GetWindowLongPtr(window, User32.GWL_STYLE) & User32.WS_CAPTION) == User32.WS_CAPTION;
+
+    private bool StateSays(nint window, Func<ChangedWindow, bool> says)
+    {
+        lock (_gate)
+            return _changed.TryGetValue(window, out ChangedWindow? state) && state.Identity.Matches() && says(state);
+    }
+
+    // Hidden by WinScreen and not drawn again by an effect, or moved aside for a peek: nothing on screen to act on.
+    public bool OutOfSight(nint window) => StateSays(window, state => state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null);
+
     // The program isn't resized, so it keeps working as before.
     public void Crop(nint window, Rectangle part)
     {
         lock (_gate)
         {
             ChangedWindow state = Track(window);
-            if (state.PlacementBeforeBorderless is not null)
-                throw new WindowOperationException(T("errors.borderless.disableFirst"));
-            // A hidden window is parked out of sight, so a part chosen on screen would be a part of something else. One an
-            // effect draws is where it shows, and the effect keeps to the part.
-            if (state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null)
-                throw new WindowOperationException(T("errors.window.showFirst"));
+            if (CropRefusal(state) is { } refused)
+                throw new WindowOperationException(refused);
             if (!state.Cropped && WindowInfo.ShapeOf(window) is { } own && !WholeShape(window, own))
                 throw new WindowOperationException(
                     string.Format(T("errors.crop.customShape"), WindowInfo.Title(window)));
@@ -574,9 +602,9 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
                 return false;
             }
 
-            if (state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null || state.Cropped || state.PlacementBeforeBorderless is not null)
+            if (RollUpBlocked(state))
                 throw new WindowOperationException(T("errors.window.showNormally"));
-            if ((User32.GetWindowLongPtr(window, User32.GWL_STYLE) & User32.WS_CAPTION) != User32.WS_CAPTION)
+            if (!HasCaption(window))
                 throw new WindowOperationException(
                     string.Format(T("errors.rollUp.noCaption"), WindowInfo.Title(window)));
 
@@ -982,7 +1010,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
     {
         if (Refusal(window) is { } refusal)
             throw new WindowOperationException(refusal);
-        if (IsHidden(window) && !IsDrawnByEffect(window) || IsPeeking(window))
+        if (OutOfSight(window))
             throw new WindowOperationException(T("errors.window.showFirst"));
         EnsureResponsive(window);
         lock (_gate)

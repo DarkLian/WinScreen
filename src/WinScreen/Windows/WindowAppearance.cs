@@ -73,6 +73,17 @@ public sealed partial class WindowController
         lock (_gate) return _changed.TryGetValue(window, out var state) && state.Identity.Matches() && state.SwitcherBits is not null;
     }
 
+    // Taken back always; otherwise only a title bar Windows draws can be made dark.
+    public bool CanToggleDarkTitleBar(nint window) =>
+        StateSays(window, state => state.OriginalDarkTitleBar is not null) || HasNativeTitleBar(window);
+
+    // Taken back always. Otherwise refused where the toggle would refuse; a minimized window is brought back first.
+    public bool CanMakeBorderless(nint window, bool fill) => IsBorderless(window) || !StateSays(window, BorderlessBlocked) &&
+        (fill || (User32.IsIconic(window) || !User32.IsZoomed(window)) && ((long)User32.GetWindowLongPtr(window, User32.GWL_STYLE) & BorderlessMask) != 0);
+
+    private static bool BorderlessBlocked(ChangedWindow state) => state.Hidden && !state.HiddenButUsable ||
+        state.PlacementBeforePeek is not null || state.Cropped || state.PlacementBeforeRollUp is not null;
+
     public bool IsDarkTitleBar(nint window) =>
         Dwmapi.DwmGetWindowAttribute(window, Dwmapi.DWMWA_USE_IMMERSIVE_DARK_MODE, out int value, sizeof(int)) == 0 && value != 0;
 
@@ -153,8 +164,7 @@ public sealed partial class WindowController
             }
             if (FullScreen.Current() == FullScreenState.Exclusive)
                 throw new WindowOperationException(T("errors.borderless.exclusive"));
-            if (state.Hidden && !state.HiddenButUsable || state.PlacementBeforePeek is not null || state.Cropped ||
-                state.PlacementBeforeRollUp is not null)
+            if (BorderlessBlocked(state))
                 throw new WindowOperationException(T("errors.window.showNormally"));
             EnsureResponsive(window);
             // A minimized window comes back first, as its own Restore would bring it back (maximized, if it was).

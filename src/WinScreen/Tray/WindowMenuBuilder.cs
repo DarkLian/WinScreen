@@ -292,7 +292,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             else if (item.Tag is Resize)
                 item.Enabled = window != 0 && enabled(AppCommand.PlaceExactly, window);
             else if (item.Tag is DisplayMove display)
-                item.Enabled = window != 0 && enabled(AppCommand.MoveToNextDisplay, window) &&
+                item.Enabled = window != 0 && enabled(AppCommand.AlignCenter, window) &&
                     Screen.AllScreens.Any(screen => screen.DeviceName == display.Device);
             if (item.HasDropDownItems) Refresh(item.DropDownItems);
             // Available is what was asked for; Visible would also say whether the menu is open.
