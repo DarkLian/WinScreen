@@ -754,7 +754,7 @@
   "tray.allWindows": "所有視窗",
   "tray.noActions": "尚無操作",
   "tray.openViews": "已開啟的子母畫面",
-  "tray.result": "最近結果：{0}",
+  "tray.warning": "警告",
   "tray.welcome": "點選此圖示開啟設定，以滑鼠右鍵點選可查看更多。",
   "uninstall.delete": "刪除",
   "uninstall.help": "記錄檔和已儲存的診斷資訊也會一併刪除。擷取畫面和錄製會保留。",

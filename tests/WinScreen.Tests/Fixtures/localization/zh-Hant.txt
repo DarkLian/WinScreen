@@ -756,7 +756,7 @@ toolbar.trigger.titleBar EB47D4D7A005324C
 tray.allWindows F475A7A4DA15B151
 tray.noActions 83FFAC9FF8E59C12
 tray.openViews AF475F0964EB5074
-tray.result 9E173B718346B81D
+tray.warning A8B7A4480407AC8A
 tray.welcome D4134A686DF5C6AA
 uninstall.delete 3C8F5B363AB3AB0B
 uninstall.help 8E48D43CB39264D2

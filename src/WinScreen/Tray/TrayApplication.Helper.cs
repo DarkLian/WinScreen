@@ -248,9 +248,10 @@ public sealed partial class TrayApplication
         switch (message.Kind)
         {
             case HelperLink.Alert when message.Title is { } title:
-                Remember(title, message.Text ?? "");
+                ToolTipIcon icon = Enum.IsDefined((ToolTipIcon)message.Icon) ? (ToolTipIcon)message.Icon : ToolTipIcon.Info;
+                Remember(title, message.Text ?? "", icon);
                 if (_settings.Notifications != NotificationMode.Off)
-                    Balloon(title, message.Text ?? "", Enum.IsDefined((ToolTipIcon)message.Icon) ? (ToolTipIcon)message.Icon : ToolTipIcon.Info);
+                    Balloon(title, message.Text ?? "", icon);
                 break;
             case HelperLink.OpenSettings:
                 OpenBackgroundOf(message.Text ?? "");

@@ -243,7 +243,7 @@ Changes apply immediately. The mouse wheel scrolls settings pages; click or drag
 - Uninstalling WinScreen puts back any windows it changed and asks whether to delete your settings.
 - If WinScreen ever stops unexpectedly, hidden windows reappear within a couple of seconds, and any remaining changes are restored the next time WinScreen starts.
 
-If an action couldn't be completed, check **Last result** in the tray menu to see why.
+If an action couldn't be completed, **Warning** appears in the tray menu; click it to see why.
 
 ## Updates
 

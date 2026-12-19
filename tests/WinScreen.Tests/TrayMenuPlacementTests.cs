@@ -42,6 +42,7 @@ public sealed class TrayMenuPlacementTests
                 try
                 {
                     var tray = (NotifyIcon)typeof(TrayApplication).GetField("_tray", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
+                    Owners.AddOrUpdate(tray, app);
                     Pump(1500);
                     test(tray, tray.ContextMenuStrip!, target.Handle);
                 }
@@ -94,6 +95,45 @@ public sealed class TrayMenuPlacementTests
             finally { menu.Close(); }
         });
     }
+
+    // Owner, 20 Dec 2026: "Last result" with the whole message in it widened the menu. Now Warning, only after a
+    // warning, and the message only when it is clicked.
+    [Fact]
+    public void Warning_shows_only_after_a_warning_and_keeps_the_menu_narrow()
+    {
+        WithApp((tray, menu, _) =>
+        {
+            string T(string key) => Localization.UiText.T(key);
+            MethodInfo show = typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            object app = Owners.TryGetValue(tray, out object? owner) ? owner : throw new InvalidOperationException();
+            ToolStripMenuItem? Warning() => menu.Items.OfType<ToolStripMenuItem>().SingleOrDefault(item => item.Available && item.Text == T("tray.warning"));
+            int Open() { show.Invoke(tray, null); Pump(400); return menu.Width; }
+            void Close() { menu.Close(); Pump(150); }
+
+            int narrow = Open();
+            Assert.Null(Warning());
+            Close();
+            Invoke(app, "Confirm", "Window blurred", "Notes");
+            Open();
+            Assert.Null(Warning()); // Something that worked isn't a warning.
+            Close();
+            string longText = string.Concat(Enumerable.Repeat("A long reason why it couldn't be done. ", 8));
+            Invoke(app, "Alert", "Couldn't do it", longText, ToolTipIcon.Warning);
+            int width = Open();
+            try
+            {
+                Assert.NotNull(Warning());
+                Assert.True(width <= narrow + 2, $"The menu widened from {narrow} to {width} px.");
+            }
+            finally { Close(); }
+        });
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NotifyIcon, object> Owners = [];
+
+    private static void Invoke(object app, string name, params object[] arguments) =>
+        typeof(TrayApplication).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(method => method.Name == name && method.GetParameters().Length == (name == "Alert" ? 3 : 2)).Invoke(app, arguments);
 
     [Fact]
     public void The_tray_menu_opens_at_the_pointer_the_first_time_and_after()

@@ -69,6 +69,7 @@ public sealed partial class TrayApplication : ApplicationContext
     private readonly ToolStripMenuItem _targetTitle = new();
     private readonly ToolStripMenuItem _statusItem = new();
     private string _lastStatus = T("tray.noActions");
+    private string? _warning;
     private WindowIdentity? _lastIdentity;
     private nint _menuWindow;
     private WindowIdentity? _menuIdentity;
@@ -286,7 +287,6 @@ public sealed partial class TrayApplication : ApplicationContext
         Microsoft.Win32.SystemEvents.SessionEnded += FinishRecordings;
         // A replay left by a WinScreen that ended without its own exit.
         if (_role != AppRole.Helper) _ = Task.Run(() => Pip.PipWindow.ClearOldReplays());
-        ShowStatus();
 
         bool firstRun = !_settings.WelcomeShown;
         IReadOnlyList<HotkeyProblem> problems = StartUp();
@@ -383,10 +383,12 @@ public sealed partial class TrayApplication : ApplicationContext
                 (_, _) => Run(command, 0)));
         foreach (ToolStripMenuItem item in everywhere.Values) allWindows.DropDownItems.Add(item);
         menu.Items.Add(allWindows);
+        // The last problem, said in full only when asked: a long one made the menu as wide as the screen.
+        _statusItem.Text = T("tray.warning");
         _statusItem.Image = MenuParts.Icon(MenuParts.Warning);
         menu.Items.Add(_statusItem);
         _statusItem.Click += (_, _) =>
-            ThemedMessage.Show(null, _lastStatus, "WinScreen");
+            ThemedMessage.Show(null, _warning ?? "", "WinScreen");
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem(T("settings.title"), MenuParts.Icon(MenuParts.Settings), (_, _) => OpenSettings()));
         var check = new ToolStripMenuItem(T("updates.check"), MenuParts.Icon(MenuParts.Sync), async (_, _) => await CheckForUpdates());
@@ -428,7 +430,7 @@ public sealed partial class TrayApplication : ApplicationContext
                 item.ShortcutKeyDisplayString = MenuHotkey(command);
             ShowEverywhere(everywhere);
             screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
-            _statusItem.Available = _lastStatus != T("tray.noActions");
+            _statusItem.Available = _warning is not null;
             ToolStripItem[] old = [.. openViews.DropDownItems.Cast<ToolStripItem>()];
             openViews.DropDownItems.Clear();
             foreach (ToolStripItem item in old) item.Dispose();
@@ -2882,18 +2884,16 @@ public sealed partial class TrayApplication : ApplicationContext
     // which decides.
     private void Alert(string title, string text, ToolTipIcon icon = ToolTipIcon.Warning)
     {
-        Remember(title, text);
+        Remember(title, text, icon);
         if (_role == AppRole.Helper || _settings.Notifications != NotificationMode.Off)
             Balloon(title, text, icon);
     }
 
-    private void Remember(string title, string text)
+    private void Remember(string title, string text, ToolTipIcon icon = ToolTipIcon.None)
     {
         _lastStatus = title + ": " + text;
-        ShowStatus();
+        if (icon is ToolTipIcon.Warning or ToolTipIcon.Error) _warning = _lastStatus;
     }
-
-    private void ShowStatus() => _statusItem.Text = string.Format(T("tray.result"), MenuText(_lastStatus));
 
     // Windows reports a click on any balloon the same way, so each balloon sets this, and one without an action clears
     // it: a later error can't open an earlier offer.

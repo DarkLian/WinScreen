@@ -223,7 +223,8 @@ public sealed class LocalizationTests : IDisposable
         var partial = new Dictionary<string, string> { ["settings.title"] = "Custom" };
         Assert.Equal("Custom", UiText.Translate("settings.title", partial, english));
         Assert.Equal("&Add", UiText.Translate("common.add", partial, english));
-        Assert.Equal("Last result: {0}", UiText.Translate("tray.result", partial, english));
+        Assert.Equal("{0} window(s) couldn't be recovered yet. Choose Restore all windows to try again.",
+            UiText.Translate("errors.recovery.pendingCount", partial, english));
         Assert.Equal("unknown.key", UiText.Translate("unknown.key", partial, english));
     }
 

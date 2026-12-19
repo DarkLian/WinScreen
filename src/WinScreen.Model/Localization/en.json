@@ -754,7 +754,7 @@
   "tray.allWindows": "All windows",
   "tray.noActions": "No actions yet",
   "tray.openViews": "Open views",
-  "tray.result": "Last result: {0}",
+  "tray.warning": "Warning",
   "tray.welcome": "Click this icon for Settings, or right-click it for more.",
   "uninstall.delete": "Delete",
   "uninstall.help": "Logs and saved diagnostics are deleted too. Your screenshots and recordings stay.",
