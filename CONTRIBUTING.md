@@ -1,11 +1,3 @@
-# Contributing to WinScreen
-
-WinScreen is maintained by [DarkLian](https://github.com/DarkLian) with help from AI coding agents. Because I read every report, decide what to work on next, and use AI agents to help build it, writing code isn't where help is needed most. What I can't replicate on my own is running WinScreen on your machine, with your apps and daily habits—that real-world experience is the most valuable thing you can share.
-
-**Please open an [issue](https://github.com/DarkLian/WinScreen/issues) rather than a pull request.** Describe what you ran into or what you'd like to see, and I'll take it from there. You don't need to read the codebase or know how to fix anything.
-
-If you'd also like to support development, you can [buy me a coffee on Ko-fi](https://ko-fi.com/darklian).
-
 ## What helps most
 
 - **Your experience.** Did anything feel confusing, sluggish, or awkward? Did something behave differently than you expected, or did a label or tooltip sound unclear?
