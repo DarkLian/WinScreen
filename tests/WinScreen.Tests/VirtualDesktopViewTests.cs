@@ -244,7 +244,7 @@ public sealed class VirtualDesktopViewTests
     }
 
     private static ToolStripMenuItem Item(PipWindow view, string key) =>
-        view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == Localization.UiText.T(key));
+        Support.MenuWalk.Item(view.ContextMenuStrip!, Localization.UiText.T(key));
 
     /// <summary>
     /// The owner's report (15 Nov): Interactive, then Ctrl+Win+D, then Go to it broke. On the new desktop Windows gave

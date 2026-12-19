@@ -52,6 +52,40 @@ public sealed class TrayMenuPlacementTests
     private static bool AtPointer(Rectangle shown, Point pointer) =>
         Math.Abs(shown.Bottom - pointer.Y) <= 2 && Math.Abs(shown.Right - pointer.X) <= 2;
 
+    // Owner, 20 Dec 2026: what people open the tray menu for stays on top; putting things back for every window goes
+    // under All windows, always all there, and the app's own help under Help, as in a view's menu.
+    [Fact]
+    public void The_tray_menu_keeps_its_main_rows_and_groups_the_rest()
+    {
+        WithApp((tray, menu) =>
+        {
+            MethodInfo show = typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            show.Invoke(tray, null);
+            Pump(400);
+            try
+            {
+                string T(string key) => Localization.UiText.T(key);
+                string[] top = [.. menu.Items.OfType<ToolStripMenuItem>().Where(item => item.Available).Select(item => item.Text!)];
+                foreach (string text in new[] { T("menu.tray.newView"), CommandCatalog.Name(AppCommand.CoverScreen), CommandCatalog.Name(AppCommand.PrivacyScreen),
+                             T("tray.allWindows"), T("settings.title"), T("menu.help"), T("app.exit") })
+                    Assert.Contains(text, top);
+                foreach (string text in new[] { T("window.restoreAll"), T("app.about"), T("app.saveDiagnostics") })
+                    Assert.DoesNotContain(text, top);
+                Assert.True(top.ToList().IndexOf(T("menu.help")) < top.ToList().IndexOf(T("app.exit")));
+
+                ToolStripMenuItem Group(string key) => menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == T(key));
+                ToolStripMenuItem all = Group("tray.allWindows");
+                Assert.Equal([T("window.restoreAll"), .. CommandCatalog.Everywhere.Select(CommandCatalog.Name)],
+                    all.DropDownItems.OfType<ToolStripMenuItem>().Where(item => item.Available).Select(item => item.Text));
+                // Nothing to put back here: every row still shows, greyed where it has nothing to do.
+                Assert.False(all.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == CommandCatalog.Name(AppCommand.UnpinEverywhere)).Enabled);
+                Assert.Equal([T("app.saveDiagnostics"), T("app.about")],
+                    Group("menu.help").DropDownItems.OfType<ToolStripMenuItem>().Where(item => item.Available && item.Text != T("updates.check")).Select(item => item.Text));
+            }
+            finally { menu.Close(); }
+        });
+    }
+
     [Fact]
     public void The_tray_menu_opens_at_the_pointer_the_first_time_and_after()
     {

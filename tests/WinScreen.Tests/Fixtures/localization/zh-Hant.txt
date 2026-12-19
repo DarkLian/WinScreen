@@ -280,7 +280,6 @@ menu.original.goTo B9570D77B62DB4D4
 menu.original.keepHidden D447D4DDC4A888DA
 menu.original.mute 6B844C47F3A616D0
 menu.original.muteBrowser 5B9DE606A39E9D7D
-menu.original.use 7D3AFA1DE0168064
 menu.picture.options 062CAE7F11675C68
 menu.tray.newView E0C3DF56A94E29DF
 menu.view.hover 7DA2D1A0DA7A055D
@@ -754,6 +753,7 @@ toolbar.trigger.help 699BA7AB7A11B8CB
 toolbar.trigger.label 7B578025BD5CE715
 toolbar.trigger.minimize 8E28AF69BEECBCFA
 toolbar.trigger.titleBar EB47D4D7A005324C
+tray.allWindows F475A7A4DA15B151
 tray.lastWindow D5E3F0ABBF6E2B11
 tray.noActions 83FFAC9FF8E59C12
 tray.noTarget 9A55CF638B9DE2AA

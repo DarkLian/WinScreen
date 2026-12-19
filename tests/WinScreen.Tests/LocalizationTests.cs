@@ -373,7 +373,7 @@ public sealed class LocalizationSurfaceTests
                 using var pip = new Pip.PipWindow(target.Handle, windows);
                 Assert.Equal(catalog["pip.titlePrefix"] + "Localization & test target", pip.Text);
                 foreach (string key in new[] { "menu.original.keepHidden", "menu.picture.options", "pip.close", "menu.original.goTo" })
-                    Assert.Contains(pip.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>(), item => item.Text == catalog[key]);
+                    Assert.Contains(Support.MenuWalk.All(pip.ContextMenuStrip!.Items).OfType<ToolStripMenuItem>(), item => item.Text == catalog[key]);
 
                 using var anchor = new Anchors.AnchorButton(target.Handle, 48, new Anchors.AnchorHost());
                 Assert.Equal(catalog["anchor.titlePrefix"] + "Localization & test target", anchor.Text);

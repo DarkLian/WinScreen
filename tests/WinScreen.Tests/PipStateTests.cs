@@ -65,8 +65,7 @@ public sealed class PipOpenTests
                 pip.ShowOnTop();
                 pip.SetInteractive(true);
                 var menu = pip.ContextMenuStrip!;
-                ToolStripMenuItem Item(string key) => menu.Items.OfType<ToolStripMenuItem>()
-                    .Single(item => item.Name != "inputStatus" && item.Text == WinScreen.Localization.UiText.T(key));
+                ToolStripMenuItem Item(string key) => Support.MenuWalk.Item(menu, WinScreen.Localization.UiText.T(key));
                 for (int visit = 0; visit < 3; visit++)
                 {
                     menu.Show(pip, new Point(20, 20));
@@ -77,16 +76,17 @@ public sealed class PipOpenTests
                     Image? title = menu.Items["inputStatus"]!.Image;
                     Assert.NotNull(title);
                     Assert.NotSame(Tray.MenuParts.Icon(Tray.MenuParts.Page), title);
-                    Assert.True(Item("menu.view.middleScroll").Visible, "Middle-click scrolling must appear in the open menu.");
-                    Assert.True(Item("menu.view.hover").Visible, "Enhanced hover must appear in the open menu.");
+                    // Under Options, which isn't open: offered, not shown.
+                    Assert.True(Item("menu.view.middleScroll").Available, "Middle-click scrolling must be offered.");
+                    Assert.True(Item("menu.view.hover").Available, "Enhanced hover must be offered.");
                     menu.Close();
                 }
                 pip.SetInteractive(false);
                 menu.Show(pip, new Point(20, 20));
                 pump(30);
                 Assert.True(Item("menu.view.interactive").Visible);
-                Assert.False(Item("menu.view.middleScroll").Visible);
-                Assert.False(Item("menu.view.hover").Visible);
+                Assert.False(Item("menu.view.middleScroll").Available);
+                Assert.False(Item("menu.view.hover").Available);
                 menu.Close();
             }
             finally { pip.Close(); }

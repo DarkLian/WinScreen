@@ -55,12 +55,13 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
                 {
                     ContextMenuStrip menu = Field<NotifyIcon>(app, "_tray").ContextMenuStrip!;
                     string clickThroughOff = CommandCatalog.Name(AppCommand.ClickThroughOffEverywhere), unpin = CommandCatalog.Name(AppCommand.UnpinEverywhere);
-                    ToolStripItem Item(string text) => menu.Items.Cast<ToolStripItem>().Single(item => item.Text == text);
+                    ToolStripItem Item(string text) => Support.MenuWalk.All(menu.Items).Single(item => item.Text == text);
                     void Open() { menu.Show(new Point(200, 200)); pump(100); }
                     void Close() { menu.Close(); pump(50); }
 
                     Open();
-                    Assert.False(Item(clickThroughOff).Available || Item(unpin).Available, "Offered with nothing changed.");
+                    // Under All windows, always there; greyed with nothing to change.
+                    Assert.False(Item(clickThroughOff).Enabled || Item(unpin).Enabled, "Offered with nothing changed.");
                     Close();
 
                     MethodInfo fromHelper = typeof(TrayApplication).GetMethod("FromHelper", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -69,8 +70,8 @@ public sealed class ViewCommandTests(Xunit.Abstractions.ITestOutputHelper output
                     fromHelper.Invoke(app, [new HelperLink.Message(HelperLink.State, Counts: [1, 1], Views: [view],
                         Tiles: [new HelperLink.HelperItem(0x2222, "Task Manager")], Effects: [new HelperLink.HelperItem(0x3333, "Registry Editor")])]);
                     Open();
-                    Assert.True(Item(clickThroughOff).Available, "Turn off click-through everywhere isn't offered for the helper's window.");
-                    Assert.True(Item(unpin).Available, "Unpin everywhere isn't offered for the helper's window.");
+                    Assert.True(Item(clickThroughOff).Enabled, "Turn off click-through everywhere isn't offered for the helper's window.");
+                    Assert.True(Item(unpin).Enabled, "Unpin everywhere isn't offered for the helper's window.");
                     var listed = (ToolStripMenuItem)Item("PiP - Claude");
                     string[] actions = listed.DropDownItems.Cast<ToolStripItem>().Select(item => item.Text ?? "").ToArray();
                     Assert.Equal([Localization.UiText.T("pip.restoreView"), Localization.UiText.T("pip.goToOriginal"),

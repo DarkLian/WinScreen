@@ -371,11 +371,15 @@ public sealed partial class TrayApplication : ApplicationContext
         var builder = CreateWindowMenuBuilder(() => _menuIdentity);
         builder.Populate(_targetTitle.DropDownItems);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem(T("window.restoreAll"), MenuParts.Icon(MenuParts.Undo), (_, _) => Run(AppCommand.RestoreAll, 0)));
+        // Everything put back at once, or one kind of change on every window: always in the same place.
+        var allWindows = new ToolStripMenuItem(T("tray.allWindows")).WithIcon(MenuParts.Undo);
+        allWindows.DropDownItems.Add(new ToolStripMenuItem(T("window.restoreAll"), MenuParts.Icon(MenuParts.Undo), (_, _) => Run(AppCommand.RestoreAll, 0)));
+        allWindows.DropDownItems.Add(new ToolStripSeparator());
         var everywhere = CommandCatalog.Everywhere.ToDictionary(command => command, command =>
             new ToolStripMenuItem(CommandCatalog.Name(command), MenuParts.IconOf(command) is { } glyph ? MenuParts.Icon(glyph) : null,
                 (_, _) => Run(command, 0)));
-        foreach (ToolStripMenuItem item in everywhere.Values) menu.Items.Add(item);
+        foreach (ToolStripMenuItem item in everywhere.Values) allWindows.DropDownItems.Add(item);
+        menu.Items.Add(allWindows);
         _statusItem.Image = MenuParts.Icon(MenuParts.Warning);
         menu.Items.Add(_statusItem);
         _statusItem.Click += (_, _) =>
@@ -385,11 +389,14 @@ public sealed partial class TrayApplication : ApplicationContext
         var check = new ToolStripMenuItem(T("updates.check"), MenuParts.Icon(MenuParts.Sync), async (_, _) => await CheckForUpdates());
         var restart = new ToolStripMenuItem(T("updates.restart"), MenuParts.Icon(MenuParts.Sync), (_, _) => RestartToUpdate()) { Visible = false };
         menu.Opening += (_, _) => { restart.Visible = _updates.Ready; check.Visible = !restart.Visible && !StorePackage.Installed; };
-        menu.Items.Add(check);
         menu.Items.Add(restart);
-        menu.Items.Add(new ToolStripMenuItem(T("app.saveDiagnostics"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveDiagnostics()));
-        menu.Items.Add(new ToolStripMenuItem(T("app.about"), MenuParts.Icon(MenuParts.Info), (_, _) => ThemedMessage.Show(null,
+        // As in a view's menu.
+        var help = new ToolStripMenuItem(T("menu.help")).WithIcon(MenuParts.Help);
+        help.DropDownItems.Add(check);
+        help.DropDownItems.Add(new ToolStripMenuItem(T("app.saveDiagnostics"), MenuParts.Icon(MenuParts.Save), (_, _) => SaveDiagnostics()));
+        help.DropDownItems.Add(new ToolStripMenuItem(T("app.about"), MenuParts.Icon(MenuParts.Info), (_, _) => ThemedMessage.Show(null,
             string.Format(T("app.version"), AppInfo.Version), "WinScreen")));
+        menu.Items.Add(help);
         menu.Items.Add(new ToolStripMenuItem(T("app.exit"), MenuParts.Icon(MenuParts.Power), (_, _) => ExitThread()));
 
         void Ticks()
@@ -2432,19 +2439,19 @@ public sealed partial class TrayApplication : ApplicationContext
         }
     }
 
-    // Each only while there is something for it to do, or, for those that hide or pause, while it is on, to undo it. The
-    // helper's windows count: this tray is the way back to them too.
+    // Always there, greyed while there is nothing for it to do; those that hide or pause stay usable while on, to undo
+    // it. The helper's windows count: this tray is the way back to them too.
     private void ShowEverywhere(IReadOnlyDictionary<AppCommand, ToolStripMenuItem> everywhere)
     {
-        everywhere[AppCommand.ClickThroughOffEverywhere].Available = AnyClickThrough;
-        everywhere[AppCommand.UnpinEverywhere].Available = _windows.PinnedCount > 0 || HelperCount(1) > 0;
-        everywhere[AppCommand.EffectsOffEverywhere].Available = AnyLooks || HelperCount(2) > 0;
-        everywhere[AppCommand.RemoveAllCovers].Available = AnyCovers;
-        everywhere[AppCommand.HideAnchors].Available = _anchors.Hidden || _anchors.Count > 0 || HelperCount(3) > 0;
+        everywhere[AppCommand.ClickThroughOffEverywhere].Enabled = AnyClickThrough;
+        everywhere[AppCommand.UnpinEverywhere].Enabled = _windows.PinnedCount > 0 || HelperCount(1) > 0;
+        everywhere[AppCommand.EffectsOffEverywhere].Enabled = AnyLooks || HelperCount(2) > 0;
+        everywhere[AppCommand.RemoveAllCovers].Enabled = AnyCovers;
+        everywhere[AppCommand.HideAnchors].Enabled = _anchors.Hidden || _anchors.Count > 0 || HelperCount(3) > 0;
         everywhere[AppCommand.HideAnchors].Checked = _anchors.Hidden;
-        everywhere[AppCommand.HideToolbar].Available = _toolbarHidden || _settings.ShowToolbar;
+        everywhere[AppCommand.HideToolbar].Enabled = _toolbarHidden || _settings.ShowToolbar;
         everywhere[AppCommand.HideToolbar].Checked = _toolbarHidden;
-        everywhere[AppCommand.PauseBackgrounds].Available = _backgroundsPaused || AnyBackgrounds || HelperCount(4) > 0;
+        everywhere[AppCommand.PauseBackgrounds].Enabled = _backgroundsPaused || AnyBackgrounds || HelperCount(4) > 0;
         everywhere[AppCommand.PauseBackgrounds].Checked = _backgroundsPaused;
     }
 

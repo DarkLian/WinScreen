@@ -53,8 +53,9 @@ public sealed class HoverChoiceTests(Xunit.Abstractions.ITestOutputHelper output
                 try
                 {
                     PipWindow one = Open(first.Handle, new Point(900, 140)), two = Open(second.Handle, new Point(900, 520));
-                    ToolStripMenuItem Item(PipWindow view) => view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>()
-                        .Single(item => item.Name != "inputStatus" && item.Text == UiText.T("menu.view.hover"));
+                    ToolStripMenuItem Options(PipWindow view) => view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>()
+                        .Single(item => item.Text == UiText.T("menu.picture.options"));
+                    ToolStripMenuItem Item(PipWindow view) => Support.MenuWalk.Item(view.ContextMenuStrip!, UiText.T("menu.view.hover"));
                     Point home = Desktop.CursorPosition();
                     var driver = new Thread(() =>
                     {
@@ -67,7 +68,9 @@ public sealed class HoverChoiceTests(Xunit.Abstractions.ITestOutputHelper output
                             {
                                 ContextMenuStrip menu = one.ContextMenuStrip!;
                                 if (!menu.Visible) menu.Show(one, new Point(20, 20));
-                                return menu.RectangleToScreen(Item(one).Bounds);
+                                ToolStripMenuItem options = Options(one);
+                                if (!options.DropDown.Visible) options.ShowDropDown();
+                                return options.DropDown.RectangleToScreen(Item(one).Bounds);
                             });
                             Thread.Sleep(300);
                             Desktop.SlideMouse(new Point(row.Left + row.Width / 3, row.Top + row.Height / 2));

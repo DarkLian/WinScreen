@@ -64,7 +64,7 @@ public sealed class ViewMenuLayoutTests
     private static void Show(PipWindow view) => view.ContextMenuStrip!.Show(new Point(view.Left + 20, view.Top + 20));
 
     // Shown only while they apply, so left out of what the tests compare.
-    private static readonly string[] Sometimes = ["pip.backend.retry", "menu.original.use", "menu.original.mute", "menu.original.muteBrowser", "menu.original.awayHidden"];
+    private static readonly string[] Sometimes = ["pip.backend.retry", "menu.original.mute", "menu.original.muteBrowser", "menu.original.awayHidden"];
 
     private static string[] Open(PipWindow view, string name)
     {
@@ -83,14 +83,15 @@ public sealed class ViewMenuLayoutTests
     }
 
     // 9 Dec 2026, owner: the one-click actions stay on the menu, the rest of the picture and recording go one level down.
+    // 20 Dec 2026, owner: shorter; Freeze a copy went into Picture, Help into Options.
     private static readonly string[] Tail =
     [
-        "-", "pip.picture.copy", "pip.freeze", "pip.picture.freezeCopy",
+        "-", "pip.picture.copy", "pip.freeze",
         "-", "menu.group.picture", "menu.group.recordAndCover", "pip.size", "menu.picture.options", "pip.presets",
-        "-", "menu.help", "pip.minimize", "pip.close",
+        "-", "pip.minimize", "pip.close",
     ];
 
-    private static readonly string[] Picture = ["pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset"];
+    private static readonly string[] Picture = ["pip.turn", "pip.look", "pip.alert", "pip.areas", "pip.zoom.reset", "pip.picture.freezeCopy"];
 
     private static readonly string[] RecordAndCover = ["pip.picture.copyText", "pip.picture.record", "pip.replay", "pip.picture.cover"];
 
@@ -138,17 +139,17 @@ public sealed class ViewMenuLayoutTests
 
                 view.SetInteractive(true);
                 string[] interactive = Open(view, "interactive");
-                string[] head = [.. new[] { "menu.view.watch", "menu.view.interactive", "menu.view.hover", "menu.view.middleScroll",
-                    "-", "menu.original.keepHidden", "menu.original.goTo" }.Select(Label)];
+                string[] head = [.. new[] { "menu.view.watch", "menu.view.interactive", "-", "menu.original.goTo" }.Select(Label)];
                 Assert.Equal(["-", .. head, .. Tail.Select(Label)], interactive);
-                // Watch only and Interactive have pictures; the two options under Interactive keep their check marks.
-                ToolStripItem Item(string key) => view.ContextMenuStrip!.Items.Cast<ToolStripItem>().Single(item => item.Text == T(key));
+                // Watch only and Interactive have pictures; what went into Options has none, as Options' own rows.
+                ToolStripItem Item(string key) => MenuWalk.Item(view.ContextMenuStrip!, T(key));
                 Assert.NotNull(Item("menu.view.watch").Image);
                 Assert.NotNull(Item("menu.view.interactive").Image);
-                Assert.Null(Item("menu.view.hover").Image);
-                Assert.Null(Item("menu.view.middleScroll").Image);
-                // Go to it comes before Use it, then hide again.
-                Assert.True(view.ContextMenuStrip!.Items.IndexOf(Item("menu.original.goTo")) < view.ContextMenuStrip.Items.IndexOf(Item("menu.original.use")));
+                foreach (string key in new[] { "menu.view.hover", "menu.view.middleScroll", "menu.original.keepHidden", "menu.help" })
+                {
+                    Assert.Null(Item(key).Image);
+                    Assert.Equal(0, Item(key).Margin.Left);
+                }
                 // Dark has Dark mode's picture; Keep the last 30 seconds has a picture and no line of words under it.
                 object Field(string name) => typeof(PipWindow).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
                 var look = (ToolStripMenuItem)Field("_lookItem");
@@ -166,7 +167,8 @@ public sealed class ViewMenuLayoutTests
                     .GetField("_keyed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
                 IEnumerable<ToolStripItem> Walk(ToolStripItemCollection items) => items.Cast<ToolStripItem>()
                     .SelectMany(item => new[] { item }.Concat(item is ToolStripMenuItem parent ? Walk(parent.DropDownItems) : []));
-                Assert.Equal(CommandCatalog.View, Walk(view.ContextMenuStrip!.Items).OfType<ToolStripMenuItem>()
+                // Use it, then hide again has no row of its own: Go to it does it while the window is kept hidden.
+                Assert.Equal(CommandCatalog.View.Where(command => command != AppCommand.ViewUseOriginal), Walk(view.ContextMenuStrip!.Items).OfType<ToolStripMenuItem>()
                     .Select(item => keyed.FirstOrDefault(pair => pair.Value == item)).Where(pair => pair.Value is not null).Select(pair => pair.Key));
 
                 view.SetInteractive(false);
@@ -174,17 +176,20 @@ public sealed class ViewMenuLayoutTests
                 Assert.DoesNotContain(T("menu.view.hover"), watching);
                 Assert.DoesNotContain(T("menu.view.middleScroll"), watching);
 
-                // Move away from text and images is in Options, first, and stays there each time Options opens.
+                // Keep hidden heads Options, then Move away from text and images, and Help is last; each stays there each
+                // time Options opens. Watching, Enhanced hover and Middle-click scrolling aren't offered.
                 ToolStripMenuItem options = view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == T("menu.picture.options"));
                 for (int visit = 0; visit < 2; visit++)
                 {
                     Show(view);
                     options.ShowDropDown();
                     Assert.True(Desktop.WaitFor(() => options.DropDown.Visible, 2000, Application.DoEvents));
-                    Assert.Equal(T("pip.autoMove"), options.DropDownItems[0].Text);
-                    Assert.Equal([T("pip.lockPosition"), T("pip.keepAspectRatio"), T("pip.titleBarAlways"), T("pip.clickThrough"), T("pip.hideFromSharing")],
-                        options.DropDownItems.Cast<ToolStripItem>().Skip(1).Take(5).Select(item => item.Text));
-                    Assert.False(options.DropDownItems[0].IsDisposed);
+                    string[] rows = [.. options.DropDownItems.Cast<ToolStripItem>().Where(item => item.Available && item is not NoteRow)
+                        .Select(item => item is ToolStripSeparator ? "-" : item.Text!)];
+                    Assert.Equal([T("menu.original.keepHidden"), "-", T("pip.autoMove"), T("pip.lockPosition"), T("pip.keepAspectRatio"),
+                        T("pip.titleBarAlways"), T("pip.clickThrough"), T("pip.hideFromSharing")], rows.Take(8));
+                    Assert.Equal(["-", T("menu.help")], rows.TakeLast(2));
+                    Assert.All(options.DropDownItems.Cast<ToolStripItem>(), item => Assert.False(item.IsDisposed));
                     if (visit == 0) Save("view-menu-options", view.ContextMenuStrip, options.DropDown);
                     view.ContextMenuStrip.Close();
                     Pump(30);
@@ -219,7 +224,7 @@ public sealed class ViewMenuLayoutTests
                 Assert.False(view.CanInteract);
                 string[] shown = Open(view, "not-usable");
                 Assert.DoesNotContain(T("menu.view.watch"), shown);
-                Assert.Equal(["-", T("menu.original.keepHidden")], shown.Take(2));
+                Assert.Equal(["-", T("menu.original.goTo")], shown.Take(2));
             }
             finally { view.Close(); }
         });

@@ -9,7 +9,7 @@ namespace WinScreen.Pip;
 
 public sealed partial class PipWindow
 {
-    [MemberNotNull(nameof(_hideItem), nameof(_awayItem), nameof(_goToItem), nameof(_muteItem), nameof(_anchorItem), nameof(_useOriginalItem), nameof(_autoMoveItem), nameof(_removeCropItem), nameof(_viewOnlyItem),
+    [MemberNotNull(nameof(_hideItem), nameof(_awayItem), nameof(_goToItem), nameof(_muteItem), nameof(_anchorItem), nameof(_autoMoveItem), nameof(_removeCropItem), nameof(_viewOnlyItem),
         nameof(_helpItem), nameof(_originalSeparator), nameof(_useSeparator), nameof(_retryItem), nameof(_interactiveItem), nameof(_middleScrollItem),
         nameof(_enhancedHoverItem), nameof(_freezeItem), nameof(_turnItem), nameof(_uprightItem))]
     private void BuildMenu()
@@ -28,11 +28,13 @@ public sealed partial class PipWindow
             { Checked = PipEnhancedHover.StartsOn(_source) };
         _viewOnlyItem = new ToolStripMenuItem(T("menu.view.watch"), MenuParts.Icon(MenuParts.Monitor), (_, _) => SetInteractive(false)) { Name = "viewOnly" }.OneOf();
         _interactiveItem.Image = MenuParts.Icon(MenuParts.Pointer);
-        _middleScrollItem.Margin = _enhancedHoverItem.Margin = new Padding(MenuParts.Scale(16), 0, 0, 0);
         // Kept here and put back each time Options is filled.
         StayingOpen.Keep(_autoMoveItem);
+        _helpItem = new ToolStripMenuItem(T("menu.help"));
+        _helpItem.DropDownItems.Add(new ToolStripSeparator());
+        _helpItem.DropDownItems.Add(T("pip.diagnostics.title"), MenuParts.Icon(MenuParts.Diagnostic), (_, _) => ShowDiagnostics());
         var options = new ToolStripMenuItem(T("menu.picture.options")).WithIcon(MenuParts.Sliders);
-        options.DropDownItems.Add(new ToolStripSeparator()); // Windows only draws the arrow with something inside.
+        options.DropDownItems.AddRange(Kept); // Windows only draws the arrow with something inside.
         options.DropDownOpening += (_, _) => FillOptions(options);
         var presets = new ToolStripMenuItem(T("pip.presets")).WithIcon(MenuParts.Star);
         presets.DropDownItems.Add(new ToolStripSeparator());
@@ -46,16 +48,16 @@ public sealed partial class PipWindow
         _menu.Items.Add(_useSeparator = new ToolStripSeparator());
         _menu.Items.Add(_viewOnlyItem);
         _menu.Items.Add(_interactiveItem);
-        _menu.Items.Add(_enhancedHoverItem);
-        _menu.Items.Add(_middleScrollItem);
 
         _menu.Items.Add(_originalSeparator = new ToolStripSeparator());
         _awayItem = new ToolStripMenuItem(T("menu.original.awayHidden"), MenuParts.Icon(MenuParts.View)) { Enabled = false };
         _menu.Items.Add(_awayItem);
-        _hideItem.Image = MenuParts.Icon(MenuParts.View);
-        _menu.Items.Add(_hideItem);
-        _goToItem = _menu.Items.Add(T("menu.original.goTo"), MenuParts.Icon(MenuParts.NewWindow), (_, _) => GoToSource());
-        _useOriginalItem = _menu.Items.Add(T("menu.original.use"), MenuParts.Icon(MenuParts.Undo), (_, _) => UseOriginal());
+        // Kept hidden, it is used and hidden again once left; otherwise it is shown for good.
+        _goToItem = _menu.Items.Add(T("menu.original.goTo"), MenuParts.Icon(MenuParts.NewWindow), (_, _) =>
+        {
+            if (_keptHidden) UseOriginal();
+            else GoToSource();
+        });
         _muteItem = new ToolStripMenuItem(T("menu.original.mute"), MenuParts.Icon(MenuParts.Volume), (_, _) => ChooseMute(!_muteItem!.Checked));
         _menu.Items.Add(_muteItem);
         _anchorItem = new ToolStripMenuItem(T("anchor.toggle"), MenuParts.Icon(MenuParts.Pinned),
@@ -69,7 +71,7 @@ public sealed partial class PipWindow
         _freezeItem = new ToolStripMenuItem(T("pip.freeze"), MenuParts.Icon(MenuParts.Pause), (_, _) => SetFrozen(!Frozen));
         _copyPictureItem = new ToolStripMenuItem(T("pip.picture.copy"), MenuParts.Icon(MenuParts.Copy), (_, _) => CopyPicture());
         _freezeCopyItem = new ToolStripMenuItem(T("pip.picture.freezeCopy"), MenuParts.Icon(MenuParts.Picture), (_, _) => FreezeCopy());
-        _menu.Items.AddRange([_copyPictureItem, _freezeItem, _freezeCopyItem]);
+        _menu.Items.AddRange([_copyPictureItem, _freezeItem]);
 
         _menu.Items.Add(new ToolStripSeparator());
         var picture = new ToolStripMenuItem(T("menu.group.picture")).WithIcon(MenuParts.Palette);
@@ -88,7 +90,7 @@ public sealed partial class PipWindow
         _areasItem = new ToolStripMenuItem(T("pip.areas"), MenuParts.Icon(MenuParts.Tiles), (_, _) => ChooseAreas());
         _areasNote = new NoteRow(T("pip.areas.watchOnly"));
         _pictureNote = new NoteRow(T("pip.record.noCapture"));
-        picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _pictureNote, _removeCropItem]);
+        picture.DropDownItems.AddRange([_turnItem, BuildLookItem(), BuildAlertItem(), _areasItem, _areasNote, _pictureNote, _removeCropItem, _freezeCopyItem]);
         _menu.Items.Add(picture);
 
         var recordAndCover = new ToolStripMenuItem(T("menu.group.recordAndCover").Replace("&", "&&")).WithIcon(MenuParts.Record);
@@ -114,15 +116,10 @@ public sealed partial class PipWindow
         _menu.Items.Add(presets);
 
         _menu.Items.Add(new ToolStripSeparator());
-        _helpItem = new ToolStripMenuItem(T("menu.help")).WithIcon(MenuParts.Help);
-        _helpItem.DropDownItems.Add(new ToolStripSeparator());
-        _helpItem.DropDownItems.Add(T("pip.diagnostics.title"), MenuParts.Icon(MenuParts.Diagnostic), (_, _) => ShowDiagnostics());
-        _menu.Items.Add(_helpItem);
         var minimize = (ToolStripMenuItem)_menu.Items.Add(T("pip.minimize"), MenuParts.Icon(MenuParts.Minimize), (_, _) => SuspendView());
         _menu.Items.Add(T("pip.close"), MenuParts.Icon(MenuParts.Close), (_, _) => Close());
         _keyed[AppCommand.ViewKeepHidden] = _hideItem;
         _keyed[AppCommand.ViewInteractive] = _interactiveItem;
-        _keyed[AppCommand.ViewUseOriginal] = (ToolStripMenuItem)_useOriginalItem;
         _keyed[AppCommand.ViewGoToOriginal] = (ToolStripMenuItem)_goToItem;
         _keyed[AppCommand.ViewMute] = _muteItem;
         _keyed[AppCommand.ViewFreeze] = _freezeItem;
@@ -215,7 +212,6 @@ public sealed partial class PipWindow
         _originalSeparator.Available = _origin.IsWindow && (_retryItem.Available || canInteract);
         _awayItem.Available = _origin.IsWindow && _awayFrom != Guid.Empty;
         _quickSeparator.Available = _retryItem.Available || canInteract || _origin.IsWindow;
-        _useOriginalItem.Available = _origin.IsWindow && _keptHidden;
         bool? muted = _origin.IsWindow ? SoundState?.Invoke() : null;
         _muteItem.Available = muted is not null;
         _muteItem.Checked = muted == true;
@@ -229,7 +225,7 @@ public sealed partial class PipWindow
                 ? T("menu.original.muteBrowser") : T("menu.original.mute");
         // The view closes soon after its window does; until then nothing offers to act on a window that is gone.
         bool there = _origin.IsAvailable;
-        _goToItem.Enabled = _useOriginalItem.Enabled = _interactiveItem.Enabled = there;
+        _goToItem.Enabled = _interactiveItem.Enabled = there;
         if (!there) _hideItem.Enabled = false;
         _removeCropItem.Enabled = !_crop.IsEmpty || _zoom != PipGeometry.WholeView;
         // The compositor's picture can't be held, only a captured one.
@@ -383,10 +379,13 @@ public sealed partial class PipWindow
 
     private void FillOptions(ToolStripMenuItem options)
     {
-        // Clear doesn't dispose: the old rows go, all but the one Move away item, which goes back in each time.
+        // Clear doesn't dispose: the old rows go, all but the view's own items, which go back in each time.
+        ToolStripItem[] kept = Kept;
         foreach (ToolStripItem old in options.DropDownItems.Cast<ToolStripItem>().ToArray())
-            if (old != _autoMoveItem) old.Dispose();
+            if (!kept.Contains(old)) old.Dispose();
         options.DropDownItems.Clear();
+        options.DropDownItems.AddRange(kept[..4]);
+        _keptSeparator.Available = _hideItem.Available || _enhancedHoverItem.Available || _middleScrollItem.Available;
         options.DropDownItems.Add(_autoMoveItem);
         options.DropDownItems.Add(Toggle(T("pip.lockPosition"), () => _overrides.PositionLocked,
             () => Overrides = _overrides with { PositionLocked = !_overrides.PositionLocked }));
@@ -414,7 +413,13 @@ public sealed partial class PipWindow
         options.DropDownItems.Add(rate);
         options.DropDownItems.Add(scaling);
         options.DropDownItems.Add(OpacityChoice());
+        options.DropDownItems.AddRange(kept[^2..]);
     }
+
+    private readonly ToolStripSeparator _keptSeparator = new(), _helpSeparator = new();
+
+    // In Options and made once, as the menu's refresh and shortcuts reach them: the view's own items, then Help last.
+    private ToolStripItem[] Kept => [_hideItem, _enhancedHoverItem, _middleScrollItem, _keptSeparator, _autoMoveItem, _helpSeparator, _helpItem];
 
     // This view's own opacity; Use settings follows Settings → Picture-in-Picture again.
     internal ToolStripMenuItem OpacityChoice()

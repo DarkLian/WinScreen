@@ -879,7 +879,7 @@ public sealed class BrowserInputTests
                 view.ShowOnTop();
                 view.Location = new Point(1000, 220);
                 ToolStripMenuItem Item(string key) =>
-                    view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == Localization.UiText.T(key));
+                    Support.MenuWalk.Item(view.ContextMenuStrip!, Localization.UiText.T(key));
                 void Refresh() { view.ContextMenuStrip!.Show(view, new Point(20, 20)); view.ContextMenuStrip.Close(); }
                 Refresh();
                 Assert.True(Item("menu.view.interactive").Available, "Interactive isn't offered.");

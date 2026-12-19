@@ -10,7 +10,7 @@ namespace WinScreen.Tests;
 public sealed class PipInteractionStateTests
 {
     private static ToolStripMenuItem Item(PipWindow view, string key) =>
-        view.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == UiText.T(key));
+        Support.MenuWalk.Item(view.ContextMenuStrip!, UiText.T(key));
 
     [Theory]
     [InlineData(false)]

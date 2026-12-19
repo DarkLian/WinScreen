@@ -52,7 +52,8 @@ public sealed class ViewCommandMatrixTests(Xunit.Abstractions.ITestOutputHelper 
     private static bool Offered(PipWindow view, AppCommand command)
     {
         typeof(PipWindow).GetMethod("RefreshMenuItems", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(view, []);
-        ToolStripMenuItem item = Field<Dictionary<AppCommand, ToolStripMenuItem>>(view, "_keyed")[command];
+        // Use it, then hide again has no row of its own (Go to it does it while the window is kept hidden).
+        if (!Field<Dictionary<AppCommand, ToolStripMenuItem>>(view, "_keyed").TryGetValue(command, out ToolStripMenuItem? item)) return false;
         bool offered = item.Available && item.Enabled;
         for (ToolStripItem? parent = item.OwnerItem; parent is not null; parent = parent.OwnerItem)
             offered &= parent.Available && parent.Enabled;

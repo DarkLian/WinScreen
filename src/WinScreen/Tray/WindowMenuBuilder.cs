@@ -31,6 +31,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
 
     private sealed record Group;
     private sealed record MoreGroup;
+    private sealed record AnchorGroup;
 
     public void Populate(ToolStripItemCollection items)
     {
@@ -41,8 +42,9 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
 
         items.Add(new ToolStripSeparator());
         items.Add(Command(AppCommand.OpenPip));
-        items.Add(Command(AppCommand.ToggleAnchor));
-        items.Add(Command(AppCommand.MinimizeToAnchor));
+        var anchor = new ToolStripMenuItem(T("anchor.toggle")) { Tag = new AnchorGroup() }.WithIcon(MenuParts.Pinned);
+        anchor.DropDownItems.AddRange([Command(AppCommand.ToggleAnchor), Command(AppCommand.MinimizeToAnchor)]);
+        items.Add(anchor);
 
         items.Add(new ToolStripSeparator());
         items.Add(Command(AppCommand.ToggleGlass));
@@ -58,6 +60,7 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
         PopulateArrange(arrange.DropDownItems);
         items.Add(arrange);
         var more = new ToolStripMenuItem(T("menu.more")) { Tag = new MoreGroup() }.WithIcon(MenuParts.More);
+        more.DropDownItems.Add(Command(AppCommand.SaveWindowSetup));
         more.DropDownItems.Add(Command(AppCommand.ShowWindowInfo));
         var copy = new ToolStripMenuItem(T("common.copy")).WithIcon(MenuParts.Copy);
         foreach (var (label, index) in new[] { (T("window.info.title"), 0), (T("window.info.hwnd"), 3), (T("window.info.processId"), 4), (T("window.info.path"), 2) })
@@ -73,7 +76,6 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             (_, _) => WithTarget(WindowUtilities.OpenLocation)) { Tag = new Utility(true) });
         items.Add(more);
         items.Add(new ToolStripSeparator());
-        items.Add(Command(AppCommand.SaveWindowSetup));
         items.Add(Command(AppCommand.RestoreWindow));
     }
 
@@ -211,6 +213,14 @@ internal sealed class WindowMenuBuilder(Func<WindowIdentity?> target, Action<App
             if (item is not ToolStripMenuItem { HasDropDownItems: true } parent || item.Tag is AppCommand and not AppCommand.Arrange) continue;
             LeaveOut(parent.DropDownItems, onBar);
             if (!parent.DropDownItems.OfType<ToolStripMenuItem>().Any()) { items.Remove(item); item.Dispose(); continue; }
+            // One of the two left: it stands on its own.
+            if (item.Tag is AnchorGroup && parent.DropDownItems.OfType<ToolStripMenuItem>().ToArray() is [var alone])
+            {
+                items.Insert(items.IndexOf(item), alone);
+                items.Remove(item);
+                item.Dispose();
+                continue;
+            }
             if (item.Tag is not MoreGroup) continue;
             int at = items.IndexOf(item);
             items.Insert(at++, new ToolStripSeparator());
