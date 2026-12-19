@@ -31,10 +31,10 @@ Two live views side by side: a video cropped down to just the player, and a web 
   <img src="docs/assets/demos/views.gif" width="880" alt="Two live views side by side: a video cropped down to just the player, and a web page you can scroll right inside the view. Both follow you across virtual desktops.">
 </p>
 
-Freeze a view, pin a frozen snapshot beside it, record a clip, or mask sensitive areas.
+Freeze a view, pin a frozen snapshot beside it, record a clip, or blur sensitive areas.
 
 <p align="center">
-  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Freeze a view, pin a frozen snapshot beside it, record a clip, or mask sensitive areas.">
+  <img src="docs/assets/demos/picture-tools.gif" width="880" alt="Freeze a view, pin a frozen snapshot beside it, record a clip, or blur sensitive areas.">
 </p>
 
 Set images or videos behind any app, cycling automatically. Videos can play with audio, and each item has its own speed and brightness.
@@ -88,8 +88,8 @@ behind your notes.
 
 ## Blur what others shouldn't see
 
-Cover a whole window or just parts of it, blur parts of the screen, or blur every display at once with the privacy
-screen. Covers stay blurred in screenshots, screen sharing, and recordings, and the window underneath stays usable.
+Blur a whole window or just parts of it, any part of the screen, or every display at once with the privacy screen.
+What you blur stays blurred in screenshots, screen sharing, and recordings, and the window underneath stays usable.
 
 ## Features
 
@@ -106,7 +106,7 @@ screen. Covers stay blurred in screenshots, screen sharing, and recordings, and 
 - Rotate a view in 90° increments or mirror it while keeping it interactive
 - Keep the source window hidden while the live view continues updating
 - Mute the source app directly from its view
-- Freeze a view, copy its image or extract text (OCR), pin a frozen copy, record video, or mask sensitive areas
+- Freeze a view, copy its image or extract text (OCR), pin a frozen copy, record video, or blur sensitive areas
 - Brightness and contrast for each view; Dark mode and Glass turned on from a view go to its window
 - Change alerts: get notified when a view's content updates or stops changing
 - Multi-region view: combine several parts of a window side by side in one view
@@ -152,10 +152,10 @@ screen. Covers stay blurred in screenshots, screen sharing, and recordings, and 
 - Dedicated video audio volume, playing from the most recently active window while it's in focus
 - Smart auto-pause when the window is minimized, on another desktop, or behind a game or fullscreen app, and optionally while Windows Battery Saver is active
 
-**Covers**
+**Blur**
 - Blur a whole window, or just the parts you mark, while it stays usable
 - Blur parts of the screen, or every display at once with the privacy screen
-- Covers stay blurred in screenshots, screen sharing, recordings, and views
+- Stays blurred in screenshots, screen sharing, recordings, and views
 - Adjustable blur strength and tint, with a live preview
 
 **Everyday use**

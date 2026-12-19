@@ -33,10 +33,10 @@ Duas miniaturas ao vivo lado a lado: uma recortada só no player de vídeo e out
   <img src="../assets/demos/views.gif" width="880" alt="Duas miniaturas ao vivo lado a lado: uma recortada só no player de vídeo e outra em que você rola a página direto pela visualização. As duas acompanham você ao trocar de área de trabalho virtual.">
 </p>
 
-Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou oculte informações sensíveis.
+Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou desfoque informações sensíveis.
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou oculte informações sensíveis.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congele a imagem, mantenha uma cópia congelada ao lado, grave um clipe ou desfoque informações sensíveis.">
 </p>
 
 Coloque imagens ou vídeos atrás de qualquer app, alternando automaticamente. Vídeos podem reproduzir o próprio áudio, e cada fundo tem velocidade e brilho independentes.
@@ -108,7 +108,7 @@ Desfoque uma janela inteira ou só algumas partes, áreas da tela ou todas as te
 - Rotação em incrementos de 90° ou espelhamento mantendo o app totalmente interativo
 - Janela original oculta enquanto a visualização continua atualizando ao vivo
 - Silenciar o áudio do app original direto pela visualização
-- Congelar imagem, copiar captura ou extrair texto, fixar uma cópia congelada, gravar vídeo ou ocultar informações sensíveis
+- Congelar imagem, copiar captura ou extrair texto, fixar uma cópia congelada, gravar vídeo ou desfocar informações sensíveis
 - Brilho e contraste para cada visualização; o modo escuro e o Vidro ativados em uma visualização valem para a janela dela
 - Alertas de alteração: receba um aviso quando a imagem de uma visualização mudar ou parar de mudar
 - Visualização multirregião: junte várias partes de uma janela lado a lado numa única visualização
@@ -154,7 +154,7 @@ Desfoque uma janela inteira ou só algumas partes, áreas da tela ou todas as te
 - Volume próprio para o áudio do vídeo, tocando da última janela usada enquanto ela estiver em foco
 - Pausa automática dos vídeos quando a janela está minimizada, em outra área de trabalho ou atrás de um jogo ou app em tela cheia e, se você quiser, com a economia de bateria do Windows ligada
 
-**Coberturas**
+**Desfoque**
 - Desfoque uma janela inteira, ou só as partes que marcar, e continue usando a janela
 - Desfoque áreas da tela, ou todas as telas de uma vez com a tela de privacidade
 - O desfoque continua em capturas de tela, no compartilhamento de tela, em gravações e nas visualizações

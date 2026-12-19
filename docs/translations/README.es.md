@@ -33,10 +33,10 @@ Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y o
   <img src="../assets/demos/views.gif" width="880" alt="Dos vistas en directo a la vez: una recortada justo al reproductor de vídeo y otra en la que puedes desplazarte por la página directamente desde la vista. Ambas te acompañan cuando cambias de escritorio virtual.">
 </p>
 
-Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.
+Congela una vista, mantén una captura fija al lado, graba un clip o desenfoca información sensible.
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congela una vista, mantén una captura fija al lado, graba un clip o tapa información sensible.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Congela una vista, mantén una captura fija al lado, graba un clip o desenfoca información sensible.">
 </p>
 
 Coloca imágenes o vídeos detrás de cualquier aplicación con rotación automática. Los vídeos pueden reproducir su propio audio y cada fondo tiene su propia velocidad y brillo.
@@ -109,7 +109,7 @@ Desenfoca una ventana entera o solo algunas partes, zonas de la pantalla o todas
 - Rotación en pasos de 90° o volteo en espejo sin perder la interactividad
 - Ventana original oculta mientras la vista en directo sigue actualizándose
 - Silenciado del audio de la aplicación original directamente desde la vista
-- Congelar imagen, copiar la captura o extraer texto, fijar una copia congelada, grabar vídeo o tapar zonas sensibles
+- Congelar imagen, copiar la captura o extraer texto, fijar una copia congelada, grabar vídeo o desenfocar zonas sensibles
 - Brillo y contraste para cada vista; el modo oscuro y el efecto Cristal activados desde una vista se aplican a su ventana
 - Alertas de cambio: recibe un aviso cuando el contenido de una vista cambie o deje de actualizarse
 - Vista multizona: reúne varias partes de una ventana una al lado de otra en una sola vista
@@ -155,7 +155,7 @@ Desenfoca una ventana entera o solo algunas partes, zonas de la pantalla o todas
 - Volumen independiente para el audio del vídeo, reproduciéndose desde la última ventana usada mientras siga en primer plano
 - Pausa automática de los vídeos si la ventana está minimizada, en otro escritorio o detrás de un juego o app a pantalla completa, y opcionalmente con el ahorro de batería de Windows activo
 
-**Cubiertas**
+**Desenfoque**
 - Desenfoca una ventana entera, o solo las partes que marques, sin dejar de usarla
 - Desenfoca zonas de la pantalla, o todas las pantallas a la vez con la pantalla de privacidad
 - El desenfoque se mantiene en capturas, al compartir pantalla, en grabaciones y en las vistas

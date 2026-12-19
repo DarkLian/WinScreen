@@ -33,10 +33,10 @@ Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten
   <img src="../assets/demos/views.gif" width="880" alt="Zwei Live-Ansichten parallel: einmal passgenau auf den Videoplayer zugeschnitten, einmal eine Webseite, durch die du direkt in der Ansicht scrollen kannst. Beide folgen dir automatisch auf andere virtuelle Desktops.">
 </p>
 
-Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.
+Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder mach sensible Bereiche unscharf.
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder blende sensible Bereiche aus.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Friere eine Ansicht ein, leg dir eine eingefrorene Kopie daneben, nimm einen kurzen Clip auf oder mach sensible Bereiche unscharf.">
 </p>
 
 Ein Bild oder Video als Hintergrund hinter jeder App – auf Wunsch auch im automatischen Wechsel. Videos spielen auf Wunsch mit Ton, und jeder Hintergrund bekommt seine eigene Geschwindigkeit und Helligkeit.
@@ -110,7 +110,7 @@ Mach ein ganzes Fenster oder nur Teile davon unscharf, verwische Bereiche des Bi
 - Ansichten in 90°-Schritten drehen oder spiegeln und trotzdem weiter darin arbeiten
 - Originalfenster versteckt halten, während sich die Live-Ansicht weiter aktualisiert
 - Ton des Originalfensters direkt aus der Ansicht stummschalten
-- Ansicht einfrieren, Bild oder Text kopieren, eingefrorene Kopie behalten, Clips aufnehmen oder sensible Bereiche verdecken
+- Ansicht einfrieren, Bild oder Text kopieren, eingefrorene Kopie behalten, Clips aufnehmen oder sensible Bereiche unscharf machen
 - Helligkeit und Kontrast für jede Ansicht; Dunkelmodus und Glaseffekt, in einer Ansicht eingeschaltet, gelten für ihr Fenster
 - Änderungsbenachrichtigungen, sobald sich der Inhalt einer Ansicht verändert oder stillsteht
 - Mehrere Ausschnitte eines Fensters nebeneinander in einer einzigen Ansicht kombinieren
@@ -156,7 +156,7 @@ Mach ein ganzes Fenster oder nur Teile davon unscharf, verwische Bereiche des Bi
 - Eigene Lautstärke für den Videoton – spielt nur aus dem zuletzt genutzten Fenster, solange es im Vordergrund liegt
 - Automatisches Pausieren von Videos bei minimiertem Fenster, auf einem anderen Desktop sowie hinter Spielen/Vollbild-Apps – auf Wunsch auch im Windows-Stromsparmodus
 
-**Abdeckungen**
+**Unschärfe**
 - Ein ganzes Fenster oder markierte Teile unscharf machen, während es bedienbar bleibt
 - Teile des Bildschirms oder mit dem Sichtschutz alle Bildschirme auf einmal unscharf machen
 - Bleibt in Screenshots, beim Bildschirmteilen, in Aufnahmen und Ansichten unscharf

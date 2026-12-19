@@ -33,10 +33,10 @@ Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vid
   <img src="../assets/demos/views.gif" width="880" alt="Deux vues en direct simultanées : l'une recadrée uniquement sur le lecteur vidéo, l'autre permettant de faire défiler une page web directement dans la vue. Toutes deux vous suivent d'un bureau virtuel à l'autre.">
 </p>
 
-Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.
+Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou floutez des zones sensibles.
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou masquez des zones sensibles.">
+  <img src="../assets/demos/picture-tools.gif" width="880" alt="Figez une vue, épinglez une capture figée à côté, enregistrez un extrait vidéo ou floutez des zones sensibles.">
 </p>
 
 Placez une image ou une vidéo en arrière-plan de n'importe quelle application, avec alternance automatique. Les vidéos peuvent conserver leur audio, et chaque média dispose de sa propre vitesse et luminosité.
@@ -110,7 +110,7 @@ Floutez une fenêtre entière ou seulement certaines parties, des zones de l'éc
 - Rotation par pas de 90° ou effet miroir tout en conservant l'interactivité
 - Mise à jour continue de la vue même lorsque la fenêtre d'origine est masquée
 - Coupure du son de l'application source directement depuis la vue
-- Gel de l'image, copie de l'image ou extraction de texte, épinglage d'une capture figée, enregistrement vidéo et masquage de zones sensibles
+- Gel de l'image, copie de l'image ou extraction de texte, épinglage d'une capture figée, enregistrement vidéo et floutage de zones sensibles
 - Luminosité et contraste pour chaque vue ; le mode sombre et l'effet verre activés depuis une vue s'appliquent à sa fenêtre
 - Alertes de changement : soyez averti dès que le contenu d'une vue change ou se fige
 - Vue multi-zones : rassemblez plusieurs parties d'une fenêtre côte à côte dans une même vue
@@ -156,7 +156,7 @@ Floutez une fenêtre entière ou seulement certaines parties, des zones de l'éc
 - Volume audio dédié pour la vidéo, lu depuis la dernière fenêtre utilisée tant qu'elle reste au premier plan
 - Mise en pause automatique des vidéos lorsque la fenêtre est réduite, sur un autre bureau ou derrière un jeu ou une app en plein écran, et en option lorsque l'économiseur de batterie Windows est actif
 
-**Masques**
+**Flou**
 - Flouter une fenêtre entière, ou seulement les parties choisies, tout en continuant à l'utiliser
 - Flouter des zones de l'écran, ou tous les écrans d'un coup avec l'écran de confidentialité
 - Le flou reste dans les captures d'écran, le partage d'écran, les enregistrements et les vues
