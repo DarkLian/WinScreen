@@ -754,9 +754,7 @@ toolbar.trigger.label 7B578025BD5CE715
 toolbar.trigger.minimize 8E28AF69BEECBCFA
 toolbar.trigger.titleBar EB47D4D7A005324C
 tray.allWindows F475A7A4DA15B151
-tray.lastWindow D5E3F0ABBF6E2B11
 tray.noActions 83FFAC9FF8E59C12
-tray.noTarget 9A55CF638B9DE2AA
 tray.openViews AF475F0964EB5074
 tray.result 9E173B718346B81D
 tray.welcome D4134A686DF5C6AA

@@ -359,13 +359,11 @@ public sealed partial class TrayApplication : ApplicationContext
         var newView = new ToolStripMenuItem(T("menu.tray.newView"), MenuParts.Icon(MenuParts.NewWindow),
             (_, _) => Run(AppCommand.PickPipSource, 0));
         menu.Items.Add(newView);
-        var screenItems = CommandCatalog.Screen.ToDictionary(command => command, command =>
-            new ToolStripMenuItem(CommandCatalog.Name(command), MenuParts.IconOf(command) is { } glyph ? MenuParts.Icon(glyph) : null,
-                (_, _) => Run(command, 0)));
-        foreach (ToolStripMenuItem item in screenItems.Values) menu.Items.Add(item);
-        ToolStripLabel viewsStart = MenuParts.Header(T("tray.openViews")), viewsEnd = MenuParts.Header(T("tray.lastWindow"));
-        menu.Items.Add(viewsStart);
-        menu.Items.Add(viewsEnd);
+        var openViews = new ToolStripMenuItem(T("tray.openViews")).WithIcon(MenuParts.Monitor);
+        menu.Items.Add(openViews);
+        // The window last in front, with nothing in its place when there is none.
+        var windowLine = new ToolStripSeparator();
+        menu.Items.Add(windowLine);
         _targetTitle.Image = MenuParts.Icon(MenuParts.Page);
         menu.Items.Add(_targetTitle);
         var builder = CreateWindowMenuBuilder(() => _menuIdentity);
@@ -373,6 +371,11 @@ public sealed partial class TrayApplication : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         // Everything put back at once, or one kind of change on every window: always in the same place.
         var allWindows = new ToolStripMenuItem(T("tray.allWindows")).WithIcon(MenuParts.Undo);
+        var screenItems = new[] { AppCommand.PrivacyScreen, AppCommand.CoverScreen }.ToDictionary(command => command, command =>
+            new ToolStripMenuItem(CommandCatalog.Name(command), MenuParts.IconOf(command) is { } glyph ? MenuParts.Icon(glyph) : null,
+                (_, _) => Run(command, 0)));
+        foreach (ToolStripMenuItem item in screenItems.Values) allWindows.DropDownItems.Add(item);
+        allWindows.DropDownItems.Add(new ToolStripSeparator());
         allWindows.DropDownItems.Add(new ToolStripMenuItem(T("window.restoreAll"), MenuParts.Icon(MenuParts.Undo), (_, _) => Run(AppCommand.RestoreAll, 0)));
         allWindows.DropDownItems.Add(new ToolStripSeparator());
         var everywhere = CommandCatalog.Everywhere.ToDictionary(command => command, command =>
@@ -416,8 +419,8 @@ public sealed partial class TrayApplication : ApplicationContext
                 catch (WindowOperationException) { _menuIdentity = null; }
             }
             _menuWindow = _menuIdentity?.Window ?? 0;
-            _targetTitle.Text = _menuWindow == 0 ? T("tray.noTarget") : MenuText(WindowInfo.Title(_menuWindow));
-            _targetTitle.Enabled = _menuWindow != 0;
+            _targetTitle.Available = windowLine.Available = _menuWindow != 0;
+            if (_menuWindow != 0) _targetTitle.Text = MenuText(WindowInfo.Title(_menuWindow));
             ShowTargetIcon();
             builder.Refresh(_targetTitle.DropDownItems);
             newView.ShortcutKeyDisplayString = MenuHotkey(AppCommand.PickPipSource);
@@ -426,14 +429,10 @@ public sealed partial class TrayApplication : ApplicationContext
             ShowEverywhere(everywhere);
             screenItems[AppCommand.PrivacyScreen].Checked = _screenCovers.PrivacyOn;
             _statusItem.Available = _lastStatus != T("tray.noActions");
-            for (int index = menu.Items.IndexOf(viewsEnd) - 1; index > menu.Items.IndexOf(viewsStart); index--)
-            {
-                ToolStripItem old = menu.Items[index];
-                menu.Items.RemoveAt(index);
-                old.Dispose();
-            }
-            int at = menu.Items.IndexOf(viewsEnd);
-            foreach (ToolStripItem item in ViewItems()) menu.Items.Insert(at++, item);
+            ToolStripItem[] old = [.. openViews.DropDownItems.Cast<ToolStripItem>()];
+            openViews.DropDownItems.Clear();
+            foreach (ToolStripItem item in old) item.Dispose();
+            openViews.DropDownItems.AddRange(ViewItems().ToArray());
         }
         MenuRenderer.Apply(menu);
         return menu;

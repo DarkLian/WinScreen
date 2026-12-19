@@ -25,7 +25,9 @@ public sealed class TrayMenuPlacementTests
 
     // A last window in another process: filling the menu asks it for its icon, and while the menu waited for the answer
     // Windows showed it, before it had its size.
-    private static void WithApp(Action<NotifyIcon, ContextMenuStrip> test)
+    private static void WithApp(Action<NotifyIcon, ContextMenuStrip> test) => WithApp((tray, menu, _) => test(tray, menu));
+
+    private static void WithApp(Action<NotifyIcon, ContextMenuStrip, nint> test)
     {
         string folder = Directory.CreateTempSubdirectory("winscreen-traymenu-").FullName;
         using var target = new TargetProcess(new Rectangle(300, 220, 420, 300), "C86432");
@@ -41,7 +43,7 @@ public sealed class TrayMenuPlacementTests
                 {
                     var tray = (NotifyIcon)typeof(TrayApplication).GetField("_tray", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
                     Pump(1500);
-                    test(tray, tray.ContextMenuStrip!);
+                    test(tray, tray.ContextMenuStrip!, target.Handle);
                 }
                 finally { app.ExitThread(); }
             });
@@ -57,7 +59,7 @@ public sealed class TrayMenuPlacementTests
     [Fact]
     public void The_tray_menu_keeps_its_main_rows_and_groups_the_rest()
     {
-        WithApp((tray, menu) =>
+        WithApp((tray, menu, target) =>
         {
             MethodInfo show = typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
             show.Invoke(tray, null);
@@ -66,16 +68,23 @@ public sealed class TrayMenuPlacementTests
             {
                 string T(string key) => Localization.UiText.T(key);
                 string[] top = [.. menu.Items.OfType<ToolStripMenuItem>().Where(item => item.Available).Select(item => item.Text!)];
-                foreach (string text in new[] { T("menu.tray.newView"), CommandCatalog.Name(AppCommand.CoverScreen), CommandCatalog.Name(AppCommand.PrivacyScreen),
-                             T("tray.allWindows"), T("settings.title"), T("menu.help"), T("app.exit") })
-                    Assert.Contains(text, top);
-                foreach (string text in new[] { T("window.restoreAll"), T("app.about"), T("app.saveDiagnostics") })
-                    Assert.DoesNotContain(text, top);
-                Assert.True(top.ToList().IndexOf(T("menu.help")) < top.ToList().IndexOf(T("app.exit")));
+                // Owner, 20 Dec 2026: Open views right below New view, the last window with no heading (none when
+                // there is none), and the screen's own two under All windows.
+                string[] main = [T("menu.tray.newView"), T("tray.openViews"), T("tray.allWindows"), T("settings.title"), T("menu.help"), T("app.exit")];
+                Assert.Equal(main, top.Where(main.Contains));
+                Assert.Equal(main.Length + 1, top.Length); // The window last in front, the target here.
+                Assert.Equal(WindowInfo.Title(target), top[2]);
+                Assert.DoesNotContain(menu.Items.OfType<ToolStripLabel>(), item => item.Available);
+                ToolStripItem[] shown = [.. menu.Items.Cast<ToolStripItem>().Where(item => item.Available)];
+                for (int index = 1; index < shown.Length; index++)
+                    Assert.False(shown[index] is ToolStripSeparator && shown[index - 1] is ToolStripSeparator, "Two lines in a row.");
 
                 ToolStripMenuItem Group(string key) => menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == T(key));
+                Assert.Equal([T("pip.views.empty")], Group("tray.openViews").DropDownItems.OfType<ToolStripMenuItem>()
+                    .Where(item => item.Available && item.Text != T("pip.bookmarks.title")).Select(item => item.Text));
                 ToolStripMenuItem all = Group("tray.allWindows");
-                Assert.Equal([T("window.restoreAll"), .. CommandCatalog.Everywhere.Select(CommandCatalog.Name)],
+                Assert.Equal([CommandCatalog.Name(AppCommand.PrivacyScreen), CommandCatalog.Name(AppCommand.CoverScreen), T("window.restoreAll"),
+                        .. CommandCatalog.Everywhere.Select(CommandCatalog.Name)],
                     all.DropDownItems.OfType<ToolStripMenuItem>().Where(item => item.Available).Select(item => item.Text));
                 // Nothing to put back here: every row still shows, greyed where it has nothing to do.
                 Assert.False(all.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == CommandCatalog.Name(AppCommand.UnpinEverywhere)).Enabled);

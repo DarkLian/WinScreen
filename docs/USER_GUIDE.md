@@ -7,8 +7,8 @@
 After installing WinScreen, its icon appears in the system tray (click the small overflow arrow if you don't see it).
 
 - **Click** the tray icon to open **Settings**. You can also pin WinScreen to the taskbar or launch it from Start—doing so opens Settings as well, starting WinScreen first if it isn't running yet.
-- **Right-click** the tray icon for **New view**, **Blur part of the screen**, **Privacy screen**, your open views, the last window you used, **Settings**, and **Exit**. **All windows** holds **Restore all windows** and the actions that work on every window at once, such as **Unpin all windows** or **Pause backgrounds**; they're greyed out while there's nothing for them to change. **Help and diagnostics** holds update checks, **Save diagnostics**, and **About**. Menus stay open while you toggle options on or off so you can change several settings at once.
-- **Shortcuts** apply to the currently focused window, while commands in the tray menu apply to the window shown under **Last window**.
+- **Right-click** the tray icon for **New view**, **Open views**, the last window you used, **Settings**, and **Exit**. **Open views** lists your views, and windows with Glass, Dark mode or blur, each with a way back. **All windows** holds **Privacy screen**, **Blur part of the screen**, **Restore all windows** and the actions that work on every window at once, such as **Unpin all windows** or **Pause backgrounds**; they're greyed out while there's nothing for them to change. **Help and diagnostics** holds update checks, **Save diagnostics**, and **About**. Menus stay open while you toggle options on or off so you can change several settings at once.
+- **Shortcuts** apply to the currently focused window, while commands in the tray menu apply to the last window you used, shown below **Open views**.
 - **Hover** over the middle of a window's title bar (or a browser's tab row) to reveal the floating toolbar. In **Settings → Toolbar**, you can set it to open from the minimize button instead, or from either location.
 
 ## Shortcuts
@@ -199,8 +199,8 @@ Blur private things—a chat, an inbox, an account number—so nobody nearby can
 
 - **Blur window** (in a window's menu or on the toolbar): blurs the whole window, which stays fully usable underneath.
 - **Blur parts** (under **Effects** in a window's menu): drag over each part to blur. Blur window and Blur parts replace each other: the one you choose last is used, and turning Blur window off goes back to the parts. Parts are saved for all windows of that app; review or clear them under **Areas to blur** in **Settings → Effects**.
-- **Blur part of the screen** (tray menu): drag over parts of the screen to blur them. They stay where you put them and blur whatever is under them as it changes; clicks go through them. With Transparency effects off in Windows, or on Windows 10, they show the screen as it was when you made them instead. They go away if your displays change.
-- **Privacy screen** (tray menu, or a shortcut you choose): blurs every display at once. Press **Esc**, or the shortcut again, to show your screen.
+- **Blur part of the screen** (tray menu, under **All windows**): drag over parts of the screen to blur them. They stay where you put them and blur whatever is under them as it changes; clicks go through them. With Transparency effects off in Windows, or on Windows 10, they show the screen as it was when you made them instead. They go away if your displays change.
+- **Privacy screen** (tray menu, under **All windows**, or a shortcut you choose): blurs every display at once. Press **Esc**, or the shortcut again, to show your screen.
 - **Unblur all** (tray menu, under **All windows**) removes all blur, including in views.
 
 Blur works together with Dark mode and Glass: turning those on or off keeps the blur. To make the blur stronger or lighter, or give it a tint, use **Blur** in **Settings → Effects**; a preview shows the result as you change it. A light blur can leave large text readable. Parts of the screen that use Windows' own blur keep its strength; the tint still applies. Blurred windows stay blurred after WinScreen restarts or updates. Blurring windows needs a graphics card.
