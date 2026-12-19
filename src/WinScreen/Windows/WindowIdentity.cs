@@ -7,7 +7,7 @@ namespace WinScreen.Windows;
 // A per-window native property disappears when the window is destroyed, even if its process and thread ids are reused.
 internal sealed record WindowIdentity(nint Window, uint ProcessId, uint ThreadId, long ProcessStartTicks, long Token)
 {
-    internal const string PropertyName = "WinScreen.WindowIdentity.v1";
+    internal const string PropertyName = Glass.BackdropText.WindowMarkProperty;
 
     // Without touching the window: anything about to change a window uses Capture, so windows WinScreen never acts on
     // stay untouched.

@@ -254,7 +254,9 @@ internal sealed class GlassLevelsWindow : ThemedDialog
         {
             string[] names = items.Count == 0 ? [T("settings.backgrounds.none")]
                 : [.. items.Select(item => Glass.BackdropText.IsFileText(item.File) ? Path.GetFileName(item.File)
-                    : Glass.BackdropText.IsWindowText(item.File) ? string.Format(T("settings.backgrounds.windowName"), Glass.BackdropText.WindowProgram(item.File))
+                    : Glass.BackdropText.IsWindowText(item.File) ? string.Format(Glass.BackdropText.WindowMarkParts(item.File) is not null &&
+                        Glass.BackgroundWindows.Chosen(item.File) is null ? T("settings.backgrounds.windowClosed") : T("settings.backgrounds.windowName"),
+                        Glass.BackdropText.WindowProgram(item.File))
                     : item.File)];
             if (!names.SequenceEqual(_items.Items.Cast<string>()))
             {

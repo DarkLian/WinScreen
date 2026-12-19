@@ -26,6 +26,7 @@ public sealed class BackgroundWindowTextTests
         WindowIdentity identity = Assert.IsType<WindowIdentity>(BackgroundWindows.IdentityOf(item));
         Assert.Equal(new WindowIdentity(0x1a2b, 40, 41, 638000000000000000, 0x7f), identity);
         Assert.Equal(item, BackdropText.WindowText("chrome", BackgroundWindows.MarkOf(identity)));
+        Assert.Equal(((nint)0x1a2b, 40u, 0x7fL), BackdropText.WindowMarkParts(item));
     }
 
     [Theory]
@@ -39,6 +40,7 @@ public sealed class BackgroundWindowTextTests
         Assert.Equal("chrome", BackdropText.WindowProgram(item));
         Assert.Null(BackgroundWindows.IdentityOf(item));
         Assert.Null(BackgroundWindows.Chosen(item));
+        Assert.Null(BackdropText.WindowMarkParts(item));
     }
 }
 
@@ -73,6 +75,27 @@ public sealed class BackgroundWindowTests(Xunit.Abstractions.ITestOutputHelper o
     private static IReadOnlyCollection<nint> Wanted(ContentEffects effects) =>
         [.. effects.Sources.Where(source => effects.Has(source, ContentLook.Glass)).SelectMany(source => effects.BackdropOf(source)?.Items ?? [])
             .Select(item => BackgroundWindows.Chosen(item.File)).OfType<nint>()];
+
+    // Owner, 19 Dec 2026: Chrome restarted and its background quietly showed another Chrome window, which wasn't kept
+    // out of sight. Settings now says the chosen window has closed, from the item alone, as the Settings program reads it.
+    [Fact]
+    public void An_item_tells_another_program_whether_its_window_is_still_open()
+    {
+        string item;
+        nint window;
+        using (var chosen = new TargetProcess(new Rectangle(760, 300, 480, 320), "1E64C8"))
+        {
+            window = chosen.Handle;
+            item = BackgroundWindows.ItemFor(window);
+            (nint handle, uint process, long token) = Assert.IsType<(nint, uint, long)>(BackdropText.WindowMarkParts(item));
+            User32.GetWindowThreadProcessId(window, out uint pid);
+            Assert.Equal((window, pid, (long)User32.GetProp(window, BackdropText.WindowMarkProperty)), (handle, process, token));
+            Assert.NotEqual(0, token);
+        }
+        Pump(() => !User32.IsWindow(window), 3000);
+        Assert.False(User32.IsWindow(window), "The chosen window didn't close.");
+        Assert.Null(BackgroundWindows.Chosen(item));
+    }
 
     [GraphicsCardFact]
     public void The_chosen_window_shows_behind_glass_out_of_sight_and_comes_back_when_glass_goes()

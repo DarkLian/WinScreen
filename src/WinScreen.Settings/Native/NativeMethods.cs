@@ -39,6 +39,19 @@ internal static partial class NativeMethods
     internal static partial nint GetWindow(nint window, uint command);
 
     [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindow(nint window);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetPropW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint GetProp(nint window, string name);
+
+    // A background's chosen window has closed: the marker WinScreen put on it goes with it, even if its handle is reused.
+    internal static bool WindowClosed(string file) =>
+        Glass.BackdropText.WindowMarkParts(file) is var (window, process, token) &&
+        (!IsWindow(window) || GetWindowThreadProcessId(window, out uint pid) == 0 || pid != process ||
+         (long)GetProp(window, Glass.BackdropText.WindowMarkProperty) != token);
+
+    [LibraryImport("user32.dll")]
     internal static partial nint GetDesktopWindow();
 
     private const uint GW_HWNDLAST = 1, GW_HWNDPREV = 3, GW_CHILD = 5, GA_ROOTOWNER = 3;

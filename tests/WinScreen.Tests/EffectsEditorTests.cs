@@ -136,6 +136,33 @@ public sealed class EffectsEditorTests
         Assert.Equal([@"C:\a"], editor.Folders); // sea.mp4 went with Remove.
     }
 
+    // Owner, 19 Dec 2026: a chosen window that has closed says so, and a window picked then takes its place.
+    [Fact]
+    public void A_chosen_window_that_has_closed_says_so_and_a_window_picked_takes_its_place()
+    {
+        const string closed = "window:chrome|1a2b,40,41,638000000000000000,7f", app = "window:chrome";
+        var settings = new AppSettings
+        {
+            Backgrounds = new BackgroundPreferences
+            {
+                Everywhere = new BackgroundChoice().WithItems([new BackgroundItem { File = @"C:\a\hill.png" },
+                    new BackgroundItem { File = closed, Fit = BackdropFit.Fit }, new BackgroundItem { File = app }]),
+            },
+        };
+        (EffectsEditor editor, _) = Editing(settings);
+        Assert.Equal([closed], editor.ChosenWindows); // The app's largest window names none.
+        Assert.False(editor.ReplaceClosedWindow("window:chrome|99,50,51,639000000000000000,8f")); // Shown: hill.png.
+        editor.ChooseItem(1);
+        Assert.False(editor.ReplaceClosedWindow("window:chrome|99,50,51,639000000000000000,8f")); // Still open.
+        editor.Gone.Add(closed);
+        Assert.Equal(["hill.png", string.Format(T("settings.backgrounds.windowClosed"), "chrome"), string.Format(T("settings.backgrounds.windowName"), "chrome")],
+            editor.Choice.Items.Select(editor.ItemText));
+        Assert.True(editor.ReplaceClosedWindow("window:chrome|99,50,51,639000000000000000,8f"));
+        Assert.Equal((1, 3), (editor.ItemAt, editor.Choice.Items.Count));
+        Assert.Equal(("window:chrome|99,50,51,639000000000000000,8f", BackdropFit.Fit), (editor.Choice.Items[1].File, editor.Choice.Items[1].Fit));
+        Assert.Equal(string.Format(T("settings.backgrounds.windowName"), "chrome"), editor.ItemText(editor.Choice.Items[1]));
+    }
+
     // SettingsLayoutTests.A_windows_background_opens_with_its_app_chosen
     [Fact]
     public void A_windows_background_opens_with_its_app_chosen_and_nothing_of_its_own_yet()

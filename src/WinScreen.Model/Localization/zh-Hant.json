@@ -565,6 +565,8 @@
   "settings.backgrounds.title": "應用程式",
   "settings.backgrounds.videos": "影片",
   "settings.backgrounds.window.title": "選擇作為背景的視窗",
+  "settings.backgrounds.windowClosed": "{0} 視窗（已關閉）",
+  "settings.backgrounds.windowClosedPreview": "你選擇的 {0} 視窗已關閉，現在顯示最大的 {0} 視窗。選擇「新增視窗」可重新選一個。",
   "settings.backgrounds.windowName": "{0} 視窗",
   "settings.backgrounds.windowPreview": "即時顯示 {0} 視窗",
   "settings.backgrounds.withSound": "{0}，聲音 {1}%",

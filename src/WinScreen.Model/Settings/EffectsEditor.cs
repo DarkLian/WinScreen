@@ -243,11 +243,12 @@ internal sealed class EffectsEditor(Func<AppSettings> current, Action<Action<App
         Listed(program);
     }
 
-    // A file by its name, a link as it is, and either marked when it can't be found.
+    // A file by its name, a link as it is, and either marked when it can't be found; a chosen window marked once closed.
     internal string NameOf(string file)
     {
         if (BackdropText.IsLinkText(file)) return file.Trim();
-        if (BackdropText.IsWindowText(file)) return string.Format(T("settings.backgrounds.windowName"), BackdropText.WindowProgram(file));
+        if (BackdropText.IsWindowText(file))
+            return string.Format(Gone.Contains(file) ? T("settings.backgrounds.windowClosed") : T("settings.backgrounds.windowName"), BackdropText.WindowProgram(file));
         string name = Path.GetFileName(file);
         return Gone.Contains(file) ? string.Format(T("settings.backgrounds.missing"), name) : name;
     }
@@ -261,6 +262,19 @@ internal sealed class EffectsEditor(Func<AppSettings> current, Action<Action<App
         IReadOnlyList<BackgroundItem> items = ChoiceOf(program).Items;
         if (items.Count == 0) return program is null ? T("settings.backgrounds.none") : T("settings.backgrounds.appNone");
         return items.Count == 1 ? ItemText(items[0]) : string.Format(T("settings.backgrounds.andMore"), NameOf(items[0].File), items.Count - 1);
+    }
+
+    // Every window chosen, to look up whether it is still open.
+    internal IEnumerable<string> ChosenWindows =>
+        Settings.Backgrounds.Everywhere.Items.Concat(Settings.Backgrounds.Apps.SelectMany(app => app.Background.Items)).Select(item => item.File)
+            .Where(file => BackdropText.WindowMarkParts(file) is not null).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    // A window picked in place of the one shown, once that has closed: kept where it was, with its fit and levels.
+    internal bool ReplaceClosedWindow(string window)
+    {
+        if (!OwnBackground || Item is not { } shown || !BackdropText.IsWindowText(shown.File) || !Gone.Contains(shown.File)) return false;
+        ChangeItem(item => item with { File = window.Trim() });
+        return true;
     }
 
     // Every file chosen on this PC or a share, to look up whether it is still there.

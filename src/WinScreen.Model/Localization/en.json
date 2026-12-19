@@ -565,6 +565,8 @@
   "settings.backgrounds.title": "Apps",
   "settings.backgrounds.videos": "Videos",
   "settings.backgrounds.window.title": "Choose a window for the background",
+  "settings.backgrounds.windowClosed": "{0} window (closed)",
+  "settings.backgrounds.windowClosedPreview": "The {0} window you chose has closed, so the largest {0} window shows for now. Choose Add a window to pick another.",
   "settings.backgrounds.windowName": "{0} window",
   "settings.backgrounds.windowPreview": "Live from the {0} window",
   "settings.backgrounds.withSound": "{0}, sound {1}%",

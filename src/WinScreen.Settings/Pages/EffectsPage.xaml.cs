@@ -155,7 +155,10 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         void Picked(SettingsMessage message)
         {
             if (message.Kind == SettingsKind.WindowPicked && message.Text is { } window && BackdropText.IsWindowText(window) && _backgroundOn)
-                Edit(() => _editor.AddItem(window));
+                Edit(() =>
+                {
+                    if (!_editor.ReplaceClosedWindow(window)) _editor.AddItem(window);
+                });
         }
         Loaded += (_, _) => _session.Received += Picked;
         Unloaded += (_, _) => _session.Received -= Picked;
@@ -437,7 +440,8 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
         Preview.Opacity = own ? 1 : 0.5;
         string? empty = item is null ? UiText.T("settings.backgrounds.drop")
             : BackdropText.IsLinkText(item.File) ? string.Format(UiText.T("settings.backgrounds.linkPreview"), item.File.Trim())
-            : BackdropText.IsWindowText(item.File) ? string.Format(UiText.T("settings.backgrounds.windowPreview"), BackdropText.WindowProgram(item.File))
+            : BackdropText.IsWindowText(item.File) ? string.Format(_editor.Gone.Contains(item.File)
+                ? UiText.T("settings.backgrounds.windowClosedPreview") : UiText.T("settings.backgrounds.windowPreview"), BackdropText.WindowProgram(item.File))
             : _editor.Gone.Contains(item.File) ? string.Format(UiText.T("settings.backgrounds.missingPreview"), Path.GetFileName(item.File))
             : null;
         PreviewEmpty.Visibility = PreviewDash.Visibility = Shown(empty is not null);
@@ -492,8 +496,9 @@ public sealed partial class EffectsPage : UserControl, ISettingsPage
     // Away from the UI thread, once each time: a file on a share that is gone takes seconds to say so.
     private async Task LookForGone()
     {
-        string[] files = [.. _editor.Files];
+        string[] files = [.. _editor.Files], windows = [.. _editor.ChosenWindows];
         HashSet<string> gone = await Task.Run(() => files.Where(file => !File.Exists(file)).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        gone.UnionWith(windows.Where(NativeMethods.WindowClosed));
         if (gone.SetEquals(_editor.Gone)) return;
         _editor.Gone.Clear();
         _editor.Gone.UnionWith(gone);

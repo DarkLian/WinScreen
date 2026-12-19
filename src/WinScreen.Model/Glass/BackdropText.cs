@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Globalization;
 
 namespace WinScreen.Glass;
 
@@ -30,6 +31,19 @@ internal static class BackdropText
         int mark = file.IndexOf(WindowMark);
         return mark < 0 || mark == file.Length - 1 ? null : file[(mark + 1)..].Trim();
     }
+
+    // The chosen window's handle, process and the marker WinScreen put on it (WindowIdentity), which goes with the window.
+    internal static (nint Window, uint Process, long Token)? WindowMarkParts(string file)
+    {
+        const NumberStyles hex = NumberStyles.AllowHexSpecifier;
+        CultureInfo culture = CultureInfo.InvariantCulture;
+        return WindowMarkOf(file)?.Split(',') is [var handle, var process, _, _, var token] &&
+               long.TryParse(handle, hex, culture, out long window) && uint.TryParse(process, culture, out uint pid) &&
+               long.TryParse(token, hex, culture, out long mark) && window != 0 && mark != 0
+            ? ((nint)window, pid, mark) : null;
+    }
+
+    internal const string WindowMarkProperty = "WinScreen.WindowIdentity.v1";
 
     internal static string WindowText(string program, string? mark = null) =>
         WindowPrefix + WithoutExe(program) + (string.IsNullOrWhiteSpace(mark) ? "" : WindowMark + mark.Trim());

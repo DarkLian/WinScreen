@@ -567,6 +567,8 @@ settings.backgrounds.tile 6EA3C1948E8295CC
 settings.backgrounds.title 89DD748442C19485
 settings.backgrounds.videos C9A9639463C21952
 settings.backgrounds.window.title B6F3CC4471855905
+settings.backgrounds.windowClosed 56853358D5C9B6DF
+settings.backgrounds.windowClosedPreview F17060AF1D8CE4DF
 settings.backgrounds.windowName F7219CCDC55CA8EE
 settings.backgrounds.windowPreview 6D1D617F2AFB8A99
 settings.backgrounds.withSound BA89CAE4408B1FFE

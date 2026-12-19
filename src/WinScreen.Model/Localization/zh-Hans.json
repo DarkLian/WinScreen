@@ -565,6 +565,8 @@
   "settings.backgrounds.title": "应用",
   "settings.backgrounds.videos": "视频",
   "settings.backgrounds.window.title": "选择作为背景的窗口",
+  "settings.backgrounds.windowClosed": "{0} 窗口（已关闭）",
+  "settings.backgrounds.windowClosedPreview": "你选择的 {0} 窗口已关闭，现在显示最大的 {0} 窗口。选择“添加窗口”可重新选一个。",
   "settings.backgrounds.windowName": "{0} 窗口",
   "settings.backgrounds.windowPreview": "实时显示 {0} 窗口",
   "settings.backgrounds.withSound": "{0}，声音 {1}%",
