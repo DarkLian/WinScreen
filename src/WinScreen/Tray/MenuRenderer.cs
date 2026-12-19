@@ -104,6 +104,25 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
     }
 
     private static readonly ConditionalWeakTable<ToolStripDropDown, StrongBox<Point>> Corners = [];
+    private static readonly ConditionalWeakTable<ToolStripDropDown, object> Settling = [];
+
+    // Changed while open, it keeps its size and place until done, then takes the size it ends at: the open menu took
+    // each width its title was tried at as it was shortened, and flickered.
+    internal static void Settle(ToolStripDropDown menu, Action change)
+    {
+        if (!menu.IsHandleCreated || !menu.Visible || Settling.TryGetValue(menu, out _))
+        {
+            change();
+            return;
+        }
+        Settling.Add(menu, true);
+        try { change(); }
+        finally
+        {
+            Settling.Remove(menu);
+            if (!menu.IsDisposed) menu.PerformLayout();
+        }
+    }
 
     // Where the menu's bottom-right corner stays as it moves or takes a new size, or null to let it go. Above and to
     // the left of the point, turned at a display's edge as Windows Forms turns a tray menu.
@@ -144,7 +163,13 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0)
+            if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0 && Settling.TryGetValue(_menu, out _))
+            {
+                var position = System.Runtime.InteropServices.Marshal.PtrToStructure<WindowPos>(m.LParam);
+                position.Flags |= SWP_NOSIZE | SWP_NOMOVE;
+                System.Runtime.InteropServices.Marshal.StructureToPtr(position, m.LParam, false);
+            }
+            else if (m.Msg == WM_WINDOWPOSCHANGING && m.LParam != 0)
             {
                 Hold(m.LParam);
                 Meet(m.LParam);
