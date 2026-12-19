@@ -153,7 +153,7 @@ The tray and window menus also include an **Opacity** slider, plus **Glass mode*
 
 - **Dark mode** inverts light and dark tones while leaving already-dark windows untouched.
 - **Glass** makes a window's background transparent so your desktop or custom background shows through.
-- **Crop** keeps only the region you drag over, letting clicks on the cropped-out area pass through to windows behind it. Click a highlighted UI element instead of dragging to keep that element cropped even when the window is resized.
+- **Crop** keeps only the region you drag over, letting clicks on the cropped-out area pass through to windows behind it. Click a highlighted UI element instead of dragging to keep that element cropped even when the window is resized. A view of a cropped window shows just that part.
 - **Shrink** collapses a window into a compact live tile. Click the tile to restore the full window. Dark mode or Glass is paused while shrunk and resumes automatically when restored.
 
 A window can use either **Dark mode** or **Glass**, not both—turning one on switches the other off.
@@ -205,7 +205,7 @@ Covers blur private things—a chat, an inbox, an account number—so nobody nea
 
 Covers work together with Dark mode and Glass: turning those on or off keeps the covers. To make the blur stronger or lighter, or give it a tint, use **Cover blur** in **Settings → Effects**; a preview shows the result as you change it. A light blur can leave large text readable. Screen covers that use Windows' own blur keep its strength; the tint still applies. Covered windows are still covered after WinScreen restarts or updates. Window covers need a graphics card.
 
-When an app shares or records just one window (rather than your whole screen), it sends that window as it is, and Alt+Tab and taskbar thumbnails show it too. To keep it blurred there, share a view of the window with **Keep hidden** on: a view blurs its window's covers too.
+When an app shares or records just one window (rather than your whole screen), it sends that window as it is, and Alt+Tab and taskbar thumbnails show it too. To keep it blurred there, share a view of the window with **Keep hidden** on: a view blurs its window's covers too. In the view's menu, **Cover window** and **Remove covers** (under **Record & cover**) change the window's covers as well.
 
 ## Remember an app's setup
 
