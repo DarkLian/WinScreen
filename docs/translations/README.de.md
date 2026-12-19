@@ -159,7 +159,7 @@ Mach ein ganzes Fenster oder nur Teile davon unscharf, verwische Bereiche des Bi
 **Abdeckungen**
 - Ein ganzes Fenster oder markierte Teile unscharf machen, während es bedienbar bleibt
 - Teile des Bildschirms oder mit dem Sichtschutz alle Bildschirme auf einmal unscharf machen
-- Bleibt in Screenshots, beim Bildschirmteilen, in Aufnahmen und Ansichten unscharf; bei der Standardstärke liest auch die Texterkennung nichts
+- Bleibt in Screenshots, beim Bildschirmteilen, in Aufnahmen und Ansichten unscharf
 - Einstellbare Stärke und Tönung der Unschärfe mit Live-Vorschau
 
 **Für den Alltag**

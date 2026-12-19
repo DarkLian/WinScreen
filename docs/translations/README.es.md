@@ -158,7 +158,7 @@ Desenfoca una ventana entera o solo algunas partes, zonas de la pantalla o todas
 **Cubiertas**
 - Desenfoca una ventana entera, o solo las partes que marques, sin dejar de usarla
 - Desenfoca zonas de la pantalla, o todas las pantallas a la vez con la pantalla de privacidad
-- El desenfoque se mantiene en capturas, al compartir pantalla, en grabaciones y en las vistas; con la intensidad predeterminada, el reconocimiento de texto no lee nada
+- El desenfoque se mantiene en capturas, al compartir pantalla, en grabaciones y en las vistas
 - Intensidad y tono del desenfoque ajustables, con vista previa en directo
 
 **Uso diario**

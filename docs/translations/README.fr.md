@@ -159,7 +159,7 @@ Floutez une fenêtre entière ou seulement certaines parties, des zones de l'éc
 **Masques**
 - Flouter une fenêtre entière, ou seulement les parties choisies, tout en continuant à l'utiliser
 - Flouter des zones de l'écran, ou tous les écrans d'un coup avec l'écran de confidentialité
-- Le flou reste dans les captures d'écran, le partage d'écran, les enregistrements et les vues ; à l'intensité par défaut, la reconnaissance de texte ne lit rien
+- Le flou reste dans les captures d'écran, le partage d'écran, les enregistrements et les vues
 - Intensité et teinte du flou réglables, avec aperçu en direct
 
 **Au quotidien**

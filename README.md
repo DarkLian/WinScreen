@@ -155,7 +155,7 @@ screen. Covers stay blurred in screenshots, screen sharing, and recordings, and 
 **Covers**
 - Blur a whole window, or just the parts you mark, while it stays usable
 - Blur parts of the screen, or every display at once with the privacy screen
-- Covers stay blurred in screenshots, screen sharing, recordings, and views; at the default strength, text recognition can't read them
+- Covers stay blurred in screenshots, screen sharing, recordings, and views
 - Adjustable blur strength and tint, with a live preview
 
 **Everyday use**

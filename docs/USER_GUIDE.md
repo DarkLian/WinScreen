@@ -7,7 +7,7 @@
 After installing WinScreen, its icon appears in the system tray (click the small overflow arrow if you don't see it).
 
 - **Click** the tray icon to open **Settings**. You can also pin WinScreen to the taskbar or launch it from Start—doing so opens Settings as well, starting WinScreen first if it isn't running yet.
-- **Right-click** the tray icon for **New view**, **Cover part of the screen**, **Privacy screen**, your open views, the last window you used, **Settings**, and **Exit**. **All windows** holds **Restore all windows** and the actions that undo one kind of change on every window at once; they're greyed out while there's nothing to undo. **Help and diagnostics** holds update checks, **Save diagnostics**, and **About**. Menus stay open while you toggle options on or off so you can change several settings at once.
+- **Right-click** the tray icon for **New view**, **Cover part of the screen**, **Privacy screen**, your open views, the last window you used, **Settings**, and **Exit**. **All windows** holds **Restore all windows** and the actions that work on every window at once, such as **Unpin all windows** or **Pause backgrounds**; they're greyed out while there's nothing for them to change. **Help and diagnostics** holds update checks, **Save diagnostics**, and **About**. Menus stay open while you toggle options on or off so you can change several settings at once.
 - **Shortcuts** apply to the currently focused window, while commands in the tray menu apply to the window shown under **Last window**.
 - **Hover** over the middle of a window's title bar (or a browser's tab row) to reveal the floating toolbar. In **Settings → Toolbar**, you can set it to open from the minimize button instead, or from either location.
 
@@ -225,7 +225,7 @@ Changes apply immediately. The mouse wheel scrolls settings pages; click or drag
 | --- | --- |
 | General | Language, light/dark theme, notifications, startup with Windows, running as administrator, updates, exporting/importing settings, and links to this guide and to send feedback |
 | Picture-in-Picture | View appearance and behavior, capture backends, and folders for saved pictures and recordings |
-| Effects | Backgrounds behind Glass, Glass and Dark mode appearance, and kept regions globally or per app |
+| Effects | Backgrounds behind Glass, Glass and Dark mode appearance, kept regions globally or per app, cover blur, and areas to cover |
 | Anchors | Automatic Anchors and Anchor appearance |
 | Appearance | Window opacity and pinned window borders |
 | Mouse gestures | Modifier-key move/resize and the mouse window menu |

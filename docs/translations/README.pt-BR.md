@@ -157,7 +157,7 @@ Desfoque uma janela inteira ou só algumas partes, áreas da tela ou todas as te
 **Coberturas**
 - Desfoque uma janela inteira, ou só as partes que marcar, e continue usando a janela
 - Desfoque áreas da tela, ou todas as telas de uma vez com a tela de privacidade
-- O desfoque continua em capturas de tela, no compartilhamento de tela, em gravações e nas visualizações; na intensidade padrão, o reconhecimento de texto não lê nada
+- O desfoque continua em capturas de tela, no compartilhamento de tela, em gravações e nas visualizações
 - Intensidade e tom do desfoque ajustáveis, com prévia ao vivo
 
 **No dia a dia**
