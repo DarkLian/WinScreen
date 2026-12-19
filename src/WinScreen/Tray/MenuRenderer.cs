@@ -150,7 +150,7 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
 
     // Measured at 100% from Windows 11's own menus. With icons: 14 px words, rows 31 px apart, icon 14 px and words 40
     // px in. Without icons or ticks: 13 px words, rows 28 px apart, words and headings 18 px in.
-    private static void Prepare(ToolStripDropDown menu)
+    internal static void Prepare(ToolStripDropDown menu)
     {
         if (menu.BackColor != MenuStyle.Back) menu.BackColor = MenuStyle.Back;
         if (menu.ForeColor != MenuStyle.Text) menu.ForeColor = MenuStyle.Text;
