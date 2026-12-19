@@ -47,11 +47,23 @@ internal sealed class WindowCovers : IDisposable
                 StartAgainLater(window, tries: 2);
             }
         };
-        // A view that hid the window let it go: the cover draws it again.
+        // A view that hid the window let it go: the cover draws it again, handed straight back (still out of sight) or
+        // shown, when it hides it again once drawn.
         Controller.ConcealmentEnded += window =>
         {
-            if (!_alone.TryGetValue(window, out ContentOverlay? overlay) || Controller.IsConcealedBy(window, overlay) || !overlay.IsHandleCreated) return;
-            try { overlay.BeginInvoke(() => DrawAndHide(window, overlay)); }
+            if (!_alone.TryGetValue(window, out ContentOverlay? overlay) || !overlay.IsHandleCreated) return;
+            try
+            {
+                overlay.BeginInvoke(() =>
+                {
+                    if (Controller.IsConcealedBy(window, overlay))
+                    {
+                        if (overlay.IsDisposed) return;
+                        overlay.DrawWindow(true, Controller.OpacityOf(window));
+                    }
+                    else DrawAndHide(window, overlay);
+                });
+            }
             catch (InvalidOperationException closed) { Diagnostics.Log.Swallowed(closed); }
         };
         Controller.OpacityChanged += (window, alpha) =>
@@ -72,6 +84,8 @@ internal sealed class WindowCovers : IDisposable
     public int Count => _covered.Count;
 
     internal IEnumerable<nint> Windows => _covered.Keys;
+
+    internal long FramesOf(nint window) => _alone.TryGetValue(window, out ContentOverlay? overlay) ? overlay.Frames : 0;
 
     internal nint OverlayOf(nint window) =>
         _alone.TryGetValue(window, out ContentOverlay? overlay) && overlay.IsHandleCreated ? overlay.Handle : 0;
@@ -186,7 +200,7 @@ internal sealed class WindowCovers : IDisposable
     {
         var overlay = new ContentOverlay(window, ContentLook.None, new ContentLevels(0, 0), cover: CoverOf(window));
         overlay.SetCoverLook(_content.CoverLook);
-        bool handed = from is not null && Controller.HandOver(window, from, overlay, solid => GaveWay(overlay, solid));
+        bool handed = from is not null && Controller.HandOver(window, from, overlay, solid => GaveWay(overlay, solid), () => TakesBack(window, overlay));
         try { overlay.Start(); }
         catch
         {
@@ -244,7 +258,7 @@ internal sealed class WindowCovers : IDisposable
                 overlay.AfterDrawn(Hide);
                 return;
             }
-            try { Controller.HideOwned(window, overlay, solid: true, givesWay: solid => GaveWay(overlay, solid)); }
+            try { Controller.HideOwned(window, overlay, solid: true, givesWay: solid => GaveWay(overlay, solid), takesBack: () => TakesBack(window, overlay)); }
             catch (WindowOperationException failure)
             {
                 // Hidden by something else, or an app that won't be made see-through: covered over the window itself.
@@ -268,6 +282,8 @@ internal sealed class WindowCovers : IDisposable
         if (Controller.IsConcealedBy(window, overlay)) Controller.ShowOwned(window, overlay);
         overlay.DrawWindow(false);
     }
+
+    private bool TakesBack(nint window, ContentOverlay overlay) => Showing(window, overlay) && !_shownForPresses.Contains(window);
 
     private bool Showing(nint window, ContentOverlay overlay) =>
         _alone.TryGetValue(window, out ContentOverlay? now) && now == overlay && !overlay.IsDisposed && _covered.ContainsKey(window) &&

@@ -254,6 +254,204 @@ public sealed class ViewOfChangedWindowTests
         });
     }
 
+    // Set aside while parked, the crop and the roll-up come back as the window is unparked, before Restore takes them
+    // away: the window ends whole.
+    [WgcTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Restore_all_with_a_view_hiding_a_cropped_or_rolled_up_window_puts_it_back_whole(bool rolledUp)
+    {
+        using var host = new TargetProcess(new Rectangle(1200, 700, 200, 150), "C86432");
+        nint window = rolledUp ? host.CreatePlainWindow(Spot, framed: true) : host.Handle;
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            if (rolledUp)
+            {
+                User32.ShowWindow(window, User32.SW_RESTORE);
+                User32.SetWindowPos(window, 0, Spot.X, Spot.Y, Spot.Width, Spot.Height, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            }
+            else User32.SetWindowPos(window, 0, Spot.X, Spot.Y, Spot.Width, Spot.Height, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+            Desktop.Activate(window);
+            var windows = new WindowController([]);
+            PipWindow? pip = null;
+            try
+            {
+                if (rolledUp) Assert.True(windows.ToggleRollUp(window));
+                else windows.Crop(window, Part);
+                pip = OpenView(window, windows);
+                pip.HideOriginalByDefault();
+                Wait(500);
+                Assert.True(windows.IsHidden(window));
+                windows.RestoreAll();
+                Wait(300);
+                Assert.Null(WindowInfo.ShapeOf(window));
+                Assert.False(windows.IsCropped(window) || windows.IsRolledUp(window), Desktop.BoundsOf(window).ToString());
+                Assert.Equal(Spot.Size, Desktop.BoundsOf(window).Size);
+            }
+            finally
+            {
+                if (pip is { IsDisposed: false }) pip.Close();
+                Wait(200);
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // The cover's overlay stood aside while the view hid the window: shown again, the window never shows unblurred.
+    [WgcTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_covered_window_back_from_its_view_never_shows_unblurred(bool goTo)
+    {
+        using var behind = new TargetProcess(Rectangle.Inflate(Spot, 80, 80), "C86432", "Behind");
+        using var target = new TargetProcess(Spot, Stripes);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            PipWindow? pip = null;
+            try
+            {
+                covers.TurnOn(target.Handle);
+                Wait(800);
+                pip = OpenView(target.Handle, windows, covers);
+                pip.HideOriginalByDefault();
+                Wait(800);
+                var spots = Enumerable.Range(0, 5).Select(i => new Rectangle(Spot.Left + 60 + i * 70, Spot.Top + 120, 3, 3)).ToArray();
+                int sharp = 0, seen = 0;
+                if (goTo) pip.GoToSource();
+                else pip.Close();
+                long until = Environment.TickCount64 + 1500;
+                while (Environment.TickCount64 < until)
+                {
+                    foreach (Rectangle spot in spots)
+                    {
+                        Color c = Desktop.ColorOnScreen(spot);
+                        seen++;
+                        if (c.R < 30 && c.G < 30 && c.B < 30 || c.R > 225 && c.G > 225 && c.B > 225) sharp++;
+                    }
+                    Application.DoEvents();
+                }
+                Assert.True(sharp == 0, $"The stripes showed unblurred {sharp} of {seen} times.");
+                Assert.True(Desktop.ColorOnScreen(spots[2]) is { R: > 60 and < 200 }, $"{Desktop.ColorOnScreen(spots[2])} on the window once back");
+            }
+            finally
+            {
+                if (pip is { IsDisposed: false }) pip.Close();
+                Wait(200);
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
+    // Chrome puts its own shape back over a crop now and then (StillCropped answers); hidden behind a view and back,
+    // it keeps the part.
+    [WgcTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Chrome_cropped_and_hidden_behind_a_view_is_cropped_again_after(bool goTo)
+    {
+        const string ChromePath = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
+        if (!File.Exists(ChromePath)) { Skipped.Because("Chrome isn't installed."); return; }
+        string folder = Directory.CreateTempSubdirectory("winscreen-chrome-").FullName;
+        System.Diagnostics.Process? browser = null;
+        try
+        {
+            string page = Path.Combine(folder, "page.html");
+            File.WriteAllText(page, "<!doctype html><title>CropBack</title><body style='margin:0;background:#c81e1e'>");
+            browser = System.Diagnostics.Process.Start(ChromePath,
+                $"--user-data-dir=\"{Path.Combine(folder, "profile")}\" --no-first-run --no-default-browser-check --disable-sync --window-size=800,600 --window-position=200,150 --app=\"file:///{page.Replace('\\', '/')}\"");
+            nint chrome = 0;
+            Assert.True(Desktop.WaitFor(() => (chrome = User32.FindWindow(null, "CropBack")) != 0, 20000), "The browser didn't open.");
+            Thread.Sleep(1000);
+            WindowMenuBuilderTests.OnUiThread(() =>
+            {
+                Desktop.GainForegroundRights();
+                if (User32.IsZoomed(chrome)) User32.ShowWindow(chrome, User32.SW_RESTORE);
+                User32.SetWindowPos(chrome, 0, 200, 150, 800, 600, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+                Desktop.Activate(chrome);
+                Wait(500);
+                var windows = new WindowController([]);
+                PipWindow? pip = null;
+                var part = new Rectangle(100, 120, 400, 300);
+                try
+                {
+                    windows.Crop(chrome, part);
+                    Assert.True(Pump(() => WindowInfo.ShapeOf(chrome) == part), $"Cropped: {WindowInfo.ShapeOf(chrome)}");
+                    pip = OpenView(chrome, windows);
+                    pip.HideOriginalByDefault();
+                    Wait(800);
+                    Assert.True(windows.IsHidden(chrome));
+                    Assert.True(Math.Abs(Shape(pip) - 4.0 / 3) < 0.05, $"The view is {pip.ClientSize}");
+                    if (goTo) pip.GoToSource();
+                    else pip.Close();
+                    // Chrome's own shape over it again is answered on the controller's ticks, as the app runs them.
+                    bool Ticked() { windows.Refresh(Cursor.Position, false, false); return !windows.IsHidden(chrome) && WindowInfo.ShapeOf(chrome) == part; }
+                    Assert.True(Pump(Ticked), $"Back: {WindowInfo.ShapeOf(chrome)}, cropped {windows.IsCropped(chrome)}");
+                    for (int i = 0; i < 15; i++) { windows.Refresh(Cursor.Position, false, false); Wait(100); }
+                    Assert.Equal(part, WindowInfo.ShapeOf(chrome));
+                    Assert.True(windows.IsCropped(chrome));
+                }
+                finally
+                {
+                    if (pip is { IsDisposed: false }) pip.Close();
+                    Wait(200);
+                    windows.RestoreAll();
+                }
+            });
+        }
+        finally
+        {
+            try { browser?.Kill(entireProcessTree: true); }
+            catch (Exception failure) when (failure is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            browser?.Dispose();
+            Thread.Sleep(300);
+            try { Directory.Delete(folder, true); }
+            catch (IOException) { }
+        }
+    }
+
+    // A covered window on its own keeps the display's rate too (the owner asked whether the cover did, on 19 Dec).
+    [GraphicsCardFact]
+    public void A_covered_window_keeps_up_with_its_display()
+    {
+        using var target = new TargetProcess(Spot, "E8E8E8");
+        int hz = PipDisplay.RefreshKnown(target.Handle).Result;
+        if (hz < 100) { Skipped.Because($"The display refreshes {hz} times a second."); return; }
+        if (!WgcInterop.CaptureGapSupported) { Skipped.Because("Capture can't be asked for more frames on this Windows."); return; }
+        target.Animate(hz);
+        WindowMenuBuilderTests.OnUiThread(() =>
+        {
+            Desktop.GainForegroundRights();
+            Desktop.Activate(target.Handle);
+            var windows = new WindowController([]);
+            using var effects = new ContentEffects(windows);
+            using var covers = new WindowCovers(effects);
+            try
+            {
+                covers.TurnOn(target.Handle);
+                Wait(1000);
+                long before = covers.FramesOf(target.Handle);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Wait(2000);
+                double rate = (covers.FramesOf(target.Handle) - before) / clock.Elapsed.TotalSeconds;
+                Assert.True(rate > hz * 0.75, $"{rate:0} frames a second on a {hz} Hz display.");
+            }
+            finally
+            {
+                covers.TurnAllOff();
+                effects.TurnAllOff();
+                windows.RestoreAll();
+            }
+        });
+    }
+
     [WgcFact]
     public void A_window_s_cover_is_turned_off_and_on_from_its_view()
     {
