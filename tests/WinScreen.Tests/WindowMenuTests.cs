@@ -417,18 +417,15 @@ public sealed class WindowMenuOnScreenTests
             Assert.True(arrange.DropDown.Bounds.Contains(grid.Control.RectangleToScreen(grid.Control.ClientRectangle)));
             ViewMenuLayoutTests.Save("menu-on-screen-arrange", menu, arrange.DropDown);
             // With two displays or more, Fill display asks which one.
-            ToolStripMenuItem fill = menu.Items.OfType<ToolStripMenuItem>().Single(item => Equals(item.Tag, AppCommand.ToggleBorderlessFill));
+            ToolStripMenuItem fill = arrange.DropDownItems.OfType<ToolStripMenuItem>().Single(item => Equals(item.Tag, AppCommand.ToggleBorderlessFill));
             Assert.Equal(Screen.AllScreens.Length > 1 ? Screen.AllScreens.Length : 0, fill.DropDownItems.Count);
             if (Screen.AllScreens.Length > 1)
             {
-                arrange.HideDropDown();
                 fill.ShowDropDown();
                 Assert.True(Desktop.WaitFor(() => fill.DropDown.Visible, 1000, Application.DoEvents));
                 Assert.Equal(Screen.AllScreens.Select(screen => screen.DeviceName), fill.DropDownItems.Cast<ToolStripItem>().Select(item => item.Text));
                 ViewMenuLayoutTests.Save("menu-on-screen-fill", menu, fill.DropDown);
                 fill.HideDropDown();
-                arrange.ShowDropDown();
-                Assert.True(Desktop.WaitFor(() => arrange.DropDown.Visible, 1000, Application.DoEvents));
             }
             else ViewMenuLayoutTests.Save("menu-on-screen-one-display", menu);
             grid.Control.AccessibilityObject.GetChild(2)!.DoDefaultAction();

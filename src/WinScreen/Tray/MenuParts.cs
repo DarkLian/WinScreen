@@ -605,7 +605,12 @@ internal static class StayingOpen
     internal static bool Keeps(ToolStripItem item) =>
         Marked.TryGetValue(item, out _) || item.Tag is AppCommand command && (Commands.Contains(command) || CommandCatalog.PlaceOf(command) is not null);
 
-    internal static void Follow(ToolStripDropDown menu, Action refresh) => Hook(menu, new Choice(refresh));
+    // Set out again as it is when it opens: a window title written again in full made the menu wider with each click.
+    internal static void Follow(ToolStripDropDown menu, Action refresh) => Hook(menu, new Choice(() =>
+    {
+        refresh();
+        MenuRenderer.Restyle(menu);
+    }));
 
     private sealed class Choice(Action refresh)
     {

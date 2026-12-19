@@ -98,6 +98,11 @@ internal sealed class MenuRenderer : ToolStripProfessionalRenderer
         menu.HandleCreated += (_, _) => { if (Blurred.TryGetValue(menu, out StrongBox<Color?>? applied)) applied.Value = null; };
     }
 
+    internal static void Restyle(ToolStripDropDown menu)
+    {
+        if (Styled.TryGetValue(menu, out _)) Prepare(menu);
+    }
+
     // Windows leaves a few pixels between a submenu and its menu, and where a menu lay under that gap the pointer
     // crossing it chose that menu's row, closing the submenus. Moved before it shows, so nothing jumps.
     private sealed class SubmenuEdge : NativeWindow
