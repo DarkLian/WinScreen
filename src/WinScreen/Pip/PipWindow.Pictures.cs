@@ -33,6 +33,16 @@ public sealed partial class PipWindow
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<nint, bool>? WindowCovered { get; set; }
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<nint, bool>? WindowCoveredWhole { get; set; }
+
+    // Cover window and taking the window's covers away, from the view's menu: the window menu's own.
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<nint>? CoverWindow { get; set; }
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Action<nint>? UncoverWindow { get; set; }
+
     // A covered window counts before its covers' places are known, so the view starts on capture.
     private bool HasCovers => _covers.Count > 0 || _windowCovers.Length > 0 || _origin.IsWindow && WindowCovered?.Invoke(_source) == true;
 

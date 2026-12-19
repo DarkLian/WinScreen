@@ -19,7 +19,12 @@ public sealed partial class WindowController
             StopWatchingReturn(window); // A new view parks it again; this one's own close decides.
             if (!state.Hidden || state.PlacementBeforePeek is not null)
                 throw new WindowOperationException(T("errors.pip.previewNotReady"));
-            if (!User32.GetWindowRect(window, out Rect bounds)) throw Failure(T("actions.readPosition"), window);
+            SetAsideWhileParked(window, state);
+            if (!User32.GetWindowRect(window, out Rect bounds))
+            {
+                PutBackAfterParking(window, state);
+                throw Failure(T("actions.readPosition"), window);
+            }
             Rectangle original = Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
             Rectangle parked = ParkingPlace(original.Size, Screen.AllScreens.Select(screen => screen.Bounds).ToArray(),
                 Screen.FromRectangle(original).Bounds);
@@ -77,6 +82,40 @@ public sealed partial class WindowController
         params (string Key, Diagnostics.LogValue Value)[] more) =>
         [("program", Diagnostics.LogValue.ProgramOf(window)), ("class", Diagnostics.LogValue.ClassOf(window)),
             ("x", place.X), ("y", place.Y), ("width", place.Width), ("height", place.Height), .. more];
+
+    // Out of sight, a crop and a roll-up only take from the picture of it (and a crop from the strip left on screen,
+    // which is what the pointer finds), so the whole window is parked and they come back with it.
+    private void SetAsideWhileParked(nint window, ChangedWindow state)
+    {
+        if (state.Cropped && state.CropPart is { } part)
+        {
+            ClearCrop(window, state);
+            state.CropWhileParked = part;
+        }
+        if (state.PlacementBeforeRollUp is { } before && StillRolledUp(window, state))
+        {
+            WindowPlacement rolled = ReadPlacement(window);
+            RollDown(window, state);
+            if (state.PlacementBeforeRollUp is null) state.RollUpWhileParked = (before, rolled);
+        }
+    }
+
+    // Still out of sight: back as it was before it is shown.
+    private void PutBackAfterParking(nint window, ChangedWindow state)
+    {
+        if (state.RollUpWhileParked is { } roll)
+        {
+            state.RollUpWhileParked = null;
+            WritePlacement(window, roll.Rolled);
+            state.PlacementBeforeRollUp = roll.Before;
+        }
+        if (state.CropWhileParked is { } part)
+        {
+            state.CropWhileParked = null;
+            try { CropTo(window, state, part); }
+            catch (WindowOperationException failure) { Diagnostics.Log.Swallowed(failure); }
+        }
+    }
 
     internal void Unpark(nint window)
     {

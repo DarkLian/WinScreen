@@ -94,11 +94,14 @@ public sealed partial class PipWindow
         var recordAndCover = new ToolStripMenuItem(T("menu.group.recordAndCover").Replace("&", "&&")).WithIcon(MenuParts.Record);
         _copyTextItem = new ToolStripMenuItem(T("pip.picture.copyText"), MenuParts.Icon(MenuParts.Text), (_, _) => CopyText());
         _coverItem = new ToolStripMenuItem(T("pip.picture.cover"), MenuParts.Icon(MenuParts.Hide), (_, _) => EditCovers());
-        _uncoverItem = new ToolStripMenuItem(T("pip.picture.uncover"), MenuParts.Icon(MenuParts.View), (_, _) => SetCovers([]));
+        _uncoverItem = new ToolStripMenuItem(T("pip.picture.uncover"), MenuParts.Icon(MenuParts.View), (_, _) => RemoveAllCovers());
+        // The window's own cover, as in its window menu: the view shows it, so it can be taken away here too.
+        _coverWindowItem = new ToolStripMenuItem(CommandCatalog.Name(AppCommand.CoverWindow), MenuParts.Icon(MenuParts.Hide),
+            (_, _) => { if (_origin.IsWindow) CoverWindow?.Invoke(_source); });
         _recordItem = new ToolStripMenuItem(T("pip.picture.record"), MenuParts.Icon(MenuParts.Record), (_, _) => ToggleRecording());
         _recordNote = new NoteRow(T("pip.record.noCapture"));
         _coverNote = new NoteRow(T("pip.picture.noCapture"));
-        recordAndCover.DropDownItems.AddRange([_copyTextItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _coverNote, _uncoverItem]);
+        recordAndCover.DropDownItems.AddRange([_copyTextItem, _recordItem, _recordNote, BuildReplayItem(), _coverItem, _coverNote, _coverWindowItem, _uncoverItem]);
         _menu.Items.Add(recordAndCover);
 
         var size = new ToolStripMenuItem(T("pip.size")).WithIcon(ColorIcons.WindowSize);
@@ -238,7 +241,10 @@ public sealed partial class PipWindow
         _coverItem.Enabled = picture && coverRefused is null && !HasAreas;
         _coverNote.Text = coverRefused ?? "";
         _coverNote.Available = coverRefused is not null;
-        _uncoverItem.Available = _covers.Count > 0;
+        bool windowCovered = _origin.IsWindow && WindowCovered?.Invoke(_source) == true;
+        _uncoverItem.Available = _covers.Count > 0 || windowCovered && UncoverWindow is not null;
+        _coverWindowItem.Available = _origin.IsWindow && CoverWindow is not null;
+        _coverWindowItem.Checked = _origin.IsWindow && WindowCoveredWhole?.Invoke(_source) == true;
         // Greyed with the reason beneath it, never in a tooltip.
         string? refused = _recording is null && picture ? RecordingRefusedBecause() : null;
         _recordItem.Text = _recording is null ? T("pip.picture.record") : T("pip.picture.stopRecording");
@@ -265,7 +271,14 @@ public sealed partial class PipWindow
 
     private readonly Dictionary<AppCommand, ToolStripMenuItem> _keyed = [];
     private ToolStripMenuItem _copyPictureItem = null!, _freezeCopyItem = null!, _copyTextItem = null!, _coverItem = null!, _uncoverItem = null!,
-        _recordItem = null!;
+        _recordItem = null!, _coverWindowItem = null!;
+
+    // The view's covers and its window's.
+    internal void RemoveAllCovers()
+    {
+        SetCovers([]);
+        if (_origin.IsWindow && WindowCovered?.Invoke(_source) == true) UncoverWindow?.Invoke(_source);
+    }
     private NoteRow _recordNote = null!, _coverNote = null!, _areasNote = null!, _pictureNote = null!;
 
     // What the Picture submenu says beneath its greyed items, as it would show now.

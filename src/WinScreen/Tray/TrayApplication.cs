@@ -2627,6 +2627,9 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.CoverLook = _settings.Effects.Cover;
         pip.WindowCoversOf = _covers.PlacesOf;
         pip.WindowCovered = _covers.Has;
+        pip.WindowCoveredWhole = window => _covers.Has(window, Glass.CoverMode.Whole);
+        pip.CoverWindow = window => Attempt(() => ToggleCover(window));
+        pip.UncoverWindow = window => Attempt(() => _covers.TurnOff(window));
         pip.Problem += text => Alert(T("errors.operation.title"), text);
         pip.ShowInfo = ShowInfo;
         pip.Notice += text => Alert(T("pip.open"), text, ToolTipIcon.Info);

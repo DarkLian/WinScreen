@@ -80,6 +80,10 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
         public Rectangle? CropPart { get; set; }
         [NotJournalled("Transient: how often the part kept was put back since the crop was made.")]
         public int CropsPutBack { get; set; }
+        [NotJournalled("Transient: the part kept, set aside while parked; after a crash the window comes back whole.")]
+        public Rectangle? CropWhileParked { get; set; }
+        [NotJournalled("Transient: rolled up before it was parked; after a crash the window comes back at its full height.")]
+        public (WindowPlacement Before, WindowPlacement Rolled)? RollUpWhileParked { get; set; }
         [NotJournalled("Transient: how often another program took the pin away in the current run of takings.")]
         public int PinRestores { get; set; }
         [NotJournalled("Transient: when the current run of takings began.")]
@@ -337,6 +341,23 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
 
             if (part.Width <= 0 || part.Height <= 0)
                 throw new WindowOperationException(T("errors.crop.empty"));
+            CropTo(window, state, part);
+        }
+    }
+
+    // The part a window keeps, in its own pixels from its top-left corner, also while a view has it parked whole.
+    internal Rectangle? CropOf(nint window)
+    {
+        lock (_gate)
+            return _changed.TryGetValue(window, out ChangedWindow? state) && state.Identity.Matches()
+                ? state.Cropped ? state.CropPart : state.CropWhileParked
+                : null;
+    }
+
+    private void CropTo(nint window, ChangedWindow state, Rectangle part)
+    {
+        lock (_gate)
+        {
             bool croppedBefore = state.Cropped;
             state.Cropped = true; // Recorded first, so a crash during the change can still be undone.
             try
@@ -1444,6 +1465,7 @@ public sealed partial class WindowController(IEnumerable<string> excludedProcess
             Rectangle.FromLTRB(shown.Left, shown.Top, shown.Right, shown.Bottom), Screen.AllScreens.Select(screen => screen.Bounds).ToArray());
         Attempt("peek-pin", () => SetTopmost(window, state.Pinned, state.Identity));
         Attempt("peek-placement", () => WritePlacement(window, placement));
+        Attempt("peek-putBack", () => PutBackAfterParking(window, state));
         if (state.Hidden)
             Attempt("peek-hide", () =>
             {

@@ -5,7 +5,8 @@ namespace WinScreen.Glass;
 // Covered windows. A cover is drawn by the window's overlay: its Dark or Glass one while it has a look (ContentEffects),
 // else one of its own with no look. That one draws the window whole from its capture and hides the window under it, as
 // looks do, so moving, raising or restoring the window, or a page scrolling under a part, never shows it before the
-// covers catch up. Where the window can't be hidden (a view hides it), it covers the parts over the window itself. A
+// covers catch up. Where the window can't be hidden (an app that won't be see-through), it covers the parts over the
+// window itself; while a view keeps it out of sight, the view blurs them and this one stands aside. A
 // window is covered whole (Cover window) or in its app's covered parts (Cover parts), never both: the one asked for last
 // replaces the other, and Cover window off goes back to the parts it replaced.
 internal enum CoverMode { Whole, Parts }
@@ -225,7 +226,12 @@ internal sealed class WindowCovers : IDisposable
     private void DrawAndHide(nint window, ContentOverlay overlay)
     {
         // Hidden by a view: drawn here, it would show what the view keeps out of sight.
-        if (!Showing(window, overlay) || _shownForPresses.Contains(window) || Controller.IsHidden(window) && !Controller.IsConcealedBy(window, overlay)) return;
+        if (!Showing(window, overlay) || _shownForPresses.Contains(window)) return;
+        if (Controller.IsHidden(window) && !Controller.IsConcealedBy(window, overlay))
+        {
+            overlay.StandAside();
+            return;
+        }
         overlay.DrawWindow(true, Controller.OpacityOf(window));
         overlay.AfterDrawn(Hide);
 
@@ -268,10 +274,10 @@ internal sealed class WindowCovers : IDisposable
         !_content.Has(window) && Native.User32.IsWindow(window);
 
     // Another took the window: a look's overlay draws it (solid), so this one stays as it is until it closes; a view
-    // hid it, so this one stops drawing it and covers the parts over it.
+    // hid it, and blurs the covers itself, so this one stands aside until the view lets the window go.
     private static void GaveWay(ContentOverlay overlay, bool solid)
     {
-        if (!solid && !overlay.IsDisposed) overlay.DrawWindow(false);
+        if (!solid && !overlay.IsDisposed) overlay.StandAside();
     }
 
     private void Close(nint window, ContentOverlay overlay)

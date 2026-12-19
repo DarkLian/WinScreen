@@ -159,6 +159,7 @@ public sealed partial class PipWindow : Form
         _origin = source;
         _source = source.Window;
         _windows = windows;
+        _windowCrop = source.IsWindow ? windows.CropOf(_source) : null;
         _program = source.IsWindow ? WindowInfo.ProgramOf(_source) : "";
         _javaSource = source.IsWindow && PipOriginalApps.IsJavaWindow(_source);
         _pressFeedback = new PipPressFeedback(_program);
@@ -2050,12 +2051,26 @@ public sealed partial class PipWindow : Form
     {
         if (_whole.IsEmpty || !_origin.IsMinimized)
             _whole = _origin.Whole(sourceSize);
+        // A cropped window shows only the part it keeps, so the view does too; the view's own crop is still measured
+        // from the window's visible corner.
+        Rectangle kept = _windowCrop is { } part && Rectangle.Intersect(_whole, part) is { Width: > 0, Height: > 0 } inside ? inside : _whole;
         if (_crop.IsEmpty)
-            return _whole;
+            return kept;
 
         var cropped = new Rectangle(_whole.X + _crop.X, _whole.Y + _crop.Y, _crop.Width, _crop.Height);
-        cropped.Intersect(_whole);
-        return cropped.Width > 0 && cropped.Height > 0 ? cropped : _whole;
+        cropped.Intersect(kept);
+        return cropped.Width > 0 && cropped.Height > 0 ? cropped : kept;
+    }
+
+    private Rectangle? _windowCrop;
+
+    private void FollowWindowCrop()
+    {
+        Rectangle? now = _origin.IsWindow ? _windows.CropOf(_source) : null;
+        if (now == _windowCrop) return;
+        _windowCrop = now;
+        _zoom = PipGeometry.WholeView;
+        Attempt(() => FitToSource());
     }
 
     private void OpenInFreeSpot(IPipRenderBackend view)
@@ -2330,6 +2345,7 @@ public sealed partial class PipWindow : Form
         if (_suspended || IsDisposed) return false;
         FollowCover();
         FollowWindowCovers();
+        FollowWindowCrop();
         // A hidden original's link text, tooltips and anything it keeps open after a visit would show where it really is;
         // every fifth tick is enough.
         // Right after Close every tick, for the question an app asks then.

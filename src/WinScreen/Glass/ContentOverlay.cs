@@ -244,7 +244,10 @@ internal sealed unsafe class ContentOverlay : Form
     internal void DrawWindow(bool draws, byte opacity = 255)
     {
         if (_look != ContentLook.None) return;
+        bool wasAside = _aside;
+        _aside = false;
         _drawsWindow = draws;
+        if (wasAside && IsHandleCreated) Follow();
         Interlocked.Increment(ref _drawing);
         if (IsHandleCreated) User32.SetLayeredWindowAttributes(Handle, 0, draws ? opacity : (byte)255, User32.LWA_ALPHA);
         _changed = true;
@@ -415,10 +418,27 @@ internal sealed unsafe class ContentOverlay : Form
 
     private const uint GW_OWNER = 4;
 
+    // Covers alone, on a window a view keeps out of sight: the view blurs them, and drawn here they showed on the strip
+    // of it left at the screen's edge. Until DrawWindow.
+    private bool _aside;
+
+    internal void StandAside()
+    {
+        if (_look != ContentLook.None) return;
+        _aside = true;
+        if (IsHandleCreated) Follow();
+    }
+
     private void Follow()
     {
         if (_stopping || _retired || IsDisposed)
             return;
+        if (_aside)
+        {
+            Hide();
+            Hidden(true);
+            return;
+        }
         // On another virtual desktop the window is still visible to Windows, only cloaked. The overlay, a tool window, shows
         // on every desktop, so it goes too, or the window's last picture stayed on the desktop in front.
         if (!User32.IsWindow(_source) || User32.IsIconic(_source) || !User32.IsWindowVisible(_source) || IsCloaked(_source))

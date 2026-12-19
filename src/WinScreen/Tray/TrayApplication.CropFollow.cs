@@ -28,11 +28,13 @@ public sealed partial class TrayApplication
         if (_cropControls.Count == 0 || _cropLooking) return;
         foreach ((nint window, CropControl follow) in _cropControls.ToArray())
         {
-            if (!follow.Identity.Matches() || !_windows.IsCropped(window))
+            if (!follow.Identity.Matches() || _windows.CropOf(window) is null)
             {
                 _cropControls.Remove(window);
                 continue;
             }
+            // Parked whole behind a view, it is cropped again once it comes back.
+            if (!_windows.IsCropped(window)) continue;
             if (!User32.GetWindowRect(window, out Rect r) || new Size(r.Right - r.Left, r.Bottom - r.Top) == follow.Size)
                 continue;
             _cropLooking = true;
