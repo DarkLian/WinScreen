@@ -19,7 +19,7 @@
       "A question from a window hidden behind its view now shows.",
       "The tray menu opens at the pointer the first time too.",
       "Menus that stay open no longer flicker or grow wider.",
-      "13 other fixes."
+      "12 other fixes."
     ],
     "zh-Hans": [
       "# 新功能",
@@ -40,7 +40,7 @@
       "被画中画隐藏的窗口弹出的提问现在会显示出来。",
       "托盘菜单第一次打开时也会出现在指针处。",
       "保持打开的菜单不再闪烁或越来越宽。",
-      "另有 13 项修复。"
+      "另有 12 项修复。"
     ],
     "zh-Hant": [
       "# 新功能",
@@ -61,7 +61,7 @@
       "被子母畫面隱藏的視窗跳出的提問現在會顯示出來。",
       "系統匣選單第一次開啟時也會出現在指標處。",
       "保持開啟的選單不再閃爍或越來越寬。",
-      "另有 13 項修正。"
+      "另有 12 項修正。"
     ]
   },
   "1.7.1": {
