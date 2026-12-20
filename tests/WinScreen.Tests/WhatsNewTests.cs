@@ -11,6 +11,7 @@ public sealed class WhatsNewTests
     [InlineData(null, "1.1.0", true)] // Settings from before the list kept no version: they come from an update.
     [InlineData("1.1.0-beta", "1.1.0", false)] // Already offered for this release's beta.
     [InlineData("1.1.0", "1.1.0", false)]
+    [InlineData("1.7.1", "1.7.0", false)] // An older copy, run after a newer one.
     public void It_is_offered_once_per_release_after_an_update(string? lastSeen, string current, bool offered) =>
         Assert.Equal(offered, WhatsNew.ShouldOffer(current, lastSeen, firstRun: false, published: true));
 
@@ -31,6 +32,28 @@ public sealed class WhatsNewTests
         Assert.True(WhatsNew.ShouldOffer("1.1.0", lastSeen, firstRun: false, published: true));
         Assert.Equal("1.1.0", WhatsNew.Remember("1.1.0", lastSeen, published: true));
         Assert.Equal("1.0.0", WhatsNew.Remember("1.1.0-beta.11", "1.0.0", published: false));
+    }
+
+    // Owner, 20 Dec 2026: someone with the installed 1.7.1 and an older portable copy was told, with New versions off,
+    // that WinScreen had been updated to 1.7.0. The two copies share the settings, and each start of the other one
+    // counted as an update.
+    [Fact]
+    public void An_older_copy_beside_a_newer_one_is_never_offered_and_never_recorded()
+    {
+        string? lastSeen = WhatsNew.Remember("1.7.1", "1.7.0", published: true);
+        Assert.Equal("1.7.1", lastSeen);
+
+        Assert.False(WhatsNew.ShouldOffer("1.7.0", lastSeen, firstRun: false, published: true));
+        lastSeen = WhatsNew.Remember("1.7.0", lastSeen, published: true);
+        Assert.Equal("1.7.1", lastSeen);
+
+        Assert.False(WhatsNew.ShouldOffer("1.7.1", lastSeen, firstRun: false, published: true));
+        Assert.True(WhatsNew.ShouldOffer("1.8.0", lastSeen, firstRun: false, published: true));
+        Assert.Equal("1.8.0", WhatsNew.Remember("1.8.0", lastSeen, published: true));
+
+        // Compared as versions, not as text.
+        Assert.Equal("1.10.0", WhatsNew.Remember("1.9.0", "1.10.0", published: true));
+        Assert.Equal("1.10.0", WhatsNew.Remember("1.10.0", "1.9.0", published: true));
     }
 
     // From 1.6.0 the list has groups (owner, 8 Dec: new features apart from bug fixes): a "# " line heads one.

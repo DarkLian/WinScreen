@@ -19,11 +19,18 @@ internal static class WhatsNew
 
     // Settings from before this kept no version, and come from an update.
     internal static bool ShouldOffer(string current, string? lastSeen, bool firstRun, bool published) =>
-        published && !firstRun && (lastSeen is null || Core(lastSeen) != Core(current)) && For(current, "en") is not null;
+        published && !firstRun && (lastSeen is null || Newer(current, lastSeen)) && For(current, "en") is not null;
 
     // Only a published copy records itself: a local build of a release's betas must not make the published release look
-    // already seen.
-    internal static string? Remember(string current, string? lastSeen, bool published) => published ? current : lastSeen;
+    // already seen. An installed and a portable copy share the settings, so an older one run in between says nothing
+    // and keeps the newer version.
+    internal static string? Remember(string current, string? lastSeen, bool published) =>
+        published && (lastSeen is null || !Newer(lastSeen, current)) ? current : lastSeen;
+
+    private static bool Newer(string version, string than) =>
+        Version.TryParse(Core(version), out Version? one) && Version.TryParse(Core(than), out Version? other)
+            ? one > other
+            : Core(version) != Core(than);
 
     internal static bool Published => typeof(WhatsNew).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .Any(metadata => metadata.Key == "ReleaseType" && metadata.Value == "release");
