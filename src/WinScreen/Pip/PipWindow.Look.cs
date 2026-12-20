@@ -92,6 +92,12 @@ public sealed partial class PipWindow
         {
             Checked = _underGlass, Enabled = _underGlass || CanHaveGlass,
         };
+        // The window's levels, or the view's while it holds the window's look.
+        var levels = new ToolStripMenuItem(CommandCatalog.Name(AppCommand.GlassLevels),
+            MenuParts.IconOf(AppCommand.GlassLevels) is { } glyph ? MenuParts.Icon(glyph) : null, (_, _) => SourceCommand!(AppCommand.GlassLevels))
+        {
+            Available = shared, Enabled = shared && SourceCommandCanRun?.Invoke(AppCommand.GlassLevels) != false,
+        };
         plain.Click += (_, _) =>
         {
             Change(shared ? _look with { Brightness = 0, Contrast = 0 } : default);
@@ -100,6 +106,6 @@ public sealed partial class PipWindow
         };
         // Only a captured picture can be drawn in other colors; one already changed can still go back.
         brightness.Enabled = contrast.Enabled = dark.Enabled = CanTurn;
-        _lookItem.DropDownItems.AddRange([dark, glass, brightness, contrast, new ToolStripSeparator(), plain]);
+        _lookItem.DropDownItems.AddRange([dark, glass, levels, brightness, contrast, new ToolStripSeparator(), plain]);
     }
 }

@@ -38,6 +38,8 @@ public sealed class ViewSharedLookTests(Xunit.Abstractions.ITestOutputHelper out
 
     private sealed class App(TrayApplication app, Action<int> pump)
     {
+        public TrayApplication Tray => app;
+
         private static readonly MethodInfo RunMethod = typeof(TrayApplication).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         public void Run(AppCommand command, nint window)
@@ -133,6 +135,44 @@ public sealed class ViewSharedLookTests(Xunit.Abstractions.ITestOutputHelper out
             Assert.False(app.HasView(window));
             Assert.True(app.Dark(window), "The window didn't get its Dark back as its view closed.");
             output.WriteLine("Dark went window -> view -> window.");
+        });
+    }
+
+    // Owner, 20 Dec 2026: Dark and Glass are in the view's Effects and brightness, so their levels are too. It opens
+    // the window's panel, greyed while neither is on, as the window menu's is.
+    [WgcFact]
+    public void Effect_settings_in_the_view_menu_follows_the_shared_look()
+    {
+        if (!Glass.ContentOverlay.GraphicsCardPresent) { Skipped.Because("Dark drawn by the graphics card is the one a view can hold."); return; }
+        With((app, target, pump) =>
+        {
+            nint window = target.Handle;
+            PipWindow view = OpenView(app, window, pump);
+            ToolStripMenuItem Levels()
+            {
+                typeof(PipWindow).GetMethod("FillLook", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(view, null);
+                return Field<ToolStripMenuItem>(view, "_lookItem").DropDownItems.OfType<ToolStripMenuItem>()
+                    .Single(item => item.Text == CommandCatalog.Name(AppCommand.GlassLevels));
+            }
+            Assert.True(view.SharesWindowLook);
+            Assert.True(Levels().Available, "A window view's menu has no Effect settings.");
+            Assert.False(Levels().Enabled, "Effect settings was offered with neither Dark nor Glass on.");
+
+            // Dark asked for on the hidden window is the view's: its levels open from the view.
+            app.Run(AppCommand.ToggleDark, window);
+            Assert.True(view.Look.Dark, view.StateDescription);
+            ToolStripMenuItem levels = Levels();
+            Assert.True(levels.Enabled, "Effect settings stayed greyed with Dark on.");
+            levels.PerformClick();
+            pump(600);
+            var panel = Field<Settings.GlassLevelsWindow?>(app.Tray, "_glassLevels");
+            Assert.True(panel is { IsDisposed: false }, "Effect settings from the view opened no panel.");
+            panel!.Close();
+            pump(300);
+
+            app.Run(AppCommand.ToggleDark, window);
+            Assert.False(Levels().Enabled, "Effect settings stayed on with Dark off.");
+            output.WriteLine("Effect settings in the view menu followed Dark.");
         });
     }
 

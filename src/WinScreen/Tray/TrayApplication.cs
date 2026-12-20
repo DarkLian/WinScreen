@@ -2689,6 +2689,7 @@ public sealed partial class TrayApplication : ApplicationContext
         pip.Hotkey = MenuHotkey;
         pip.SourceCommand = command => Run(command, pip.SourceWindow);
         pip.SourceCommandOn = command => _commands.IsOn(command, pip.SourceWindow);
+        pip.SourceCommandCanRun = command => CanRun(command, pip.SourceWindow);
         pip.Presets = () => _settings.PipPresets;
         pip.PresetSaved += preset => ChangePresets(presets =>
         {

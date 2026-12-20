@@ -303,6 +303,8 @@ public sealed partial class PipWindow
     internal Action<AppCommand>? SourceCommand { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Func<AppCommand, bool>? SourceCommandOn { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<AppCommand, bool>? SourceCommandCanRun { get; set; }
 
     // A view command from a key does what its menu item does, and only when the menu would offer it.
     internal void Run(AppCommand command)
