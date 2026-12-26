@@ -4,6 +4,8 @@
 
 <h1 align="center">WinScreen</h1>
 
+<p align="center">可直接操作的实时画中画、任意应用背后的视频、浮动锚点和模糊，适用于任意窗口。免费开源。</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="状态：稳定版">
   <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="构建"></a>
@@ -14,72 +16,99 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/darklian"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="36" alt="Ko-fi"></a>
+</p>
+
+<p align="center">
   <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 ## 实际效果
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上观看 3 分钟演示"></a>
+  <a href="https://www.youtube.com/watch?v=-CEmz6qlaws"><img src="../assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上观看完整演示，11 分钟"></a>
 </p>
 
-<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>在 YouTube 上观看 3 分钟演示</strong></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws"><strong>在 YouTube 上观看完整演示（11:13）</strong></a></p>
 
-同时打开两个实时画中画：一个只裁剪出视频画面，另一个可以直接在画中画内滚动网页；切换虚拟桌面时，它们也会自动跟随。
+## 画中画
+
+把任意窗口变成始终置顶的小型实时画中画，并直接在里面使用应用：点击、打字、滚动、打开菜单和链接。在浏览器、Electron 应用和文件资源管理器中效果最佳，其他大多数应用也能使用；详见[功能兼容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 <p align="center">
-  <img src="../assets/demos/views.gif" width="880" alt="同时打开两个实时画中画：一个只裁剪出视频画面，另一个可以直接在画中画内滚动网页；切换虚拟桌面时，它们也会自动跟随。">
+  <img src="../assets/demos/view-use.gif" width="880" alt="小画中画里的网页：链接、右键菜单和滚动都能直接使用。">
 </p>
 
-随时冻结画面、在旁边保留冻结副本、录制片段，或模糊敏感区域。
+随意拖动、调整大小、裁剪、放大并在其中移动画面，还能旋转或镜像。
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="随时冻结画面、在旁边保留冻结副本、录制片段，或模糊敏感区域。">
+  <img src="../assets/demos/view-shape.gif" width="880" alt="对画中画进行裁剪、放大，并在其中移动画面。">
 </p>
 
-为任意应用添加图片或视频背景，并支持自动轮播。视频支持原声播放，每个背景都能单独调节播放速度与亮度。
+截取画面、录制视频，或保存刚刚发生的内容：从最近 10 秒到 10 分钟。
 
 <p align="center">
-  <img src="../assets/demos/backgrounds.gif" width="880" alt="为任意应用添加图片或视频背景，并支持自动轮播。视频支持原声播放，每个背景都能单独调节播放速度与亮度。">
+  <img src="../assets/demos/view-capture.gif" width="880" alt="截取画中画的画面，并粘贴到聊天中。">
 </p>
 
-玻璃效果仅淡化窗口背景。调节透明强度、文字颜色与阴影，效果实时可见。
+**更多：** [调整画中画](https://www.youtube.com/watch?v=-CEmz6qlaws&t=13s) · [在里面使用应用](https://www.youtube.com/watch?v=-CEmz6qlaws&t=82s) · [查看显示器、屏幕区域和多个局部](https://www.youtube.com/watch?v=-CEmz6qlaws&t=142s) · [截取、录制和隐藏](https://www.youtube.com/watch?v=-CEmz6qlaws&t=217s) · [用户指南](USER_GUIDE.zh-CN.md#画中画)
+
+## 应用背景
+
+把图片、视频，甚至另一个应用的实时窗口放到任意应用的文字后面，文字依然清晰。
 
 <p align="center">
-  <img src="../assets/demos/glass-setup.gif" width="880" alt="玻璃效果仅淡化窗口背景。调节透明强度、文字颜色与阴影，效果实时可见。">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="笔记窗口的文字后面播放着不同的图片和视频。">
 </p>
 
-开启深色模式或玻璃效果时，照片与视频依然能保持原本色彩。
+**更多：** [给任意应用加上视频背景](https://www.youtube.com/watch?v=-CEmz6qlaws&t=289s) · [效果设置](https://www.youtube.com/watch?v=-CEmz6qlaws&t=377s) · [任意应用的深色模式](https://www.youtube.com/watch?v=-CEmz6qlaws&t=426s) · [用户指南](USER_GUIDE.zh-CN.md#效果)
+
+## 浮动锚点
+
+一个小按钮，随时随地唤回它的窗口。悬停预览，点击打开，也可以把文件拖过去投递。
 
 <p align="center">
-  <img src="../assets/demos/keep-areas.gif" width="880" alt="开启深色模式或玻璃效果时，照片与视频依然能保持原本色彩。">
+  <img src="../assets/demos/anchors.gif" width="880" alt="悬停在浮动锚点上显示窗口预览，点击唤回窗口，再把文件拖过锚点投递。">
 </p>
 
-在任意虚拟桌面点击浮动锚点，即可一键唤回对应窗口。鼠标悬停可实时预览窗口，还能直接把文件拖到浮动锚点上投递进窗口。
+**更多：** [浮动锚点](https://www.youtube.com/watch?v=-CEmz6qlaws&t=442s) · [用户指南](USER_GUIDE.zh-CN.md#浮动锚点)
+
+## 模糊隐私内容
+
+模糊整个窗口、其中一部分或整个屏幕，同时照常工作。截图、录屏以及共享整个屏幕时都保持模糊。
 
 <p align="center">
-  <img src="../assets/demos/anchors.gif" width="880" alt="在任意虚拟桌面点击浮动锚点，即可一键唤回对应窗口。鼠标悬停可实时预览窗口，还能直接把文件拖到浮动锚点上投递进窗口。">
+  <img src="../assets/demos/blur.gif" width="880" alt="先模糊整个窗口，再只模糊其中的隐私部分。">
 </p>
 
-窗口标题栏工具栏：一键置顶、贴靠角落、调节半透明或开启鼠标穿透，按住 Alt 拖动即可随手移动窗口。
+**更多：** [模糊隐私内容](https://www.youtube.com/watch?v=-CEmz6qlaws&t=487s) · [用户指南](USER_GUIDE.zh-CN.md#模糊)
 
-<p align="center">
-  <img src="../assets/demos/toolbar.gif" width="880" alt="窗口标题栏工具栏：一键置顶、贴靠角落、调节半透明或开启鼠标穿透，按住 Alt 拖动即可随手移动窗口。">
-</p>
+## 其他功能
 
-## 在小画中画里直接操作应用
+| | 视频 | 指南 |
+| --- | --- | --- |
+| 置顶、半透明、鼠标穿透、贴靠、裁剪、缩小 | [从 8:51 开始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=531s) | [置顶和透明](USER_GUIDE.zh-CN.md#置顶和透明), [排列窗口](USER_GUIDE.zh-CN.md#排列窗口) |
+| 记住每个应用的配置 | [从 10:06 开始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=606s) | [记住程序的配置](USER_GUIDE.zh-CN.md#记住程序的配置) |
+| 设置、快捷键和主题 | [从 10:27 开始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=627s) | [设置一览](USER_GUIDE.zh-CN.md#设置一览) |
 
-选中窗口后按下 **Ctrl+Alt+P**，即可打开一个始终置顶的迷你实时画中画。在画中画菜单中开启**交互**后，就能直接在画中画里操作原应用——点击、打字、滚动、选取文字、打开菜单全都不在话下。在 Chrome、Edge、Brave、Vivaldi、Firefox、Electron 应用和文件资源管理器中效果最佳，其他大多数应用也能使用。原窗口会自动隐藏在后台不占地方，让你边工作边在屏幕角落随时看视频、回消息或查资料。
+## 安装
 
-**增强悬停**可在浏览器及 VS Code、Discord 等应用中保留完整的鼠标悬停效果。对于游戏这类不太适合在画中画内直接操作的应用，也可以设为点击画中画时切回原窗口，切走后再自动隐藏。详细支持列表请见[功能兼容性](../FEATURE_COMPATIBILITY.md)（英文）。
+可以直接从 [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) 安装（商店中的名称为 **Win Screen**），之后由 Microsoft Store 自动更新。也可以使用安装包：
 
-## 给任意应用换上图片或视频背景
+前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下载 **WinScreen-…-x64-Setup.exe** 并直接运行即可。支持 64 位 Intel / AMD（x64）处理器上的 Windows 10（2004 及以上版本）和 Windows 11。其他环境支持情况及各功能限制详见[功能兼容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
-为窗口开启玻璃模式（**Ctrl+Alt+G**），即可在文字底层显示静态图片、GIF 动图或动态视频。在 **设置 → 效果** 中，你可以设置全局通用背景，也能为单个应用单独定制。视频支持同步播放声音，并在窗口最小化或切到其他桌面时自动暂停；支持多素材轮播，也可以直接填入网络链接加载在线图片或视频。还可以把另一个应用的窗口实时显示在文字后面，比如在笔记后面播放视频。
+无需安装额外运行库，也不需要管理员权限。启动后，WinScreen 会在系统托盘中安静运行。
 
-## 遮住不想让别人看到的内容
+由于安装包未进行代码签名，Windows SmartScreen 可能会弹出安全提示，点击**更多信息** → **仍要运行**即可继续。如需卸载，请在 Windows 的**设置 → 应用 → 已安装的应用**中移除。卸载时会还原 WinScreen 修改过的窗口，并询问是否删除你的设置。
 
-可以模糊整个窗口或其中的部分区域、模糊屏幕的一部分，或用隐私屏幕一次模糊所有显示器。截图、屏幕共享和录屏中也保持模糊，下方的窗口仍可正常使用。
+如果你使用 [Scoop](https://scoop.sh)，只需两行命令即可安装便携版（后续更新由 Scoop 自动管理）：
+
+```
+scoop bucket add winscreen https://github.com/DarkLian/WinScreen
+scoop install winscreen
+```
+
+完整功能说明请查阅 **[用户指南](USER_GUIDE.zh-CN.md)**。
 
 ## 功能一览
 
@@ -99,12 +128,14 @@
 - 冻结画面、截取或复制文字、保留冻结副本、录制视频，以及模糊敏感部分
 - 为每个画中画单独调节亮度和对比度；在画中画中开启的深色模式和玻璃会作用于其窗口
 - 画面变化通知：画面发生变化或停止更新时自动通知
-- 显示多个区域：将同一窗口的多个局部并排显示在同一个画中画里
-- 回放缓存：常驻保留最近 30 秒（最长 10 分钟）画面，精彩瞬间随时保存
+- 显示多个区域：将同一窗口的最多四个局部并排显示在同一个画中画里
+- 回放缓存：保留最近 10 秒到 10 分钟的画面，精彩瞬间随时保存
 - 隐私防录屏：在屏幕共享和截图中隐藏任意画中画，或按需允许屏幕捕获画中画显示
 - 双向拖放：将文件、图片或文字拖入画中画即可传给原应用，也可从画中画直接拖出文件或链接
 - 通过画中画使用应用：支持 Chrome、Edge、Brave、Vivaldi、Firefox、Electron 应用、文件资源管理器以及大多数其他应用，并提供增强悬停和中键滚动
-- 每个画中画均可独立设置帧率上限、不透明度、锁定位置和鼠标穿透
+- 可从画中画切到原窗口，切走后自动再次隐藏，适合游戏
+- 每个画中画均可独立设置不透明度、锁定位置和鼠标穿透
+- 帧率上限可设为 15 到 480 FPS 或与显示器一致；缩放方式可选最佳、柔和或像素化
 - 最小化画中画到任务栏、悬停预览以及阅读放大镜
 - 自动避让：画中画可自动避开屏幕上的文字和图像
 
@@ -127,7 +158,7 @@
 - 玻璃效果：仅淡化窗口背景，不影响前景内容
 - 支持按应用或单个窗口独立调节玻璃强度
 - 玻璃模式支持切换浅色或深色文字，并可微调文字阴影的浓度和宽度
-- 选择要保留的区域：将窗口中的视频或图片区域排除在玻璃和深色模式之外，且随页面滚动自动跟随
+- 选择要保留的区域：将窗口中的视频或图片区域排除在玻璃和深色模式之外
 - 裁剪窗口（支持点击选定局部并在缩放窗口时保持裁剪比例），或缩小为实时小图块
 - 深色模式可跟随 Windows 的浅色/深色模式，WinScreen 重启后窗口会恢复深色模式或玻璃
 
@@ -140,12 +171,13 @@
 - 填充、适应、拉伸、平铺、居中五种缩放模式
 - 大尺寸预览区：点击浏览文件，或直接将文件拖入即可生效
 - 独立视频音量控制，仅在最近使用的目标窗口位于最前面时播放声音
+- 可暂停单个窗口或所有窗口的背景
 - 智能暂停：当窗口最小化、位于其他虚拟桌面或被游戏或全屏应用遮挡时自动暂停视频，也可设为在 Windows 节电时暂停
 
 **模糊**
 - 模糊整个窗口或标记的部分区域，窗口仍可正常使用
 - 模糊屏幕的一部分，或用隐私屏幕一次模糊所有显示器
-- 截图、屏幕共享、录屏和画中画中都保持模糊
+- 画中画、截图、录屏以及共享整个屏幕时都保持模糊；如果只想共享一个已模糊的窗口，请共享它的画中画
 - 可调节模糊强度和着色，并有实时预览
 
 **日常使用**
@@ -161,49 +193,6 @@
 - 支持自动更新，设置文件可轻松导出并迁移到另一台电脑
 - 内置界面语言：English、简体中文、繁體中文
 
-## 安装
-
-可以直接从 [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) 安装（商店中的名称为 **Win Screen**），之后由 Microsoft Store 自动更新。也可以使用安装包：
-
-前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下载 **WinScreen-…-x64-Setup.exe** 并直接运行即可。支持 64 位 Intel / AMD（x64）处理器上的 Windows 10（2004 及以上版本）和 Windows 11。其他环境支持情况及各功能限制详见[功能兼容性](../FEATURE_COMPATIBILITY.md)（英文）。
-
-无需安装额外运行库，也不需要管理员权限。启动后，WinScreen 会在系统托盘中安静运行。
-
-由于安装包未进行代码签名，Windows SmartScreen 可能会弹出安全提示，点击**更多信息** → **仍要运行**即可继续。如需卸载，请在 Windows 的**设置 → 应用 → 已安装的应用**中移除。卸载时会还原 WinScreen 修改过的窗口，并询问是否删除你的设置。
-
-如果你使用 [Scoop](https://scoop.sh)，只需两行命令即可安装便携版（后续更新由 Scoop 自动管理）：
-
-```
-scoop bucket add winscreen https://github.com/DarkLian/WinScreen
-scoop install winscreen
-```
-
-## 快速上手
-
-1. 点击你想要调整的窗口。
-2. 按 **Ctrl+Alt+T** 置顶窗口，按 **Ctrl+Alt+P** 打开实时画中画，或按 **Ctrl+Alt+A** 添加浮动锚点。
-3. 左键点击托盘图标打开设置，右键点击查看全部功能菜单。
-4. 随时按 **Ctrl+Alt+R**，即可将所有窗口恢复如初。
-
-| 操作 | 快捷键 |
-| --- | --- |
-| 置顶或取消置顶 | Ctrl+Alt+T |
-| 打开或关闭实时画中画 | Ctrl+Alt+P |
-| 添加或移除浮动锚点 | Ctrl+Alt+A |
-| 更不透明 / 更透明 | Ctrl+Alt+Up / Down |
-| 开关默认透明度 | Ctrl+Alt+O |
-| 开关鼠标穿透 | Ctrl+Alt+C |
-| 开关深色模式 | Ctrl+Alt+D |
-| 开关玻璃模式 | Ctrl+Alt+G |
-| 缩小为实时小图块 | Ctrl+Alt+W |
-| 裁剪或取消裁剪 | Ctrl+Alt+X |
-| 记住或忘记此程序的配置 | Ctrl+Alt+Shift+S |
-| 还原此窗口 | Ctrl+Alt+U |
-| 还原所有窗口 | Ctrl+Alt+R |
-| 查看你的快捷键 | 按住 Ctrl+Alt |
-
-完整功能说明请查阅 **[用户指南](USER_GUIDE.zh-CN.md)**。
-
 ## 常见问题
 
 ### 软件稳定可靠吗？
@@ -218,18 +207,6 @@ PowerToys 是一套非常优秀的通用 Windows 效率工具集，而 WinScreen
 
 WinScreen 旨在补充 Windows 效率工具生态，而不是取代 PowerToys；同时这些功能的实现复杂度也过高，并不适合以 PR 的形式合并进 PowerToys。
 
-### WinScreen 和 WindowTop 有什么不同？
-
-WindowTop 是 WinScreen 的重要灵感来源。两者最大的区别在于：WindowTop 是闭源付费软件，而 WinScreen 基于 MIT 许可证完全免费且开源。
-
-此外，WinScreen 也在不断打磨自己的特色功能，尤其是交互式画中画、动态应用背景以及更顺手的窗口工作流。
-
-### 这个项目会长期维护吗？
-
-WinScreen 是一个凭热爱驱动的非营利开源项目。我计划持续打磨和迭代它，社区的测试、问题反馈和代码贡献都是推动项目前进的重要动力。
-
-同时，得益于 MIT 许可证，任何人都可以随时 Fork 本项目并继续开发。
-
 ### 安全吗？
 
 WinScreen 100% 开源，任何人都可以审阅源码、核对每一次提交，或自行从源码编译。
@@ -240,11 +217,9 @@ WinScreen 100% 开源，任何人都可以审阅源码、核对每一次提交�
 
 你可以在 **设置 → 常规 → 版本更新** 中自由选择发现新版本时的处理方式：关闭（默认）、有新版本时提醒我，或在关闭 WinScreen 时自动为你安装。便携版不支持自动更新，检测到新版本时会弹窗提示并为你打开下载页。若需手动更新，只需先退出 WinScreen，再运行新版安装包即可，原有配置会自动保留。
 
-## 反馈与支持
+## 反馈
 
 WinScreen 由 DarkLian 在 AI 助手的协助下开发维护。你能给予的最大帮助，就是告诉我们它的实际使用体验。无论是新点子、Bug 反馈，还是哪怕一点点不顺手的细节，都欢迎[提交 Issue](https://github.com/DarkLian/WinScreen/issues)。想了解什么样的反馈最有帮助，可以看看 **[参与贡献](../../CONTRIBUTING.md)**（英文）。
-
-如果 WinScreen 确实帮到了你，也可以在 [Ko-fi](https://ko-fi.com/darklian) 上请作者喝杯咖啡。
 
 ## 从源码构建
 

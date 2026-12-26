@@ -2,6 +2,8 @@
 
 [English](USER_GUIDE.md) · [简体中文](translations/USER_GUIDE.zh-CN.md) · [繁體中文](translations/USER_GUIDE.zh-TW.md) · [Back to README](../README.md)
 
+To see the features first, [watch the full demo on YouTube](https://www.youtube.com/watch?v=-CEmz6qlaws) (11:13).
+
 ## Getting started
 
 After installing WinScreen, its icon appears in the system tray (click the small overflow arrow if you don't see it).
@@ -33,7 +35,7 @@ Hold **Ctrl+Alt** briefly anywhere to view your shortcut overlay. Keep holding C
 | Reset this window | Ctrl+Alt+U |
 | Reset all windows | Ctrl+Alt+R |
 
-Other actions—such as snapping a window to a corner—start unassigned until you bind a shortcut to them. The same applies to view-specific actions: **Keep hidden**, **Interactive** or **Watch only**, **Use it, then hide again** or **Go to original window**, **Mute the original**, **Freeze**, **Rotate or mirror**, **Reset crop and zoom**, **Minimize view** / **Restore view**, **Capture**, **Freeze a copy**, **Copy text**, **Record**, **Save the last ...**, and **Blur parts**. These target the view belonging to the active window, falling back to the view under the pointer or the last view you hovered over; pressing the shortcut for a minimized view restores it.
+Other actions—such as snapping a window to a corner—start unassigned until you bind a shortcut to them. The same applies to view-specific actions: **Keep hidden**, **Interactive** or **Watch only**, **Use the original, then hide it again** or **Go to original window**, **Mute the original**, **Freeze**, **Rotate or mirror**, **Reset crop and zoom**, **Minimize view** / **Restore view**, **Capture**, **Freeze a copy**, **Copy text**, **Record**, **Save the last ...**, and **Blur parts**. These target the view belonging to the active window, falling back to the view under the pointer or the last view you hovered over; pressing the shortcut for a minimized view restores it.
 
 <p align="center"><img src="assets/screenshots/settings-actions.png" width="880" alt="Settings, Actions and shortcuts page"></p>
 
@@ -55,6 +57,8 @@ If another app overrides "always on top" on a pinned window, WinScreen automatic
 Press **Ctrl+Alt+P** to open a compact live view of the active window, and press it again to close it. By default, the source window is hidden while its view is open so the live view keeps updating even when other windows overlap it. To bring the original window back while keeping the view open, uncheck **Keep hidden** under **Options** in the view's menu.
 To capture an entire display or a custom screen area, right-click the tray icon and select **New view**. For a custom area, choose **Region** and drag across the screen.
 To save a view for later, choose **Presets → Save this source** in the view's menu. It remembers the source along with the view's current layout (size, screen position, crop, and options), so you can reopen it anytime from **Saved sources** in the tray menu or under **New view**.
+
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=142s"><img src="assets/demos/view-watch.gif" width="880" alt="Two parts of one window side by side in one live view."></a></p>
 
 | On a view | Action |
 | --- | --- |
@@ -79,7 +83,7 @@ Every view has a title bar above the picture (or below it when near the top of t
 - **Freeze:** pauses the view on its current frame while the underlying window continues running. You can still move, resize, crop, and zoom a frozen view, though you can't interact with the app through it. Select **Freeze** again to resume live updates.
 - **Rotate or mirror** (under **Picture**): rotate the view in 90° increments or flip it horizontally/vertically. You can still interact with the app through a rotated or mirrored view—clicks, drags, and typing map accurately to what you see. Native app menus stay upright, and **Upright** resets orientation. Saved with presets.
 - **Effects and brightness** (under **Picture**): **Dark** and **Glass** here are the window's own. Turn either on, from the view or from the window, and both have it, with the window's Effect settings, which you can also open here; a window the view keeps hidden gets it back when it shows again. Glass lets a chat or lyrics window float see-through over a video, and needs a graphics card. **Brightness** and **Contrast** change the view only; captures and recordings include them. **Original colors** resets those two. Saved with presets.
-- **Tell me when it changes** (under **Picture**): notifies you once when anything in the view updates—or when activity stops for 5, 15, or 60 seconds—such as a new chat reply, a finished download, or a completed build. Blinking cursors and the pointer are ignored; a change under a blurred part still counts, without being shown. Keep the view open to monitor it; minimized views do not watch for changes.
+- **Notify when content changes** (under **Picture**): notifies you once when anything in the view updates—or when activity stops for 5, 15, or 60 seconds—such as a new chat reply, a finished download, or a completed build. Blinking cursors and the pointer are ignored; a change under a blurred part still counts, without being shown. Keep the view open to monitor it; minimized views do not watch for changes.
 - **Show several areas** (under **Picture**): drag across up to four regions of a window to display them side by side in a single view (for example, watching two metrics from opposite corners of a dashboard). While showing multiple regions, the view is watch-only and stays upright. **Reset crop and zoom** returns to the full window. Saved with presets.
 - **Capture:** copies the view's image—preserving its current crop, zoom, and rotation—at the source window's native sharpness. Like Windows' Snipping Tool, it also saves an image file to your Screenshots folder; in **Settings → Picture-in-Picture**, you can pick a different folder and choose **Save only** or **Copy only** under **Capture**. Works regardless of overlapping windows, view opacity, or whether the view captures a display or screen region.
 - **Freeze a copy** (under **Picture**): pins a separate frozen snapshot window beside the live view while the view continues updating. You can move it, resize it with the mouse wheel, Ctrl+drag to crop, Ctrl+wheel to zoom, middle-drag to pan, and Ctrl+double-click to reset. Right-click it for **Capture** (copy, save, or both), **Copy text**, **Opacity**, **Reset crop and zoom**, or **Close**. Shortcuts: **Ctrl+C** copies, **Ctrl+S** saves, and **Esc** closes.
@@ -129,6 +133,8 @@ Anchors appear across all virtual desktops by default, and clicking one switches
 
 ## Arrange windows
 
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=531s"><img src="assets/demos/tools.gif" width="880" alt="A window is moved and resized from anywhere with Alt+drag, then shrunk to a small live tile."></a></p>
+
 The toolbar's **Arrange window** button gathers all window-positioning tools in one place:
 
 - Nine snap positions on the screen (corners, edges, and center).
@@ -156,6 +162,8 @@ The tray and window menus also include an **Opacity** slider, plus **Glass mode*
 - **Crop** keeps only the region you drag over, letting clicks on the cropped-out area pass through to windows behind it. Click a highlighted UI element instead of dragging to keep that element cropped even when the window is resized. A view of a cropped window shows just that part.
 - **Shrink** collapses a window into a compact live tile. Click the tile to restore the full window. Dark mode or Glass is paused while shrunk and resumes automatically when restored.
 
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=426s"><img src="assets/demos/dark.gif" width="880" alt="Dark mode is turned on for two apps with a shortcut."></a></p>
+
 A window can use either **Dark mode** or **Glass**, not both—turning one on switches the other off.
 
 Dark mode inverts brightness while preserving each color's original hue, which also inverts photos and videos. Raising **Keep colors** pulls colorful elements like images closer to their original colors while pages and text remain inverted (very high values can make colored text look slightly rough). To leave a specific region completely untouched, see **Keep pictures and video solid** below. Glass fades colors close to the page background while keeping text sharp. On a PC without a GPU, neither effect can exclude specific regions, and plain Glass turns a single exact background color transparent (passing clicks through those pixels). Both effects are configured in **Settings → Effects**, with **Background**, **Glass**, and **Dark mode** cards for **Every app** as well as any individual app you add. On Windows 10, Windows draws a yellow border around a window while these GPU effects are active. If a window using Dark mode or Glass ever stops accepting clicks, WinScreen automatically turns the effect off and notifies you; for apps designed to be click-through (such as desktop pets), you can disable this safeguard under **For every app**.
@@ -166,7 +174,7 @@ When WinScreen restarts or updates, the same windows get their Dark mode or Glas
 
 In **Settings → Effects**, pick images, animated GIFs, or videos to display behind the text of windows using Glass, or click **Add a link** to load media from a web URL. **Add a window** lets you pick an open window to show live behind Glass, such as a video behind your notes. The window is kept out of sight while it plays, even if it was minimized. To use it, pick it from the taskbar or Alt+Tab; it hides again when you switch away. It comes back when you turn Glass off or remove it from the background. If that window closes—for example, when its app restarts—Settings marks it **(closed)** and the app's largest window shows instead, without being kept out of sight; select the closed item and choose **Add a window** to pick its replacement. **Every app** defines the global background, Glass, and Dark mode defaults for all apps; add an individual app to give it a custom background or disable backgrounds for it (`None for this app`). The preview pane shows how the media fits, and you can drag and drop files directly onto it. To make the background show through more strongly, lower **Page** under Glass.
 
-Add multiple items to cycle through them **In order** or **Shuffle**. With **Switch** set to **When a video ends**, each video plays through once before advancing while images stay for the duration you choose; on **On a timer**, every item stays for that duration. Each item has its own **Fit**, **Sound**, **Speed**, and **Brightness**, and can even override **Own Glass levels for this picture or video** (for example, increasing page opacity behind a very bright photo). Click **Apply to all** to copy the selected item's settings across the entire list. If a file is moved or deleted, Settings flags it as **(not found)** and Glass skips to the next item, resuming it automatically once the file returns. To pause one window's background, choose **Pause background** under **Effects** in its menu; **Pause backgrounds** under **All windows** in the tray menu stops them all until you play them again.
+Add multiple items to cycle through them **In order** or **Shuffle**. With **Switch** set to **When a video ends**, each video plays through once before advancing while images stay for the duration you choose; on **On a timer**, every item stays for that duration. Each item has its own **Fit**, **Sound**, **Speed**, and **Brightness**, and can even have its own Glass levels with **This picture or video only** (for example, increasing page opacity behind a very bright photo). Click **Apply to all** to copy the selected item's settings across the entire list. If a file is moved or deleted, Settings flags it as **(not found)** and Glass skips to the next item, resuming it automatically once the file returns. To pause one window's background, choose **Pause background** under **Effects** in its menu; **Pause backgrounds** under **All windows** in the tray menu stops them all until you play them again.
 
 Videos play with sound; turn **Sound** down to mute one. Only the window you interacted with most recently plays audio, and only while that window is in the foreground. Videos pause automatically when their window is minimized, on another virtual desktop, or behind a game or full-screen app. Under **For every app**, you can also keep them playing behind full-screen apps, pause them while Windows Battery Saver is active, or allow audio to continue in the background.
 
@@ -178,6 +186,8 @@ Because Glass fades colors close to the page background, dark scenes on a dark p
 - **Select areas to keep** (under **Effects** in a window's menu): drag over a video or photo to exclude it from both Glass and Dark mode. Click a marked region to remove it, then press **Enter** or right-click to save (**Esc** cancels). Each app supports up to eight kept regions, which apply across all of its windows and scale automatically when resized. They stay in place on the window, so they don't move when a page scrolls. You can review or clear an app's kept regions at the bottom of **Settings → Effects**. Plain Glass supports kept regions too on PCs with a GPU.
 
 ### Text over a busy background
+
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=377s"><img src="assets/demos/effects.gif" width="880" alt="Text over a picture changes to dark, and its shadow gets wider."></a></p>
 
 Glass adds a subtle backdrop shadow around text so it stays legible over busy or moving backgrounds. Three settings under Glass in **Settings → Effects** let you tune this:
 
@@ -191,7 +201,7 @@ Under **Apps** in **Settings → Effects**, add an app to customize its backgrou
 
 To experiment live on a single window, open its menu and choose **Effects → Effect settings**. On a window with Dark mode active, this opens Dark mode levels; with Glass active, Glass levels appear on the left and background media controls on the right (enable **This picture or video only** to give the selected item its own Glass levels). Changes take effect immediately until the window closes, or you can click **Save for this app** to persist them for all windows of that app.
 
-**Page color** controls how much of the window's own background color blends over the media, while **Brightness** adjusts the brightness of the media itself. On a dark page, both make the image dimmer; on a light page, raising **Page color** washes the image out instead.
+**Page** controls how much of the window's own background color blends over the media, while **Brightness** adjusts the brightness of the media itself. On a dark page, both make the image dimmer; on a light page, raising **Page** washes the image out instead.
 
 ## Blur
 
@@ -209,15 +219,19 @@ When an app shares or records just one window (rather than your whole screen), i
 
 ## Remember an app's setup
 
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=606s"><img src="assets/demos/remember.gif" width="880" alt="An app is closed and opens again pinned and dark."></a></p>
+
 Configure a window just the way you like it—pinned, see-through, dark, or with a live view—and press **Ctrl+Alt+Shift+S**. From then on, windows from that app launch with the same setup, even after restarting your PC. Press **Ctrl+Alt+Shift+S** again on an unmodified window to forget the setup, or manage saved rules in **Settings → Saved setups**. You'll also find **Remember setup** under **More** in the window menu. Dark mode or Glass is saved too, though not a window's own levels or background.
 
-Click **Change** in **Settings → Saved setups** to restrict a rule to specific window titles, place the window in a set location or display, make it borderless, attach an Anchor, or hide the toolbar. For apps with custom title bars where the toolbar doesn't appear automatically, enable **Toolbar where the title bar usually is**. You can also set a setup to reapply every time the window comes to the foreground, or toggle it off temporarily.
+Click **Change** in **Settings → Saved setups** to restrict a rule to specific window titles, place the window in a set location or display, make it borderless, attach an Anchor, or hide the toolbar. For apps with custom title bars where the toolbar doesn't appear automatically, enable **Show toolbar where the title bar normally sits**. You can also set a setup to reapply every time the window comes to the foreground, or toggle it off temporarily.
 
 ## Commands from scripts
 
 Run `WinScreen.exe --run TogglePin --window title:Chat` to trigger any WinScreen command from a script or shortcut—just as if you had pressed its hotkey—targeting `active` (default), `pointer`, or the first window whose title contains the given text. WinScreen must already be running. Run `WinScreen.exe --list-commands` to see all available command names. Returns exit code `0` on success.
 
 ## Settings at a glance
+
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws&t=627s"><img src="assets/demos/settings.gif" width="880" alt="The Settings pages, one after another, and the switch between light and dark."></a></p>
 
 Changes apply immediately. The mouse wheel scrolls settings pages; click or drag controls to adjust values.
 

@@ -24,6 +24,7 @@ SITE = Path(__file__).resolve().parent
 BASE_URL = 'https://darklian.github.io/WinScreen/'
 REPO = 'https://github.com/DarkLian/WinScreen'
 RELEASES = REPO + '/releases/latest'
+KOFI = 'https://ko-fi.com/darklian'
 
 # code, README, html lang, native name, page title, search description, Download, Source code
 LANGUAGES = [
@@ -192,6 +193,7 @@ def page(lang, langs_html, alternates, ver):
     <p class="actions">
       <a class="button primary" href="{RELEASES}">{e(download)}</a>
       <a class="button" href="{REPO}">{e(source)}</a>
+      <a class="button" href="{KOFI}">Ko-fi</a>
     </p>
     <p class="meta">Windows 10 · 11 · x64 · {e(ver)} · MIT</p>
   </section>

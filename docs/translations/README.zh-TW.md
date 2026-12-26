@@ -4,6 +4,8 @@
 
 <h1 align="center">WinScreen</h1>
 
+<p align="center">可直接操作的即時子母畫面、任意應用程式背後的影片、浮動錨點和模糊，適用於任意視窗。免費開源。</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/status-stable-brightgreen" alt="狀態：穩定版">
   <a href="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml"><img src="https://github.com/DarkLian/WinScreen/actions/workflows/build.yml/badge.svg" alt="建置"></a>
@@ -14,72 +16,99 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/darklian"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="36" alt="Ko-fi"></a>
+</p>
+
+<p align="center">
   <a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 ## 實際效果
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><img src="../assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上觀看 3 分鐘示範"></a>
+  <a href="https://www.youtube.com/watch?v=-CEmz6qlaws"><img src="../assets/demos/video-thumbnail.png" width="640" alt="在 YouTube 上觀看完整示範，11 分鐘"></a>
 </p>
 
-<p align="center"><a href="https://www.youtube.com/watch?v=e7Cy8dLCOQk"><strong>在 YouTube 上觀看 3 分鐘示範</strong></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=-CEmz6qlaws"><strong>在 YouTube 上觀看完整示範（11:13）</strong></a></p>
 
-同時開啟兩個即時子母畫面：一個只裁切出影片畫面，另一個可以直接在子母畫面內捲動網頁；切換虛擬桌面時，它們也會自動跟隨。
+## 子母畫面
+
+把任意視窗變成始終置頂的小型即時子母畫面，並直接在裡面使用應用程式：點選、輸入、捲動、開啟選單和連結。在瀏覽器、Electron 應用程式和檔案總管中效果最佳，其他大多數應用程式也能使用；詳見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
 <p align="center">
-  <img src="../assets/demos/views.gif" width="880" alt="同時開啟兩個即時子母畫面：一個只裁切出影片畫面，另一個可以直接在子母畫面內捲動網頁；切換虛擬桌面時，它們也會自動跟隨。">
+  <img src="../assets/demos/view-use.gif" width="880" alt="小子母畫面裡的網頁：連結、右鍵選單和捲動都能直接使用。">
 </p>
 
-隨時凍結畫面、在旁邊保留凍結副本、錄製片段，或模糊敏感區域。
+隨意拖曳、調整大小、裁切、放大並在其中移動畫面，還能旋轉或鏡像。
 
 <p align="center">
-  <img src="../assets/demos/picture-tools.gif" width="880" alt="隨時凍結畫面、在旁邊保留凍結副本、錄製片段，或模糊敏感區域。">
+  <img src="../assets/demos/view-shape.gif" width="880" alt="對子母畫面進行裁切、放大，並在其中移動畫面。">
 </p>
 
-為任意應用程式加上圖片或影片背景，並支援自動輪播。影片支援原聲播放，每個背景都能單獨調整播放速度與亮度。
+擷取畫面、錄製影片，或儲存剛剛發生的內容：從最近 10 秒到 10 分鐘。
 
 <p align="center">
-  <img src="../assets/demos/backgrounds.gif" width="880" alt="為任意應用程式加上圖片或影片背景，並支援自動輪播。影片支援原聲播放，每個背景都能單獨調整播放速度與亮度。">
+  <img src="../assets/demos/view-capture.gif" width="880" alt="擷取子母畫面的畫面，並貼到聊天中。">
 </p>
 
-玻璃效果僅淡化視窗背景。調整透明強度、文字顏色與陰影，效果即時可見。
+**更多：** [調整子母畫面](https://www.youtube.com/watch?v=-CEmz6qlaws&t=13s) · [在裡面使用應用程式](https://www.youtube.com/watch?v=-CEmz6qlaws&t=82s) · [查看顯示器、螢幕區域和多個局部](https://www.youtube.com/watch?v=-CEmz6qlaws&t=142s) · [擷取、錄製和隱藏](https://www.youtube.com/watch?v=-CEmz6qlaws&t=217s) · [使用指南](USER_GUIDE.zh-TW.md#子母畫面)
+
+## 應用程式背景
+
+把圖片、影片，甚至另一個應用程式的即時視窗放到任意應用程式的文字後面，文字依然清晰。
 
 <p align="center">
-  <img src="../assets/demos/glass-setup.gif" width="880" alt="玻璃效果僅淡化視窗背景。調整透明強度、文字顏色與陰影，效果即時可見。">
+  <img src="../assets/demos/backgrounds.gif" width="880" alt="筆記視窗的文字後面播放著不同的圖片和影片。">
 </p>
 
-開啟深色模式或玻璃效果時，照片與影片依然能保持原本色彩。
+**更多：** [幫任意應用程式加上影片背景](https://www.youtube.com/watch?v=-CEmz6qlaws&t=289s) · [效果設定](https://www.youtube.com/watch?v=-CEmz6qlaws&t=377s) · [任意應用程式的深色模式](https://www.youtube.com/watch?v=-CEmz6qlaws&t=426s) · [使用指南](USER_GUIDE.zh-TW.md#效果)
+
+## 浮動錨點
+
+一個小按鈕，隨時隨地喚回它的視窗。滑鼠停留可預覽，點選即開啟，也可以把檔案拖過去投遞。
 
 <p align="center">
-  <img src="../assets/demos/keep-areas.gif" width="880" alt="開啟深色模式或玻璃效果時，照片與影片依然能保持原本色彩。">
+  <img src="../assets/demos/anchors.gif" width="880" alt="滑鼠停留在浮動錨點上顯示視窗預覽，點選喚回視窗，再把檔案拖過錨點投遞。">
 </p>
 
-在任意虛擬桌面點選浮動錨點，即可一鍵喚回對應視窗。滑鼠停留可即時預覽視窗，還能直接把檔案拖到浮動錨點上投遞進視窗。
+**更多：** [浮動錨點](https://www.youtube.com/watch?v=-CEmz6qlaws&t=442s) · [使用指南](USER_GUIDE.zh-TW.md#浮動錨點)
+
+## 模糊私人內容
+
+模糊整個視窗、其中一部分或整個螢幕，同時照常工作。螢幕擷取畫面、錄影以及分享整個螢幕時都保持模糊。
 
 <p align="center">
-  <img src="../assets/demos/anchors.gif" width="880" alt="在任意虛擬桌面點選浮動錨點，即可一鍵喚回對應視窗。滑鼠停留可即時預覽視窗，還能直接把檔案拖到浮動錨點上投遞進視窗。">
+  <img src="../assets/demos/blur.gif" width="880" alt="先模糊整個視窗，再只模糊其中的私人部分。">
 </p>
 
-視窗標題列工具列：一鍵置頂、貼齊角落、調整半透明或開啟滑鼠穿透，按住 Alt 拖曳即可隨手移動視窗。
+**更多：** [模糊私人內容](https://www.youtube.com/watch?v=-CEmz6qlaws&t=487s) · [使用指南](USER_GUIDE.zh-TW.md#模糊)
 
-<p align="center">
-  <img src="../assets/demos/toolbar.gif" width="880" alt="視窗標題列工具列：一鍵置頂、貼齊角落、調整半透明或開啟滑鼠穿透，按住 Alt 拖曳即可隨手移動視窗。">
-</p>
+## 其他功能
 
-## 在小子母畫面裡直接操作應用程式
+| | 影片 | 指南 |
+| --- | --- | --- |
+| 置頂、半透明、滑鼠穿透、貼齊、裁切、縮小 | [從 8:51 開始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=531s) | [置頂與透明](USER_GUIDE.zh-TW.md#置頂與透明), [排列視窗](USER_GUIDE.zh-TW.md#排列視窗) |
+| 記住每個應用程式的配置 | [從 10:06 開始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=606s) | [記住程式的配置](USER_GUIDE.zh-TW.md#記住程式的配置) |
+| 設定、快捷鍵和佈景主題 | [從 10:27 開始](https://www.youtube.com/watch?v=-CEmz6qlaws&t=627s) | [設定一覽](USER_GUIDE.zh-TW.md#設定一覽) |
 
-選取視窗後按下 **Ctrl+Alt+P**，即可開啟一個始終置頂的迷你即時子母畫面。在子母畫面選單中開啟**互動**後，就能直接在子母畫面裡操作原應用程式——點選、輸入、捲動、選取文字、開啟選單全都不在話下。在 Chrome、Edge、Brave、Vivaldi、Firefox、Electron 應用程式和檔案總管中效果最佳，其他大多數應用程式也能使用。原視窗會自動隱藏在背景不佔空間，讓你邊工作邊在螢幕角落隨時看影片、回訊息或查資料。
+## 安裝
 
-**增強停留**可在瀏覽器及 VS Code、Discord 等應用程式中保留完整的滑鼠停留效果。對於遊戲這類不太適合在子母畫面內直接操作的應用程式，也可以設為點選子母畫面時切回原視窗，切走後再自動隱藏。詳細支援清單請見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
+可以直接從 [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) 安裝（商店中的名稱為 **Win Screen**），之後由 Microsoft Store 自動更新。也可以使用安裝程式：
 
-## 幫任意應用程式換上圖片或影片背景
+前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下載 **WinScreen-…-x64-Setup.exe** 並直接執行即可。支援 64 位元 Intel / AMD（x64）處理器上的 Windows 10（2004 及更新版本）和 Windows 11。其他環境支援情況及各功能限制詳見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
 
-為視窗開啟玻璃模式（**Ctrl+Alt+G**），即可在文字底層顯示靜態圖片、GIF 動圖或動態影片。在 **設定 → 效果** 中，你可以設定全域通用背景，也能為單一應用程式單獨客製。影片支援同步播放聲音，並在視窗最小化或切到其他桌面時自動暫停；支援多素材輪播，也可以直接填入網頁連結載入線上圖片或影片。還可以把另一個應用程式的視窗即時顯示在文字後方，例如在筆記後方播放影片。
+無需安裝額外執行階段，也不需要系統管理員權限。啟動後，WinScreen 會在系統匣中安靜運作。
 
-## 遮住不想讓別人看到的內容
+由於安裝程式未進行程式碼簽署，Windows SmartScreen 可能會跳出安全提示，點選**其他資訊** → **仍要執行**即可繼續。如需解除安裝，請在 Windows 的**設定 → 應用程式 → 已安裝的應用程式**中移除。解除安裝時會還原 WinScreen 變更過的視窗，並詢問是否刪除你的設定。
 
-可以模糊整個視窗或其中的部分區域、模糊螢幕的一部分，或用隱私螢幕一次模糊所有顯示器。螢幕擷取畫面、螢幕分享和錄影中也保持模糊，下方的視窗仍可正常使用。
+如果你使用 [Scoop](https://scoop.sh)，只需兩行命令即可安裝可攜版（後續更新由 Scoop 自動管理）：
+
+```
+scoop bucket add winscreen https://github.com/DarkLian/WinScreen
+scoop install winscreen
+```
+
+完整功能說明請查閱 **[使用指南](USER_GUIDE.zh-TW.md)**。
 
 ## 功能一覽
 
@@ -99,12 +128,14 @@
 - 凍結畫面、擷取或複製文字、保留凍結副本、錄製影片，以及模糊敏感部分
 - 為每個子母畫面單獨調整亮度和對比；在子母畫面中開啟的深色模式和玻璃會套用到其視窗
 - 畫面變化通知：畫面發生變化或停止更新時自動通知
-- 顯示多個區域：將同一視窗的多個局部並排顯示在同一個子母畫面裡
-- 回放快取：常駐保留最近 30 秒（最長 10 分鐘）畫面，精彩瞬間隨時儲存
+- 顯示多個區域：將同一視窗的最多四個局部並排顯示在同一個子母畫面裡
+- 回放快取：保留最近 10 秒到 10 分鐘的畫面，精彩瞬間隨時儲存
 - 隱私防錄影：在螢幕分享和螢幕擷取畫面中隱藏任意子母畫面，或按需允許螢幕擷取子母畫面顯示
 - 雙向拖放：將檔案、圖片或文字拖入子母畫面即可傳給原應用程式，也可從子母畫面直接拖出檔案或連結
 - 透過子母畫面使用應用程式：支援 Chrome、Edge、Brave、Vivaldi、Firefox、Electron 應用程式、檔案總管以及大多數其他應用程式，並提供增強停留和中鍵捲動
-- 每個子母畫面均可獨立設定影格率上限、不透明度、鎖定位置和滑鼠穿透
+- 可從子母畫面切到原視窗，切走後自動再次隱藏，適合遊戲
+- 每個子母畫面均可獨立設定不透明度、鎖定位置和滑鼠穿透
+- 影格率上限可設為 15 到 480 FPS 或與顯示器一致；縮放方式可選最佳、柔和或像素化
 - 最小化子母畫面到工作列、停留預覽以及閱讀放大鏡
 - 自動避開：子母畫面可自動避開螢幕上的文字和影像
 
@@ -127,7 +158,7 @@
 - 玻璃效果：僅淡化視窗背景，不影響前景內容
 - 支援依應用程式或單一視窗獨立調整玻璃強度
 - 玻璃模式支援切換淺色或深色文字，並可微調文字陰影的濃度和寬度
-- 選擇要保留的區域：將視窗中的影片或圖片區域排除在玻璃和深色模式之外，且隨頁面捲動自動跟隨
+- 選擇要保留的區域：將視窗中的影片或圖片區域排除在玻璃和深色模式之外
 - 裁切視窗（支援點選選定局部並在縮放視窗時保持裁切比例），或縮小為即時小圖塊
 - 深色模式可跟隨 Windows 的淺色/深色模式，WinScreen 重新啟動後視窗會恢復深色模式或玻璃
 
@@ -140,12 +171,13 @@
 - 填滿、符合、延展、並排、置中五種縮放模式
 - 大尺寸預覽區：點選瀏覽檔案，或直接將檔案拖入即可生效
 - 獨立影片音量控制，僅在最近使用的目標視窗位於最前面時播放聲音
+- 可暫停單一視窗或所有視窗的背景
 - 智慧暫停：當視窗最小化、位於其他虛擬桌面或被遊戲或全螢幕應用程式遮蔽時自動暫停影片，也可設為在 Windows 省電時暫停
 
 **模糊**
 - 模糊整個視窗或標記的部分區域，視窗仍可正常使用
 - 模糊螢幕的一部分，或用隱私螢幕一次模糊所有顯示器
-- 螢幕擷取畫面、螢幕分享、錄影和子母畫面中都保持模糊
+- 子母畫面、螢幕擷取畫面、錄影以及分享整個螢幕時都保持模糊；如果只想分享一個已模糊的視窗，請分享它的子母畫面
 - 可調整模糊強度和色調，並有即時預覽
 
 **日常使用**
@@ -161,49 +193,6 @@
 - 支援自動更新，設定檔可輕鬆匯出並移轉到另一台電腦
 - 內建介面語言：English、简体中文、繁體中文
 
-## 安裝
-
-可以直接從 [Microsoft Store](https://apps.microsoft.com/detail/9phn2rwh95rg) 安裝（商店中的名稱為 **Win Screen**），之後由 Microsoft Store 自動更新。也可以使用安裝程式：
-
-前往 [Releases](https://github.com/DarkLian/WinScreen/releases) 下載 **WinScreen-…-x64-Setup.exe** 並直接執行即可。支援 64 位元 Intel / AMD（x64）處理器上的 Windows 10（2004 及更新版本）和 Windows 11。其他環境支援情況及各功能限制詳見[功能相容性](../FEATURE_COMPATIBILITY.md)（英文）。
-
-無需安裝額外執行階段，也不需要系統管理員權限。啟動後，WinScreen 會在系統匣中安靜運作。
-
-由於安裝程式未進行程式碼簽署，Windows SmartScreen 可能會跳出安全提示，點選**其他資訊** → **仍要執行**即可繼續。如需解除安裝，請在 Windows 的**設定 → 應用程式 → 已安裝的應用程式**中移除。解除安裝時會還原 WinScreen 變更過的視窗，並詢問是否刪除你的設定。
-
-如果你使用 [Scoop](https://scoop.sh)，只需兩行命令即可安裝可攜版（後續更新由 Scoop 自動管理）：
-
-```
-scoop bucket add winscreen https://github.com/DarkLian/WinScreen
-scoop install winscreen
-```
-
-## 快速上手
-
-1. 點選你想要調整的視窗。
-2. 按 **Ctrl+Alt+T** 置頂視窗，按 **Ctrl+Alt+P** 開啟即時子母畫面，或按 **Ctrl+Alt+A** 新增浮動錨點。
-3. 左鍵點選系統匣圖示開啟設定，右鍵點選查看全部功能選單。
-4. 隨時按 **Ctrl+Alt+R**，即可將所有視窗恢復如初。
-
-| 操作 | 快捷鍵 |
-| --- | --- |
-| 置頂或取消置頂 | Ctrl+Alt+T |
-| 開啟或關閉即時子母畫面 | Ctrl+Alt+P |
-| 新增或移除浮動錨點 | Ctrl+Alt+A |
-| 更不透明 / 更透明 | Ctrl+Alt+Up / Down |
-| 開關預設不透明度 | Ctrl+Alt+O |
-| 開關滑鼠穿透 | Ctrl+Alt+C |
-| 開關深色模式 | Ctrl+Alt+D |
-| 開關玻璃模式 | Ctrl+Alt+G |
-| 縮小為即時小圖塊 | Ctrl+Alt+W |
-| 裁切或取消裁切 | Ctrl+Alt+X |
-| 記住或忘記此程式的配置 | Ctrl+Alt+Shift+S |
-| 還原此視窗 | Ctrl+Alt+U |
-| 還原所有視窗 | Ctrl+Alt+R |
-| 查看你的快捷鍵 | 按住 Ctrl+Alt |
-
-完整功能說明請查閱 **[使用指南](USER_GUIDE.zh-TW.md)**。
-
 ## 常見問題
 
 ### 軟體穩定可靠嗎？
@@ -218,18 +207,6 @@ PowerToys 是一套非常出色的通用 Windows 效率工具集，而 WinScreen
 
 WinScreen 旨在補足 Windows 效率工具生態，而不是取代 PowerToys；同時這些功能的實作複雜度也過高，並不適合以 PR 的形式合併進 PowerToys。
 
-### WinScreen 和 WindowTop 有什麼不同？
-
-WindowTop 是 WinScreen 的重要靈感來源。兩者最大的區別在於：WindowTop 是閉源付費軟體，而 WinScreen 基於 MIT 授權完全免費且開源。
-
-此外，WinScreen 也在不斷打磨自己的特色功能，尤其是互動式子母畫面、動態應用程式背景以及更順手的視窗工作流程。
-
-### 這個專案會長期維護嗎？
-
-WinScreen 是一個憑熱愛驅動的非營利開源專案。我計畫持續打磨和迭代它，社群的測試、問題回報和程式碼貢獻都是推動專案前進的重要動力。
-
-同時，得益於 MIT 授權，任何人都可以隨時 Fork 本專案並繼續開發。
-
 ### 安全嗎？
 
 WinScreen 100% 開源，任何人都可以檢視原始碼、核對每一次提交，或自行從原始碼建置。
@@ -240,11 +217,9 @@ WinScreen 100% 開源，任何人都可以檢視原始碼、核對每一次提�
 
 你可以在 **設定 → 一般 → 版本更新** 中自由選擇發現新版本時的處理方式：關閉（預設）、有新版本時通知我，或在關閉 WinScreen 時自動為你安裝。可攜版不支援自動更新，偵測到新版本時會跳出通知並為你開啟下載頁面。若需手動更新，只需先結束 WinScreen，再執行新版安裝程式即可，原有設定會自動保留。
 
-## 回饋與支持
+## 回饋
 
 WinScreen 由 DarkLian 在 AI 助手的協助下開發維護。你能給予的最大幫助，就是告訴我們它的實際使用體驗。無論是新點子、Bug 回報，還是哪怕一點點不順手的細節，都歡迎[提交 Issue](https://github.com/DarkLian/WinScreen/issues)。想了解什麼樣的回饋最有幫助，可以看看 **[參與貢獻](../../CONTRIBUTING.md)**（英文）。
-
-如果 WinScreen 確實幫到了你，也可以在 [Ko-fi](https://ko-fi.com/darklian) 上請作者喝杯咖啡。
 
 ## 自行建置
 
