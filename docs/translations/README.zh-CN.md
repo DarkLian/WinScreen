@@ -231,6 +231,8 @@ WinScreen 由 DarkLian 在 AI 助手的协助下开发维护。你能给予的�
 
 WinScreen 绝不会向外部发送任何关于你或你电脑的信息。仅在你开启更新提醒、自动更新或手动点击**检查更新**时才会联网，且只向 GitHub 查询最新版本号（参见 [GitHub 隐私声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）。当你为玻璃背景指定网络链接时，程序会直接向该地址拉取素材，目标网站看到的仅是与普通浏览器一致的访问请求。本地保留的简短排查日志绝不会离开你的电脑，除非你主动发送。
 
+详情请参阅[隐私政策](../../PRIVACY.md)（英文）。
+
 ## 许可证
 
 [MIT](../../LICENSE)

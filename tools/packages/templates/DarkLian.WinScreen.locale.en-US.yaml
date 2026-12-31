@@ -5,6 +5,7 @@ PackageLocale: en-US
 Publisher: DarkLian
 PublisherUrl: https://github.com/DarkLian
 PublisherSupportUrl: https://github.com/{{REPOSITORY}}/issues
+PrivacyUrl: https://github.com/{{REPOSITORY}}/blob/main/PRIVACY.md
 PackageName: WinScreen
 PackageUrl: https://github.com/{{REPOSITORY}}
 License: MIT

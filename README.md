@@ -254,6 +254,8 @@ For details on how each feature behaves across different window types—and wher
 
 WinScreen sends nothing about you or your PC anywhere. It only connects to the internet when you enable update notifications/auto-updates or click **Check for updates**, in which case it simply queries GitHub for the latest release ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you supply a web URL for a Glass background, the media is fetched directly from that address, so the host sees a normal browser-like request. A brief local diagnostic log is kept on your PC for troubleshooting and never leaves your machine unless you send it yourself.
 
+See the [privacy policy](PRIVACY.md) for details.
+
 ## License
 
 [MIT](LICENSE)

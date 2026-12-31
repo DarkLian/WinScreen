@@ -250,6 +250,8 @@ WinScreen은 DarkLian이 AI 에이전트의 도움을 받아 개발하고 있습
 
 WinScreen은 사용자나 PC에 관한 어떤 정보도 외부로 보내지 않습니다. 업데이트 알림/자동 설치를 켜거나 **Check for updates**를 눌렀을 때만 인터넷에 연결해 GitHub에서 최신 버전 정보만 조회합니다([GitHub 개인정보처리방침](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). 유리 효과 배경으로 웹 링크를 지정하면 해당 주소에서 직접 파일을 받아오므로, 대상 서버에는 일반 브라우저 요청과 동일하게 표시됩니다. 문제 해결용 짧은 로그는 로컬 PC에만 저장되며, 직접 전송하지 않는 한 외부로 유출되지 않습니다.
 
+자세한 내용은 [개인정보처리방침](../../PRIVACY.md)(영어)을 참고하세요.
+
 ## 라이선스
 
 [MIT](../../LICENSE)

@@ -257,6 +257,8 @@ Wie jede Funktion mit verschiedenen Fenstertypen umgeht und an welcher Stelle im
 
 WinScreen überträgt keinerlei Daten über dich oder deinen PC. Eine Verbindung ins Netz entsteht nur, wenn du Update-Hinweise oder automatische Updates aktivierst bzw. **Check for updates** wählst – dabei wird lediglich GitHub nach der neuesten Version gefragt ([Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Gibst du beim Glaseffekt einen Weblink für ein Bild oder Video an, wird die Datei direkt von dieser Adresse abgerufen, sodass der Server eine ganz normale Browser-ähnliche Anfrage sieht. Ein kurzes lokales Fehlerprotokoll bleibt stets auf deinem Rechner, es sei denn, du verschickst es selbst.
 
+Einzelheiten stehen in der [Datenschutzerklärung](../../PRIVACY.md) (auf Englisch).
+
 ## Lizenz
 
 [MIT](../../LICENSE)

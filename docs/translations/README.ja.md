@@ -233,6 +233,8 @@ WinScreen は DarkLian が AI エージェントの協力のもと開発して�
 
 WinScreen がユーザーや PC に関する情報を外部へ送信することはありません。インターネットへ接続するのは、更新通知・自動更新を有効にしている場合や **Check for updates** を実行した場合（GitHub に最新バージョンを問い合わせるのみ：[GitHub プライバシーステートメント](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)）に限られます。ガラス効果の背景に Web リンクを指定した場合はその URL から素材を取得するため、先方のサイトには通常のブラウザーと同じアクセスが届きます。トラブルシューティング用に短いログを PC 内に保存しますが、ご自身で送信しない限り外部に出ることはありません。
 
+詳しくは[プライバシーポリシー](../../PRIVACY.md)（英語）をご覧ください。
+
 ## ライセンス
 
 [MIT](../../LICENSE)

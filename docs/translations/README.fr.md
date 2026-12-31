@@ -259,6 +259,8 @@ est documenté dans [Compatibilité des fonctions](../FEATURE_COMPATIBILITY.md) 
 
 WinScreen ne transmet aucune information vous concernant ou concernant votre PC. Il ne se connecte à Internet que lorsque vous activez les notifications/mises à jour automatiques ou cliquez sur **Check for updates**, uniquement pour interroger GitHub sur la dernière version disponible ([déclaration de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si vous fournissez un lien web comme arrière-plan pour l'effet verre, le fichier est téléchargé directement depuis cette adresse, le site voyant une requête identique à celle d'un navigateur. Un court journal de diagnostic est conservé localement pour faciliter le dépannage et ne quitte jamais votre ordinateur sauf si vous l'envoyez vous-même.
 
+Pour en savoir plus, consultez la [politique de confidentialité](../../PRIVACY.md) (en anglais).
+
 ## Licence
 
 [MIT](../../LICENSE)

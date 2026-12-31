@@ -256,6 +256,8 @@ Para ver como cada recurso se comporta em cada tipo de janela e onde isso é dec
 
 O WinScreen não envia nenhuma informação sobre você ou seu PC para lugar nenhum. Ele só acessa a internet se você ativar avisos/atualizações automáticas ou clicar em **Check for updates**, consultando apenas o GitHub para checar a versão mais recente ([declaração de privacidade do GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Se você colocar uma URL da web como fundo do Vidro, a mídia é baixada diretamente desse endereço, então o site vê uma requisição normal como a de um navegador. Um log curto de diagnóstico fica salvo localmente para ajudar a investigar problemas e nunca sai do seu PC, a menos que você mesmo o envie.
 
+Veja os detalhes na [política de privacidade](../../PRIVACY.md) (em inglês).
+
 ## Licença
 
 [MIT](../../LICENSE)

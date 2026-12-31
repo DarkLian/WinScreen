@@ -257,6 +257,8 @@ Para ver cómo se comporta cada función con cada tipo de ventana y en qué part
 
 WinScreen no envía ningún dato sobre ti ni sobre tu equipo a ningún sitio. Solo se conecta a internet cuando activas los avisos o instalaciones automáticas de actualizaciones, o al pulsar **Check for updates**, y únicamente consulta a GitHub cuál es la versión más reciente ([declaración de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). Si usas una URL web como fondo para Cristal, el archivo se descarga directamente desde esa dirección, por lo que el servidor recibe una petición normal como la de un navegador. También guarda un breve registro local para ayudar a resolver problemas que nunca sale de tu PC salvo que tú lo envíes.
 
+Más detalles en la [política de privacidad](../../PRIVACY.md) (en inglés).
+
 ## Licencia
 
 [MIT](../../LICENSE)
